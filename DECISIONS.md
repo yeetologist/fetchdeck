@@ -227,3 +227,61 @@ Decision:
 - Solvers are whoever answers. The GPUI app shows a modal for the oldest pending image challenge (answer field + Skip). Token challenges appear as a status-bar notice with Skip and can only be answered by an external Remote API client. No built-in solver services.
 - The plugin's call deadline (`host.rs` interrupt deadline) is disarmed while `solve` awaits and re-armed afterwards. A challenge expires after `AppConfig.captcha_timeout_secs` (default 300). A skipped or expired challenge throws in the plugin and surfaces as `PluginError::Captcha`, which fails the item with that message.
 Consequences: No solver-vendor code or keys. Any automation (a browser extension, a script, a paid solver bridge) plugs in through the authenticated API. Token CAPTCHAs need such a client.
+
+---
+
+## ADR-023: Phase 3 Scope, Order & Run Mode
+Status: accepted (2026-11-30)
+Context: Phase 2 is complete (Wave 4 checkpoint). Accounts and CAPTCHAs have nothing real to exercise without real hoster plugins. ADR-003 forbids 1-to-1 Java plugin ports. The user supplied 11 test links across eight hosts.
+Decision:
+- Phase 3 is Wave 5, a plugin catalog for the user's hosts: Pixeldrain, Bunkr, turbo.cr (Saint), Cyberdrop, Cyberfile, FileDitch, Filester and MEGA, plus the folder, album and list decrypters those links need.
+- Each plugin is a clean TypeScript rewrite. The matching `svn_trunk/src/jd/plugins/{hoster,decrypter}` Java plugin is a behaviour reference only (URL shapes, request flow, offline markers). Nothing is translated line by line, and no `org.appwork` or `jd.http` internals are used (ADR-001).
+- Catalog plugins live in `plugins/hosters/<name>/index.ts` and `plugins/decrypters/<name>/index.ts`, with shared code in `plugins/lib/`. They build into `plugins/dist/` (GPLv3, same repo).
+- Order: `unit-19-plugin-sdk-v2` → `unit-20-pixeldrain` → `unit-21-bunkr-family` → `unit-22-cyberfile` → `unit-23-fileditch` → `unit-24-filester` → `unit-25-mega`.
+- By user directive, Wave 5 runs end to end without pausing for approval between units. `HANDOFF.md` is written once, at the end of the wave.
+- Known mirror domains are hardcoded in `urlPatterns`. A domain move is fixed by editing the plugin (hot-reload). There is no user domain setting.
+- No bot-protection bypass. A challenge page makes the plugin throw `blocked by bot protection` (SDK `blockedError`). There is no headless browser and no clearance-cookie handling.
+Consequences: Real hosts exercise the account and CAPTCHA paths. Catalog maintenance stays a plugin-only change.
+
+---
+
+## ADR-024: Host-Side Plugin Helpers (`html`, `crypto`)
+Status: accepted (2026-11-30); extends ADR-012
+Context: QuickJS has no `DOMParser` and no WebCrypto. ADR-012 promised HTML helpers, but the host only exposes `http`, `log` and `captcha`.
+Decision:
+- `ctx.html.select(source: string, selector: string) → Array<{ text, html, attrs: Record<string,string> }>`, backed by the `scraper` crate (pure Rust, html5ever). It is a pure function with no I/O. `source` is capped at 8 MiB (the fetch body cap), and an invalid selector throws. Regex stays native JS. No `selectOne`, XPath or DOM tree until a plugin needs one.
+- `ctx.crypto` (added in `unit-25-mega`) is decrypt-only: `aesDecrypt({ mode: "ecb" | "cbc", key, iv?, data })`, with base64 in and base64 out. Keys must be 16, 24 or 32 bytes, and `data` must be a multiple of 16 bytes and at most 1 MiB. It uses the existing `aes`, `ecb` and `cbc` workspace crates.
+Consequences: The sandbox stays I/O-free. The helpers are deterministic and covered by unit tests in `plugin-rt`.
+
+---
+
+## ADR-025: Rich Decrypter Results
+Status: accepted (2026-11-30)
+Context: `decryptLinks` returns `string[]`, so the LinkGrabber loses album names, filenames and sizes and has to probe every file.
+Decision: `decryptLinks` may return either a plain `string[]` (unchanged) or `{ packageName?: string, links: Array<string | { url, filename?, sizeBytes? }> }`. `QuickJsHost::decrypt_links` returns `DecryptedLinks { package_name: Option<String>, links: Vec<DecryptedLink { url, filename: Option<String>, size_bytes: Option<u64> }> }`. The LinkGrabber builds the same `GrabbedLink`s as the container path: `desired_package` comes from `packageName`, and filename and size are prefilled. A link with a decrypter-supplied filename skips the online probe and is marked `Online`.
+Consequences: Album and folder names become package names. Large albums cost one decrypt call instead of N probes.
+
+---
+
+## ADR-026: Plugin Testing — Hermetic Replay + Live Job
+Status: accepted (2026-11-30)
+Context: Live hosts change, rate-limit, and block datacenter IPs. The repo is public, and the user's test links include explicit content.
+Decision:
+- **Replay (gates every commit):** a non-default cargo feature `replay` on `fetchdeck-plugin-rt` (enabled for its own tests through a self dev-dependency) adds `QuickJsHost::set_fetch_replay(Vec<RecordedResponse>)`. When it is set, `http.fetch` answers from recorded `{ method, url, status, finalUrl?, headers, text }` entries and errors on any unrecorded request. Each catalog plugin has `plugins/<kind>s/<name>/replay.json` and one test in `crates/plugin-rt/tests/catalog.rs` that loads the built bundle from `plugins/dist/` and asserts its `checkOnline`, `resolveDownload` or `decryptLinks` output.
+- **Replay content is anonymised:** only the markup or JSON the plugin reads, neutral placeholder ids, names and titles, and no media or thumbnails. Nothing from the user's real links is committed.
+- **Live (nightly, non-blocking):** `crates/plugin-rt/tests/live.rs` is `#[ignore]` and runs with `cargo test -p fetchdeck-plugin-rt --features replay --test live -- --ignored`. It reads links from the `LIVE_TEST_LINKS` env var, or else the gitignored `plugins/live-links.txt`, or else reports "no links" and passes. For each link it decrypts if needed (taking the first link), runs `checkOnline`, resolves, and does a 64 KiB `Range:` GET with the resolved headers. Each result is `pass`, `fail` or `blocked`: blocked means a `blocked by bot protection` error, or a 403/503 whose body has a challenge marker. Only `fail` fails the test.
+- The live test reports a host plus a link index, never the URL, and writes a table to `$GITHUB_STEP_SUMMARY` when it is set. The `plugins-live` workflow runs nightly and on `workflow_dispatch`, uses the `LIVE_TEST_LINKS` secret, and is not a required check.
+Consequences: Parsing regressions block commits, site changes show up within a day, and no test link or explicit content enters git history or the public logs.
+
+---
+
+## ADR-027: Encrypted Content Downloads (MEGA)
+Status: accepted (2026-11-30)
+Context: MEGA serves AES-128-CTR ciphertext, and the file key is wrapped by the folder or link key. The engine writes raw bytes.
+Decision:
+- `ResolvedDownload` gains an optional `cipher: { alg: "aes-128-ctr", key, iv }` (base64, 16 bytes each, snake_case on the Rust side). The core passes it through as `DownloadRequest.cipher`.
+- The engine decrypts each chunk at its absolute byte offset: counter block = `iv + offset / 16`, skipping `offset % 16` bytes of keystream. Multi-chunk downloads, `Range:` resume and checksums all work on plaintext.
+- It uses the RustCrypto `ctr` crate (new workspace dependency) with the existing `aes`.
+- The MEGA plugin unwraps keys through `ctx.crypto.aesDecrypt` and talks to the public MEGA JSON API through `http.fetch`.
+- MAC verification is skipped (`shortcut:`). Only public file and folder links are supported, with no login.
+Consequences: Encrypted hosts fit the same engine. Corrupt ciphertext goes undetected until the MAC check is added.

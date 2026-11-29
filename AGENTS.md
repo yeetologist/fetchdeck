@@ -9,7 +9,7 @@
 
 ## 2. Source-of-Truth Docs (Read First on Resume)
 - `MAP.md` — wave plan, unit states, deliverables, risks
-- `DECISIONS.md` — ADR-001 through ADR-022 (all accepted; do not re-ask; ADR-017..022 = Phase 2)
+- `DECISIONS.md` — ADR-001 through ADR-027 (all accepted; do not re-ask; ADR-017..022 = Phase 2, ADR-023..027 = Phase 3)
 - `GLOSSARY.md` — domain terminology
 - `.github/workflows/ci.yml` — Windows / Linux / macOS + TS plugins CI matrix
 
@@ -30,7 +30,7 @@ Cargo workspace (Rust Edition 2024, `unsafe_code = "forbid"`, `clippy::pedantic`
 - **Never hand-write `.js`:** Author all plugins/scripts in TypeScript under `plugins/`, linted with `biome` and bundled via `bun run build`. Test plugins live in `plugins/fixtures/` and their bundles are committed to `crates/plugin-rt/tests/fixtures/` (rebuild + commit after editing; CI fails on drift).
 - **Rust safety & lints:** Zero `unsafe`, zero production `.unwrap()` / `.expect()` / `panic!()`, zero `clippy::pedantic` warnings (`-D warnings`). Keep functions < 100 lines (`clippy::too_many_lines`).
 - **Git workflow:** After all gates pass for a completed unit, update `MAP.md` and **commit + push to `origin/main` automatically** without asking.
-- **Checkpoints:** Pause for user approval between units and write/update `HANDOFF.md` at Wave checkpoints (end of Wave 2, Wave 3, Wave 4).
+- **Checkpoints:** Write/update `HANDOFF.md` at Wave checkpoints (end of Wave 2, 3, 4, 5). Waves 1–4 paused for approval between units; **Wave 5 runs unit-19..25 end to end without pausing** (user directive, ADR-023) and stops only for a decision the ADRs do not cover.
 
 ## 5. Current Progress
 - **Wave 1 (4/4 done):** `unit-01-container-crypto`, `unit-02-byte-range-chunking`, `unit-03-link-parsing-naming`, `unit-04-archive-detection` + Wave 1 hardening.
