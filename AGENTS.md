@@ -13,23 +13,24 @@
 - `GLOSSARY.md` — domain terminology
 - `.github/workflows/ci.yml` — Windows / Linux / macOS + TS plugins CI matrix
 
-## 3. Architecture & Scope (ADR-002..ADR-016)
+## 3. Architecture & Scope (ADR-002..ADR-022)
 Cargo workspace (Rust Edition 2024, `unsafe_code = "forbid"`, `clippy::pedantic`):
-- `crates/core` (`fetchdeck-core`): containers, crypto, byte-range chunking, checksums, LinkGrabber, `turso` storage, multi-chunk HTTP/S engine, archive detection/extraction, `client::CoreClient` controller (depends on `fetchdeck-plugin-rt`).
-- `crates/plugin-rt` (`fetchdeck-plugin-rt`): sandboxed QuickJS (`rquickjs`) hot-reloadable ESM plugin host + optional `yt-dlp` subprocess fallback (zero FS/process/env access; host exposes `http.fetch` + cookie jar).
-- `crates/ui` (`fetchdeck-ui`): GPUI (`gpui` + `gpui-component`) desktop UI embedding `fetchdeck-core` in-process behind a `CoreClient` trait (Phase 1).
+- `crates/core` (`fetchdeck-core`): containers, crypto, byte-range chunking, checksums, LinkGrabber, `turso` storage (incl. sealed accounts), multi-chunk HTTP/S engine, archive detection/extraction, `client::CoreClient` controller (`Local` | `Remote` over HTTP/SSE) with account failover and the CAPTCHA broker (depends on `fetchdeck-plugin-rt`).
+- `crates/plugin-rt` (`fetchdeck-plugin-rt`): sandboxed QuickJS (`rquickjs`) hot-reloadable ESM plugin host + optional `yt-dlp` subprocess fallback (zero FS/process/env access; host exposes `http.fetch` + cookie jar, `login`/account calls, `captcha.solve` via a host-supplied solver).
+- `crates/server` (`fetchdeck-server`): `axum` `/v1` API + SSE, bearer-token auth, `fetchdeckd` daemon.
+- `crates/ui` (`fetchdeck-ui`): GPUI (`gpui` + `gpui-component`) desktop UI over `CoreClient` (embedded core, optional embedded API server, or `--connect` remote).
 - `crates/cli` (`fetchdeck-cli`): thin headless CLI.
 - `plugins/`: TypeScript plugin SDK & examples (`biome` + `bun build --format=esm` → `plugins/dist/`).
 
-**Phase 1 MVP only:** (1) Multi-chunk HTTP/S download engine + `turso` persistence, (2) LinkGrabber + clipboard monitor (ON by default) + online check, (3) DLC/CCF/RSDF + ZIP/RAR/7z auto-extract (smart subfolder ON, keep archives by default).
-**Phase 2 (out of scope):** Account manager, CAPTCHA broker, remote HTTP/WS API.
+**Phase 1 (done):** (1) Multi-chunk HTTP/S download engine + `turso` persistence, (2) LinkGrabber + clipboard monitor (ON by default) + online check, (3) DLC/CCF/RSDF + ZIP/RAR/7z auto-extract.
+**Phase 2 (done, Wave 4, ADR-017..022):** remote HTTP + SSE API and daemon, remote client, account manager, CAPTCHA broker. Anything else (see "Still open after Wave 4" in `MAP.md`) needs user direction for Phase 3.
 
 ## 4. Standing Rules & Style
 - **Full Ponytail Mode (active):** Solve each unit with the smallest complete diff. Reuse existing modules (`HttpDownloadEngine::probe`, `sanitize_entry_path`, `CompiledRuleCriteria`, `ChunkScheduler::plan_batch`, etc.). No speculative abstractions, dead code, or unrequested knobs. End every turn with 1–2 lines noting what was skipped and any risk.
 - **Never hand-write `.js`:** Author all plugins/scripts in TypeScript under `plugins/`, linted with `biome` and bundled via `bun run build`. Test plugins live in `plugins/fixtures/` and their bundles are committed to `crates/plugin-rt/tests/fixtures/` (rebuild + commit after editing; CI fails on drift).
 - **Rust safety & lints:** Zero `unsafe`, zero production `.unwrap()` / `.expect()` / `panic!()`, zero `clippy::pedantic` warnings (`-D warnings`). Keep functions < 100 lines (`clippy::too_many_lines`).
 - **Git workflow:** After all gates pass for a completed unit, update `MAP.md` and **commit + push to `origin/main` automatically** without asking.
-- **Checkpoints:** Pause for user approval between units and write/update `HANDOFF.md` at Wave checkpoints (end of Wave 2, end of Wave 3).
+- **Checkpoints:** Pause for user approval between units and write/update `HANDOFF.md` at Wave checkpoints (end of Wave 2, Wave 3, Wave 4).
 
 ## 5. Current Progress
 - **Wave 1 (4/4 done):** `unit-01-container-crypto`, `unit-02-byte-range-chunking`, `unit-03-link-parsing-naming`, `unit-04-archive-detection` + Wave 1 hardening.
@@ -69,4 +70,4 @@ bun run build
 
 ## 8. Resume Checklist for Next Session
 1. Run `git status` and `gh run list -R yeetologist/fetchdeck --limit 3` to verify latest CI passed.
-2. Read `HANDOFF.md` (Wave 3 / Phase 1 exit checkpoint) and confirm Phase 2 priorities or Phase 1 shortcut follow-ups with the user.
+2. Read `HANDOFF.md` (Wave 4 / Phase 2 exit checkpoint) and wait for the user's Phase 3 direction (candidates: the "Still open after Wave 4" list in `MAP.md` and the documented `shortcut:` comments).
