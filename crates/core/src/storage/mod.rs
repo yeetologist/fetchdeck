@@ -1,0 +1,647 @@
+use std::path::Path;
+
+use serde::{Deserialize, Serialize};
+use thiserror::Error;
+use turso::{Builder, Connection, Database, Row, Value, params_from_iter};
+
+use crate::checksum::ChecksumSpec;
+use crate::engine::byte_map::ByteRangeSnapshot;
+use crate::linkgrabber::GrabbedLink;
+
+#[derive(Debug, Error)]
+pub enum StorageError {
+    #[error("database error: {0}")]
+    Database(#[from] turso::Error),
+    #[error("serialization error: {0}")]
+    Json(#[from] serde_json::Error),
+    #[error("filesystem error: {0}")]
+    Io(#[from] std::io::Error),
+    #[error("invalid persisted data: {0}")]
+    InvalidData(String),
+}
+
+/// Lifecycle state of a queued download item.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DownloadStatus {
+    Queued,
+    Running,
+    Paused,
+    Completed,
+    Extracting,
+    Failed,
+    Skipped,
+}
+
+impl DownloadStatus {
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Queued => "queued",
+            Self::Running => "running",
+            Self::Paused => "paused",
+            Self::Completed => "completed",
+            Self::Extracting => "extracting",
+            Self::Failed => "failed",
+            Self::Skipped => "skipped",
+        }
+    }
+
+    pub fn parse(raw: &str) -> Result<Self, StorageError> {
+        match raw {
+            "queued" => Ok(Self::Queued),
+            "running" => Ok(Self::Running),
+            "paused" => Ok(Self::Paused),
+            "completed" => Ok(Self::Completed),
+            "extracting" => Ok(Self::Extracting),
+            "failed" => Ok(Self::Failed),
+            "skipped" => Ok(Self::Skipped),
+            other => Err(StorageError::InvalidData(format!(
+                "unknown download status: {other}"
+            ))),
+        }
+    }
+}
+
+/// Filename collision handling policy (ADR-014).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CollisionPolicy {
+    #[default]
+    AutoRename,
+    Skip,
+    Overwrite,
+}
+
+/// Post-download archive extraction defaults (ADR-015).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ExtractionConfig {
+    pub auto_extract_enabled: bool,
+    pub smart_subfolder: bool,
+    pub delete_archives_after_extract: bool,
+}
+
+impl Default for ExtractionConfig {
+    fn default() -> Self {
+        Self {
+            auto_extract_enabled: true,
+            smart_subfolder: true,
+            delete_archives_after_extract: false,
+        }
+    }
+}
+
+/// Persisted application configuration (ADR-007, ADR-014, ADR-015).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AppConfig {
+    pub default_download_dir: String,
+    pub max_concurrent_downloads: usize,
+    pub max_chunks_per_download: usize,
+    pub speed_limit_bytes_per_sec: Option<u64>,
+    pub collision_policy: CollisionPolicy,
+    pub clipboard_monitor_enabled: bool,
+    pub extraction: ExtractionConfig,
+    pub dlc_key_service_url: Option<String>,
+}
+
+impl Default for AppConfig {
+    fn default() -> Self {
+        Self {
+            default_download_dir: "downloads".to_owned(),
+            max_concurrent_downloads: 3,
+            max_chunks_per_download: 4,
+            speed_limit_bytes_per_sec: None,
+            collision_policy: CollisionPolicy::AutoRename,
+            clipboard_monitor_enabled: true,
+            extraction: ExtractionConfig::default(),
+            dlc_key_service_url: None,
+        }
+    }
+}
+
+/// Persisted download package row (`DownloadPackage`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DownloadPackageRecord {
+    pub id: String,
+    pub name: String,
+    pub download_folder: String,
+    pub comment: Option<String>,
+    pub created_at: i64,
+    pub sort_order: i64,
+}
+
+/// Persisted download item row (`DownloadItem`) including `ByteRangeSnapshot` resume state.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DownloadItemRecord {
+    pub id: String,
+    pub package_id: String,
+    pub url: String,
+    pub host: String,
+    pub filename: String,
+    pub final_size: Option<u64>,
+    pub status: DownloadStatus,
+    pub priority: i8,
+    pub enabled: bool,
+    pub auto_extract: Option<bool>,
+    pub checksum_spec: Option<ChecksumSpec>,
+    pub byte_map: Option<ByteRangeSnapshot>,
+    pub retries: u32,
+    pub last_error: Option<String>,
+    pub created_at: i64,
+    pub updated_at: i64,
+}
+
+/// Persisted `LinkGrabber` staged link row.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StagedLinkRecord {
+    pub id: String,
+    pub package_name: String,
+    pub download_folder: String,
+    pub link: GrabbedLink,
+    pub created_at: i64,
+}
+
+/// Async SQLite repository backed by pure-Rust `turso`.
+pub struct QueueStore {
+    _db: Database,
+    conn: Connection,
+}
+
+impl QueueStore {
+    /// Opens (or creates) a persistent local `turso` database at `path` and applies migrations.
+    pub async fn open_local(path: &Path) -> Result<Self, StorageError> {
+        if let Some(parent) = path.parent()
+            && !parent.as_os_str().is_empty()
+        {
+            std::fs::create_dir_all(parent)?;
+        }
+        let path_str = path.to_string_lossy().into_owned();
+        let db = Builder::new_local(&path_str).build().await?;
+        let conn = db.connect()?;
+        let store = Self { _db: db, conn };
+        store.init_schema().await?;
+        Ok(store)
+    }
+
+    /// Opens an ephemeral in-memory `turso` database (for tests and dry runs).
+    pub async fn open_in_memory() -> Result<Self, StorageError> {
+        let db = Builder::new_local(":memory:").build().await?;
+        let conn = db.connect()?;
+        let store = Self { _db: db, conn };
+        store.init_schema().await?;
+        Ok(store)
+    }
+
+    async fn init_schema(&self) -> Result<(), StorageError> {
+        const DDL: &[&str] = &[
+            "CREATE TABLE IF NOT EXISTS schema_migrations (
+                version INTEGER PRIMARY KEY,
+                applied_at INTEGER NOT NULL
+            )",
+            "CREATE TABLE IF NOT EXISTS download_packages (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                download_folder TEXT NOT NULL,
+                comment TEXT,
+                created_at INTEGER NOT NULL,
+                sort_order INTEGER NOT NULL
+            )",
+            "CREATE TABLE IF NOT EXISTS download_items (
+                id TEXT PRIMARY KEY,
+                package_id TEXT NOT NULL,
+                url TEXT NOT NULL,
+                host TEXT NOT NULL,
+                filename TEXT NOT NULL,
+                final_size INTEGER,
+                status TEXT NOT NULL,
+                priority INTEGER NOT NULL,
+                enabled INTEGER NOT NULL,
+                auto_extract INTEGER,
+                checksum_spec TEXT,
+                byte_map_json TEXT,
+                retries INTEGER NOT NULL,
+                last_error TEXT,
+                created_at INTEGER NOT NULL,
+                updated_at INTEGER NOT NULL
+            )",
+            "CREATE INDEX IF NOT EXISTS idx_download_items_package
+                ON download_items (package_id)",
+            "CREATE TABLE IF NOT EXISTS grabbed_links (
+                id TEXT PRIMARY KEY,
+                package_name TEXT NOT NULL,
+                download_folder TEXT NOT NULL,
+                link_json TEXT NOT NULL,
+                created_at INTEGER NOT NULL
+            )",
+            "CREATE TABLE IF NOT EXISTS app_settings (
+                key TEXT PRIMARY KEY,
+                value_json TEXT NOT NULL,
+                updated_at INTEGER NOT NULL
+            )",
+        ];
+
+        for stmt in DDL {
+            self.conn.execute(stmt, ()).await?;
+        }
+        self.conn
+            .execute(
+                "INSERT OR IGNORE INTO schema_migrations (version, applied_at) VALUES (?1, ?2)",
+                params_from_iter([Value::Integer(1), Value::Integer(0)]),
+            )
+            .await?;
+        Ok(())
+    }
+
+    pub async fn upsert_package(&self, pkg: &DownloadPackageRecord) -> Result<(), StorageError> {
+        self.conn
+            .execute(
+                "INSERT OR REPLACE INTO download_packages
+                 (id, name, download_folder, comment, created_at, sort_order)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                params_from_iter([
+                    Value::Text(pkg.id.clone()),
+                    Value::Text(pkg.name.clone()),
+                    Value::Text(pkg.download_folder.clone()),
+                    opt_text(pkg.comment.as_deref()),
+                    Value::Integer(pkg.created_at),
+                    Value::Integer(pkg.sort_order),
+                ]),
+            )
+            .await?;
+        Ok(())
+    }
+
+    pub async fn list_packages(&self) -> Result<Vec<DownloadPackageRecord>, StorageError> {
+        let mut rows = self
+            .conn
+            .query(
+                "SELECT id, name, download_folder, comment, created_at, sort_order
+                 FROM download_packages
+                 ORDER BY sort_order ASC, created_at ASC, id ASC",
+                (),
+            )
+            .await?;
+        let mut out = Vec::new();
+        while let Some(row) = rows.next().await? {
+            out.push(DownloadPackageRecord {
+                id: col_text(&row, 0)?,
+                name: col_text(&row, 1)?,
+                download_folder: col_text(&row, 2)?,
+                comment: col_opt_text(&row, 3)?,
+                created_at: col_i64(&row, 4)?,
+                sort_order: col_i64(&row, 5)?,
+            });
+        }
+        Ok(out)
+    }
+
+    /// Deletes a package and cascades removal of all its child `download_items`.
+    pub async fn delete_package(&self, package_id: &str) -> Result<(), StorageError> {
+        self.conn
+            .execute(
+                "DELETE FROM download_items WHERE package_id = ?1",
+                params_from_iter([Value::Text(package_id.to_owned())]),
+            )
+            .await?;
+        self.conn
+            .execute(
+                "DELETE FROM download_packages WHERE id = ?1",
+                params_from_iter([Value::Text(package_id.to_owned())]),
+            )
+            .await?;
+        Ok(())
+    }
+
+    pub async fn upsert_item(&self, item: &DownloadItemRecord) -> Result<(), StorageError> {
+        let checksum_text = item.checksum_spec.as_ref().map(ChecksumSpec::export_string);
+        let byte_map_json = item
+            .byte_map
+            .as_ref()
+            .map(serde_json::to_string)
+            .transpose()?;
+        let final_size_val = item
+            .final_size
+            .map(i64::try_from)
+            .transpose()
+            .map_err(|_| StorageError::InvalidData("final_size exceeds i64::MAX".to_owned()))?;
+
+        self.conn
+            .execute(
+                "INSERT OR REPLACE INTO download_items
+                 (id, package_id, url, host, filename, final_size, status, priority, enabled,
+                  auto_extract, checksum_spec, byte_map_json, retries, last_error, created_at, updated_at)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)",
+                params_from_iter([
+                    Value::Text(item.id.clone()),
+                    Value::Text(item.package_id.clone()),
+                    Value::Text(item.url.clone()),
+                    Value::Text(item.host.clone()),
+                    Value::Text(item.filename.clone()),
+                    opt_int(final_size_val),
+                    Value::Text(item.status.as_str().to_owned()),
+                    Value::Integer(i64::from(item.priority)),
+                    Value::Integer(i64::from(item.enabled)),
+                    opt_int(item.auto_extract.map(i64::from)),
+                    opt_text(checksum_text.as_deref()),
+                    opt_text(byte_map_json.as_deref()),
+                    Value::Integer(i64::from(item.retries)),
+                    opt_text(item.last_error.as_deref()),
+                    Value::Integer(item.created_at),
+                    Value::Integer(item.updated_at),
+                ]),
+            )
+            .await?;
+        Ok(())
+    }
+
+    pub async fn get_item(
+        &self,
+        item_id: &str,
+    ) -> Result<Option<DownloadItemRecord>, StorageError> {
+        let mut rows = self
+            .conn
+            .query(
+                "SELECT id, package_id, url, host, filename, final_size, status, priority,
+                        enabled, auto_extract, checksum_spec, byte_map_json, retries,
+                        last_error, created_at, updated_at
+                 FROM download_items WHERE id = ?1",
+                params_from_iter([Value::Text(item_id.to_owned())]),
+            )
+            .await?;
+        match rows.next().await? {
+            Some(row) => Ok(Some(row_to_item(&row)?)),
+            None => Ok(None),
+        }
+    }
+
+    pub async fn list_items_by_package(
+        &self,
+        package_id: &str,
+    ) -> Result<Vec<DownloadItemRecord>, StorageError> {
+        let mut rows = self
+            .conn
+            .query(
+                "SELECT id, package_id, url, host, filename, final_size, status, priority,
+                        enabled, auto_extract, checksum_spec, byte_map_json, retries,
+                        last_error, created_at, updated_at
+                 FROM download_items
+                 WHERE package_id = ?1
+                 ORDER BY priority DESC, created_at ASC, id ASC",
+                params_from_iter([Value::Text(package_id.to_owned())]),
+            )
+            .await?;
+        let mut out = Vec::new();
+        while let Some(row) = rows.next().await? {
+            out.push(row_to_item(&row)?);
+        }
+        Ok(out)
+    }
+
+    pub async fn update_item_status(
+        &self,
+        item_id: &str,
+        status: DownloadStatus,
+        last_error: Option<&str>,
+        updated_at: i64,
+    ) -> Result<(), StorageError> {
+        self.conn
+            .execute(
+                "UPDATE download_items
+                 SET status = ?1, last_error = ?2, updated_at = ?3
+                 WHERE id = ?4",
+                params_from_iter([
+                    Value::Text(status.as_str().to_owned()),
+                    opt_text(last_error),
+                    Value::Integer(updated_at),
+                    Value::Text(item_id.to_owned()),
+                ]),
+            )
+            .await?;
+        Ok(())
+    }
+
+    pub async fn save_byte_map(
+        &self,
+        item_id: &str,
+        snapshot: &ByteRangeSnapshot,
+        updated_at: i64,
+    ) -> Result<(), StorageError> {
+        let json = serde_json::to_string(snapshot)?;
+        self.conn
+            .execute(
+                "UPDATE download_items SET byte_map_json = ?1, updated_at = ?2 WHERE id = ?3",
+                params_from_iter([
+                    Value::Text(json),
+                    Value::Integer(updated_at),
+                    Value::Text(item_id.to_owned()),
+                ]),
+            )
+            .await?;
+        Ok(())
+    }
+
+    pub async fn load_byte_map(
+        &self,
+        item_id: &str,
+    ) -> Result<Option<ByteRangeSnapshot>, StorageError> {
+        let mut rows = self
+            .conn
+            .query(
+                "SELECT byte_map_json FROM download_items WHERE id = ?1",
+                params_from_iter([Value::Text(item_id.to_owned())]),
+            )
+            .await?;
+        let Some(row) = rows.next().await? else {
+            return Ok(None);
+        };
+        let Some(raw) = col_opt_text(&row, 0)? else {
+            return Ok(None);
+        };
+        Ok(Some(serde_json::from_str(&raw)?))
+    }
+
+    pub async fn delete_item(&self, item_id: &str) -> Result<(), StorageError> {
+        self.conn
+            .execute(
+                "DELETE FROM download_items WHERE id = ?1",
+                params_from_iter([Value::Text(item_id.to_owned())]),
+            )
+            .await?;
+        Ok(())
+    }
+
+    pub async fn upsert_staged_link(&self, record: &StagedLinkRecord) -> Result<(), StorageError> {
+        let link_json = serde_json::to_string(&record.link)?;
+        self.conn
+            .execute(
+                "INSERT OR REPLACE INTO grabbed_links
+                 (id, package_name, download_folder, link_json, created_at)
+                 VALUES (?1, ?2, ?3, ?4, ?5)",
+                params_from_iter([
+                    Value::Text(record.id.clone()),
+                    Value::Text(record.package_name.clone()),
+                    Value::Text(record.download_folder.clone()),
+                    Value::Text(link_json),
+                    Value::Integer(record.created_at),
+                ]),
+            )
+            .await?;
+        Ok(())
+    }
+
+    pub async fn list_staged_links(&self) -> Result<Vec<StagedLinkRecord>, StorageError> {
+        let mut rows = self
+            .conn
+            .query(
+                "SELECT id, package_name, download_folder, link_json, created_at
+                 FROM grabbed_links
+                 ORDER BY created_at ASC, id ASC",
+                (),
+            )
+            .await?;
+        let mut out = Vec::new();
+        while let Some(row) = rows.next().await? {
+            let link_json = col_text(&row, 3)?;
+            out.push(StagedLinkRecord {
+                id: col_text(&row, 0)?,
+                package_name: col_text(&row, 1)?,
+                download_folder: col_text(&row, 2)?,
+                link: serde_json::from_str(&link_json)?,
+                created_at: col_i64(&row, 4)?,
+            });
+        }
+        Ok(out)
+    }
+
+    pub async fn clear_staged_links(&self) -> Result<(), StorageError> {
+        self.conn.execute("DELETE FROM grabbed_links", ()).await?;
+        Ok(())
+    }
+
+    pub async fn save_config(
+        &self,
+        config: &AppConfig,
+        updated_at: i64,
+    ) -> Result<(), StorageError> {
+        let json = serde_json::to_string(config)?;
+        self.conn
+            .execute(
+                "INSERT OR REPLACE INTO app_settings (key, value_json, updated_at)
+                 VALUES (?1, ?2, ?3)",
+                params_from_iter([
+                    Value::Text("app_config".to_owned()),
+                    Value::Text(json),
+                    Value::Integer(updated_at),
+                ]),
+            )
+            .await?;
+        Ok(())
+    }
+
+    pub async fn load_config(&self) -> Result<AppConfig, StorageError> {
+        let mut rows = self
+            .conn
+            .query(
+                "SELECT value_json FROM app_settings WHERE key = ?1",
+                params_from_iter([Value::Text("app_config".to_owned())]),
+            )
+            .await?;
+        let Some(row) = rows.next().await? else {
+            return Ok(AppConfig::default());
+        };
+        let raw = col_text(&row, 0)?;
+        Ok(serde_json::from_str(&raw)?)
+    }
+}
+
+fn opt_text(val: Option<&str>) -> Value {
+    match val {
+        Some(s) => Value::Text(s.to_owned()),
+        None => Value::Null,
+    }
+}
+
+const fn opt_int(val: Option<i64>) -> Value {
+    match val {
+        Some(i) => Value::Integer(i),
+        None => Value::Null,
+    }
+}
+
+fn col_text(row: &Row, idx: usize) -> Result<String, StorageError> {
+    match row.get_value(idx)? {
+        Value::Text(s) => Ok(s),
+        other => Err(StorageError::InvalidData(format!(
+            "column {idx}: expected TEXT, got {other:?}"
+        ))),
+    }
+}
+
+fn col_opt_text(row: &Row, idx: usize) -> Result<Option<String>, StorageError> {
+    match row.get_value(idx)? {
+        Value::Null => Ok(None),
+        Value::Text(s) => Ok(Some(s)),
+        other => Err(StorageError::InvalidData(format!(
+            "column {idx}: expected TEXT or NULL, got {other:?}"
+        ))),
+    }
+}
+
+fn col_i64(row: &Row, idx: usize) -> Result<i64, StorageError> {
+    match row.get_value(idx)? {
+        Value::Integer(i) => Ok(i),
+        other => Err(StorageError::InvalidData(format!(
+            "column {idx}: expected INTEGER, got {other:?}"
+        ))),
+    }
+}
+
+fn col_opt_i64(row: &Row, idx: usize) -> Result<Option<i64>, StorageError> {
+    match row.get_value(idx)? {
+        Value::Null => Ok(None),
+        Value::Integer(i) => Ok(Some(i)),
+        other => Err(StorageError::InvalidData(format!(
+            "column {idx}: expected INTEGER or NULL, got {other:?}"
+        ))),
+    }
+}
+
+fn row_to_item(row: &Row) -> Result<DownloadItemRecord, StorageError> {
+    let final_size = col_opt_i64(row, 5)?
+        .map(u64::try_from)
+        .transpose()
+        .map_err(|_| StorageError::InvalidData("negative final_size".to_owned()))?;
+    let status = DownloadStatus::parse(&col_text(row, 6)?)?;
+    let priority = i8::try_from(col_i64(row, 7)?)
+        .map_err(|_| StorageError::InvalidData("priority out of i8 range".to_owned()))?;
+    let enabled = col_i64(row, 8)? != 0;
+    let auto_extract = col_opt_i64(row, 9)?.map(|v| v != 0);
+    let checksum_spec = col_opt_text(row, 10)?
+        .map(|s| ChecksumSpec::import_string(&s))
+        .transpose()
+        .map_err(|err| StorageError::InvalidData(err.to_string()))?;
+    let byte_map = col_opt_text(row, 11)?
+        .map(|s| serde_json::from_str::<ByteRangeSnapshot>(&s))
+        .transpose()?;
+    let retries = u32::try_from(col_i64(row, 12)?)
+        .map_err(|_| StorageError::InvalidData("retries out of u32 range".to_owned()))?;
+
+    Ok(DownloadItemRecord {
+        id: col_text(row, 0)?,
+        package_id: col_text(row, 1)?,
+        url: col_text(row, 2)?,
+        host: col_text(row, 3)?,
+        filename: col_text(row, 4)?,
+        final_size,
+        status,
+        priority,
+        enabled,
+        auto_extract,
+        checksum_spec,
+        byte_map,
+        retries,
+        last_error: col_opt_text(row, 13)?,
+        created_at: col_i64(row, 14)?,
+        updated_at: col_i64(row, 15)?,
+    })
+}
