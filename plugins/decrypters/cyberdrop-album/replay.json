@@ -1,0 +1,11 @@
+[
+  {
+    "method": "GET",
+    "url": "https://cyberdrop.cr/a/ALBUM001",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Sample Album | CyberDrop</title></head><body><h1 id=\"title\">Sample Album</h1><div class=\"image-container column\"><a class=\"image\" href=\"/f/AAAAAAAA\" title=\"sample-file.mp4\"></a><p class=\"file-size\">2 MB</p></div><div class=\"image-container column\"><a class=\"image\" href=\"/e/BBBBBBBB\" title=\"second-file.mp4\"></a><p class=\"file-size\">512 B</p></div></body></html>"
+  }
+]

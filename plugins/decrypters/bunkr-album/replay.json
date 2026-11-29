@@ -1,0 +1,11 @@
+[
+  {
+    "method": "GET",
+    "url": "https://bunkr.cr/a/ALBUM001?advanced=1",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Sample Album | Bunkr</title></head><body><script>window.albumFiles = [\n{\n  id: 1,\n  name: \"a.mp4\",\n  original: \"sample-file.mp4\",\n  slug: \"AAAAAAAA\",\n  size: 1048576\n},\n{\n  id: 2,\n  name: \"b.zip\",\n  original: \"second\\'s-file.zip\",\n  slug: \"BBBBBBBB\",\n  size: 2048\n}\n];</script></body></html>"
+  }
+]

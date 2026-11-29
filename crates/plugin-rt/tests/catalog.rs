@@ -162,3 +162,200 @@ async fn pixeldrain_challenge_is_blocked() {
         "{err:?}"
     );
 }
+
+#[tokio::test]
+async fn bunkr_online_and_resolve() {
+    let host = catalog_host(
+        &["bunkr", "bunkr-album"],
+        &plugin_replay("hosters/bunkr/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://bunkr.cr/f/AAAAAAAA")
+        .await
+        .expect("bunkr check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-file.mp4"));
+    assert_eq!(online.size_bytes, Some(1_048_576));
+
+    // Inline jsCDN + signUrl path (also verifies dead-domain rewrite from bunkrr.su -> bunkr.cr).
+    let resolved = host
+        .resolve_download("https://bunkrr.su/f/AAAAAAAA")
+        .await
+        .expect("bunkr resolve_download jsCDN");
+    assert_eq!(
+        resolved.url,
+        "https://cdn1.example.invalid/storage/media/sample.mp4?token=tok123&n=sample-file.mp4&ex=1893456000"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample-file.mp4"));
+    assert_eq!(
+        resolved.headers.get("Referer").map(String::as_str),
+        Some("https://bunkr.cr/f/AAAAAAAA")
+    );
+
+    // Download-page (`dl.*` -> `/api/_001_v2` -> sign) path.
+    let dl_resolved = host
+        .resolve_download("https://bunkr.cr/f/BBBBBBBB")
+        .await
+        .expect("bunkr resolve_download dl page");
+    assert_eq!(
+        dl_resolved.url,
+        "https://cdn2.example.invalid/storage/media/archive.zip?token=tok456&n=archive.zip&ex=1893456000"
+    );
+    assert_eq!(dl_resolved.filename.as_deref(), Some("archive.zip"));
+    assert_eq!(
+        dl_resolved.headers.get("Referer").map(String::as_str),
+        Some("https://dl.bunkr.cr/file/12345")
+    );
+}
+
+#[tokio::test]
+async fn bunkr_offline_and_challenge() {
+    let host = catalog_host(
+        &["bunkr", "bunkr-album"],
+        &plugin_replay("hosters/bunkr/replay.json"),
+    )
+    .await;
+
+    let offline = host
+        .check_online("https://bunkr.cr/f/MISSING1")
+        .await
+        .expect("bunkr offline check_online");
+    assert_eq!(offline.state, OnlineState::Offline);
+
+    let err = host
+        .check_online("https://bunkr.cr/f/BLOCKED1")
+        .await
+        .expect_err("bunkr challenge should fail");
+    assert!(
+        matches!(err, PluginError::Execution(ref m) if m.contains("blocked by bot protection")),
+        "{err:?}"
+    );
+}
+
+#[tokio::test]
+async fn bunkr_album_decrypt() {
+    let host = catalog_host(
+        &["bunkr", "bunkr-album"],
+        &plugin_replay("decrypters/bunkr-album/replay.json"),
+    )
+    .await;
+
+    let decrypted = host
+        .decrypt_links("https://bunkr.cr/a/ALBUM001")
+        .await
+        .expect("bunkr album decrypt");
+    assert_eq!(decrypted.package_name.as_deref(), Some("Sample Album"));
+    assert_eq!(decrypted.links.len(), 2);
+    assert_eq!(decrypted.links[0].url, "https://bunkr.cr/f/AAAAAAAA");
+    assert_eq!(
+        decrypted.links[0].filename.as_deref(),
+        Some("sample-file.mp4")
+    );
+    assert_eq!(decrypted.links[0].size_bytes, Some(1_048_576));
+    assert_eq!(decrypted.links[1].url, "https://bunkr.cr/f/BBBBBBBB");
+    assert_eq!(
+        decrypted.links[1].filename.as_deref(),
+        Some("second's-file.zip")
+    );
+    assert_eq!(decrypted.links[1].size_bytes, Some(2048));
+}
+
+#[tokio::test]
+async fn saint_online_resolve_and_offline() {
+    let host = catalog_host(&["saint"], &plugin_replay("hosters/saint/replay.json")).await;
+
+    let online = host
+        .check_online("https://turbo.cr/v/AAAAAAAA")
+        .await
+        .expect("saint check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-file.mp4"));
+    assert_eq!(online.size_bytes, Some(10 * 1024 * 1024));
+
+    let resolved = host
+        .resolve_download("https://turbo.cr/v/AAAAAAAA")
+        .await
+        .expect("saint resolve_download");
+    assert_eq!(
+        resolved.url,
+        "https://cdn.example.invalid/turbo/data/AAAAAAAA.mp4?exp=1893456000&token=tok789"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample-file.mp4"));
+    assert_eq!(
+        resolved.headers.get("Referer").map(String::as_str),
+        Some("https://turbo.cr/v/AAAAAAAA")
+    );
+
+    let offline = host
+        .check_online("https://turbo.cr/v/MISSING1")
+        .await
+        .expect("saint offline check_online");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn cyberdrop_online_resolve_and_offline() {
+    let host = catalog_host(
+        &["cyberdrop", "cyberdrop-album"],
+        &plugin_replay("hosters/cyberdrop/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://cyberdrop.me/e/AAAAAAAA")
+        .await
+        .expect("cyberdrop check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-file.mp4"));
+    assert_eq!(online.size_bytes, Some(2_097_152));
+
+    let resolved = host
+        .resolve_download("https://cyberdrop.cr/f/AAAAAAAA")
+        .await
+        .expect("cyberdrop resolve_download");
+    assert_eq!(
+        resolved.url,
+        "https://cdn.example.invalid/api/file/d/AAAAAAAA?token=jwt123"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample-file.mp4"));
+    assert_eq!(
+        resolved.headers.get("Referer").map(String::as_str),
+        Some("https://cyberdrop.cr/")
+    );
+
+    let offline = host
+        .check_online("https://cyberdrop.cr/f/MISSING1")
+        .await
+        .expect("cyberdrop offline check_online");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn cyberdrop_album_decrypt() {
+    let host = catalog_host(
+        &["cyberdrop", "cyberdrop-album"],
+        &plugin_replay("decrypters/cyberdrop-album/replay.json"),
+    )
+    .await;
+
+    let decrypted = host
+        .decrypt_links("https://cyberdrop.me/a/ALBUM001")
+        .await
+        .expect("cyberdrop album decrypt");
+    assert_eq!(decrypted.package_name.as_deref(), Some("Sample Album"));
+    assert_eq!(decrypted.links.len(), 2);
+    assert_eq!(decrypted.links[0].url, "https://cyberdrop.cr/f/AAAAAAAA");
+    assert_eq!(
+        decrypted.links[0].filename.as_deref(),
+        Some("sample-file.mp4")
+    );
+    assert_eq!(decrypted.links[0].size_bytes, Some(2 * 1024 * 1024));
+    assert_eq!(decrypted.links[1].url, "https://cyberdrop.cr/e/BBBBBBBB");
+    assert_eq!(
+        decrypted.links[1].filename.as_deref(),
+        Some("second-file.mp4")
+    );
+    assert_eq!(decrypted.links[1].size_bytes, Some(512));
+}

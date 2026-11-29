@@ -1,0 +1,29 @@
+[
+  {
+    "method": "GET",
+    "url": "https://api.cyberdrop.cr/api/file/info/AAAAAAAA",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"name\":\"sample-file.mp4\",\"size\":2097152,\"slug\":\"AAAAAAAA\",\"auth_url\":\"https://api.cyberdrop.cr/api/file/auth/AAAAAAAA\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.cyberdrop.cr/api/file/auth/AAAAAAAA",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"url\":\"https://cdn.example.invalid/api/file/d/AAAAAAAA?token=jwt123\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.cyberdrop.cr/api/file/info/MISSING1",
+    "status": 404,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"message\":\"File not found\"}"
+  }
+]

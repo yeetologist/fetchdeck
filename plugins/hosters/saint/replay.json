@@ -1,0 +1,29 @@
+[
+  {
+    "method": "GET",
+    "url": "https://turbo.cr/v/AAAAAAAA",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>sample-file.mp4 — turbo.cr</title></head><body><h1 id=\"videoTitle\">sample-file.mp4</h1><span id=\"videoSize\">10 MB</span></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://turbo.cr/api/sign?v=AAAAAAAA",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":true,\"filename\":\"AAAAAAAA.mp4\",\"original_filename\":\"sample-file.mp4\",\"url\":\"https://cdn.example.invalid/turbo/data/AAAAAAAA.mp4?exp=1893456000&token=tok789\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://turbo.cr/v/MISSING1",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>404</title></head><body>Video not found</body></html>"
+  }
+]

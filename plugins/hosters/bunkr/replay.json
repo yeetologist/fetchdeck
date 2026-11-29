@@ -1,0 +1,74 @@
+[
+  {
+    "method": "GET",
+    "url": "https://bunkr.cr/f/AAAAAAAA",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>sample-file.mp4 | Bunkr</title></head><body><div>Debug: Original=sample-file.mp4, Size=1048576\n</div><h1>sample-file.mp4</h1><script>var jsCDN = \"https:\\/\\/cdn1.example.invalid\\/storage\\/media\\/sample.mp4\"; var signUrl = \"https://sign.example.invalid/sign\";</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://sign.example.invalid/sign?path=%2Fstorage%2Fmedia%2Fsample.mp4",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"token\":\"tok123\",\"ex\":1893456000}"
+  },
+  {
+    "method": "GET",
+    "url": "https://bunkr.cr/f/BBBBBBBB",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>archive.zip | Bunkr</title></head><body><div>Debug: Original=archive.zip, Size=2048\n</div><h1>archive.zip</h1><a href=\"https://dl.bunkr.cr/file/12345\">Download</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://dl.bunkr.cr/file/12345",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Download archive.zip</title></head><body><a id=\"download-btn\" data-id=\"12345\">Download</a><script>const SIGN_SERVICE_URL = 'https://sign.example.invalid/sign';</script></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://dl.bunkr.cr/api/_001_v2",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"mediafiles\":\"https://cdn2.example.invalid\",\"original\":\"archive.zip\",\"path\":\"/storage/media/archive.zip\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://sign.example.invalid/sign?path=%2Fstorage%2Fmedia%2Farchive.zip",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"token\":\"tok456\",\"ex\":1893456000}"
+  },
+  {
+    "method": "GET",
+    "url": "https://bunkr.cr/f/MISSING1",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>404 Not Found</title></head><body>Not Found</body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://bunkr.cr/f/BLOCKED1",
+    "status": 403,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><title>Just a moment...</title><div class=\"cf-chl\"></div></html>"
+  }
+]
