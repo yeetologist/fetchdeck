@@ -1,0 +1,332 @@
+//! HTTP JSON + SSE remote API server for `FetchDeck` (ADR-018, ADR-019).
+
+use std::convert::Infallible;
+use std::fs::OpenOptions;
+use std::io::{self, Write};
+use std::net::SocketAddr;
+use std::path::{Path, PathBuf};
+
+use axum::body::Bytes;
+use axum::extract::{Path as AxumPath, Request, State};
+use axum::http::header::AUTHORIZATION;
+use axum::http::{HeaderMap, StatusCode};
+use axum::middleware::{self, Next};
+use axum::response::sse::{Event, KeepAlive, Sse};
+use axum::response::{IntoResponse, Response};
+use axum::routing::{delete, get, post};
+use axum::{Json, Router};
+use fetchdeck_core::client::{CoreClient, CoreError, PackageSnapshot};
+use fetchdeck_core::linkgrabber::service::IngestReport;
+use fetchdeck_core::storage::{AppConfig, StagedLinkRecord};
+use futures_util::Stream;
+use serde::{Deserialize, Serialize};
+use subtle::ConstantTimeEq;
+use tokio::sync::broadcast::error::RecvError;
+
+const TOKEN_FILE: &str = "api-token";
+const FILENAME_HEADER: &str = "x-filename";
+
+#[derive(Clone)]
+struct AppState {
+    core: CoreClient,
+    token: String,
+}
+
+#[derive(Serialize)]
+struct ErrorBody {
+    error: String,
+}
+
+#[derive(Deserialize)]
+struct LinksRequest {
+    text: String,
+}
+
+#[derive(Deserialize)]
+struct ConfirmRequest {
+    packages: Vec<String>,
+}
+
+enum ApiError {
+    Unauthorized,
+    BadRequest(String),
+    Core(CoreError),
+    Io(io::Error),
+}
+
+impl From<CoreError> for ApiError {
+    fn from(err: CoreError) -> Self {
+        Self::Core(err)
+    }
+}
+
+impl From<io::Error> for ApiError {
+    fn from(err: io::Error) -> Self {
+        Self::Io(err)
+    }
+}
+
+impl IntoResponse for ApiError {
+    fn into_response(self) -> Response {
+        let (status, error) = match self {
+            Self::Unauthorized => (StatusCode::UNAUTHORIZED, "unauthorized".to_owned()),
+            Self::BadRequest(msg) => (StatusCode::BAD_REQUEST, msg),
+            Self::Core(err) => (StatusCode::INTERNAL_SERVER_ERROR, err.to_string()),
+            Self::Io(err) => (StatusCode::INTERNAL_SERVER_ERROR, err.to_string()),
+        };
+        (status, Json(ErrorBody { error })).into_response()
+    }
+}
+
+struct TempDirGuard(PathBuf);
+
+impl Drop for TempDirGuard {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+/// Loads `<data_dir>/api-token` if present, or generates and persists a fresh 32-byte hex token.
+///
+/// The token value is never logged; callers should log only the returned file path.
+pub fn load_or_create_token(data_dir: &Path) -> io::Result<(String, PathBuf)> {
+    let path = data_dir.join(TOKEN_FILE);
+    match std::fs::read_to_string(&path) {
+        Ok(raw) => {
+            let token = raw.trim();
+            if token.is_empty() || !token.bytes().all(|b| b.is_ascii_graphic()) {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    "api token file is empty or invalid",
+                ));
+            }
+            Ok((token.to_owned(), path))
+        }
+        Err(err) if err.kind() == io::ErrorKind::NotFound => {
+            std::fs::create_dir_all(data_dir)?;
+            let mut bytes = [0u8; 32];
+            getrandom::fill(&mut bytes).map_err(|e| io::Error::other(e.to_string()))?;
+            let token = hex::encode(bytes);
+            let mut opts = OpenOptions::new();
+            opts.write(true).create_new(true);
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::OpenOptionsExt;
+                opts.mode(0o600);
+            }
+            // On Windows, rely on the per-user data directory ACL.
+            let mut file = opts.open(&path)?;
+            file.write_all(token.as_bytes())?;
+            file.write_all(b"\n")?;
+            Ok((token, path))
+        }
+        Err(err) => Err(err),
+    }
+}
+
+/// Keeps only the final file-name component of `raw`, rejecting empty, traversal, or control names.
+#[must_use]
+pub fn sanitize_container_filename(raw: &str) -> Option<&str> {
+    let name = raw.rsplit(['/', '\\']).next()?;
+    if name.is_empty()
+        || name == "."
+        || name == ".."
+        || name.contains(':')
+        || name.bytes().any(|b| b < 0x20 || b == 0x7f)
+    {
+        return None;
+    }
+    Some(name)
+}
+
+/// Builds the authenticated `/v1` HTTP JSON + SSE router over `core`.
+pub fn router(core: CoreClient, token: String) -> Router {
+    let state = AppState { core, token };
+    let v1 = Router::new()
+        .route("/downloads", get(list_downloads))
+        .route("/downloads/start", post(start_all))
+        .route("/downloads/pause", post(pause_all))
+        .route("/linkgrabber", get(list_linkgrabber))
+        .route("/linkgrabber/confirm", post(confirm_packages))
+        .route("/links", post(add_links))
+        .route("/containers", post(add_container))
+        .route("/packages/{id}/start", post(start_package))
+        .route("/packages/{id}/pause", post(pause_package))
+        .route("/packages/{id}", delete(remove_package))
+        .route("/config", get(get_config).put(put_config))
+        .route("/events", get(events));
+
+    Router::new()
+        .nest("/v1", v1)
+        .layer(middleware::from_fn_with_state(state.clone(), require_auth))
+        .with_state(state)
+}
+
+/// Binds `addr` and serves the authenticated `/v1` API until the socket closes or is aborted.
+pub async fn serve(core: CoreClient, addr: SocketAddr, token: String) -> io::Result<()> {
+    let listener = tokio::net::TcpListener::bind(addr).await?;
+    axum::serve(listener, router(core, token)).await
+}
+
+async fn require_auth(
+    State(state): State<AppState>,
+    req: Request,
+    next: Next,
+) -> Result<Response, ApiError> {
+    let authorized = req
+        .headers()
+        .get(AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.strip_prefix("Bearer "))
+        .is_some_and(|provided| bool::from(provided.as_bytes().ct_eq(state.token.as_bytes())));
+    if !authorized {
+        return Err(ApiError::Unauthorized);
+    }
+    Ok(next.run(req).await)
+}
+
+async fn list_downloads(
+    State(state): State<AppState>,
+) -> Result<Json<Vec<PackageSnapshot>>, ApiError> {
+    Ok(Json(state.core.downloads().await?))
+}
+
+async fn list_linkgrabber(
+    State(state): State<AppState>,
+) -> Result<Json<Vec<StagedLinkRecord>>, ApiError> {
+    Ok(Json(state.core.link_grabber().await?))
+}
+
+async fn add_links(
+    State(state): State<AppState>,
+    Json(body): Json<LinksRequest>,
+) -> Result<Json<IngestReport>, ApiError> {
+    Ok(Json(state.core.add_links(&body.text).await?))
+}
+
+async fn add_container(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Result<Json<IngestReport>, ApiError> {
+    let raw_name = headers
+        .get(FILENAME_HEADER)
+        .and_then(|v| v.to_str().ok())
+        .ok_or_else(|| ApiError::BadRequest("missing or non-UTF-8 X-Filename header".to_owned()))?;
+    let filename = sanitize_container_filename(raw_name)
+        .ok_or_else(|| ApiError::BadRequest("invalid X-Filename header".to_owned()))?;
+
+    let mut nonce = [0u8; 16];
+    getrandom::fill(&mut nonce).map_err(|e| io::Error::other(e.to_string()))?;
+    let dir = std::env::temp_dir().join(format!("fetchdeck-container-{}", hex::encode(nonce)));
+    tokio::fs::create_dir(&dir).await?;
+    let guard = TempDirGuard(dir);
+    let file_path = guard.0.join(filename);
+    tokio::fs::write(&file_path, &body).await?;
+
+    // `guard` removes the temp dir on every exit path.
+    Ok(Json(state.core.add_container(&file_path).await?))
+}
+
+async fn confirm_packages(
+    State(state): State<AppState>,
+    Json(body): Json<ConfirmRequest>,
+) -> Result<Json<Vec<String>>, ApiError> {
+    Ok(Json(state.core.confirm(&body.packages).await?))
+}
+
+async fn start_all(State(state): State<AppState>) -> Result<StatusCode, ApiError> {
+    state.core.start_all().await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn pause_all(State(state): State<AppState>) -> StatusCode {
+    state.core.pause_all().await;
+    StatusCode::NO_CONTENT
+}
+
+async fn start_package(
+    State(state): State<AppState>,
+    AxumPath(id): AxumPath<String>,
+) -> Result<StatusCode, ApiError> {
+    state.core.start(&id).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn pause_package(
+    State(state): State<AppState>,
+    AxumPath(id): AxumPath<String>,
+) -> Result<StatusCode, ApiError> {
+    state.core.pause(&id).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn remove_package(
+    State(state): State<AppState>,
+    AxumPath(id): AxumPath<String>,
+) -> Result<StatusCode, ApiError> {
+    state.core.remove(&id).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn get_config(State(state): State<AppState>) -> Json<AppConfig> {
+    Json(state.core.config().await)
+}
+
+async fn put_config(
+    State(state): State<AppState>,
+    Json(mut incoming): Json<AppConfig>,
+) -> Result<StatusCode, ApiError> {
+    incoming.api_bind = state.core.config().await.api_bind;
+    state.core.update_config(incoming).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn events(
+    State(state): State<AppState>,
+) -> Sse<impl Stream<Item = Result<Event, Infallible>>> {
+    let rx = state.core.subscribe();
+    let stream = futures_util::stream::unfold(rx, |mut rx| async move {
+        loop {
+            match rx.recv().await {
+                Ok(event) => match Event::default().json_data(&event) {
+                    Ok(ev) => return Some((Ok(ev), rx)),
+                    Err(err) => tracing::warn!(%err, "failed to serialize SSE event"),
+                },
+                Err(RecvError::Lagged(_)) => {
+                    return Some((Ok(Event::default().event("lagged").data("")), rx));
+                }
+                Err(RecvError::Closed) => return None,
+            }
+        }
+    });
+    Sse::new(stream).keep_alive(KeepAlive::default())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::sanitize_container_filename;
+
+    #[test]
+    fn sanitize_strips_paths_and_rejects_bad_names() {
+        assert_eq!(sanitize_container_filename("test.rsdf"), Some("test.rsdf"));
+        assert_eq!(
+            sanitize_container_filename("../../evil.rsdf"),
+            Some("evil.rsdf")
+        );
+        assert_eq!(
+            sanitize_container_filename(r"C:\Users\me\..\..\evil.ccf"),
+            Some("evil.ccf")
+        );
+        assert_eq!(
+            sanitize_container_filename("/abs/path/a.dlc"),
+            Some("a.dlc")
+        );
+        assert_eq!(sanitize_container_filename(""), None);
+        assert_eq!(sanitize_container_filename("."), None);
+        assert_eq!(sanitize_container_filename(".."), None);
+        assert_eq!(sanitize_container_filename("dir/"), None);
+        assert_eq!(sanitize_container_filename("bad\0name.rsdf"), None);
+        assert_eq!(sanitize_container_filename("C:evil.rsdf"), None);
+    }
+}

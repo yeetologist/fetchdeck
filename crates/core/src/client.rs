@@ -7,6 +7,7 @@ use std::sync::{Arc, Weak};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use fetchdeck_plugin_rt::{PluginKind, QuickJsHost, ytdlp};
+use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use tokio::sync::{Mutex, Notify, RwLock, broadcast, mpsc, watch};
 
@@ -43,7 +44,8 @@ pub enum CoreError {
 }
 
 /// Broadcast notifications; on `RecvError::Lagged` re-read the snapshots.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "type")]
 pub enum CoreEvent {
     ItemProgress {
         item_id: String,
@@ -69,7 +71,7 @@ pub enum CoreEvent {
     },
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PackageSnapshot {
     pub package: DownloadPackageRecord,
     pub items: Vec<DownloadItemRecord>,

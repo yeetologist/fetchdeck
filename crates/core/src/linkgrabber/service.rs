@@ -4,6 +4,7 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
+use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use tokio::sync::{Semaphore, mpsc, watch};
 use tokio::task::JoinSet;
@@ -42,7 +43,7 @@ pub enum LinkGrabberError {
 }
 
 /// Summary returned after ingesting raw text or a container file into `LinkGrabber`.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct IngestReport {
     pub packages: Vec<GrabbedPackage>,
     pub filtered_out: usize,

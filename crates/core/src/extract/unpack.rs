@@ -6,6 +6,7 @@ use std::io::{self, BufReader, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
+use serde::{Deserialize, Serialize};
 use sevenz_rust2::{ArchiveEntry, ArchiveReader, EntryDecision, Password};
 use thiserror::Error;
 use zip::result::ZipError;
@@ -40,7 +41,7 @@ pub enum ExtractError {
 }
 
 /// Outcome of one successful archive-set extraction.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ExtractReport {
     /// Directory the entries were written into (smart subfolder when one was needed).
     pub dest: PathBuf,

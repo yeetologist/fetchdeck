@@ -95,7 +95,7 @@ impl Default for ExtractionConfig {
     }
 }
 
-/// Persisted application configuration (ADR-007, ADR-014, ADR-015).
+/// Persisted application configuration (ADR-007, ADR-014, ADR-015, ADR-019).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AppConfig {
     pub default_download_dir: String,
@@ -106,6 +106,8 @@ pub struct AppConfig {
     pub clipboard_monitor_enabled: bool,
     pub extraction: ExtractionConfig,
     pub dlc_key_service_url: Option<String>,
+    #[serde(default)]
+    pub api_bind: Option<std::net::SocketAddr>,
 }
 
 impl Default for AppConfig {
@@ -119,6 +121,7 @@ impl Default for AppConfig {
             clipboard_monitor_enabled: true,
             extraction: ExtractionConfig::default(),
             dlc_key_service_url: None,
+            api_bind: None,
         }
     }
 }
