@@ -31,16 +31,16 @@ Cargo workspace (Rust Edition 2024, `unsafe_code = "forbid"`, `clippy::pedantic`
 - **Git workflow:** After all gates pass for a completed unit, update `MAP.md` and **commit + push to `origin/main` automatically** without asking.
 - **Checkpoints:** Pause for user approval between units and write/update `HANDOFF.md` at Wave checkpoints (end of Wave 2, end of Wave 3).
 
-## 5. Current Progress (as of `3c88f20`)
+## 5. Current Progress
 - **Wave 1 (4/4 done):** `unit-01-container-crypto`, `unit-02-byte-range-chunking`, `unit-03-link-parsing-naming`, `unit-04-archive-detection` + Wave 1 hardening.
-- **Wave 2 (3/5 done + ponytail cleanup):**
+- **Wave 2 (4/5 done + ponytail cleanup):**
   - `unit-05-queue-persistence` — done (`storage/mod.rs`, `turso`)
   - `unit-06-http-download-engine` — done (`engine/{http,throttle,fs_util}.rs`, unified single/multi-chunk transfer)
   - `unit-07-linkgrabber-service` — done (`linkgrabber/service.rs`, concurrent probe via `HttpDownloadEngine::probe`, container ingest, `arboard` clipboard watcher)
-- **Test baseline:** 38 passed, 0 failed across workspace; all GitHub Actions jobs green across Windows, Linux, macOS, and TS plugins.
+  - `unit-08-archive-extractor` — done (`extract/unpack.rs`: pure-Rust `zip` + `sevenz-rust2`, `7z`/`unrar`/`unar` CLI fallback)
+- **Test baseline:** 45 passed, 0 failed across workspace; all GitHub Actions jobs green across Windows, Linux, macOS, and TS plugins.
 - **Remaining:**
-  - `unit-08-archive-extractor` *(next)*: pure-Rust `zip` + `sevenz-rust2` (multi-volume `Read + Seek` adapter) + external CLI (`7z`/`unrar`/`unar`) fallback for RAR (ADR-008), smart subfolder & keep-archives defaults (ADR-015), Zip-Slip via `extract::manifest::sanitize_entry_path`, password list trial.
-  - `unit-09-plugin-runtime`: `rquickjs` sandboxed ESM host + `yt-dlp` fallback, hot-reload `plugins/dist/`.
+  - `unit-09-plugin-runtime` *(next)*: `rquickjs` sandboxed ESM host + `yt-dlp` fallback, hot-reload `plugins/dist/`.
   - **Wave 2 Checkpoint:** Update `HANDOFF.md` & `MAP.md`, stop for review.
   - **Wave 3:** `unit-10-gpui-shell`, `unit-11-gpui-views`, `unit-12-e2e-verification`.
 
@@ -66,5 +66,5 @@ bun run build
 
 ## 8. Resume Checklist for Next Session
 1. Run `git status` and `gh run list -R yeetologist/fetchdeck --limit 3` to verify latest CI passed.
-2. Read `MAP.md` for `unit-08-archive-extractor` and confirm scope with the user (or proceed if already approved).
-3. Claim `unit-08-archive-extractor` in `MAP.md`, implement with minimal code + tests, pass all Section 6 gates, mark done, commit & push.
+2. Read `MAP.md` for `unit-09-plugin-runtime` and confirm scope with the user (or proceed if already approved).
+3. Claim `unit-09-plugin-runtime` in `MAP.md`, implement with minimal code + tests, pass all Section 6 gates, mark done, commit & push.

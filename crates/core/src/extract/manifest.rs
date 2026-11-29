@@ -195,5 +195,9 @@ pub fn sanitize_entry_path(raw: &str) -> Option<PathBuf> {
         clean.push(segment);
     }
 
-    (!clean.as_os_str().is_empty()).then_some(clean)
+    // A segment like `C:x` would parse as a Windows drive prefix and escape the destination.
+    let normal = clean
+        .components()
+        .all(|c| matches!(c, std::path::Component::Normal(_)));
+    (normal && !clean.as_os_str().is_empty()).then_some(clean)
 }
