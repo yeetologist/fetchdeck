@@ -442,3 +442,116 @@ async fn cyberfile_folder_decrypt() {
     );
     assert_eq!(decrypted.links[1].size_bytes, Some(512));
 }
+
+#[tokio::test]
+async fn fileditch_direct_and_share_resolve() {
+    let host = catalog_host(
+        &["fileditch", "fileditch-album"],
+        &plugin_replay("hosters/fileditch/replay.json"),
+    )
+    .await;
+
+    let direct_url = "https://fileditchvids.st/sample-user/0123456789abcdef0123/sample%20file.mp4";
+    let online = host
+        .check_online(direct_url)
+        .await
+        .expect("fileditch direct check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample file.mp4"));
+    assert_eq!(online.size_bytes, Some(2_097_152));
+
+    let resolved = host
+        .resolve_download(direct_url)
+        .await
+        .expect("fileditch direct resolve_download");
+    assert_eq!(resolved.url, direct_url);
+    assert_eq!(resolved.filename.as_deref(), Some("sample file.mp4"));
+    assert!(resolved.headers.is_empty());
+
+    let share_url = "https://fileditchfiles.me/file.php?f=/AAAAAAAA/sample-share.zip";
+    let share_online = host
+        .check_online(share_url)
+        .await
+        .expect("fileditch share check_online");
+    assert_eq!(share_online.state, OnlineState::Online);
+    assert_eq!(share_online.filename.as_deref(), Some("sample-share.zip"));
+    assert_eq!(share_online.size_bytes, Some(4 * 1024 * 1024));
+
+    let share_resolved = host
+        .resolve_download(share_url)
+        .await
+        .expect("fileditch share resolve_download");
+    assert_eq!(
+        share_resolved.url,
+        "https://cdn.example.invalid/sample-user/AAAAAAAA/sample-share.zip"
+    );
+    assert_eq!(share_resolved.filename.as_deref(), Some("sample-share.zip"));
+    assert_eq!(
+        share_resolved.headers.get("Referer").map(String::as_str),
+        Some(share_url)
+    );
+}
+
+#[tokio::test]
+async fn fileditch_offline_and_challenge() {
+    let host = catalog_host(
+        &["fileditch", "fileditch-album"],
+        &plugin_replay("hosters/fileditch/replay.json"),
+    )
+    .await;
+
+    let direct_offline = host
+        .check_online("https://fileditchvids.st/sample-user/deadbeef000000000000/missing.mp4")
+        .await
+        .expect("fileditch direct offline");
+    assert_eq!(direct_offline.state, OnlineState::Offline);
+
+    let html_offline = host
+        .check_online("https://fileditchfiles.me/file.php?f=/MISSING1/removed.zip")
+        .await
+        .expect("fileditch html offline");
+    assert_eq!(html_offline.state, OnlineState::Offline);
+
+    let err = host
+        .check_online("https://fileditchvids.st/sample-user/bbbbbbbbbbbbbbbbbbbb/blocked.mp4")
+        .await
+        .expect_err("fileditch challenge should fail");
+    assert!(
+        matches!(err, PluginError::Execution(ref m) if m.contains("blocked by bot protection")),
+        "{err:?}"
+    );
+}
+
+#[tokio::test]
+async fn fileditch_album_decrypt() {
+    let host = catalog_host(
+        &["fileditch", "fileditch-album"],
+        &plugin_replay("decrypters/fileditch-album/replay.json"),
+    )
+    .await;
+
+    let decrypted = host
+        .decrypt_links("https://fileditchalbums.st/ALBUM00001")
+        .await
+        .expect("fileditch album decrypt");
+    assert_eq!(decrypted.package_name.as_deref(), Some("Sample Album"));
+    assert_eq!(decrypted.links.len(), 2);
+    assert_eq!(
+        decrypted.links[0].url,
+        "https://fileditchvids.st/sample-user/0123456789abcdef0123/sample-file.mp4"
+    );
+    assert_eq!(
+        decrypted.links[0].filename.as_deref(),
+        Some("sample-file.mp4")
+    );
+    assert_eq!(decrypted.links[0].size_bytes, Some(2_097_152));
+    assert_eq!(
+        decrypted.links[1].url,
+        "https://fileditchfiles.st/sample-user/fedcba9876543210fedc/second-file.zip"
+    );
+    assert_eq!(
+        decrypted.links[1].filename.as_deref(),
+        Some("second-file.zip")
+    );
+    assert_eq!(decrypted.links[1].size_bytes, Some(512 * 1024));
+}

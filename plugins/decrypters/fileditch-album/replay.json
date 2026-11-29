@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://fileditchalbums.st/ALBUM00001",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><head><title>Sample Album · FileDitch Albums</title></head><body><h1 class=\"title\">Sample Album</h1><nav class=\"pager\"><a href=\"/ALBUM00001?p=2\" rel=\"next\">2</a></nav><article class=\"card\"><div class=\"cbody\"><a class=\"name\" href=\"https://fileditchvids.st/sample-user/0123456789abcdef0123/sample-file.mp4\">sample-file.mp4</a><div class=\"cmeta\"><span class=\"size\">2.00 MB</span></div></div></article><article class=\"card gone\"><div class=\"cbody\"><a class=\"name\" href=\"https://itsfileditchfiles.st/sample-user/deadbeef000000000000/gone.mp4\">gone.mp4</a><div class=\"cmeta\"><span class=\"chip gone\">gone</span></div></div></article></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://fileditchalbums.st/ALBUM00001?p=2",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><head><title>Sample Album · FileDitch Albums</title></head><body><h1 class=\"title\">Sample Album</h1><nav class=\"pager\"><a href=\"/ALBUM00001\" rel=\"prev\">1</a></nav><article class=\"card\"><div class=\"cbody\"><a class=\"name\" href=\"https://fileditchfiles.st/sample-user/fedcba9876543210fedc/second-file.zip\">second-file.zip</a><div class=\"cmeta\"><span class=\"size\">512 KB</span></div></div></article></body></html>"
+  }
+]

@@ -1,0 +1,57 @@
+[
+  {
+    "method": "HEAD",
+    "url": "https://fileditchvids.st/sample-user/0123456789abcdef0123/sample%20file.mp4",
+    "status": 200,
+    "headers": {
+      "content-type": "video/mp4",
+      "content-length": "2097152"
+    },
+    "text": ""
+  },
+  {
+    "method": "GET",
+    "url": "https://fileditchfiles.me/file.php?f=/AAAAAAAA/sample-share.zip",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><head><title>sample-share.zip</title></head><body><span class=\"size\">4.00 MB</span><script>var u = [\"https:\\/\\/cdn.example.invalid\\/\",\"sample-user\\/\",\"AAAAAAAA\\/\",\"sample-share.zip\"].join(\"\");</script></body></html>"
+  },
+  {
+    "method": "HEAD",
+    "url": "https://fileditchvids.st/sample-user/deadbeef000000000000/missing.mp4",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": ""
+  },
+  {
+    "method": "GET",
+    "url": "https://fileditchfiles.me/file.php?f=/MISSING1/removed.zip",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><head><title>FileDitch</title></head><body><h2>File unreachable</h2><p>This file has probably been removed.</p></body></html>"
+  },
+  {
+    "method": "HEAD",
+    "url": "https://fileditchvids.st/sample-user/bbbbbbbbbbbbbbbbbbbb/blocked.mp4",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": ""
+  },
+  {
+    "method": "GET",
+    "url": "https://fileditchvids.st/sample-user/bbbbbbbbbbbbbbbbbbbb/blocked.mp4",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><head><title>blocked.mp4</title></head><body><div class=\"verifying-overlay\"><div class=\"spinner\"></div><p>Verifying your browser…</p></div></body></html>"
+  }
+]
