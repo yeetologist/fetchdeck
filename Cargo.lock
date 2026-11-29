@@ -2098,6 +2098,7 @@ dependencies = [
  "dirs 7.0.0",
  "fetchdeck-core",
  "fetchdeck-plugin-rt",
+ "fetchdeck-server",
  "gpui-kit",
  "tokio",
  "tracing",

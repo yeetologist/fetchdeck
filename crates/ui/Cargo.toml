@@ -16,6 +16,7 @@ path = "src/main.rs"
 dirs = "7.0.0"
 fetchdeck-core = { path = "../core" }
 fetchdeck-plugin-rt = { path = "../plugin-rt" }
+fetchdeck-server = { version = "0.1.0", path = "../server" }
 gpui-kit = "=0.11.0"
 tokio.workspace = true
 tracing.workspace = true

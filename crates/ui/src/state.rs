@@ -1,6 +1,7 @@
 //! UI-free view-model for the shell, so it can be unit-tested without a window.
 
 use std::collections::{HashMap, HashSet};
+use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 
 use fetchdeck_core::client::{CoreEvent, PackageSnapshot};
@@ -10,6 +11,7 @@ use fetchdeck_core::storage::{AppConfig, CollisionPolicy, DownloadStatus, Staged
 
 pub const TABS: [&str; 3] = ["Downloads", "LinkGrabber", "Settings"];
 pub const LINKGRABBER_TAB: usize = 1;
+pub const DEFAULT_API_BIND: &str = "127.0.0.1:7313";
 pub const SPEED_PRESETS: [Option<u64>; 5] = [
     None,
     Some(512 * 1024),
@@ -44,6 +46,7 @@ pub struct ShellState {
     pub last_error: Option<String>,
     pub clipboard_monitor: bool,
     pub speed_limit: Option<u64>,
+    pub remote: bool,
 }
 
 impl ShellState {
@@ -73,7 +76,9 @@ impl ShellState {
                 }
                 Update::Refresh
             }
-            CoreEvent::LinkGrabberChanged | CoreEvent::DownloadsChanged => Update::Refresh,
+            CoreEvent::LinkGrabberChanged | CoreEvent::DownloadsChanged | CoreEvent::Resync => {
+                Update::Refresh
+            }
         }
     }
 
@@ -398,7 +403,7 @@ fn speed_label(speed: u64) -> String {
     }
 }
 
-/// The seven Settings fields as typed; only [`SettingsForm::merge`] turns them into config.
+/// Settings fields as typed; only [`SettingsForm::merge`] turns them into config.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SettingsForm {
     pub download_dir: String,
@@ -408,6 +413,9 @@ pub struct SettingsForm {
     pub auto_extract: bool,
     pub passwords: String,
     pub dlc_key_service_url: String,
+    pub api_enabled: bool,
+    pub api_bind: String,
+    pub remote: bool,
 }
 
 impl SettingsForm {
@@ -420,10 +428,31 @@ impl SettingsForm {
             auto_extract: config.extraction.auto_extract_enabled,
             passwords: config.extraction.passwords.join("\n"),
             dlc_key_service_url: config.dlc_key_service_url.clone().unwrap_or_default(),
+            api_enabled: config.api_bind.is_some(),
+            api_bind: config
+                .api_bind
+                .map_or_else(|| DEFAULT_API_BIND.to_owned(), |addr| addr.to_string()),
+            remote: false,
         }
     }
 
-    /// Validates and writes the seven fields onto `fresh`, leaving every other field as the core has it.
+    #[must_use]
+    pub const fn with_remote(mut self, remote: bool) -> Self {
+        self.remote = remote;
+        self
+    }
+
+    #[must_use]
+    pub const fn can_browse_download_dir(&self) -> bool {
+        !self.remote
+    }
+
+    #[must_use]
+    pub const fn show_api_settings(&self) -> bool {
+        !self.remote
+    }
+
+    /// Validates and writes the form fields onto `fresh`, leaving every other field as the core has it.
     pub fn merge(&self, mut fresh: AppConfig) -> Result<AppConfig, String> {
         let dir = self.download_dir.trim();
         if dir.is_empty() {
@@ -444,6 +473,17 @@ impl SettingsForm {
             .collect();
         fresh.dlc_key_service_url =
             parse_optional_http_url(&self.dlc_key_service_url, "DLC key service URL")?;
+        if !self.remote {
+            fresh.api_bind = if self.api_enabled {
+                let raw = self.api_bind.trim();
+                let addr = raw.parse::<SocketAddr>().map_err(|_| {
+                    "API bind address must be a valid host:port (e.g. 127.0.0.1:7313)".to_owned()
+                })?;
+                Some(addr)
+            } else {
+                None
+            };
+        }
         Ok(fresh)
     }
 }
@@ -601,6 +641,7 @@ mod tests {
         assert_eq!(state.apply(&progress), Update::Rows);
         assert_eq!(state.apply(&CoreEvent::DownloadsChanged), Update::Refresh);
         assert_eq!(state.apply(&CoreEvent::LinkGrabberChanged), Update::Refresh);
+        assert_eq!(state.apply(&CoreEvent::Resync), Update::Refresh);
     }
 
     #[test]
@@ -789,6 +830,51 @@ mod tests {
                 "expected err for {invalid:?}"
             );
         }
+    }
+
+    #[test]
+    fn remote_mode_and_api_bind_settings() {
+        let local_form = SettingsForm::from_config(&AppConfig::default());
+        assert!(local_form.can_browse_download_dir());
+        assert!(local_form.show_api_settings());
+        assert!(!local_form.api_enabled);
+        assert_eq!(local_form.api_bind, DEFAULT_API_BIND);
+
+        let remote_form = SettingsForm::from_config(&AppConfig::default()).with_remote(true);
+        assert!(!remote_form.can_browse_download_dir());
+        assert!(!remote_form.show_api_settings());
+
+        // Checked + valid SocketAddr -> Some(addr).
+        let mut enabled = local_form.clone();
+        enabled.api_enabled = true;
+        enabled.api_bind = " 127.0.0.1:7313 ".into();
+        let merged = enabled.merge(AppConfig::default()).expect("valid api_bind");
+        let expected: SocketAddr = "127.0.0.1:7313".parse().expect("addr");
+        assert_eq!(merged.api_bind, Some(expected));
+
+        // Unchecked -> None, even if api_bind text is non-empty or invalid.
+        let mut disabled = SettingsForm::from_config(&merged);
+        assert!(disabled.api_enabled);
+        assert_eq!(disabled.api_bind, "127.0.0.1:7313");
+        disabled.api_enabled = false;
+        disabled.api_bind = "not-a-socket".into();
+        let cleared = disabled.merge(merged.clone()).expect("unchecked clears");
+        assert_eq!(cleared.api_bind, None);
+
+        // Checked + invalid SocketAddr -> Err.
+        let mut bad = local_form;
+        bad.api_enabled = true;
+        bad.api_bind = "not-a-socket".into();
+        assert!(bad.merge(AppConfig::default()).is_err());
+
+        // Remote mode preserves fresh.api_bind without validating hidden fields.
+        let mut remote_bad = SettingsForm::from_config(&merged).with_remote(true);
+        remote_bad.api_enabled = true;
+        remote_bad.api_bind = "not-a-socket".into();
+        let kept = remote_bad
+            .merge(merged.clone())
+            .expect("remote mode ignores api_bind");
+        assert_eq!(kept.api_bind, Some(expected));
     }
 
     #[test]

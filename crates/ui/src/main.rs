@@ -1,4 +1,4 @@
-//! `FetchDeck` desktop app (GPUI shell over the in-process core).
+//! `FetchDeck` desktop app (GPUI shell over the in-process or remote core).
 
 mod shell;
 mod state;
@@ -6,6 +6,7 @@ mod tables;
 
 use std::error::Error;
 use std::path::{Path, PathBuf};
+use std::process::ExitCode;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -14,12 +15,66 @@ use fetchdeck_core::storage::QueueStore;
 use fetchdeck_plugin_rt::{HostConfig, QuickJsHost};
 use gpui_kit::{AppContext, Bounds, TitlebarOptions, WindowBounds, WindowOptions, px, size};
 use tokio::runtime::{Handle, Runtime};
+use url::Url;
 
 use crate::shell::Shell;
 
 const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(3);
+const USAGE: &str = "Usage: fetchdeck [--connect <url> [--token <token>]]";
 
 type BoxError = Box<dyn Error + Send + Sync>;
+
+#[derive(Debug, PartialEq, Eq)]
+enum LaunchMode {
+    Local,
+    Remote { url: Url, token: String },
+}
+
+fn parse_launch_mode<I, S>(args: I, env_token: Option<String>) -> Result<LaunchMode, String>
+where
+    I: IntoIterator<Item = S>,
+    S: Into<String>,
+{
+    let mut connect: Option<String> = None;
+    let mut token: Option<String> = None;
+    let mut iter = args.into_iter().map(Into::into);
+    while let Some(arg) = iter.next() {
+        match arg.as_str() {
+            "--connect" => {
+                connect = Some(
+                    iter.next()
+                        .ok_or_else(|| "--connect requires a server URL".to_owned())?,
+                );
+            }
+            "--token" => {
+                token = Some(
+                    iter.next()
+                        .ok_or_else(|| "--token requires a value".to_owned())?,
+                );
+            }
+            other => return Err(format!("unknown argument: {other}")),
+        }
+    }
+    let Some(raw_url) = connect else {
+        if token.is_some() {
+            return Err("--token requires --connect <url>".to_owned());
+        }
+        return Ok(LaunchMode::Local);
+    };
+    let url = Url::parse(&raw_url).map_err(|err| format!("invalid --connect URL: {err}"))?;
+    if !matches!(url.scheme(), "http" | "https") || !url.has_host() {
+        return Err("--connect URL must be an http:// or https:// URL".to_owned());
+    }
+    let resolved_token = token
+        .or(env_token)
+        .map(|t| t.trim().to_owned())
+        .filter(|t| !t.is_empty())
+        .ok_or_else(|| "missing API token: pass --token or set FETCHDECK_TOKEN".to_owned())?;
+    Ok(LaunchMode::Remote {
+        url,
+        token: resolved_token,
+    })
+}
 
 fn data_dir() -> PathBuf {
     std::env::var_os("FETCHDECK_DATA_DIR")
@@ -59,9 +114,41 @@ fn shutdown(rt: &Handle, core: &CoreClient) {
     }
 }
 
-fn main() -> Result<(), BoxError> {
+fn run(mode: LaunchMode) -> Result<(), BoxError> {
     let rt = Runtime::new()?;
-    let core = rt.block_on(open_core(&data_dir()))?;
+    let (core, remote, token_path) = match mode {
+        LaunchMode::Local => {
+            let data = data_dir();
+            let core = rt.block_on(open_core(&data))?;
+            let config = rt.block_on(core.config());
+            if let Some(addr) = config.api_bind {
+                match fetchdeck_server::load_or_create_token(&data) {
+                    Ok((token, path)) => {
+                        tracing::info!(
+                            %addr,
+                            token_file = %path.display(),
+                            "starting remote API server"
+                        );
+                        let srv_core = core.clone();
+                        rt.spawn(async move {
+                            if let Err(err) = fetchdeck_server::serve(srv_core, addr, token).await {
+                                tracing::error!(%err, %addr, "remote API server failed");
+                            }
+                        });
+                    }
+                    Err(err) => {
+                        tracing::error!(%err, "failed to load or create API token");
+                    }
+                }
+            }
+            (core, false, Some(data.join("api-token")))
+        }
+        LaunchMode::Remote { url, token } => {
+            let core = rt.block_on(CoreClient::connect(url, token))?;
+            drop(core.spawn_clipboard_monitor());
+            (core, true, None)
+        }
+    };
     let config = rt.block_on(core.config());
     let handle = rt.handle().clone();
     gpui_kit::application()
@@ -84,11 +171,75 @@ fn main() -> Result<(), BoxError> {
                 ..WindowOptions::default()
             };
             if let Err(e) = gpui_kit::open_window(options, cx, |window, cx| {
-                cx.new(|cx| Shell::new(core, handle, &config, window, cx))
+                cx.new(|cx| Shell::new(core, handle, &config, remote, token_path, window, cx))
             }) {
                 tracing::error!("cannot open window: {e}");
                 cx.quit();
             }
         });
     Ok(())
+}
+
+fn main() -> ExitCode {
+    let env_token = std::env::var("FETCHDECK_TOKEN").ok();
+    let mode = match parse_launch_mode(std::env::args().skip(1), env_token) {
+        Ok(mode) => mode,
+        Err(err) => {
+            eprintln!("error: {err}\n{USAGE}");
+            return ExitCode::from(2);
+        }
+    };
+    if let Err(err) = run(mode) {
+        eprintln!("fetchdeck error: {err}");
+        return ExitCode::FAILURE;
+    }
+    ExitCode::SUCCESS
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parse_launch_mode_handles_local_remote_and_errors() {
+        assert_eq!(
+            parse_launch_mode(Vec::<String>::new(), None).expect("local mode"),
+            LaunchMode::Local
+        );
+        assert_eq!(
+            parse_launch_mode(
+                ["--connect", "http://127.0.0.1:7313", "--token", "abc"],
+                None
+            )
+            .expect("cli token"),
+            LaunchMode::Remote {
+                url: Url::parse("http://127.0.0.1:7313").expect("url"),
+                token: "abc".to_owned(),
+            }
+        );
+        assert_eq!(
+            parse_launch_mode(
+                ["--connect", "https://example.org/api"],
+                Some("env-tok".to_owned())
+            )
+            .expect("env token"),
+            LaunchMode::Remote {
+                url: Url::parse("https://example.org/api").expect("url"),
+                token: "env-tok".to_owned(),
+            }
+        );
+        // Missing token fails.
+        assert!(parse_launch_mode(["--connect", "http://127.0.0.1:7313"], None).is_err());
+        assert!(
+            parse_launch_mode(
+                ["--connect", "http://127.0.0.1:7313"],
+                Some("  ".to_owned())
+            )
+            .is_err()
+        );
+        // --token alone or bad URL or unknown arg fails.
+        assert!(parse_launch_mode(["--token", "abc"], None).is_err());
+        assert!(parse_launch_mode(["--connect", "ftp://example.org"], Some("t".into())).is_err());
+        assert!(parse_launch_mode(["--unknown"], None).is_err());
+    }
 }

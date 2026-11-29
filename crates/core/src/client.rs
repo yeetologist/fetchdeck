@@ -1,4 +1,6 @@
-//! In-process download controller behind the `CoreClient` handle (ADR-013).
+//! In-process and remote download controller behind the `CoreClient` handle (ADR-013, ADR-018).
+
+mod remote;
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -10,6 +12,9 @@ use fetchdeck_plugin_rt::{PluginKind, QuickJsHost, ytdlp};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use tokio::sync::{Mutex, Notify, RwLock, broadcast, mpsc, watch};
+use url::Url;
+
+use self::remote::RemoteCore;
 
 use crate::engine::byte_map::ByteRangeSnapshot;
 use crate::engine::http::{
@@ -41,9 +46,11 @@ pub enum CoreError {
     Download(#[from] DownloadError),
     #[error(transparent)]
     LinkGrabber(#[from] LinkGrabberError),
+    #[error("remote API error: {0}")]
+    Remote(String),
 }
 
-/// Broadcast notifications; on `RecvError::Lagged` re-read the snapshots.
+/// Broadcast notifications; on `RecvError::Lagged` or `Resync` re-read the snapshots.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "type")]
 pub enum CoreEvent {
@@ -69,6 +76,8 @@ pub enum CoreEvent {
         speed: u64,
         active: usize,
     },
+    /// Emitted by a remote client on (re)connect or server broadcast lag; never emitted locally.
+    Resync,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -77,10 +86,16 @@ pub struct PackageSnapshot {
     pub items: Vec<DownloadItemRecord>,
 }
 
-/// Cheap-to-clone handle to the download core (Phase 2 swaps the inner field for a remote one).
+/// Cheap-to-clone handle to the download core (in-process or remote HTTP/SSE).
 #[derive(Clone)]
 pub struct CoreClient {
-    inner: Arc<LocalCore>,
+    inner: Inner,
+}
+
+#[derive(Clone)]
+enum Inner {
+    Local(Arc<LocalCore>),
+    Remote(Arc<RemoteCore>),
 }
 
 struct LocalCore {
@@ -162,16 +177,33 @@ impl CoreClient {
         });
         spawn_scheduler(Arc::downgrade(&inner), Arc::clone(&inner.wake));
         spawn_stats(Arc::downgrade(&inner));
-        Ok(Self { inner })
+        Ok(Self {
+            inner: Inner::Local(inner),
+        })
+    }
+
+    /// Connects to a remote `FetchDeck` server over HTTP/SSE using a bearer token.
+    pub async fn connect(base: Url, token: String) -> Result<Self, CoreError> {
+        let remote = RemoteCore::connect(base, token).await?;
+        Ok(Self {
+            inner: Inner::Remote(Arc::new(remote)),
+        })
     }
 
     #[must_use]
     pub fn subscribe(&self) -> broadcast::Receiver<CoreEvent> {
-        self.inner.events.subscribe()
+        match &self.inner {
+            Inner::Local(local) => local.events.subscribe(),
+            Inner::Remote(remote) => remote.subscribe(),
+        }
     }
 
     pub async fn downloads(&self) -> Result<Vec<PackageSnapshot>, CoreError> {
-        let store = self.inner.store.lock().await;
+        let local = match &self.inner {
+            Inner::Remote(remote) => return remote.downloads().await,
+            Inner::Local(local) => local,
+        };
+        let store = local.store.lock().await;
         let mut out = Vec::new();
         for package in store.list_packages().await? {
             let items = store.list_items_by_package(&package.id).await?;
@@ -181,37 +213,44 @@ impl CoreClient {
     }
 
     pub async fn link_grabber(&self) -> Result<Vec<StagedLinkRecord>, CoreError> {
-        Ok(self.inner.store.lock().await.list_staged_links().await?)
+        match &self.inner {
+            Inner::Remote(remote) => remote.link_grabber().await,
+            Inner::Local(local) => Ok(local.store.lock().await.list_staged_links().await?),
+        }
     }
 
     /// Extracts links from text (decrypters expand them), checks them online and stages them.
     pub async fn add_links(&self, text: &str) -> Result<IngestReport, CoreError> {
-        let report = self
-            .inner
-            .grabber
-            .lock()
-            .await
-            .ingest_text(text, true)
-            .await;
-        self.inner.stage(&report).await?;
+        let local = match &self.inner {
+            Inner::Remote(remote) => return remote.add_links(text).await,
+            Inner::Local(local) => local,
+        };
+        let report = local.grabber.lock().await.ingest_text(text, true).await;
+        local.stage(&report).await?;
         Ok(report)
     }
 
     pub async fn add_container(&self, path: &Path) -> Result<IngestReport, CoreError> {
-        let report = self
-            .inner
+        let local = match &self.inner {
+            Inner::Remote(remote) => return remote.add_container(path).await,
+            Inner::Local(local) => local,
+        };
+        let report = local
             .grabber
             .lock()
             .await
             .ingest_container_file(path, true)
             .await?;
-        self.inner.stage(&report).await?;
+        local.stage(&report).await?;
         Ok(report)
     }
 
     /// Moves the named staged packages into the download queue; returns the new package ids.
     pub async fn confirm(&self, package_names: &[String]) -> Result<Vec<String>, CoreError> {
-        self.inner.confirm(package_names).await
+        match &self.inner {
+            Inner::Remote(remote) => remote.confirm(package_names).await,
+            Inner::Local(local) => local.confirm(package_names).await,
+        }
     }
 
     pub async fn confirm_all(&self) -> Result<Vec<String>, CoreError> {
@@ -222,15 +261,25 @@ impl CoreClient {
                 names.push(record.package_name);
             }
         }
-        self.inner.confirm(&names).await
+        self.confirm(&names).await
     }
 
     pub async fn start_all(&self) -> Result<(), CoreError> {
-        self.inner.requeue(None, &[DownloadStatus::Paused]).await
+        match &self.inner {
+            Inner::Remote(remote) => remote.start_all().await,
+            Inner::Local(local) => local.requeue(None, &[DownloadStatus::Paused]).await,
+        }
     }
 
     pub async fn pause_all(&self) {
-        let mut state = self.inner.state.lock().await;
+        let local = match &self.inner {
+            Inner::Remote(remote) => {
+                remote.pause_all().await;
+                return;
+            }
+            Inner::Local(local) => local,
+        };
+        let mut state = local.state.lock().await;
         state.running = false;
         for control in state.active.values() {
             control.send_replace(DownloadControl::Pause);
@@ -240,16 +289,24 @@ impl CoreClient {
     /// Requeues the package's paused and failed items and turns downloading on (globally, so other queued
     /// packages may start too).
     pub async fn start(&self, package_id: &str) -> Result<(), CoreError> {
-        self.inner
-            .requeue(
-                Some(package_id),
-                &[DownloadStatus::Paused, DownloadStatus::Failed],
-            )
-            .await
+        match &self.inner {
+            Inner::Remote(remote) => remote.start(package_id).await,
+            Inner::Local(local) => {
+                local
+                    .requeue(
+                        Some(package_id),
+                        &[DownloadStatus::Paused, DownloadStatus::Failed],
+                    )
+                    .await
+            }
+        }
     }
 
     pub async fn pause(&self, package_id: &str) -> Result<(), CoreError> {
-        let core = &self.inner;
+        let core = match &self.inner {
+            Inner::Remote(remote) => return remote.pause(package_id).await,
+            Inner::Local(local) => local,
+        };
         let state = core.state.lock().await;
         let items = core
             .store
@@ -270,7 +327,10 @@ impl CoreClient {
 
     /// Forgets the package and its items; files on disk are kept.
     pub async fn remove(&self, package_id: &str) -> Result<(), CoreError> {
-        let core = &self.inner;
+        let core = match &self.inner {
+            Inner::Remote(remote) => return remote.remove(package_id).await,
+            Inner::Local(local) => local,
+        };
         let urls = {
             let mut state = core.state.lock().await;
             let store = core.store.lock().await;
@@ -297,12 +357,18 @@ impl CoreClient {
 
     #[must_use]
     pub async fn config(&self) -> AppConfig {
-        self.inner.config.read().await.clone()
+        match &self.inner {
+            Inner::Remote(remote) => remote.config().await,
+            Inner::Local(local) => local.config.read().await.clone(),
+        }
     }
 
     /// Persists and applies a new configuration (speed limit, concurrency, clipboard, folder).
     pub async fn update_config(&self, config: AppConfig) -> Result<(), CoreError> {
-        let core = &self.inner;
+        let core = match &self.inner {
+            Inner::Remote(remote) => return remote.update_config(config).await,
+            Inner::Local(local) => local,
+        };
         core.store.lock().await.save_config(&config, now()).await?;
         core.limiter.set_limit(config.speed_limit_bytes_per_sec);
         core.clipboard
@@ -338,8 +404,15 @@ impl CoreClient {
     /// Starts watching the OS clipboard (follows `clipboard_monitor_enabled`); new text is added as links.
     #[must_use]
     pub fn spawn_clipboard_monitor(&self) -> tokio::task::JoinHandle<()> {
+        let clipboard_rx = match &self.inner {
+            Inner::Local(local) => local.clipboard.subscribe(),
+            Inner::Remote(remote) => {
+                // shortcut: clipboard toggles made by other clients are seen only after reconnect; upgrade by following CoreEvent config changes if multi-client use grows.
+                remote.clipboard_rx()
+            }
+        };
         let (tx, mut rx) = mpsc::channel(16);
-        let watcher = spawn_clipboard_watcher(CLIPBOARD_POLL, self.inner.clipboard.subscribe(), tx);
+        let watcher = spawn_clipboard_watcher(CLIPBOARD_POLL, clipboard_rx, tx);
         let client = self.clone();
         tokio::spawn(async move {
             while let Some(text) = rx.recv().await {
@@ -353,9 +426,16 @@ impl CoreClient {
 
     /// Pauses every transfer (saving resume state) and waits up to 10 s for them to stop.
     pub async fn shutdown(&self) {
+        let local = match &self.inner {
+            Inner::Remote(remote) => {
+                remote.shutdown();
+                return;
+            }
+            Inner::Local(local) => local,
+        };
         self.pause_all().await;
         for _ in 0..200 {
-            if self.inner.state.lock().await.active.is_empty() {
+            if local.state.lock().await.active.is_empty() {
                 return;
             }
             tokio::time::sleep(Duration::from_millis(50)).await;

@@ -17,8 +17,8 @@ use gpui_kit::component::tab::TabBar;
 use gpui_kit::component::table::{DataTable, TableState};
 use gpui_kit::component::{WindowExt, h_flex, v_flex};
 use gpui_kit::{
-    AppContext, Context, Entity, ExternalPaths, InteractiveElement, IntoElement, ParentElement,
-    PathPromptOptions, Render, Styled, Window, div, px,
+    AppContext, ClipboardItem, Context, Entity, ExternalPaths, InteractiveElement, IntoElement,
+    ParentElement, PathPromptOptions, Render, Styled, Window, div, px,
 };
 use tokio::runtime::Handle;
 use tokio::sync::broadcast::error::RecvError;
@@ -44,6 +44,8 @@ pub struct Shell {
     max_chunks: Entity<InputState>,
     passwords: Entity<TextareaState>,
     dlc_url: Entity<InputState>,
+    api_bind: Entity<InputState>,
+    token_path: Option<PathBuf>,
     /// Settings choices without an input entity; only loaded at start and after Save.
     form: SettingsForm,
 }
@@ -53,6 +55,8 @@ impl Shell {
         core: CoreClient,
         rt: Handle,
         config: &AppConfig,
+        remote: bool,
+        token_path: Option<PathBuf>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -61,6 +65,7 @@ impl Shell {
             let delegate = TreeTable::new(kind, me.clone());
             cx.new(|cx| TableState::new(delegate, window, cx))
         };
+        let initial_form = SettingsForm::from_config(config).with_remote(remote);
         let mut shell = Self {
             downloads: table(Kind::Downloads, window, cx),
             grabber: table(Kind::Grabber, window, cx),
@@ -70,13 +75,18 @@ impl Shell {
             max_chunks: cx.new(|cx| InputState::new(window, cx)),
             passwords: cx.new(|cx| TextareaState::new(window, cx).rows(4)),
             dlc_url: cx.new(|cx| InputState::new(window, cx)),
-            form: SettingsForm::from_config(config),
+            api_bind: cx.new(|cx| InputState::new(window, cx)),
+            token_path,
+            form: initial_form.clone(),
             core,
             rt,
-            state: ShellState::default(),
+            state: ShellState {
+                remote,
+                ..ShellState::default()
+            },
         };
         shell.state.load(config);
-        shell.fill_form(SettingsForm::from_config(config), window, cx);
+        shell.fill_form(initial_form, window, cx);
         shell.listen(cx);
         shell.refresh(cx);
         shell
@@ -116,8 +126,10 @@ impl Shell {
         cx.spawn(async move |this, cx| {
             loop {
                 let alive = match events.recv().await {
+                    Ok(CoreEvent::Resync) | Err(RecvError::Lagged(_)) => {
+                        this.update(cx, |this, cx| this.refresh(cx))
+                    }
                     Ok(event) => this.update(cx, |this, cx| this.on_event(&event, cx)),
-                    Err(RecvError::Lagged(_)) => this.update(cx, |this, cx| this.refresh(cx)),
                     Err(RecvError::Closed) => break,
                 };
                 if alive.is_err() {
@@ -298,6 +310,7 @@ impl Shell {
             (&self.max_concurrent, &form.max_concurrent),
             (&self.max_chunks, &form.max_chunks),
             (&self.dlc_url, &form.dlc_key_service_url),
+            (&self.api_bind, &form.api_bind),
         ] {
             input.update(cx, |input, cx| input.set_value(value.clone(), window, cx));
         }
@@ -314,6 +327,7 @@ impl Shell {
             max_chunks: self.max_chunks.read(cx).value().to_string(),
             passwords: self.passwords.read(cx).value().to_string(),
             dlc_key_service_url: self.dlc_url.read(cx).value().to_string(),
+            api_bind: self.api_bind.read(cx).value().to_string(),
             ..self.form.clone()
         }
     }
@@ -335,7 +349,9 @@ impl Shell {
                     Ok(config) => {
                         this.state.last_error = None;
                         this.state.load(&config);
-                        this.fill_form(SettingsForm::from_config(&config), window, cx);
+                        let form =
+                            SettingsForm::from_config(&config).with_remote(this.state.remote);
+                        this.fill_form(form, window, cx);
                     }
                     Err(e) => this.state.last_error = Some(e),
                 }
@@ -471,6 +487,42 @@ impl Shell {
             .child(div().flex_1().child(DataTable::new(&self.grabber)))
     }
 
+    fn api_settings_section(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let mut section = v_flex()
+            .gap_2()
+            .child(
+                Checkbox::new("serve-api")
+                    .label("Serve API (applies on restart)")
+                    .checked(self.form.api_enabled)
+                    .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                        this.form.api_enabled = *checked;
+                        cx.notify();
+                    })),
+            )
+            .child(
+                v_flex()
+                    .gap_1()
+                    .child(Label::new("API bind address"))
+                    .child(Input::new(&self.api_bind)),
+            );
+        if let Some(path) = &self.token_path {
+            let path_str = path.display().to_string();
+            let copy_value = path_str.clone();
+            section = section.child(
+                h_flex()
+                    .gap_2()
+                    .items_center()
+                    .child(Label::new(format!("API token file: {path_str}")))
+                    .child(Button::new("copy-token-path").label("Copy").on_click(
+                        move |_, _, cx| {
+                            cx.write_to_clipboard(ClipboardItem::new_string(copy_value.clone()));
+                        },
+                    )),
+            );
+        }
+        section
+    }
+
     fn settings_view(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let entity = cx.entity();
         let current = self.form.collision;
@@ -498,18 +550,24 @@ impl Shell {
                 .child(Label::new(label))
                 .child(Input::new(input))
         };
-        v_flex()
+        let mut dir_row = h_flex()
+            .gap_2()
+            .child(div().flex_1().child(Input::new(&self.dir)));
+        if self.form.can_browse_download_dir() {
+            dir_row = dir_row.child(
+                Button::new("browse")
+                    .label("Browse…")
+                    .on_click(cx.listener(|_, _, window, cx| Self::browse_folder(window, cx))),
+            );
+        }
+        let mut view = v_flex()
             .gap_3()
             .max_w(px(560.))
             .child(
-                v_flex().gap_1().child(Label::new("Download folder")).child(
-                    h_flex()
-                        .gap_2()
-                        .child(div().flex_1().child(Input::new(&self.dir)))
-                        .child(Button::new("browse").label("Browse…").on_click(
-                            cx.listener(|_, _, window, cx| Self::browse_folder(window, cx)),
-                        )),
-                ),
+                v_flex()
+                    .gap_1()
+                    .child(Label::new("Download folder"))
+                    .child(dir_row),
             )
             .child(field("Max concurrent downloads", &self.max_concurrent))
             .child(field("Max chunks per download", &self.max_chunks))
@@ -534,17 +592,20 @@ impl Shell {
                     .child(Label::new("Archive passwords (one per line)"))
                     .child(Textarea::new(&self.passwords)),
             )
-            .child(field("DLC key service URL (optional)", &self.dlc_url))
-            .child(Label::new(
-                "Max chunks and the existing-file rule apply to downloads started after saving; \
-                 the folder applies to links added after saving.",
-            ))
-            .child(
-                Button::new("save-settings")
-                    .primary()
-                    .label("Save")
-                    .on_click(cx.listener(|this, _, window, cx| this.save_settings(window, cx))),
-            )
+            .child(field("DLC key service URL (optional)", &self.dlc_url));
+        if self.form.show_api_settings() {
+            view = view.child(self.api_settings_section(cx));
+        }
+        view.child(Label::new(
+            "Max chunks and the existing-file rule apply to downloads started after saving; \
+             the folder applies to links added after saving.",
+        ))
+        .child(
+            Button::new("save-settings")
+                .primary()
+                .label("Save")
+                .on_click(cx.listener(|this, _, window, cx| this.save_settings(window, cx))),
+        )
     }
 
     fn status_bar(&self, cx: &mut Context<Self>) -> impl IntoElement {

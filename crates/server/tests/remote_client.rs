@@ -1,0 +1,415 @@
+use std::net::SocketAddr;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+use axum::Router;
+use axum::http::{HeaderMap, StatusCode, header};
+use axum::response::IntoResponse;
+use axum::routing::get;
+use fetchdeck_core::client::{CoreClient, CoreError, CoreEvent};
+use fetchdeck_core::storage::{DownloadStatus, QueueStore};
+use fetchdeck_server::router;
+use reqwest::Url;
+use serde::Deserialize;
+use tokio::sync::oneshot;
+
+const TEST_TOKEN: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+
+async fn make_core() -> CoreClient {
+    let store = QueueStore::open_in_memory().await.expect("in-memory store");
+    CoreClient::new(store, None).await.expect("core client")
+}
+
+async fn spawn_server(core: CoreClient, token: &str) -> (Url, tokio::task::JoinHandle<()>) {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind api listener");
+    let addr = listener.local_addr().expect("local addr");
+    let app = router(core, token.to_owned());
+    let handle = tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    let url = Url::parse(&format!("http://{addr}")).expect("server url");
+    (url, handle)
+}
+
+fn temp_dir(tag: &str) -> PathBuf {
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_nanos());
+    let dir = std::env::temp_dir().join(format!(
+        "fetchdeck_remote_test_{tag}_{}_{nanos}",
+        std::process::id()
+    ));
+    std::fs::create_dir_all(&dir).expect("create temp dir");
+    dir
+}
+
+/// Mock HTTP file server supporting `Range` requests for deterministic pause/resume.
+async fn spawn_payload_server(payload: Vec<u8>) -> (String, tokio::task::JoinHandle<()>) {
+    let data = Arc::new(payload);
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind file server");
+    let addr = listener.local_addr().expect("file addr");
+    let app = Router::new().route(
+        "/payload.bin",
+        get({
+            let data = Arc::clone(&data);
+            move |headers: HeaderMap| {
+                let data = Arc::clone(&data);
+                async move { serve_range(&data, &headers) }
+            }
+        }),
+    );
+    let handle = tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    (format!("http://{addr}/payload.bin"), handle)
+}
+
+fn serve_range(data: &[u8], headers: &HeaderMap) -> impl IntoResponse + use<> {
+    let total = data.len();
+    if let Some(range) = headers
+        .get(header::RANGE)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|s| s.strip_prefix("bytes="))
+    {
+        let mut parts = range.splitn(2, '-');
+        let start = parts
+            .next()
+            .and_then(|s| s.parse::<usize>().ok())
+            .unwrap_or(0);
+        let end = parts
+            .next()
+            .filter(|s| !s.is_empty())
+            .and_then(|s| s.parse::<usize>().ok())
+            .map_or(total.saturating_sub(1), |e| e.min(total.saturating_sub(1)));
+        if start <= end && start < total {
+            let slice = data[start..=end].to_vec();
+            return (
+                StatusCode::PARTIAL_CONTENT,
+                [
+                    (header::ACCEPT_RANGES, "bytes".to_owned()),
+                    (
+                        header::CONTENT_RANGE,
+                        format!("bytes {start}-{end}/{total}"),
+                    ),
+                    (header::CONTENT_LENGTH, slice.len().to_string()),
+                ],
+                slice,
+            );
+        }
+    }
+    (
+        StatusCode::OK,
+        [
+            (header::ACCEPT_RANGES, "bytes".to_owned()),
+            (
+                header::CONTENT_RANGE,
+                format!("bytes 0-{}/{total}", total.saturating_sub(1)),
+            ),
+            (header::CONTENT_LENGTH, total.to_string()),
+        ],
+        data.to_vec(),
+    )
+}
+
+/// Shared scenario exercising add -> confirm -> start -> progress -> pause -> resume -> complete.
+async fn run_parity_scenario(client: &CoreClient, file_url: &str, dl_dir: &Path, expected: &[u8]) {
+    let mut cfg = client.config().await;
+    cfg.default_download_dir = dl_dir.display().to_string();
+    cfg.max_chunks_per_download = 1;
+    cfg.speed_limit_bytes_per_sec = Some(16 * 1024);
+    client.update_config(cfg).await.expect("update config");
+
+    let mut rx = client.subscribe();
+
+    let report = client.add_links(file_url).await.expect("add_links");
+    assert_ne!(report.packages.len(), 0);
+
+    let ids = client.confirm_all().await.expect("confirm_all");
+    assert_eq!(ids.len(), 1);
+    let pkg_id = &ids[0];
+
+    client.start_all().await.expect("start_all");
+
+    // Wait for mid-transfer progress, then pause.
+    tokio::time::timeout(Duration::from_secs(10), async {
+        loop {
+            if let Ok(CoreEvent::ItemProgress { done, .. }) = rx.recv().await
+                && done > 0
+            {
+                break;
+            }
+        }
+    })
+    .await
+    .expect("timed out waiting for download progress");
+
+    client.pause(pkg_id).await.expect("pause package");
+
+    // Wait until the item reports Paused.
+    tokio::time::timeout(Duration::from_secs(10), async {
+        loop {
+            if let Ok(CoreEvent::ItemState {
+                status: DownloadStatus::Paused,
+                ..
+            }) = rx.recv().await
+            {
+                break;
+            }
+        }
+    })
+    .await
+    .expect("timed out waiting for Paused state");
+
+    let snaps = client.downloads().await.expect("downloads snapshot");
+    assert_eq!(snaps.len(), 1);
+    assert_eq!(snaps[0].items[0].status, DownloadStatus::Paused);
+
+    // Lift speed limit and resume to completion.
+    client.set_speed_limit(None).await.expect("clear limit");
+    client.start_all().await.expect("resume via start_all");
+
+    tokio::time::timeout(Duration::from_secs(15), async {
+        loop {
+            if let Ok(CoreEvent::ItemState {
+                status: DownloadStatus::Completed,
+                ..
+            }) = rx.recv().await
+            {
+                break;
+            }
+        }
+    })
+    .await
+    .expect("timed out waiting for Completed state");
+
+    let landed = std::fs::read(dl_dir.join("payload.bin")).expect("read downloaded file");
+    assert_eq!(landed, expected);
+}
+
+#[tokio::test]
+async fn parity_local_and_remote_download_lifecycle() {
+    let payload: Vec<u8> = (0..96 * 1024)
+        .map(|i| u8::try_from(i % 251).unwrap_or(0))
+        .collect();
+    let (file_url, file_server) = spawn_payload_server(payload.clone()).await;
+
+    // 1. Local CoreClient
+    let local_dir = temp_dir("parity_local");
+    let local_core = make_core().await;
+    run_parity_scenario(&local_core, &file_url, &local_dir, &payload).await;
+    local_core.shutdown().await;
+    let _ = std::fs::remove_dir_all(&local_dir);
+
+    // 2. Remote CoreClient against fetchdeck-server
+    let remote_dir = temp_dir("parity_remote");
+    let server_core = make_core().await;
+    let (base, api_server) = spawn_server(server_core.clone(), TEST_TOKEN).await;
+    let remote = CoreClient::connect(base, TEST_TOKEN.to_owned())
+        .await
+        .expect("connect remote");
+    run_parity_scenario(&remote, &file_url, &remote_dir, &payload).await;
+    remote.shutdown().await;
+    api_server.abort();
+    server_core.shutdown().await;
+    let _ = std::fs::remove_dir_all(&remote_dir);
+
+    file_server.abort();
+}
+
+/// Runs `fetchdeck-server` on its own Tokio runtime on a dedicated OS thread so shutting it
+/// down tears down open SSE connections cleanly.
+struct ThreadedServer {
+    addr: SocketAddr,
+    stop: Option<oneshot::Sender<()>>,
+    thread: Option<std::thread::JoinHandle<()>>,
+}
+
+impl ThreadedServer {
+    fn start(core: CoreClient, addr: SocketAddr, token: &str) -> Self {
+        let (addr_tx, addr_rx) = std::sync::mpsc::channel();
+        let (stop_tx, stop_rx) = oneshot::channel::<()>();
+        let token = token.to_owned();
+
+        let thread = std::thread::spawn(move || {
+            let rt = tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .expect("build server runtime");
+            rt.block_on(async move {
+                let deadline = Instant::now() + Duration::from_secs(3);
+                let listener = loop {
+                    match tokio::net::TcpListener::bind(addr).await {
+                        Ok(l) => break l,
+                        Err(err) if Instant::now() < deadline => {
+                            let _ = err;
+                            tokio::time::sleep(Duration::from_millis(50)).await;
+                        }
+                        Err(err) => panic!("failed to bind {addr}: {err}"),
+                    }
+                };
+                let bound = listener.local_addr().expect("local addr");
+                let _ = addr_tx.send(bound);
+                let app = router(core, token);
+                let server = tokio::spawn(async move {
+                    let _ = axum::serve(listener, app).await;
+                });
+                let _ = stop_rx.await;
+                server.abort();
+            });
+            // Tears down all open HTTP/SSE connections immediately.
+            rt.shutdown_timeout(Duration::from_millis(200));
+        });
+
+        let bound = addr_rx
+            .recv_timeout(Duration::from_secs(5))
+            .expect("server bound addr");
+        Self {
+            addr: bound,
+            stop: Some(stop_tx),
+            thread: Some(thread),
+        }
+    }
+
+    fn stop(mut self) {
+        if let Some(tx) = self.stop.take() {
+            let _ = tx.send(());
+        }
+        if let Some(handle) = self.thread.take() {
+            let _ = handle.join();
+        }
+    }
+}
+
+#[tokio::test]
+async fn sse_reconnect_emits_resync_and_resumes_live_events() {
+    let core = make_core().await;
+    let first_server = ThreadedServer::start(
+        core.clone(),
+        "127.0.0.1:0".parse().expect("addr"),
+        TEST_TOKEN,
+    );
+    let addr = first_server.addr;
+    let base = Url::parse(&format!("http://{addr}")).expect("base url");
+
+    let remote = CoreClient::connect(base, TEST_TOKEN.to_owned())
+        .await
+        .expect("connect");
+    let mut rx = remote.subscribe();
+
+    // Initial connect emits Resync.
+    let first = tokio::time::timeout(Duration::from_secs(5), rx.recv())
+        .await
+        .expect("initial resync timeout")
+        .expect("initial resync recv");
+    assert!(matches!(first, CoreEvent::Resync));
+
+    // Tear down server runtime (closes SSE socket), then restart on the same port.
+    first_server.stop();
+    let second_server = ThreadedServer::start(core.clone(), addr, TEST_TOKEN);
+
+    // Reconnect emits Resync again (backoff starts at 1 s).
+    tokio::time::timeout(Duration::from_secs(10), async {
+        loop {
+            if matches!(rx.recv().await, Ok(CoreEvent::Resync)) {
+                break;
+            }
+        }
+    })
+    .await
+    .expect("timed out waiting for reconnect Resync");
+
+    // Live events resume after reconnect.
+    remote
+        .add_links("http://example.invalid/after-reconnect.bin")
+        .await
+        .expect("add_links after reconnect");
+
+    tokio::time::timeout(Duration::from_secs(5), async {
+        loop {
+            if matches!(rx.recv().await, Ok(CoreEvent::LinkGrabberChanged)) {
+                break;
+            }
+        }
+    })
+    .await
+    .expect("timed out waiting for live LinkGrabberChanged after reconnect");
+
+    remote.shutdown().await;
+    second_server.stop();
+    core.shutdown().await;
+}
+
+#[derive(Deserialize)]
+struct ContainerFixture {
+    rsdf_hex: String,
+}
+
+#[tokio::test]
+async fn remote_add_container_matches_local_urls() {
+    let fixture: ContainerFixture = serde_json::from_str(include_str!(
+        "../../core/tests/fixtures/container_vectors.json"
+    ))
+    .expect("valid fixture");
+
+    let dir = temp_dir("container");
+    let rsdf_path = dir.join("sample.rsdf");
+    std::fs::write(&rsdf_path, &fixture.rsdf_hex).expect("write rsdf fixture");
+
+    let local_core = make_core().await;
+    local_core
+        .add_container(&rsdf_path)
+        .await
+        .expect("local add_container");
+    let mut local_urls: Vec<String> = local_core
+        .link_grabber()
+        .await
+        .expect("local grabber")
+        .into_iter()
+        .map(|r| r.link.url)
+        .collect();
+    local_urls.sort();
+    assert_ne!(local_urls.len(), 0);
+
+    let server_core = make_core().await;
+    let (base, server) = spawn_server(server_core.clone(), TEST_TOKEN).await;
+    let remote = CoreClient::connect(base, TEST_TOKEN.to_owned())
+        .await
+        .expect("connect remote");
+    remote
+        .add_container(&rsdf_path)
+        .await
+        .expect("remote add_container");
+    let mut remote_urls: Vec<String> = remote
+        .link_grabber()
+        .await
+        .expect("remote grabber")
+        .into_iter()
+        .map(|r| r.link.url)
+        .collect();
+    remote_urls.sort();
+
+    assert_eq!(remote_urls, local_urls);
+
+    remote.shutdown().await;
+    server.abort();
+    local_core.shutdown().await;
+    server_core.shutdown().await;
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[tokio::test]
+async fn connect_with_wrong_token_returns_remote_error() {
+    let core = make_core().await;
+    let (base, server) = spawn_server(core.clone(), TEST_TOKEN).await;
+
+    let result = CoreClient::connect(base, "wrong-token".to_owned()).await;
+    assert!(matches!(result, Err(CoreError::Remote(_))));
+
+    server.abort();
+    core.shutdown().await;
+}
