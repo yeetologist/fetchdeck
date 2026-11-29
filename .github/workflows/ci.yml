@@ -24,6 +24,13 @@ jobs:
         run: cargo fmt --all -- --check
       - name: Clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
+      - uses: oven-sh/setup-bun@v2
+      - name: Build plugin bundles
+        working-directory: plugins
+        run: bun run build
+      - name: Committed plugin-rt fixtures match a fresh build
+        if: matrix.os == 'ubuntu-latest'
+        run: git diff --exit-code -- crates/plugin-rt/tests/fixtures
       - name: Test
         run: cargo test --workspace
 

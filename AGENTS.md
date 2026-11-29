@@ -26,22 +26,22 @@ Cargo workspace (Rust Edition 2024, `unsafe_code = "forbid"`, `clippy::pedantic`
 
 ## 4. Standing Rules & Style
 - **Full Ponytail Mode (active):** Solve each unit with the smallest complete diff. Reuse existing modules (`HttpDownloadEngine::probe`, `sanitize_entry_path`, `CompiledRuleCriteria`, `ChunkScheduler::plan_batch`, etc.). No speculative abstractions, dead code, or unrequested knobs. End every turn with 1–2 lines noting what was skipped and any risk.
-- **Never hand-write `.js`:** Author all plugins/scripts in TypeScript under `plugins/`, linted with `biome` and bundled via `bun run build`.
+- **Never hand-write `.js`:** Author all plugins/scripts in TypeScript under `plugins/`, linted with `biome` and bundled via `bun run build`. Test plugins live in `plugins/fixtures/` and their bundles are committed to `crates/plugin-rt/tests/fixtures/` (rebuild + commit after editing; CI fails on drift).
 - **Rust safety & lints:** Zero `unsafe`, zero production `.unwrap()` / `.expect()` / `panic!()`, zero `clippy::pedantic` warnings (`-D warnings`). Keep functions < 100 lines (`clippy::too_many_lines`).
 - **Git workflow:** After all gates pass for a completed unit, update `MAP.md` and **commit + push to `origin/main` automatically** without asking.
 - **Checkpoints:** Pause for user approval between units and write/update `HANDOFF.md` at Wave checkpoints (end of Wave 2, end of Wave 3).
 
 ## 5. Current Progress
 - **Wave 1 (4/4 done):** `unit-01-container-crypto`, `unit-02-byte-range-chunking`, `unit-03-link-parsing-naming`, `unit-04-archive-detection` + Wave 1 hardening.
-- **Wave 2 (4/5 done + ponytail cleanup):**
+- **Wave 2 (5/5 done + ponytail cleanup) — at Wave 2 checkpoint, awaiting review:**
   - `unit-05-queue-persistence` — done (`storage/mod.rs`, `turso`)
   - `unit-06-http-download-engine` — done (`engine/{http,throttle,fs_util}.rs`, unified single/multi-chunk transfer)
   - `unit-07-linkgrabber-service` — done (`linkgrabber/service.rs`, concurrent probe via `HttpDownloadEngine::probe`, container ingest, `arboard` clipboard watcher)
   - `unit-08-archive-extractor` — done (`extract/unpack.rs`: pure-Rust `zip` + `sevenz-rust2`, `7z`/`unrar`/`unar` CLI fallback)
-- **Test baseline:** 45 passed, 0 failed across workspace; all GitHub Actions jobs green across Windows, Linux, macOS, and TS plugins.
+  - `unit-09-plugin-runtime` — done (`plugin-rt/src/{host,net,ytdlp}.rs`: `QuickJsHost`, sandboxed `http.fetch`, hot-reload, `yt-dlp` fallback)
+- **Test baseline:** 54 passed, 0 failed across workspace; all GitHub Actions jobs green across Windows, Linux, macOS, and TS plugins.
 - **Remaining:**
-  - `unit-09-plugin-runtime` *(next)*: `rquickjs` sandboxed ESM host + `yt-dlp` fallback, hot-reload `plugins/dist/`.
-  - **Wave 2 Checkpoint:** Update `HANDOFF.md` & `MAP.md`, stop for review.
+  - **Wave 2 Checkpoint (now):** `HANDOFF.md` & `MAP.md` updated; wait for user review before Wave 3.
   - **Wave 3:** `unit-10-gpui-shell`, `unit-11-gpui-views`, `unit-12-e2e-verification`.
 
 ## 6. Verification Gates (Run Before Every Commit)
@@ -66,5 +66,5 @@ bun run build
 
 ## 8. Resume Checklist for Next Session
 1. Run `git status` and `gh run list -R yeetologist/fetchdeck --limit 3` to verify latest CI passed.
-2. Read `MAP.md` for `unit-09-plugin-runtime` and confirm scope with the user (or proceed if already approved).
-3. Claim `unit-09-plugin-runtime` in `MAP.md`, implement with minimal code + tests, pass all Section 6 gates, mark done, commit & push.
+2. Confirm the user approved the Wave 2 checkpoint, then read `MAP.md` for `unit-10-gpui-shell` and confirm scope.
+3. Claim `unit-10-gpui-shell` in `MAP.md`, implement with minimal code + tests, pass all Section 6 gates, mark done, commit & push.

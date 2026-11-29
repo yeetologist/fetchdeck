@@ -9,5 +9,5 @@
     "isolatedModules": true,
     "verbatimModuleSyntax": true
   },
-  "include": ["sdk/**/*.ts", "examples/**/*.ts", "scripts/**/*.ts"]
+  "include": ["sdk/**/*.ts", "examples/**/*.ts", "fixtures/**/*.ts", "scripts/**/*.ts"]
 }

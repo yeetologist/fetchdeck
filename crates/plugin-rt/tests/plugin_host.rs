@@ -1,0 +1,239 @@
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+use fetchdeck_plugin_rt::{HostConfig, OnlineState, PluginError, PluginKind, QuickJsHost};
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::TcpListener;
+
+fn fixtures() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures")
+}
+
+fn test_config() -> HostConfig {
+    HostConfig {
+        call_timeout: Duration::from_secs(2),
+        memory_limit: 16 * 1024 * 1024,
+        allow_private_network: true,
+    }
+}
+
+fn temp_dir(tag: &str) -> PathBuf {
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_nanos());
+    let dir = std::env::temp_dir().join(format!("fetchdeck_plugins_{tag}_{nanos}"));
+    std::fs::create_dir_all(&dir).expect("temp dir");
+    dir
+}
+
+/// Tiny HTTP/1.1 server: `/file` (needs the cookie set by `/redirect` for GET), `/gone`, `/folder`.
+async fn mock_server() -> String {
+    let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
+    let base = format!("http://{}", listener.local_addr().expect("addr"));
+    tokio::spawn(async move {
+        while let Ok((mut socket, _)) = listener.accept().await {
+            tokio::spawn(async move {
+                let mut buf = vec![0u8; 8192];
+                let mut filled = 0;
+                while !buf[..filled].windows(4).any(|w| w == b"\r\n\r\n") && filled < buf.len() {
+                    match socket.read(&mut buf[filled..]).await {
+                        Ok(0) | Err(_) => return,
+                        Ok(n) => filled += n,
+                    }
+                }
+                let request = String::from_utf8_lossy(&buf[..filled]).to_ascii_lowercase();
+                let head = request.starts_with("head ");
+                let path = request.split_whitespace().nth(1).unwrap_or("/").to_owned();
+                let (status, extra, body) = match path.as_str() {
+                    "/file" if head => ("200 OK", "x-name: movie.mkv\r\n", "x".repeat(42)),
+                    "/file" if request.contains("cookie: sid=abc") => {
+                        ("200 OK", "", "movie.mkv\n".to_owned())
+                    }
+                    "/file" => ("403 Forbidden", "", "no-cookie".to_owned()),
+                    "/redirect" => (
+                        "302 Found",
+                        "location: /file\r\nset-cookie: sid=abc; Path=/\r\n",
+                        String::new(),
+                    ),
+                    "/folder" => (
+                        "200 OK",
+                        "",
+                        r#"<a href="https://a.example/1">1</a><a href="https://b.example/2">2</a>"#
+                            .to_owned(),
+                    ),
+                    _ => ("404 Not Found", "", String::new()),
+                };
+                let response = format!(
+                    "HTTP/1.1 {status}\r\ncontent-length: {}\r\nconnection: close\r\n{extra}\r\n{}",
+                    body.len(),
+                    if head { "" } else { body.as_str() }
+                );
+                let _ = socket.write_all(response.as_bytes()).await;
+            });
+        }
+    });
+    base
+}
+
+#[tokio::test]
+async fn loads_fixtures_and_routes_urls_by_kind_and_can_handle() {
+    let base = mock_server().await;
+    let host = QuickJsHost::new(fixtures(), test_config()).await;
+    let ids: Vec<String> = host.list().await.into_iter().map(|m| m.id).collect();
+    assert_eq!(ids, ["test.decrypter", "test.hoster"]);
+
+    let hoster = host.find(&format!("{base}/file"), PluginKind::Hoster).await;
+    assert_eq!(hoster.map(|m| m.id).as_deref(), Some("test.hoster"));
+    assert!(
+        host.find(&format!("{base}/unhandled"), PluginKind::Hoster)
+            .await
+            .is_none()
+    );
+    assert!(
+        host.find("https://elsewhere.example/file", PluginKind::Hoster)
+            .await
+            .is_none()
+    );
+    let decrypter = host
+        .find(&format!("{base}/folder"), PluginKind::Decrypter)
+        .await;
+    assert_eq!(decrypter.map(|m| m.id).as_deref(), Some("test.decrypter"));
+}
+
+#[tokio::test]
+async fn hoster_calls_use_fetch_redirects_and_cookie_jar() {
+    let base = mock_server().await;
+    let host = QuickJsHost::new(fixtures(), test_config()).await;
+
+    let online = host
+        .check_online(&format!("{base}/file"))
+        .await
+        .expect("check");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("movie.mkv"));
+    assert_eq!(online.size_bytes, Some(42));
+    let gone = host
+        .check_online(&format!("{base}/gone"))
+        .await
+        .expect("check gone");
+    assert_eq!(gone.state, OnlineState::Offline);
+
+    let resolved = host
+        .resolve_download(&format!("{base}/redirect"))
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, format!("{base}/file"));
+    assert_eq!(
+        resolved.filename.as_deref(),
+        Some("movie.mkv"),
+        "cookie set on redirect is sent"
+    );
+    assert_eq!(
+        resolved.headers.get("Referer"),
+        Some(&format!("{base}/redirect"))
+    );
+
+    let links = host
+        .decrypt_links(&format!("{base}/folder"))
+        .await
+        .expect("decrypt");
+    assert_eq!(links, ["https://a.example/1", "https://b.example/2"]);
+    let missing = host.decrypt_links("https://nowhere.example/x").await;
+    assert!(matches!(missing, Err(PluginError::NoPlugin(_))));
+}
+
+#[tokio::test]
+async fn exceptions_timeouts_and_oom_are_contained() {
+    let base = mock_server().await;
+    let host = QuickJsHost::new(fixtures(), test_config()).await;
+
+    let thrown = host.check_online(&format!("{base}/throw")).await;
+    assert!(
+        matches!(thrown, Err(PluginError::Execution(ref m)) if m.contains("boom")),
+        "{thrown:?}"
+    );
+
+    let spun = host.check_online(&format!("{base}/spin")).await;
+    assert!(matches!(spun, Err(PluginError::Timeout)), "{spun:?}");
+    let after = host
+        .check_online(&format!("{base}/file"))
+        .await
+        .expect("rebuilt after timeout");
+    assert_eq!(after.state, OnlineState::Online);
+
+    let hog = host.check_online(&format!("{base}/oom")).await;
+    assert!(matches!(hog, Err(PluginError::OutOfMemory)), "{hog:?}");
+    let after = host
+        .check_online(&format!("{base}/file"))
+        .await
+        .expect("rebuilt after oom");
+    assert_eq!(after.state, OnlineState::Online);
+}
+
+#[tokio::test]
+async fn private_network_is_blocked_by_default() {
+    let base = mock_server().await;
+    let host = QuickJsHost::new(fixtures(), HostConfig::default()).await;
+    let blocked = host.check_online(&format!("{base}/file")).await;
+    assert!(
+        matches!(blocked, Err(PluginError::Execution(ref m)) if m.contains("not public")),
+        "{blocked:?}"
+    );
+}
+
+#[tokio::test]
+async fn reload_tracks_added_removed_and_duplicate_bundles() {
+    let dir = temp_dir("reload");
+    let copy =
+        |name: &str, to: &str| std::fs::copy(fixtures().join(name), dir.join(to)).expect("copy");
+    copy("test-hoster.js", "a-hoster.js");
+    copy("test-hoster.js", "b-hoster.js");
+    let host = Arc::new(QuickJsHost::new(&dir, test_config()).await);
+    let ids = |host: Arc<QuickJsHost>| async move {
+        host.list()
+            .await
+            .into_iter()
+            .map(|m| m.id)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        ids(Arc::clone(&host)).await,
+        ["test.hoster"],
+        "duplicate id ignored"
+    );
+
+    std::fs::remove_file(dir.join("a-hoster.js")).expect("remove");
+    host.reload().await;
+    assert_eq!(
+        ids(Arc::clone(&host)).await,
+        ["test.hoster"],
+        "b-hoster takes over"
+    );
+
+    let watcher = host.watch();
+    copy("test-decrypter.js", "c-decrypter.js");
+    tokio::time::sleep(Duration::from_secs(3)).await;
+    assert_eq!(
+        ids(Arc::clone(&host)).await,
+        ["test.hoster", "test.decrypter"],
+        "watcher picked up new bundle"
+    );
+    watcher.abort();
+
+    std::fs::remove_file(dir.join("b-hoster.js")).expect("remove");
+    host.reload().await;
+    assert_eq!(ids(host).await, ["test.decrypter"]);
+}
+
+#[tokio::test]
+async fn example_bundle_loads_when_built() {
+    let dist = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../plugins/dist");
+    if !dist.join("direct-http.js").exists() {
+        eprintln!("plugins/dist not built (run `bun run build` in plugins/); skipping");
+        return;
+    }
+    let host = QuickJsHost::new(dist, HostConfig::default()).await;
+    let ids: Vec<String> = host.list().await.into_iter().map(|m| m.id).collect();
+    assert!(ids.contains(&"example.direct-http".to_owned()), "{ids:?}");
+}

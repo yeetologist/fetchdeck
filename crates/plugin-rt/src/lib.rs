@@ -1,8 +1,19 @@
+//! Sandboxed `QuickJS` plugin host (ADR-004, ADR-011, ADR-012) with an optional `yt-dlp` fallback.
+
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-/// Metadata declared by a TypeScript-authored plugin bundle (ADR-011, ADR-012).
+mod host;
+mod net;
+mod ytdlp;
+
+pub use host::{HostConfig, QuickJsHost};
+
+/// Metadata declared by a TypeScript-authored plugin bundle.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct PluginManifest {
     pub id: String,
     pub name: String,
@@ -27,6 +38,7 @@ pub enum OnlineState {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct OnlineCheckResult {
     pub state: OnlineState,
     pub filename: Option<String>,
@@ -37,22 +49,22 @@ pub struct OnlineCheckResult {
 pub struct ResolvedDownload {
     pub url: String,
     pub filename: Option<String>,
-    pub headers: Vec<(String, String)>,
+    #[serde(default)]
+    pub headers: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Error)]
 pub enum PluginError {
-    #[error("plugin runtime not yet initialized: {0}")]
-    NotInitialized(String),
     #[error("plugin execution failed: {0}")]
     Execution(String),
-}
-
-/// Host contract implemented by the embedded `rquickjs` runtime in Wave 2 (`unit-09`).
-pub trait PluginRuntime: Send + Sync {
-    fn list_plugins(&self) -> Vec<PluginManifest>;
-    fn check_online(&self, plugin_id: &str, url: &str) -> Result<OnlineCheckResult, PluginError>;
-    fn resolve_download(&self, plugin_id: &str, url: &str)
-    -> Result<ResolvedDownload, PluginError>;
-    fn decrypt_links(&self, plugin_id: &str, url: &str) -> Result<Vec<String>, PluginError>;
+    #[error("plugin call exceeded its time limit")]
+    Timeout,
+    #[error("plugin exceeded its memory limit")]
+    OutOfMemory,
+    #[error("plugin returned an invalid result: {0}")]
+    InvalidResult(String),
+    #[error("no plugin handles {0}")]
+    NoPlugin(String),
+    #[error("http client error: {0}")]
+    Http(String),
 }

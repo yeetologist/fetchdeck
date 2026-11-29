@@ -1,31 +1,41 @@
+import { existsSync, mkdirSync } from "node:fs";
+import { basename, dirname } from "node:path";
 import { Glob } from "bun";
 
-const glob = new Glob("examples/*/index.ts");
-const entrypoints: string[] = [];
+// Each plugin becomes dist/<folder>.js; test fixtures are committed next to the Rust tests.
+const targets = [
+  { pattern: "examples/*/index.ts", outdir: "dist" },
+  { pattern: "fixtures/*/index.ts", outdir: "../crates/plugin-rt/tests/fixtures" },
+];
 
-for await (const path of glob.scan(".")) {
-  entrypoints.push(path);
+let built = 0;
+for (const { pattern, outdir } of targets) {
+  if (!existsSync(outdir)) {
+    mkdirSync(outdir, { recursive: true });
+  }
+  for await (const entry of new Glob(pattern).scan(".")) {
+    const result = await Bun.build({
+      entrypoints: [entry],
+      outdir,
+      naming: `${basename(dirname(entry))}.js`,
+      format: "esm",
+      target: "browser",
+      minify: false,
+      sourcemap: "none",
+    });
+    if (!result.success) {
+      for (const log of result.logs) {
+        console.error(log);
+      }
+      process.exit(1);
+    }
+    built += 1;
+  }
 }
 
-if (entrypoints.length === 0) {
+if (built === 0) {
   console.error("No TypeScript plugin entrypoints found.");
   process.exit(1);
 }
 
-const result = await Bun.build({
-  entrypoints,
-  outdir: "dist",
-  format: "esm",
-  target: "browser",
-  minify: false,
-  sourcemap: "none",
-});
-
-if (!result.success) {
-  for (const log of result.logs) {
-    console.error(log);
-  }
-  process.exit(1);
-}
-
-console.log(`Built ${result.outputs.length} plugin bundle(s) for rquickjs.`);
+console.log(`Built ${built} plugin bundle(s) for rquickjs.`);
