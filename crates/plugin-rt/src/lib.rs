@@ -118,12 +118,32 @@ pub struct OnlineCheckResult {
     pub size_bytes: Option<u64>,
 }
 
+/// Content decryption parameters returned by a hoster plugin (ADR-027).
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ContentCipher {
+    pub alg: String,
+    pub key: String,
+    pub iv: String,
+}
+
+impl fmt::Debug for ContentCipher {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("ContentCipher")
+            .field("alg", &self.alg)
+            .field("key", &"[REDACTED]")
+            .field("iv", &"[REDACTED]")
+            .finish()
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ResolvedDownload {
     pub url: String,
     pub filename: Option<String>,
     #[serde(default)]
     pub headers: BTreeMap<String, String>,
+    #[serde(default)]
+    pub cipher: Option<ContentCipher>,
 }
 
 /// Single link returned by a decrypter plugin, with optional metadata (ADR-025).
@@ -189,7 +209,20 @@ pub enum PluginError {
 
 #[cfg(test)]
 mod tests {
-    use super::CaptchaChallenge;
+    use super::{CaptchaChallenge, ContentCipher};
+
+    #[test]
+    fn content_cipher_debug_redacts_secrets() {
+        let cipher = ContentCipher {
+            alg: "aes-128-ctr".to_owned(),
+            key: "super-secret-key".to_owned(),
+            iv: "super-secret-iv".to_owned(),
+        };
+        let dbg = format!("{cipher:?}");
+        assert!(dbg.contains("aes-128-ctr"), "{dbg}");
+        assert!(!dbg.contains("super-secret-key"), "{dbg}");
+        assert!(!dbg.contains("super-secret-iv"), "{dbg}");
+    }
 
     #[test]
     fn captcha_challenge_deserializes_camel_case_and_serializes_snake_case() {

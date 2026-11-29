@@ -3,9 +3,12 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use aes::Aes128;
+use ctr::cipher::{KeyIvInit, StreamCipher};
 use fetchdeck_core::checksum::{ChecksumHasher, ChecksumKind, ChecksumResult, ChecksumSpec};
+use fetchdeck_core::engine::byte_map::ByteRangeSnapshot;
 use fetchdeck_core::engine::http::{
-    DownloadControl, DownloadError, DownloadOutcome, DownloadProgress, DownloadRequest,
+    CtrCipher, DownloadControl, DownloadError, DownloadOutcome, DownloadProgress, DownloadRequest,
     HttpDownloadEngine, RetryPolicy,
 };
 use fetchdeck_core::engine::throttle::{BandwidthLimiter, SpeedMeter};
@@ -612,4 +615,115 @@ async fn bandwidth_limiter_throttles_and_speed_meter_reports() {
     );
     assert_eq!(meter.total_bytes(), 64 * 1024);
     assert!(meter.bytes_per_sec() > 0);
+}
+
+fn encrypt_aes128_ctr(plain: &[u8], key: &[u8; 16], iv: &[u8; 16]) -> Vec<u8> {
+    let mut out = plain.to_vec();
+    let mut cipher = ctr::Ctr128BE::<Aes128>::new(key.into(), iv.into());
+    cipher.apply_keystream(&mut out);
+    out
+}
+
+#[tokio::test]
+async fn multi_chunk_aes_ctr_download_matches_plaintext() {
+    let plaintext = deterministic_payload(100_003);
+    let key = [0x42u8; 16];
+    let iv = [
+        0x10, 0x20, 0x30, 0x40, 0x50, 0x60, 0x70, 0x80, 0, 0, 0, 0, 0, 0, 0, 0,
+    ];
+    let ciphertext = Arc::new(encrypt_aes128_ctr(&plaintext, &key, &iv));
+    let expected_spec = sha256_spec(&plaintext);
+
+    let server = start_mock_server(MockServerConfig {
+        payload: ciphertext,
+        range_enabled: true,
+        fail_first_n: AtomicUsize::new(0),
+        chunk_delay: Duration::ZERO,
+        range_requests: AtomicUsize::new(0),
+        total_requests: AtomicUsize::new(0),
+        filename_header: Some("secret.bin".to_owned()),
+    })
+    .await;
+
+    let dir = temp_test_dir("ctr_multi");
+    let engine = HttpDownloadEngine::new(BandwidthLimiter::new(None)).expect("engine");
+    let mut req = DownloadRequest::new(format!("{}/files/enc", server.base_url), &dir);
+    req.max_chunks = 4;
+    req.checksum = Some(expected_spec);
+    req.cipher = Some(CtrCipher::new(key, iv));
+
+    let (_ctrl_tx, ctrl_rx) = watch::channel(DownloadControl::Run);
+    let outcome = engine
+        .download(req, ctrl_rx, None)
+        .await
+        .expect("ctr download ok");
+
+    match outcome {
+        DownloadOutcome::Completed {
+            final_path,
+            total_bytes,
+            checksum,
+        } => {
+            assert_eq!(total_bytes, plaintext.len() as u64);
+            assert!(checksum.as_ref().is_some_and(ChecksumResult::matches));
+            assert_eq!(std::fs::read(&final_path).expect("read final"), plaintext);
+        }
+        other => panic!("expected Completed, got {other:?}"),
+    }
+    assert!(server.cfg.range_requests.load(Ordering::SeqCst) >= 4);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[tokio::test]
+async fn aes_ctr_resume_from_unaligned_offset_matches_plaintext() {
+    let plaintext = deterministic_payload(100_003);
+    let key = [0x99u8; 16];
+    let iv = [
+        0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff, 0x01, 0x02, 0, 0, 0, 0, 0, 0, 0, 0,
+    ];
+    let ciphertext = Arc::new(encrypt_aes128_ctr(&plaintext, &key, &iv));
+
+    let server = start_mock_server(MockServerConfig {
+        payload: ciphertext,
+        range_enabled: true,
+        fail_first_n: AtomicUsize::new(0),
+        chunk_delay: Duration::ZERO,
+        range_requests: AtomicUsize::new(0),
+        total_requests: AtomicUsize::new(0),
+        filename_header: None,
+    })
+    .await;
+
+    let dir = temp_test_dir("ctr_resume");
+    let cut: usize = 50_001; // Intentionally not 16-byte aligned.
+    let part_path = dir.join("resumed.bin.part");
+    std::fs::write(&part_path, &plaintext[..cut]).expect("seed partial plaintext");
+
+    let engine = HttpDownloadEngine::new(BandwidthLimiter::new(None)).expect("engine");
+    let mut req = DownloadRequest::new(format!("{}/resumed.bin", server.base_url), &dir);
+    req.max_chunks = 4;
+    req.cipher = Some(CtrCipher::new(key, iv));
+    req.resume_snapshot = Some(ByteRangeSnapshot {
+        final_size: Some(plaintext.len() as u64),
+        marked_areas: vec![(0, (cut - 1) as u64)],
+    });
+
+    let (_ctrl_tx, ctrl_rx) = watch::channel(DownloadControl::Run);
+    let outcome = engine
+        .download(req, ctrl_rx, None)
+        .await
+        .expect("ctr resume ok");
+
+    match outcome {
+        DownloadOutcome::Completed {
+            final_path,
+            total_bytes,
+            ..
+        } => {
+            assert_eq!(total_bytes, plaintext.len() as u64);
+            assert_eq!(std::fs::read(&final_path).expect("read final"), plaintext);
+        }
+        other => panic!("expected Completed, got {other:?}"),
+    }
+    let _ = std::fs::remove_dir_all(&dir);
 }

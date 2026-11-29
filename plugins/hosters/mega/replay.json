@@ -1,0 +1,32 @@
+[
+  {
+    "method": "POST",
+    "url": "https://g.api.mega.co.nz/cs?id=377501147",
+    "status": 200,
+    "text": "[{\"s\":12345,\"at\":\"0y1MmsSXTHH9DXMSgEF3Q4SEPqL2sw-5ALv8efTcWUA\"}]"
+  },
+  {
+    "method": "POST",
+    "url": "https://g.api.mega.co.nz/cs?id=554059435",
+    "status": 200,
+    "text": "[{\"s\":12345,\"at\":\"0y1MmsSXTHH9DXMSgEF3Q4SEPqL2sw-5ALv8efTcWUA\",\"g\":\"https://cdn.example.invalid/dl/AAAAAAAA\"}]"
+  },
+  {
+    "method": "POST",
+    "url": "https://g.api.mega.co.nz/cs?id=218816114",
+    "status": 200,
+    "text": "[-9]"
+  },
+  {
+    "method": "POST",
+    "url": "https://g.api.mega.co.nz/cs?id=774367669&n=FOLDER01",
+    "status": 200,
+    "text": "[{\"f\":[{\"h\":\"ROOT0001\",\"p\":\"EXTERNAL\",\"t\":1,\"k\":\"FOLDER01:iyaKxIhgv3YVxxA9mNMA1g\",\"a\":\"F-4V6fHqRzEBiFEfYd7kGkf87WBBOO-_c6ZkwaYur0M\"},{\"h\":\"SUB00001\",\"p\":\"ROOT0001\",\"t\":1,\"k\":\"FOLDER01:h0eGhuDvUEjeSQkHwjJnnw\",\"a\":\"s0FQUDrZxfOHFwXSjEs8vZ7zr1CR6KUHUjYN4AzMVa0\"},{\"h\":\"FILE0001\",\"p\":\"ROOT0001\",\"t\":0,\"s\":2048,\"k\":\"FOLDER01:tr47qIzbGirXz7sv7H11an62xFlj-0ij3lvL7X64_S0\",\"a\":\"XZYDNfYywey5Nhnyuw1QVyUH4EYM5xOlSUkQuD2dICU\"},{\"h\":\"FILE0002\",\"p\":\"SUB00001\",\"t\":0,\"s\":4096,\"k\":\"FOLDER01:eL5SN0DgsKExoq5uISFvzvqwqvsABlTOtmdGdHN7eH8\",\"a\":\"GalMlzYf8aXFNZffXBg1FBlg2yaE7ZPAt3TM8Xj86YA\"}]}]"
+  },
+  {
+    "method": "POST",
+    "url": "https://g.api.mega.co.nz/cs?id=385702924&n=FOLDER01",
+    "status": 200,
+    "text": "[{\"s\":4096,\"g\":\"https://cdn.example.invalid/dl/FILE0002\"}]"
+  }
+]

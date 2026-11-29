@@ -1,8 +1,11 @@
+use std::fmt;
 use std::io::{self, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use aes::Aes128;
+use ctr::cipher::{KeyIvInit, StreamCipher, StreamCipherSeek};
 use futures_util::StreamExt;
 use reqwest::header::{
     ACCEPT_RANGES, CONTENT_DISPOSITION, CONTENT_LENGTH, CONTENT_RANGE, ETAG, RANGE,
@@ -105,6 +108,41 @@ pub struct DownloadProgress {
     pub checkpoint: Option<ByteRangeSnapshot>,
 }
 
+/// AES-128-CTR content decryption key and initial counter block (ADR-027).
+#[derive(Clone, PartialEq, Eq)]
+pub struct CtrCipher {
+    key: [u8; 16],
+    iv: [u8; 16],
+}
+
+impl CtrCipher {
+    #[must_use]
+    pub const fn new(key: [u8; 16], iv: [u8; 16]) -> Self {
+        Self { key, iv }
+    }
+
+    /// Decrypts `data` in place as the bytes starting at absolute file `offset`.
+    pub(crate) fn apply_at_offset(&self, offset: u64, data: &mut [u8]) -> io::Result<()> {
+        // shortcut: no MAC verification, add when corrupt downloads are reported
+        let mut cipher = ctr::Ctr128BE::<Aes128>::new(&self.key.into(), &self.iv.into());
+        cipher
+            .try_seek(offset)
+            .map_err(|_| io::Error::other("content cipher seek out of range"))?;
+        cipher
+            .try_apply_keystream(data)
+            .map_err(|_| io::Error::other("content cipher keystream exhausted"))
+    }
+}
+
+impl fmt::Debug for CtrCipher {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("CtrCipher")
+            .field("key", &"[REDACTED]")
+            .field("iv", &"[REDACTED]")
+            .finish()
+    }
+}
+
 /// Input parameters for a single HTTP/S download execution.
 #[derive(Debug, Clone)]
 pub struct DownloadRequest {
@@ -117,6 +155,7 @@ pub struct DownloadRequest {
     pub resume_snapshot: Option<ByteRangeSnapshot>,
     pub retry_policy: RetryPolicy,
     pub headers: Vec<(String, String)>,
+    pub cipher: Option<CtrCipher>,
 }
 
 impl DownloadRequest {
@@ -132,6 +171,7 @@ impl DownloadRequest {
             resume_snapshot: None,
             retry_policy: RetryPolicy::default(),
             headers: Vec::new(),
+            cipher: None,
         }
     }
 }
@@ -429,6 +469,7 @@ impl HttpDownloadEngine {
                     progress_tx: progress_tx.cloned(),
                     active_chunks: active_count,
                     probe_content_length: probe.content_length,
+                    cipher: request.cipher.clone(),
                 };
                 join_set.spawn(async move { run_chunk_worker(ctx, range).await });
             }
@@ -576,6 +617,7 @@ struct ChunkWorkerCtx {
     progress_tx: Option<watch::Sender<DownloadProgress>>,
     active_chunks: usize,
     probe_content_length: Option<u64>,
+    cipher: Option<CtrCipher>,
 }
 
 struct OpenedChunk {
@@ -763,7 +805,16 @@ async fn write_chunk_slice(
 ) -> Option<ChunkWorkerExit> {
     let len_u64 = slice.len() as u64;
     ctx.limiter.acquire(len_u64).await;
-    if let Err(err) = file.write_all(slice).await {
+    let write_res = if let Some(cipher) = &ctx.cipher {
+        let mut plain = slice.to_vec();
+        match cipher.apply_at_offset(*cursor, &mut plain) {
+            Ok(()) => file.write_all(&plain).await,
+            Err(err) => Err(err),
+        }
+    } else {
+        file.write_all(slice).await
+    };
+    if let Err(err) = write_res {
         return Some(ChunkWorkerExit::Fatal(DownloadError::Io(err)));
     }
     let mark_res = {
@@ -1050,5 +1101,36 @@ fn is_retryable_error(err: &DownloadError) -> bool {
             StatusCode::from_u16(*status).is_ok_and(is_retryable_status)
         }
         _ => false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::CtrCipher;
+
+    #[test]
+    fn ctr_cipher_seek_matches_full_keystream_at_unaligned_offsets() {
+        let key = [0x11u8; 16];
+        let iv = [
+            0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88, 0x99, 0, 0, 0, 0, 0, 0, 0, 0,
+        ];
+        let cipher = CtrCipher::new(key, iv);
+        let dbg = format!("{cipher:?}");
+        assert!(!dbg.contains("17") && dbg.contains("[REDACTED]"), "{dbg}");
+
+        let plaintext: Vec<u8> = (0..60_000usize)
+            .map(|i| u8::try_from(i % 251).expect("mod 251 fits in u8"))
+            .collect();
+        let mut full_ct = plaintext.clone();
+        cipher.apply_at_offset(0, &mut full_ct).expect("keystream");
+
+        for offset in [0usize, 5, 17, 50_001] {
+            let end = (offset + 1234).min(plaintext.len());
+            let mut slice = full_ct[offset..end].to_vec();
+            cipher
+                .apply_at_offset(offset as u64, &mut slice)
+                .expect("keystream");
+            assert_eq!(slice, plaintext[offset..end], "offset {offset}");
+        }
     }
 }

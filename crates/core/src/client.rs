@@ -8,9 +8,12 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Weak};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use base64::Engine;
+use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
 pub use fetchdeck_plugin_rt::CaptchaChallenge;
 use fetchdeck_plugin_rt::{
-    AccountErrorKind, Credentials, PluginError, PluginKind, QuickJsHost, ResolvedDownload, ytdlp,
+    AccountErrorKind, ContentCipher, Credentials, PluginError, PluginKind, QuickJsHost,
+    ResolvedDownload, ytdlp,
 };
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -21,7 +24,7 @@ use self::remote::RemoteCore;
 
 use crate::engine::byte_map::ByteRangeSnapshot;
 use crate::engine::http::{
-    DownloadControl, DownloadError, DownloadOutcome, DownloadProgress, DownloadRequest,
+    CtrCipher, DownloadControl, DownloadError, DownloadOutcome, DownloadProgress, DownloadRequest,
     HttpDownloadEngine,
 };
 use crate::engine::throttle::BandwidthLimiter;
@@ -970,7 +973,7 @@ impl LocalCore {
         control: watch::Receiver<DownloadControl>,
     ) -> Finish {
         let mut wait_control = control.clone();
-        let (url, filename, headers) = tokio::select! {
+        let (url, filename, headers, raw_cipher) = tokio::select! {
             resolved = self.resolve(item) => match resolved {
                 Ok(resolved) => resolved,
                 Err(error) => return Finish::Failed(error),
@@ -982,6 +985,10 @@ impl LocalCore {
                 };
             }
         };
+        let cipher = match raw_cipher.as_ref().map(parse_content_cipher).transpose() {
+            Ok(c) => c,
+            Err(error) => return Finish::Failed(error.to_owned()),
+        };
         let config = self.config.read().await.clone();
         let mut request = DownloadRequest::new(url, folder);
         request.filename = filename
@@ -991,6 +998,7 @@ impl LocalCore {
         request.checksum.clone_from(&item.checksum_spec);
         request.resume_snapshot.clone_from(&item.byte_map);
         request.headers = headers;
+        request.cipher = cipher;
 
         let (progress_tx, mut progress_rx) = watch::channel(DownloadProgress {
             downloaded_bytes: 0,
@@ -1051,7 +1059,15 @@ impl LocalCore {
     async fn resolve(
         &self,
         item: &DownloadItemRecord,
-    ) -> Result<(String, Option<String>, Vec<(String, String)>), String> {
+    ) -> Result<
+        (
+            String,
+            Option<String>,
+            Vec<(String, String)>,
+            Option<ContentCipher>,
+        ),
+        String,
+    > {
         if let Some(host) = &self.plugins
             && let Some(manifest) = host.find(&item.url, PluginKind::Hoster).await
         {
@@ -1067,6 +1083,7 @@ impl LocalCore {
                 resolved.url,
                 resolved.filename,
                 resolved.headers.into_iter().collect(),
+                resolved.cipher,
             ));
         }
         if ytdlp::available()
@@ -1079,9 +1096,9 @@ impl LocalCore {
             let r = ytdlp::resolve_download(&item.url)
                 .await
                 .map_err(|e| e.to_string())?;
-            return Ok((r.url, r.filename, r.headers.into_iter().collect()));
+            return Ok((r.url, r.filename, r.headers.into_iter().collect(), None));
         }
-        Ok((item.url.clone(), None, Vec::new()))
+        Ok((item.url.clone(), None, Vec::new(), None))
     }
 
     async fn account_hosters(&self) -> Vec<String> {
@@ -1397,6 +1414,23 @@ impl LocalCore {
     }
 }
 
+fn parse_content_cipher(cipher: &ContentCipher) -> Result<CtrCipher, &'static str> {
+    if cipher.alg != "aes-128-ctr" {
+        return Err("invalid content cipher");
+    }
+    let key: [u8; 16] = BASE64_STANDARD
+        .decode(&cipher.key)
+        .ok()
+        .and_then(|v| v.try_into().ok())
+        .ok_or("invalid content cipher")?;
+    let iv: [u8; 16] = BASE64_STANDARD
+        .decode(&cipher.iv)
+        .ok()
+        .and_then(|v| v.try_into().ok())
+        .ok_or("invalid content cipher")?;
+    Ok(CtrCipher::new(key, iv))
+}
+
 fn queued_item(package_id: &str, record: &StagedLinkRecord) -> DownloadItemRecord {
     let link = &record.link;
     DownloadItemRecord {
@@ -1416,5 +1450,53 @@ fn queued_item(package_id: &str, record: &StagedLinkRecord) -> DownloadItemRecor
         last_error: None,
         created_at: now(),
         updated_at: now(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{BASE64_STANDARD, ContentCipher, CtrCipher, parse_content_cipher};
+    use base64::Engine;
+
+    #[test]
+    fn parse_content_cipher_validates_alg_and_lengths() {
+        let key_bytes = [0x11u8; 16];
+        let iv_bytes = [0x22u8; 16];
+        let valid = ContentCipher {
+            alg: "aes-128-ctr".to_owned(),
+            key: BASE64_STANDARD.encode(key_bytes),
+            iv: BASE64_STANDARD.encode(iv_bytes),
+        };
+        assert_eq!(
+            parse_content_cipher(&valid),
+            Ok(CtrCipher::new(key_bytes, iv_bytes))
+        );
+
+        let bad_alg = ContentCipher {
+            alg: "aes-256-ctr".to_owned(),
+            ..valid.clone()
+        };
+        assert_eq!(
+            parse_content_cipher(&bad_alg),
+            Err("invalid content cipher")
+        );
+
+        let short_key = ContentCipher {
+            key: BASE64_STANDARD.encode([0x11u8; 15]),
+            ..valid.clone()
+        };
+        assert_eq!(
+            parse_content_cipher(&short_key),
+            Err("invalid content cipher")
+        );
+
+        let short_iv = ContentCipher {
+            iv: BASE64_STANDARD.encode([0x22u8; 15]),
+            ..valid
+        };
+        assert_eq!(
+            parse_content_cipher(&short_iv),
+            Err("invalid content cipher")
+        );
     }
 }

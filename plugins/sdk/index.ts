@@ -41,12 +41,28 @@ export interface HtmlElement {
   readonly attrs: Readonly<Record<string, string>>;
 }
 
+export interface AesDecryptOptions {
+  readonly mode: "ecb" | "cbc";
+  readonly key: string;
+  readonly iv?: string;
+  readonly data: string;
+}
+
+export interface ContentCipher {
+  readonly alg: "aes-128-ctr";
+  readonly key: string;
+  readonly iv: string;
+}
+
 export interface HostContext {
   readonly http: {
     fetch(url: string, options?: HttpRequestOptions): Promise<HttpResponse>;
   };
   readonly html: {
     select(source: string, selector: string): ReadonlyArray<HtmlElement>;
+  };
+  readonly crypto: {
+    aesDecrypt(options: AesDecryptOptions): string;
   };
   readonly log: {
     debug(message: string): void;
@@ -71,6 +87,7 @@ export interface ResolvedDownload {
   readonly url: string;
   readonly filename?: string;
   readonly headers?: Readonly<Record<string, string>>;
+  readonly cipher?: ContentCipher;
 }
 
 export interface AccountCredentials {

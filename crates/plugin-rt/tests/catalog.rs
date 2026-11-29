@@ -638,3 +638,108 @@ async fn filester_folder_decrypt() {
     );
     assert_eq!(decrypted.links[1].size_bytes, Some(512));
 }
+
+#[tokio::test]
+async fn mega_file_online_resolve_and_offline() {
+    let host = catalog_host(
+        &["mega", "mega-folder"],
+        &plugin_replay("hosters/mega/replay.json"),
+    )
+    .await;
+
+    let file_url = "https://mega.nz/file/AAAAAAAA#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8";
+    let online = host
+        .check_online(file_url)
+        .await
+        .expect("mega check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-file.bin"));
+    assert_eq!(online.size_bytes, Some(12_345));
+
+    let resolved = host
+        .resolve_download(file_url)
+        .await
+        .expect("mega resolve_download");
+    assert_eq!(resolved.url, "https://cdn.example.invalid/dl/AAAAAAAA");
+    assert_eq!(resolved.filename.as_deref(), Some("sample-file.bin"));
+    let cipher = resolved.cipher.expect("mega cipher");
+    assert_eq!(cipher.alg, "aes-128-ctr");
+    assert_eq!(cipher.key, "EBAQEBAQEBAQEBAQEBAQEA==");
+    assert_eq!(cipher.iv, "EBESExQVFhcAAAAAAAAAAA==");
+
+    let offline = host
+        .check_online("https://mega.nz/file/MISSING1#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8")
+        .await
+        .expect("mega offline check_online");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn mega_folder_file_resolve() {
+    let host = catalog_host(
+        &["mega", "mega-folder"],
+        &plugin_replay("hosters/mega/replay.json"),
+    )
+    .await;
+
+    let folder_file_url = "https://mega.nz/folder/FOLDER01#oKGio6SlpqeoqaqrrK2urw/file/FILE0002";
+    let online = host
+        .check_online(folder_file_url)
+        .await
+        .expect("mega folder-file check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("nested-file.txt"));
+    assert_eq!(online.size_bytes, Some(4096));
+
+    let resolved = host
+        .resolve_download(folder_file_url)
+        .await
+        .expect("mega folder-file resolve_download");
+    assert_eq!(resolved.url, "https://cdn.example.invalid/dl/FILE0002");
+    assert_eq!(resolved.filename.as_deref(), Some("nested-file.txt"));
+    let cipher = resolved.cipher.expect("mega folder-file cipher");
+    assert_eq!(cipher.alg, "aes-128-ctr");
+    assert_eq!(cipher.key, "MDAwMDAwMDAwMDAwMDAwEA==");
+    assert_eq!(cipher.iv, "ISIjJCUmJygAAAAAAAAAAA==");
+}
+
+#[tokio::test]
+async fn mega_folder_decrypt_and_subfolder_filter() {
+    let host = catalog_host(
+        &["mega", "mega-folder"],
+        &plugin_replay("decrypters/mega-folder/replay.json"),
+    )
+    .await;
+
+    let full = host
+        .decrypt_links("https://mega.nz/folder/FOLDER01#oKGio6SlpqeoqaqrrK2urw")
+        .await
+        .expect("mega full folder decrypt");
+    assert_eq!(full.package_name.as_deref(), Some("Sample Folder"));
+    assert_eq!(full.links.len(), 2);
+    assert_eq!(
+        full.links[0].url,
+        "https://mega.nz/folder/FOLDER01#oKGio6SlpqeoqaqrrK2urw/file/FILE0001"
+    );
+    assert_eq!(full.links[0].filename.as_deref(), Some("root-file.bin"));
+    assert_eq!(full.links[0].size_bytes, Some(2048));
+    assert_eq!(
+        full.links[1].url,
+        "https://mega.nz/folder/FOLDER01#oKGio6SlpqeoqaqrrK2urw/file/FILE0002"
+    );
+    assert_eq!(full.links[1].filename.as_deref(), Some("nested-file.txt"));
+    assert_eq!(full.links[1].size_bytes, Some(4096));
+
+    let sub = host
+        .decrypt_links("https://mega.nz/folder/FOLDER01#oKGio6SlpqeoqaqrrK2urw/folder/SUB00001")
+        .await
+        .expect("mega subfolder decrypt");
+    assert_eq!(sub.package_name.as_deref(), Some("Sub Folder"));
+    assert_eq!(sub.links.len(), 1);
+    assert_eq!(
+        sub.links[0].url,
+        "https://mega.nz/folder/FOLDER01#oKGio6SlpqeoqaqrrK2urw/file/FILE0002"
+    );
+    assert_eq!(sub.links[0].filename.as_deref(), Some("nested-file.txt"));
+    assert_eq!(sub.links[0].size_bytes, Some(4096));
+}

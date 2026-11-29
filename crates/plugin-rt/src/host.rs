@@ -3,6 +3,10 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex as StdMutex, RwLock as StdRwLock};
 use std::time::{Duration, Instant, SystemTime};
 
+use aes::cipher::{BlockDecryptMut, KeyInit, KeyIvInit, block_padding::NoPadding};
+use aes::{Aes128, Aes192, Aes256};
+use base64::Engine;
+use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
 use regex::Regex;
 use reqwest::Client;
 use rquickjs::function::{Async, Func, Opt, This};
@@ -31,6 +35,7 @@ const CAPTCHA_ERR: &str = "[fetchdeck-captcha]";
 const MAX_CAPTCHA_IMAGE_B64: usize = 1024 * 1024;
 const MAX_HTML_BYTES: usize = 8 * 1024 * 1024;
 const MAX_HTML_RESULT_BYTES: usize = 16 * 1024 * 1024;
+const MAX_CRYPTO_BYTES: usize = 1024 * 1024;
 const WATCHDOG_POLL: Duration = Duration::from_millis(100);
 
 type DeadlineSlot = Arc<StdMutex<Option<Instant>>>;
@@ -328,9 +333,114 @@ fn html_select(source: &str, selector: &str) -> Result<Vec<HtmlElement>, String>
     Ok(out)
 }
 
+#[derive(Deserialize)]
+struct AesDecryptRequest {
+    mode: String,
+    key: String,
+    #[serde(default)]
+    iv: Option<String>,
+    data: String,
+}
+
+fn aes_decrypt(req: &AesDecryptRequest) -> Result<String, String> {
+    let key = BASE64_STANDARD
+        .decode(&req.key)
+        .map_err(|_| "aesDecrypt: invalid base64 key".to_owned())?;
+    if !matches!(key.len(), 16 | 24 | 32) {
+        return Err("aesDecrypt: key must be 16, 24, or 32 bytes".to_owned());
+    }
+    let data = BASE64_STANDARD
+        .decode(&req.data)
+        .map_err(|_| "aesDecrypt: invalid base64 data".to_owned())?;
+    if data.is_empty() || !data.len().is_multiple_of(16) || data.len() > MAX_CRYPTO_BYTES {
+        return Err(format!(
+            "aesDecrypt: data must be non-empty, a multiple of 16 bytes, and at most {MAX_CRYPTO_BYTES} bytes"
+        ));
+    }
+    let plain = match req.mode.as_str() {
+        "ecb" => aes_decrypt_ecb(&key, &data)?,
+        "cbc" => {
+            let iv_b64 = req
+                .iv
+                .as_deref()
+                .ok_or_else(|| "aesDecrypt: cbc mode requires a 16-byte iv".to_owned())?;
+            let iv = BASE64_STANDARD
+                .decode(iv_b64)
+                .map_err(|_| "aesDecrypt: invalid base64 iv".to_owned())?;
+            if iv.len() != 16 {
+                return Err("aesDecrypt: cbc mode requires a 16-byte iv".to_owned());
+            }
+            aes_decrypt_cbc(&key, &iv, &data)?
+        }
+        _ => return Err("aesDecrypt: mode must be \"ecb\" or \"cbc\"".to_owned()),
+    };
+    Ok(BASE64_STANDARD.encode(plain))
+}
+
+fn aes_decrypt_ecb(key: &[u8], data: &[u8]) -> Result<Vec<u8>, String> {
+    match key.len() {
+        16 => ecb::Decryptor::<Aes128>::new_from_slice(key)
+            .map_err(|_| "aesDecrypt: invalid key length".to_owned())?
+            .decrypt_padded_vec_mut::<NoPadding>(data)
+            .map_err(|_| "aesDecrypt: decryption failed".to_owned()),
+        24 => ecb::Decryptor::<Aes192>::new_from_slice(key)
+            .map_err(|_| "aesDecrypt: invalid key length".to_owned())?
+            .decrypt_padded_vec_mut::<NoPadding>(data)
+            .map_err(|_| "aesDecrypt: decryption failed".to_owned()),
+        32 => ecb::Decryptor::<Aes256>::new_from_slice(key)
+            .map_err(|_| "aesDecrypt: invalid key length".to_owned())?
+            .decrypt_padded_vec_mut::<NoPadding>(data)
+            .map_err(|_| "aesDecrypt: decryption failed".to_owned()),
+        _ => Err("aesDecrypt: key must be 16, 24, or 32 bytes".to_owned()),
+    }
+}
+
+fn aes_decrypt_cbc(key: &[u8], iv: &[u8], data: &[u8]) -> Result<Vec<u8>, String> {
+    match key.len() {
+        16 => cbc::Decryptor::<Aes128>::new_from_slices(key, iv)
+            .map_err(|_| "aesDecrypt: invalid key or iv length".to_owned())?
+            .decrypt_padded_vec_mut::<NoPadding>(data)
+            .map_err(|_| "aesDecrypt: decryption failed".to_owned()),
+        24 => cbc::Decryptor::<Aes192>::new_from_slices(key, iv)
+            .map_err(|_| "aesDecrypt: invalid key or iv length".to_owned())?
+            .decrypt_padded_vec_mut::<NoPadding>(data)
+            .map_err(|_| "aesDecrypt: decryption failed".to_owned()),
+        32 => cbc::Decryptor::<Aes256>::new_from_slices(key, iv)
+            .map_err(|_| "aesDecrypt: invalid key or iv length".to_owned())?
+            .decrypt_padded_vec_mut::<NoPadding>(data)
+            .map_err(|_| "aesDecrypt: decryption failed".to_owned()),
+        _ => Err("aesDecrypt: key must be 16, 24, or 32 bytes".to_owned()),
+    }
+}
+
+fn crypto_object<'js>(ctx: &Ctx<'js>) -> rquickjs::Result<Object<'js>> {
+    let decrypt = Function::new(
+        ctx.clone(),
+        |ctx: Ctx<'js>, opts: Value<'js>| -> rquickjs::Result<String> {
+            let json = match ctx.json_stringify(opts)? {
+                Some(s) => s.to_string()?,
+                None => {
+                    return Err(Exception::throw_message(
+                        &ctx,
+                        "aesDecrypt: missing options object",
+                    ));
+                }
+            };
+            let req: AesDecryptRequest = serde_json::from_str(&json).map_err(|e| {
+                Exception::throw_message(&ctx, &format!("aesDecrypt: invalid options: {e}"))
+            })?;
+            aes_decrypt(&req).map_err(|message| Exception::throw_message(&ctx, &message))
+        },
+    )?;
+    let obj = Object::new(ctx.clone())?;
+    obj.set("aesDecrypt", decrypt)?;
+    Ok(obj)
+}
+
 #[cfg(test)]
 mod tests {
-    use super::html_select;
+    use super::{AesDecryptRequest, BASE64_STANDARD, aes_decrypt, html_select};
+    use base64::Engine;
 
     #[test]
     fn html_select_caps_quadratic_output() {
@@ -339,6 +449,87 @@ mod tests {
         let err = html_select(&source, "div").err().unwrap_or_default();
         assert!(err.contains("exceeds"), "{err}");
         assert_eq!(html_select("<p>a</p>", "p").map(|v| v.len()), Ok(1));
+    }
+
+    #[test]
+    fn aes_decrypt_nist_ecb_and_cbc_vectors() {
+        // NIST SP 800-38A AES-128 vectors.
+        let key = BASE64_STANDARD.encode([
+            0x2b, 0x7e, 0x15, 0x16, 0x28, 0xae, 0xd2, 0xa6, 0xab, 0xf7, 0x15, 0x88, 0x09, 0xcf,
+            0x4f, 0x3c,
+        ]);
+        let expected_plain = [
+            0x6b, 0xc1, 0xbe, 0xe2, 0x2e, 0x40, 0x9f, 0x96, 0xe9, 0x3d, 0x7e, 0x11, 0x73, 0x93,
+            0x17, 0x2a,
+        ];
+        let ecb_ct = BASE64_STANDARD.encode([
+            0x3a, 0xd7, 0x7b, 0xb4, 0x0d, 0x7a, 0x36, 0x60, 0xa8, 0x9e, 0xca, 0xf3, 0x24, 0x66,
+            0xef, 0x97,
+        ]);
+        let ecb_out = aes_decrypt(&AesDecryptRequest {
+            mode: "ecb".to_owned(),
+            key: key.clone(),
+            iv: None,
+            data: ecb_ct,
+        })
+        .expect("ecb decrypt");
+        assert_eq!(
+            BASE64_STANDARD.decode(ecb_out).expect("b64"),
+            expected_plain
+        );
+
+        let cbc_iv = BASE64_STANDARD.encode([
+            0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d,
+            0x0e, 0x0f,
+        ]);
+        let cbc_ct = BASE64_STANDARD.encode([
+            0x76, 0x49, 0xab, 0xac, 0x81, 0x19, 0xb2, 0x46, 0xce, 0xe9, 0x8e, 0x9b, 0x12, 0xe9,
+            0x19, 0x7d,
+        ]);
+        let cbc_out = aes_decrypt(&AesDecryptRequest {
+            mode: "cbc".to_owned(),
+            key,
+            iv: Some(cbc_iv),
+            data: cbc_ct,
+        })
+        .expect("cbc decrypt");
+        assert_eq!(
+            BASE64_STANDARD.decode(cbc_out).expect("b64"),
+            expected_plain
+        );
+    }
+
+    #[test]
+    fn aes_decrypt_rejects_invalid_inputs() {
+        let valid_key = BASE64_STANDARD.encode([0u8; 16]);
+        let valid_data = BASE64_STANDARD.encode([0u8; 16]);
+
+        // Bad key length (15 bytes).
+        let bad_key = aes_decrypt(&AesDecryptRequest {
+            mode: "ecb".to_owned(),
+            key: BASE64_STANDARD.encode([0u8; 15]),
+            iv: None,
+            data: valid_data.clone(),
+        });
+        assert!(bad_key.is_err(), "{bad_key:?}");
+
+        // Non-multiple-of-16 data.
+        let bad_data = aes_decrypt(&AesDecryptRequest {
+            mode: "ecb".to_owned(),
+            key: valid_key.clone(),
+            iv: None,
+            data: BASE64_STANDARD.encode([0u8; 15]),
+        });
+        assert!(bad_data.is_err(), "{bad_data:?}");
+
+        // CBC without iv.
+        let missing_iv = aes_decrypt(&AesDecryptRequest {
+            mode: "cbc".to_owned(),
+            key: valid_key,
+            iv: None,
+            data: valid_data,
+        });
+        assert!(missing_iv.is_err(), "{missing_iv:?}");
     }
 }
 
@@ -444,9 +635,11 @@ fn host_object<'js>(
     )?;
     let captcha_obj = captcha_object(ctx, id, deps.deadline, deps.captcha)?;
     let html_obj = html_object(ctx)?;
+    let crypto_obj = crypto_object(ctx)?;
     let host = Object::new(ctx.clone())?;
     host.set("http", http)?;
     host.set("html", html_obj)?;
+    host.set("crypto", crypto_obj)?;
     host.set("log", log)?;
     host.set("captcha", captcha_obj)?;
     Ok(host)

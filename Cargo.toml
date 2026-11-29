@@ -31,6 +31,7 @@ base64 = "0.22"
 cbc = { version = "0.1", features = ["alloc"] }
 crc32c = "0.6"
 crc32fast = "1"
+ctr = "0.9"
 digest = "0.10"
 ecb = { version = "0.1", features = ["alloc"] }
 futures-util = "0.3"
