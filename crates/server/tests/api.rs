@@ -63,6 +63,12 @@ async fn every_route_rejects_missing_and_wrong_tokens() {
         (Method::DELETE, "/v1/packages/pkg-1"),
         (Method::GET, "/v1/config"),
         (Method::PUT, "/v1/config"),
+        (Method::GET, "/v1/accounts"),
+        (Method::GET, "/v1/accounts/hosters"),
+        (Method::POST, "/v1/accounts"),
+        (Method::DELETE, "/v1/accounts/acct-1"),
+        (Method::POST, "/v1/accounts/acct-1/enabled"),
+        (Method::POST, "/v1/accounts/acct-1/recheck"),
         (Method::GET, "/v1/events"),
     ];
 
@@ -328,6 +334,138 @@ async fn container_upload_stages_links_and_cleans_temp_dir() {
     let after_dirs = container_temp_dirs();
     let leaked: Vec<_> = after_dirs.difference(&before_dirs).collect();
     assert!(leaked.is_empty(), "container temp dir leaked: {leaked:?}");
+
+    server.abort();
+}
+
+async fn body_text(resp: reqwest::Response, expected: StatusCode) -> String {
+    assert_eq!(resp.status(), expected);
+    String::from_utf8(resp.bytes().await.expect("bytes").to_vec()).expect("utf8 body")
+}
+
+async fn make_plugin_core() -> CoreClient {
+    use std::path::Path;
+    use std::sync::Arc;
+
+    use fetchdeck_plugin_rt::{HostConfig, QuickJsHost};
+
+    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("../plugin-rt/tests/fixtures");
+    let host = Arc::new(
+        QuickJsHost::new(
+            fixtures,
+            HostConfig {
+                allow_private_network: true,
+                ..HostConfig::default()
+            },
+        )
+        .await,
+    );
+    let store = QueueStore::open_in_memory().await.expect("store");
+    CoreClient::new(store, Some(host)).await.expect("core")
+}
+
+#[tokio::test]
+async fn account_routes_and_sse_never_leak_password() {
+    use fetchdeck_core::storage::{AccountStatus, AccountView};
+
+    let (base, server) = spawn_server(make_plugin_core().await, TEST_TOKEN).await;
+    let client = Client::new();
+    let auth = format!("Bearer {TEST_TOKEN}");
+    let secret = "SUPER_UNIQUE_API_SECRET_PW_987654321";
+
+    let sse_resp = client
+        .get(format!("{base}/v1/events"))
+        .header("Authorization", &auth)
+        .send()
+        .await
+        .expect("open sse");
+    assert_eq!(sse_resp.status(), StatusCode::OK);
+    let mut sse_stream = sse_resp.bytes_stream();
+
+    let hosters_body = body_text(
+        client
+            .get(format!("{base}/v1/accounts/hosters"))
+            .header("Authorization", &auth)
+            .send()
+            .await
+            .expect("get hosters"),
+        StatusCode::OK,
+    )
+    .await;
+    let hosters: Vec<String> = serde_json::from_str(&hosters_body).expect("hosters");
+    assert!(hosters.contains(&"test.account-hoster".to_owned()));
+    assert!(!hosters.contains(&"test.hoster".to_owned()));
+
+    let add_payload = serde_json::to_vec(&serde_json::json!({
+        "hoster": "test.account-hoster",
+        "username": "good",
+        "password": secret,
+    }))
+    .expect("json");
+    let add_resp = client
+        .post(format!("{base}/v1/accounts"))
+        .header("Authorization", &auth)
+        .header("Content-Type", "application/json")
+        .body(add_payload)
+        .send()
+        .await
+        .expect("add account");
+    let add_body = body_text(add_resp, StatusCode::OK).await;
+    assert!(!add_body.contains(secret), "password leaked in POST");
+    let added: AccountView = serde_json::from_str(&add_body).expect("parse account");
+    assert_eq!(added.status, AccountStatus::Valid);
+
+    let list_resp = client
+        .get(format!("{base}/v1/accounts"))
+        .header("Authorization", &auth)
+        .send()
+        .await
+        .expect("list accounts");
+    let list_body = body_text(list_resp, StatusCode::OK).await;
+    assert!(!list_body.contains(secret), "password leaked in GET");
+
+    let en_resp = client
+        .post(format!("{base}/v1/accounts/{}/enabled", added.id))
+        .header("Authorization", &auth)
+        .header("Content-Type", "application/json")
+        .body(serde_json::to_vec(&serde_json::json!({ "enabled": false })).expect("json"))
+        .send()
+        .await
+        .expect("set enabled");
+    assert_eq!(en_resp.status(), StatusCode::NO_CONTENT);
+
+    let recheck_resp = client
+        .post(format!("{base}/v1/accounts/{}/recheck", added.id))
+        .header("Authorization", &auth)
+        .send()
+        .await
+        .expect("recheck");
+    let recheck_body = body_text(recheck_resp, StatusCode::OK).await;
+    assert!(!recheck_body.contains(secret), "password leaked in recheck");
+
+    let del_resp = client
+        .delete(format!("{base}/v1/accounts/{}", added.id))
+        .header("Authorization", &auth)
+        .send()
+        .await
+        .expect("delete");
+    assert_eq!(del_resp.status(), StatusCode::NO_CONTENT);
+
+    let mut captured_sse = String::new();
+    let mut accounts_changed = 0usize;
+    let _ = tokio::time::timeout(Duration::from_secs(3), async {
+        while let Some(chunk) = sse_stream.next().await {
+            let text = String::from_utf8_lossy(&chunk.expect("sse chunk")).into_owned();
+            captured_sse.push_str(&text);
+            accounts_changed += text.matches("\"AccountsChanged\"").count();
+            if accounts_changed >= 4 {
+                break;
+            }
+        }
+    })
+    .await;
+    assert!(accounts_changed >= 1, "expected AccountsChanged SSE event");
+    assert!(!captured_sse.contains(secret), "password leaked in SSE");
 
     server.abort();
 }

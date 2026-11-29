@@ -15,7 +15,7 @@ use gpui_kit::component::status_bar::StatusBar;
 use gpui_kit::component::switch::Switch;
 use gpui_kit::component::tab::TabBar;
 use gpui_kit::component::table::{DataTable, TableState};
-use gpui_kit::component::{WindowExt, h_flex, v_flex};
+use gpui_kit::component::{Disableable, WindowExt, h_flex, v_flex};
 use gpui_kit::{
     AppContext, ClipboardItem, Context, Entity, ExternalPaths, InteractiveElement, IntoElement,
     ParentElement, PathPromptOptions, Render, Styled, Window, div, px,
@@ -24,13 +24,14 @@ use tokio::runtime::Handle;
 use tokio::sync::broadcast::error::RecvError;
 
 use crate::state::{
-    COLLISION_POLICIES, Group, LINKGRABBER_TAB, SPEED_PRESETS, SettingsForm, ShellState, TABS,
-    Update, collision_label, custom_limit, download_groups, format_rate, grabber_groups,
-    is_container, limit_label,
+    ACCOUNTS_TAB, COLLISION_POLICIES, Group, LINKGRABBER_TAB, SPEED_PRESETS, SettingsForm,
+    ShellState, TABS, Update, collision_label, custom_limit, download_groups, format_rate,
+    grabber_groups, is_container, limit_label, validate_add_account,
 };
-use crate::tables::{Kind, PackageAction, TreeTable};
+use crate::tables::{AccountAction, AccountTable, Kind, PackageAction, TreeTable};
 
 type Table = Entity<TableState<TreeTable>>;
+type AccountsTable = Entity<TableState<AccountTable>>;
 
 pub struct Shell {
     core: CoreClient,
@@ -38,6 +39,11 @@ pub struct Shell {
     state: ShellState,
     downloads: Table,
     grabber: Table,
+    accounts: AccountsTable,
+    account_hosters: Vec<String>,
+    selected_hoster: Option<String>,
+    account_user: Entity<InputState>,
+    account_pass: Entity<InputState>,
     links: Entity<TextareaState>,
     dir: Entity<InputState>,
     max_concurrent: Entity<InputState>,
@@ -66,9 +72,23 @@ impl Shell {
             cx.new(|cx| TableState::new(delegate, window, cx))
         };
         let initial_form = SettingsForm::from_config(config).with_remote(remote);
+        let accounts = {
+            let delegate = AccountTable::new(me.clone());
+            cx.new(|cx| TableState::new(delegate, window, cx))
+        };
+        let account_pass = cx.new(|cx| {
+            let mut input = InputState::new(window, cx);
+            input.set_masked(true, window, cx);
+            input
+        });
         let mut shell = Self {
             downloads: table(Kind::Downloads, window, cx),
             grabber: table(Kind::Grabber, window, cx),
+            accounts,
+            account_hosters: Vec::new(),
+            selected_hoster: None,
+            account_user: cx.new(|cx| InputState::new(window, cx)),
+            account_pass,
             links: cx.new(|cx| TextareaState::new(window, cx).rows(10)),
             dir: cx.new(|cx| InputState::new(window, cx)),
             max_concurrent: cx.new(|cx| InputState::new(window, cx)),
@@ -164,14 +184,193 @@ impl Shell {
             async move {
                 let downloads = core.downloads().await?;
                 let staged = core.link_grabber().await?;
-                Ok::<_, CoreError>((downloads, staged, core.config().await))
+                let accounts = core.accounts().await?;
+                let hosters = core.account_hosters().await?;
+                Ok::<_, CoreError>((downloads, staged, accounts, hosters, core.config().await))
             },
-            |this, (downloads, staged, config), cx| {
+            |this, (downloads, staged, accounts, hosters, config), cx| {
                 this.state.load(&config);
                 load_table(&this.downloads, download_groups(&downloads), cx);
                 load_table(&this.grabber, grabber_groups(&staged), cx);
+                this.accounts.update(cx, |table, cx| {
+                    let selected = table.selected_row();
+                    table.delegate_mut().accounts = accounts;
+                    let last = table.delegate().accounts.len().checked_sub(1);
+                    match (selected, last) {
+                        (Some(ix), Some(max)) if ix > max => table.set_selected_row(max, cx),
+                        (Some(_), None) => table.clear_selection(cx),
+                        _ => {}
+                    }
+                    cx.notify();
+                });
+                if !this
+                    .selected_hoster
+                    .as_ref()
+                    .is_some_and(|h| hosters.contains(h))
+                {
+                    this.selected_hoster = hosters.first().cloned();
+                }
+                this.account_hosters = hosters;
             },
         );
+    }
+
+    pub fn account_action(&self, action: AccountAction, id: String, cx: &mut Context<Self>) {
+        let core = self.core.clone();
+        self.call(
+            cx,
+            async move {
+                match action {
+                    AccountAction::ToggleEnabled(enabled) => {
+                        core.set_account_enabled(&id, enabled).await
+                    }
+                    AccountAction::Recheck => core.recheck_account(&id).await.map(|_| ()),
+                    AccountAction::Remove => core.remove_account(&id).await,
+                }
+            },
+            |_, (), _| {},
+        );
+    }
+
+    fn selected_account_action(
+        &mut self,
+        build: impl FnOnce(&fetchdeck_core::storage::AccountView) -> AccountAction,
+        cx: &mut Context<Self>,
+    ) {
+        let table = self.accounts.read(cx);
+        let picked = table
+            .selected_row()
+            .and_then(|row| table.delegate().account(row))
+            .map(|acct| (acct.id.clone(), build(acct)));
+        let Some((id, action)) = picked else {
+            self.state.last_error = Some("Select an account first".to_owned());
+            cx.notify();
+            return;
+        };
+        self.account_action(action, id, cx);
+    }
+
+    fn submit_add_account(
+        &mut self,
+        username: &str,
+        password: &str,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        match validate_add_account(self.selected_hoster.as_deref(), username, password) {
+            Ok((hoster, user, pass)) => {
+                let (h, u, p) = (hoster.to_owned(), user.to_owned(), pass.to_owned());
+                let core = self.core.clone();
+                self.call(
+                    cx,
+                    async move { core.add_account(&h, &u, &p).await },
+                    |this, _, _| this.state.last_error = None,
+                );
+                true
+            }
+            Err(err) => {
+                self.state.last_error = Some(err);
+                cx.notify();
+                false
+            }
+        }
+    }
+
+    fn open_add_account(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.selected_hoster.is_none() {
+            self.selected_hoster = self.account_hosters.first().cloned();
+        }
+        self.account_user
+            .update(cx, |input, cx| input.set_value(String::new(), window, cx));
+        self.account_pass.update(cx, |input, cx| {
+            input.set_value(String::new(), window, cx);
+            input.set_masked(true, window, cx);
+        });
+        let (user, pass, shell) = (
+            self.account_user.clone(),
+            self.account_pass.clone(),
+            cx.weak_entity(),
+        );
+        window.open_dialog(cx, move |dialog, _, cx| {
+            let (hosters, current) = shell
+                .read_with(cx, |this, _| {
+                    (this.account_hosters.clone(), this.selected_hoster.clone())
+                })
+                .unwrap_or_default();
+            let hoster_label = current
+                .clone()
+                .unwrap_or_else(|| "No account-capable hosters".to_owned());
+            let pick_shell = shell.clone();
+            let hoster_btn = Button::new("account-hoster")
+                .label(hoster_label)
+                .disabled(hosters.is_empty())
+                .dropdown_menu(move |mut menu, _, _| {
+                    for hoster in &hosters {
+                        let shell = pick_shell.clone();
+                        let choice = hoster.clone();
+                        menu = menu.item(
+                            PopupMenuItem::new(hoster.clone())
+                                .checked(current.as_deref() == Some(hoster.as_str()))
+                                .on_click(move |_, _, cx| {
+                                    shell
+                                        .update(cx, |this, cx| {
+                                            this.selected_hoster = Some(choice.clone());
+                                            cx.notify();
+                                        })
+                                        .ok();
+                                }),
+                        );
+                    }
+                    menu
+                });
+            let (u, p, submit_shell) = (user.clone(), pass.clone(), shell.clone());
+            dialog
+                .title("Add Account")
+                .w(px(460.))
+                .child(
+                    v_flex()
+                        .gap_3()
+                        .child(
+                            v_flex()
+                                .gap_1()
+                                .child(Label::new("Hoster"))
+                                .child(hoster_btn),
+                        )
+                        .child(
+                            v_flex()
+                                .gap_1()
+                                .child(Label::new("Username"))
+                                .child(Input::new(&user)),
+                        )
+                        .child(
+                            v_flex()
+                                .gap_1()
+                                .child(Label::new("Password"))
+                                .child(Input::new(&pass).mask_toggle()),
+                        ),
+                )
+                .footer(
+                    h_flex().gap_2().justify_end().child(
+                        Button::new("submit-account")
+                            .primary()
+                            .label("Add")
+                            .on_click(move |_, window, cx| {
+                                let username = u.read(cx).value().to_string();
+                                let password = p.read(cx).value().to_string();
+                                p.update(cx, |input, cx| {
+                                    input.set_value(String::new(), window, cx);
+                                });
+                                let close = submit_shell
+                                    .update(cx, |this, cx| {
+                                        this.submit_add_account(&username, &password, cx)
+                                    })
+                                    .unwrap_or(true);
+                                if close {
+                                    window.close_dialog(cx);
+                                }
+                            }),
+                    ),
+                )
+        });
     }
 
     pub fn package_action(&self, action: PackageAction, id: String, cx: &mut Context<Self>) {
@@ -458,6 +657,49 @@ impl Shell {
             .child(speed)
     }
 
+    fn accounts_view(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        v_flex()
+            .size_full()
+            .gap_2()
+            .child(
+                h_flex()
+                    .gap_2()
+                    .child(
+                        Button::new("add-account")
+                            .primary()
+                            .label("Add account")
+                            .on_click(cx.listener(|this, _, window, cx| {
+                                this.open_add_account(window, cx);
+                            })),
+                    )
+                    .child(
+                        Button::new("toggle-account")
+                            .label("Enable / Disable")
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.selected_account_action(
+                                    |a| AccountAction::ToggleEnabled(!a.enabled),
+                                    cx,
+                                );
+                            })),
+                    )
+                    .child(
+                        Button::new("recheck-account")
+                            .label("Recheck")
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.selected_account_action(|_| AccountAction::Recheck, cx);
+                            })),
+                    )
+                    .child(
+                        Button::new("remove-account")
+                            .label("Remove")
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.selected_account_action(|_| AccountAction::Remove, cx);
+                            })),
+                    ),
+            )
+            .child(div().flex_1().child(DataTable::new(&self.accounts)))
+    }
+
     fn grabber_view(&self, cx: &mut Context<Self>) -> impl IntoElement {
         v_flex()
             .size_full()
@@ -646,6 +888,7 @@ impl Render for Shell {
         let body = match self.state.tab {
             0 => DataTable::new(&self.downloads).into_any_element(),
             LINKGRABBER_TAB => self.grabber_view(cx).into_any_element(),
+            ACCOUNTS_TAB => self.accounts_view(cx).into_any_element(),
             _ => self.settings_view(cx).into_any_element(),
         };
         v_flex()

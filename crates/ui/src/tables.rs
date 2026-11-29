@@ -1,5 +1,6 @@
 //! Table delegates over the [`Tree`] view-model: chevron toggle, progress bars, row menu.
 
+use fetchdeck_core::storage::AccountView;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::menu::{PopupMenu, PopupMenuItem};
 use gpui_kit::component::progress::Progress;
@@ -10,7 +11,9 @@ use gpui_kit::{
 };
 
 use crate::shell::Shell;
-use crate::state::{DOWNLOAD_COLUMNS, GRABBER_COLUMNS, PROGRESS_COL, Row, Tree};
+use crate::state::{
+    ACCOUNT_COLUMNS, DOWNLOAD_COLUMNS, GRABBER_COLUMNS, PROGRESS_COL, Row, Tree, account_cell,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
@@ -161,6 +164,100 @@ impl TableDelegate for TreeTable {
             menu.item(PopupMenuItem::new(label).on_click(move |_, _, cx| {
                 shell
                     .update(cx, |shell, cx| shell.package_action(action, id.clone(), cx))
+                    .ok();
+            }))
+        })
+    }
+}
+
+#[derive(Debug, Clone, Copy)]
+pub enum AccountAction {
+    ToggleEnabled(bool),
+    Recheck,
+    Remove,
+}
+
+pub struct AccountTable {
+    pub accounts: Vec<AccountView>,
+    shell: WeakEntity<Shell>,
+}
+
+impl AccountTable {
+    pub fn new(shell: WeakEntity<Shell>) -> Self {
+        Self {
+            accounts: Vec::new(),
+            shell,
+        }
+    }
+
+    #[must_use]
+    pub fn account(&self, row: usize) -> Option<&AccountView> {
+        self.accounts.get(row)
+    }
+}
+
+impl TableDelegate for AccountTable {
+    fn columns_count(&self, _: &App) -> usize {
+        ACCOUNT_COLUMNS.len()
+    }
+
+    fn rows_count(&self, _: &App) -> usize {
+        self.accounts.len()
+    }
+
+    fn column(&self, col_ix: usize, _: &App) -> Column {
+        let name = ACCOUNT_COLUMNS[col_ix];
+        let width = match col_ix {
+            0 | 1 => 160.,
+            7 => 220.,
+            _ => 100.,
+        };
+        Column::new(name, name).width(px(width))
+    }
+
+    fn render_td(
+        &mut self,
+        row_ix: usize,
+        col_ix: usize,
+        _: &mut Window,
+        _: &mut Context<TableState<Self>>,
+    ) -> impl IntoElement {
+        self.accounts
+            .get(row_ix)
+            .map_or_else(String::new, |a| account_cell(a, col_ix))
+    }
+
+    fn cell_label(&self, row_ix: usize, col_ix: usize, _: &App) -> Option<SharedString> {
+        Some(
+            self.accounts
+                .get(row_ix)
+                .map_or_else(String::new, |a| account_cell(a, col_ix))
+                .into(),
+        )
+    }
+
+    fn context_menu(
+        &mut self,
+        row_ix: usize,
+        menu: PopupMenu,
+        _: &mut Window,
+        _: &mut Context<TableState<Self>>,
+    ) -> PopupMenu {
+        let Some(account) = self.accounts.get(row_ix) else {
+            return menu;
+        };
+        let toggle_label = if account.enabled { "Disable" } else { "Enable" };
+        [
+            (toggle_label, AccountAction::ToggleEnabled(!account.enabled)),
+            ("Recheck", AccountAction::Recheck),
+            ("Remove", AccountAction::Remove),
+        ]
+        .into_iter()
+        .fold(menu, |menu, (label, action)| {
+            let (shell, id) = (self.shell.clone(), account.id.clone());
+            menu.item(PopupMenuItem::new(label).on_click(move |_, _, cx| {
+                shell
+                    .update(cx, |shell, cx| shell.account_action(action, id.clone(), cx))
                     .ok();
             }))
         })

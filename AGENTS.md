@@ -44,8 +44,8 @@ Cargo workspace (Rust Edition 2024, `unsafe_code = "forbid"`, `clippy::pedantic`
   - `unit-11-gpui-shell` — done (`crates/ui/src/{main,shell,state}.rs`: window, toolbar, tabs, status bar + clipboard toggle)
   - `unit-12-gpui-views` — done (`crates/ui/src/{tables,shell,state}.rs`: `DataTable` package/file trees, progress bars, Add Links dialog + container drop, Settings form; `Tree`/`SettingsForm` view-model tests)
   - `unit-13-e2e-verification` — done (`crates/core/tests/e2e.rs`, extended `crates/cli/tests/cli_get.rs`, HTTP `dlc::resolve_key_http` wired via `config.dlc_key_service_url`, fixed `fetchdeck-cli get` failed-archive hang, ADR-001 audit clean, Windows GPUI smoke launch verified, Wave 3 `HANDOFF.md` written)
-- **Test baseline:** 95 passed, 0 failed across workspace; all GitHub Actions jobs green across Windows, Linux, macOS, and TS plugins.
-- **Wave 4 / Phase 2 (3/5 done, ADR-017..022, contracts in `MAP.md`):** `unit-14-phase1-closeout`, `unit-15-remote-server`, `unit-16-remote-client` — done; next `unit-17-account-manager` → `unit-18-captcha-broker`. Workflow: Opus architect/reviewer delegates one unit at a time to Gemini 4 Neon (Medium) via `delegate_task`, reviews the diff, runs gates, commits, pauses for approval.
+- **Test baseline:** 104 passed, 0 failed across workspace; all GitHub Actions jobs green across Windows, Linux, macOS, and TS plugins.
+- **Wave 4 / Phase 2 (4/5 done, ADR-017..022, contracts in `MAP.md`):** `unit-14-phase1-closeout`, `unit-15-remote-server`, `unit-16-remote-client`, `unit-17-account-manager` — done; next `unit-18-captcha-broker`. Workflow: Opus architect/reviewer delegates one unit at a time to Gemini 4 Neon (Medium) via `delegate_task`, reviews the diff, runs gates, commits, pauses for approval.
 
 ## 6. Verification Gates (Run Before Every Commit)
 In `rust/`:

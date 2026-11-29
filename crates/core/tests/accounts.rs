@@ -1,0 +1,246 @@
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+use fetchdeck_core::client::{CoreClient, CoreEvent};
+use fetchdeck_core::storage::{AccountStatus, DownloadStatus, QueueStore};
+use fetchdeck_plugin_rt::{HostConfig, QuickJsHost};
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::TcpListener;
+use tokio::sync::broadcast;
+
+fn fixtures() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../plugin-rt/tests/fixtures")
+}
+
+fn temp_dir(tag: &str) -> PathBuf {
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_nanos());
+    let dir = std::env::temp_dir().join(format!(
+        "fetchdeck_core_accounts_{tag}_{}_{nanos}",
+        std::process::id()
+    ));
+    std::fs::create_dir_all(&dir).expect("temp dir");
+    dir
+}
+
+/// Tiny HTTP/1.1 mock server for account failover and isolation tests.
+async fn mock_server() -> String {
+    let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
+    let base = format!("http://{}", listener.local_addr().expect("addr"));
+    tokio::spawn(async move {
+        while let Ok((mut socket, _)) = listener.accept().await {
+            tokio::spawn(async move {
+                let mut buf = vec![0u8; 4096];
+                let mut filled = 0;
+                while !buf[..filled].windows(4).any(|w| w == b"\r\n\r\n") && filled < buf.len() {
+                    match socket.read(&mut buf[filled..]).await {
+                        Ok(0) | Err(_) => return,
+                        Ok(n) => filled += n,
+                    }
+                }
+                let req = String::from_utf8_lossy(&buf[..filled]);
+                let head = req.starts_with("HEAD ");
+                let path = req.split_whitespace().nth(1).unwrap_or("/");
+                let (status, extra, body): (&str, &str, &[u8]) = match path {
+                    "/free/item.bin" => ("200 OK", "", b"FREE-PAYLOAD"),
+                    "/premium/item.bin" => ("200 OK", "", b"PREMIUM-PAYLOAD"),
+                    "/file" if head => ("200 OK", "x-name: legacy.bin\r\n", b"LEGACY-PAYLOAD"),
+                    "/file" => ("200 OK", "", b"LEGACY-PAYLOAD"),
+                    _ => ("404 Not Found", "", b""),
+                };
+                let header = format!(
+                    "HTTP/1.1 {status}\r\ncontent-length: {}\r\nconnection: close\r\n{extra}\r\n",
+                    body.len()
+                );
+                let _ = socket.write_all(header.as_bytes()).await;
+                if !head {
+                    let _ = socket.write_all(body).await;
+                }
+            });
+        }
+    });
+    base
+}
+
+async fn wait_completed(events: &mut broadcast::Receiver<CoreEvent>) {
+    tokio::time::timeout(Duration::from_secs(15), async {
+        loop {
+            match events.recv().await {
+                Ok(CoreEvent::ItemState {
+                    status: DownloadStatus::Completed,
+                    ..
+                }) => return,
+                Ok(CoreEvent::ItemState {
+                    status: DownloadStatus::Failed,
+                    error,
+                    ..
+                }) => panic!("download failed unexpectedly: {error:?}"),
+                Ok(_) => {}
+                Err(err) => panic!("event stream ended: {err}"),
+            }
+        }
+    })
+    .await
+    .expect("timed out waiting for Completed");
+}
+
+async fn make_host() -> Arc<QuickJsHost> {
+    Arc::new(
+        QuickJsHost::new(
+            fixtures(),
+            HostConfig {
+                call_timeout: Duration::from_secs(5),
+                allow_private_network: true,
+                ..HostConfig::default()
+            },
+        )
+        .await,
+    )
+}
+
+#[tokio::test]
+async fn failover_bad_then_quota_then_free_fallback() {
+    let base = mock_server().await;
+    let dl_dir = temp_dir("failover");
+    let store = QueueStore::open_in_memory().await.expect("store");
+    let core = CoreClient::new(store, Some(make_host().await))
+        .await
+        .expect("core");
+    let mut cfg = core.config().await;
+    cfg.default_download_dir = dl_dir.display().to_string();
+    core.update_config(cfg).await.expect("config");
+
+    let bad = core
+        .add_account("test.account-hoster", "bad", "pw-bad")
+        .await
+        .expect("add bad");
+    assert_eq!(bad.status, AccountStatus::Valid);
+    let quota = core
+        .add_account("test.account-hoster", "quota", "pw-quota")
+        .await
+        .expect("add quota");
+    assert_eq!(quota.status, AccountStatus::Valid);
+
+    let mut events = core.subscribe();
+    core.add_links(&format!("{base}/acct/item.bin"))
+        .await
+        .expect("add links");
+    core.confirm_all().await.expect("confirm");
+    core.start_all().await.expect("start");
+    wait_completed(&mut events).await;
+
+    let downloaded = std::fs::read(dl_dir.join("free.bin")).expect("read free.bin");
+    assert_eq!(downloaded, b"FREE-PAYLOAD");
+
+    let accounts = core.accounts().await.expect("list accounts");
+    let bad_after = accounts.iter().find(|a| a.id == bad.id).expect("bad");
+    let quota_after = accounts.iter().find(|a| a.id == quota.id).expect("quota");
+    assert_eq!(bad_after.status, AccountStatus::Invalid);
+    assert_eq!(quota_after.status, AccountStatus::QuotaExhausted);
+
+    core.shutdown().await;
+    let _ = std::fs::remove_dir_all(&dl_dir);
+}
+
+#[tokio::test]
+async fn good_account_resolves_premium_and_stays_valid() {
+    let base = mock_server().await;
+    let dl_dir = temp_dir("good");
+    let store = QueueStore::open_in_memory().await.expect("store");
+    let core = CoreClient::new(store, Some(make_host().await))
+        .await
+        .expect("core");
+    let mut cfg = core.config().await;
+    cfg.default_download_dir = dl_dir.display().to_string();
+    core.update_config(cfg).await.expect("config");
+
+    let good = core
+        .add_account("test.account-hoster", "good", "pw-good")
+        .await
+        .expect("add good");
+    assert_eq!(good.status, AccountStatus::Valid);
+    assert_eq!(good.premium, Some(true));
+
+    let mut events = core.subscribe();
+    core.add_links(&format!("{base}/acct/item.bin"))
+        .await
+        .expect("add links");
+    core.confirm_all().await.expect("confirm");
+    core.start_all().await.expect("start");
+    wait_completed(&mut events).await;
+
+    let downloaded = std::fs::read(dl_dir.join("premium.bin")).expect("read premium.bin");
+    assert_eq!(downloaded, b"PREMIUM-PAYLOAD");
+
+    let accounts = core.accounts().await.expect("list accounts");
+    let good_after = accounts.iter().find(|a| a.id == good.id).expect("good");
+    assert_eq!(good_after.status, AccountStatus::Valid);
+
+    core.shutdown().await;
+    let _ = std::fs::remove_dir_all(&dl_dir);
+}
+
+#[tokio::test]
+async fn account_for_one_hoster_is_never_passed_to_another_plugin() {
+    let base = mock_server().await;
+    let dl_dir = temp_dir("isolation");
+    let store = QueueStore::open_in_memory().await.expect("store");
+    // Seed an Unchecked account for test.account-hoster directly so we can assert no login occurs.
+    let seeded = store
+        .insert_account("acc-iso", "test.account-hoster", "good", "pw-iso", 1)
+        .await
+        .expect("seed account");
+    assert_eq!(seeded.status, AccountStatus::Unchecked);
+
+    let core = CoreClient::new(store, Some(make_host().await))
+        .await
+        .expect("core");
+    let mut cfg = core.config().await;
+    cfg.default_download_dir = dl_dir.display().to_string();
+    core.update_config(cfg).await.expect("config");
+
+    // Download a URL handled by test.hoster (not test.account-hoster).
+    let mut events = core.subscribe();
+    core.add_links(&format!("{base}/file"))
+        .await
+        .expect("add links");
+    core.confirm_all().await.expect("confirm");
+    core.start_all().await.expect("start");
+    wait_completed(&mut events).await;
+
+    let accounts = core.accounts().await.expect("list accounts");
+    let after = accounts.iter().find(|a| a.id == "acc-iso").expect("acc");
+    assert_eq!(
+        after.status,
+        AccountStatus::Unchecked,
+        "account for test.account-hoster must not be logged in for test.hoster"
+    );
+
+    core.shutdown().await;
+    let _ = std::fs::remove_dir_all(&dl_dir);
+}
+
+#[tokio::test]
+async fn transient_login_error_leaves_account_unchecked_and_invalid_login_marks_invalid() {
+    let store = QueueStore::open_in_memory().await.expect("store");
+    let core = CoreClient::new(store, Some(make_host().await))
+        .await
+        .expect("core");
+
+    let flaky = core
+        .add_account("test.account-hoster", "flaky", "pw-flaky")
+        .await
+        .expect("add flaky");
+    assert_eq!(flaky.status, AccountStatus::Unchecked);
+    assert!(flaky.last_error.is_some());
+
+    let invalid = core
+        .add_account("test.account-hoster", "invalid", "pw-invalid")
+        .await
+        .expect("add invalid");
+    assert_eq!(invalid.status, AccountStatus::Invalid);
+
+    core.shutdown().await;
+}

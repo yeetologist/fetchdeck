@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex as StdMutex};
 use std::time::{Duration, Instant, SystemTime};
@@ -12,11 +13,16 @@ use rquickjs::{
 use serde::de::DeserializeOwned;
 use tokio::sync::{Mutex, RwLock};
 
-use crate::{OnlineCheckResult, PluginError, PluginKind, PluginManifest, ResolvedDownload, net};
+use crate::{
+    AccountErrorKind, AccountInfo, Credentials, OnlineCheckResult, PluginError, PluginKind,
+    PluginManifest, ResolvedDownload, net,
+};
 
 const PLUGIN_GLOBAL: &str = "__fetchdeckPlugin";
 const HOST_GLOBAL: &str = "__fetchdeckHost";
 const WATCH_INTERVAL: Duration = Duration::from_secs(2);
+const ACCOUNT_ERR_INVALID: &str = "[fetchdeck-account:invalid]";
+const ACCOUNT_ERR_QUOTA: &str = "[fetchdeck-account:quota]";
 
 /// Sandbox limits; the defaults are the production policy.
 #[derive(Debug, Clone)]
@@ -42,6 +48,8 @@ pub struct QuickJsHost {
     dir: PathBuf,
     config: HostConfig,
     plugins: RwLock<Vec<Arc<Loaded>>>,
+    /// Per-account HTTP clients (and cookie jars), kept in memory only (ADR-021).
+    account_clients: RwLock<HashMap<String, Client>>,
 }
 
 struct Loaded {
@@ -61,6 +69,33 @@ struct Instance {
     deadline: Arc<StdMutex<Option<Instant>>>,
 }
 
+enum CallArgs<'a> {
+    UrlOnly(&'a str),
+    HostUrl(&'a str),
+    AccountLogin {
+        client: Client,
+        creds: &'a Credentials,
+    },
+    AccountUrl {
+        client: Client,
+        url: &'a str,
+        creds: &'a Credentials,
+    },
+}
+
+fn parse_account_error(message: &str) -> Option<(AccountErrorKind, String)> {
+    for (tag, kind) in [
+        (ACCOUNT_ERR_INVALID, AccountErrorKind::Invalid),
+        (ACCOUNT_ERR_QUOTA, AccountErrorKind::Quota),
+    ] {
+        if let Some((_, rest)) = message.split_once(tag) {
+            let line = rest.lines().next().unwrap_or("").trim().to_owned();
+            return Some((kind, line));
+        }
+    }
+    None
+}
+
 fn caught<T>(ctx: &Ctx<'_>, result: rquickjs::Result<T>) -> Result<T, PluginError> {
     result.catch(ctx).map_err(|err| {
         let message = err.to_string();
@@ -68,6 +103,11 @@ fn caught<T>(ctx: &Ctx<'_>, result: rquickjs::Result<T>) -> Result<T, PluginErro
             PluginError::OutOfMemory
         } else if message.contains("interrupted") {
             PluginError::Timeout
+        } else if let Some((kind, detail)) = parse_account_error(&message) {
+            PluginError::Account {
+                kind,
+                message: detail,
+            }
         } else {
             PluginError::Execution(message)
         }
@@ -166,13 +206,13 @@ fn host_object<'js>(
 }
 
 impl Instance {
-    /// Evaluates the bundle, installs the host object and returns the manifest JSON.
+    /// Evaluates the bundle, installs the host object and returns the manifest JSON + `has_login`.
     async fn new(
         name: &str,
         source: &str,
         client: &Client,
         config: &HostConfig,
-    ) -> Result<(Self, String), PluginError> {
+    ) -> Result<(Self, String, bool), PluginError> {
         let exec = |e: rquickjs::Error| PluginError::Execution(e.to_string());
         let runtime = AsyncRuntime::new().map_err(exec)?;
         runtime.set_memory_limit(config.memory_limit).await;
@@ -189,26 +229,29 @@ impl Instance {
             .await;
         let context = AsyncContext::full(&runtime).await.map_err(exec)?;
         let allow_private = config.allow_private_network;
-        let load = context.async_with(async |ctx| -> Result<String, PluginError> {
+        let load = context.async_with(async |ctx| -> Result<(String, bool), PluginError> {
             let declared = caught(&ctx, Module::declare(ctx.clone(), name, source))?;
             let (module, promise) = caught(&ctx, declared.eval())?;
             caught(&ctx, promise.into_future::<()>().await)?;
             let plugin: Object = caught(&ctx, module.get("default"))?;
+            let has_login = plugin
+                .get::<_, Value>("login")
+                .is_ok_and(|v| v.is_function());
             let manifest_json = stringify(&ctx, caught(&ctx, plugin.get("manifest"))?)?;
             let id = parse::<PluginManifest>(&manifest_json)?.id;
             let host = caught(&ctx, host_object(&ctx, &id, client.clone(), allow_private))?;
             caught(&ctx, ctx.globals().set(PLUGIN_GLOBAL, plugin))?;
             caught(&ctx, ctx.globals().set(HOST_GLOBAL, host))?;
-            Ok(manifest_json)
+            Ok((manifest_json, has_login))
         });
-        let manifest = bounded(config.call_timeout, load).await?;
+        let (manifest, has_login) = bounded(config.call_timeout, load).await?;
         let instance = Self {
             _runtime: runtime,
             context,
             deadline,
         };
         instance.arm(None);
-        Ok((instance, manifest))
+        Ok((instance, manifest, has_login))
     }
 
     fn arm(&self, deadline: Option<Instant>) {
@@ -217,25 +260,53 @@ impl Instance {
         }
     }
 
-    /// Calls `plugin[method](host?, url)`, awaits a returned promise and returns its JSON.
+    /// Calls `plugin[method](...)`, awaits a returned promise and returns its JSON.
     async fn call(
         &self,
+        plugin_id: &str,
         method: &str,
-        url: &str,
-        with_host: bool,
+        args: CallArgs<'_>,
+        allow_private: bool,
         timeout: Duration,
     ) -> Result<String, PluginError> {
+        let creds_json = match &args {
+            CallArgs::AccountLogin { creds, .. } | CallArgs::AccountUrl { creds, .. } => {
+                Some(serde_json::to_string(creds).map_err(|_| {
+                    PluginError::Execution("failed to serialize credentials".to_owned())
+                })?)
+            }
+            CallArgs::UrlOnly(_) | CallArgs::HostUrl(_) => None,
+        };
         self.arm(Some(Instant::now() + timeout));
         let run = self
             .context
             .async_with(async |ctx| -> Result<String, PluginError> {
                 let plugin: Object = caught(&ctx, ctx.globals().get(PLUGIN_GLOBAL))?;
                 let function: Function = caught(&ctx, plugin.get(method))?;
-                let returned: MaybePromise = if with_host {
-                    let host: Value = caught(&ctx, ctx.globals().get(HOST_GLOBAL))?;
-                    caught(&ctx, function.call((This(plugin), host, url)))?
-                } else {
-                    caught(&ctx, function.call((This(plugin), url)))?
+                let returned: MaybePromise = match args {
+                    CallArgs::UrlOnly(url) => caught(&ctx, function.call((This(plugin), url)))?,
+                    CallArgs::HostUrl(url) => {
+                        let host: Value = caught(&ctx, ctx.globals().get(HOST_GLOBAL))?;
+                        caught(&ctx, function.call((This(plugin), host, url)))?
+                    }
+                    CallArgs::AccountLogin { client, .. } => {
+                        let host =
+                            caught(&ctx, host_object(&ctx, plugin_id, client, allow_private))?;
+                        let json = creds_json.unwrap_or_default();
+                        let account: Value = ctx.json_parse(json).map_err(|_| {
+                            PluginError::Execution("failed to pass credentials".to_owned())
+                        })?;
+                        caught(&ctx, function.call((This(plugin), host, account)))?
+                    }
+                    CallArgs::AccountUrl { client, url, .. } => {
+                        let host =
+                            caught(&ctx, host_object(&ctx, plugin_id, client, allow_private))?;
+                        let json = creds_json.unwrap_or_default();
+                        let account: Value = ctx.json_parse(json).map_err(|_| {
+                            PluginError::Execution("failed to pass credentials".to_owned())
+                        })?;
+                        caught(&ctx, function.call((This(plugin), host, url, account)))?
+                    }
                 };
                 let value: Value = caught(&ctx, returned.into_future().await)?;
                 stringify(&ctx, value)
@@ -253,6 +324,7 @@ impl QuickJsHost {
             dir: dir.into(),
             config,
             plugins: RwLock::new(Vec::new()),
+            account_clients: RwLock::new(HashMap::new()),
         };
         host.reload().await;
         host
@@ -306,9 +378,10 @@ impl QuickJsHost {
         let name = file
             .file_name()
             .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
-        let (instance, manifest_json) =
+        let (instance, manifest_json, has_login) =
             Instance::new(&name, &source, &client, &self.config).await?;
-        let manifest: PluginManifest = parse(&manifest_json)?;
+        let mut manifest: PluginManifest = parse(&manifest_json)?;
+        manifest.supports_accounts = has_login;
         let patterns = manifest
             .url_patterns
             .iter()
@@ -350,7 +423,9 @@ impl QuickJsHost {
             if plugin.manifest.kind != kind || !plugin.patterns.iter().any(|re| re.is_match(url)) {
                 continue;
             }
-            let handles = self.call(&plugin, "canHandle", url, false).await;
+            let handles = self
+                .call(&plugin, "canHandle", CallArgs::UrlOnly(url))
+                .await;
             if handles.is_ok_and(|json| json == "true") {
                 return Some(plugin);
             }
@@ -358,12 +433,26 @@ impl QuickJsHost {
         None
     }
 
+    async fn account_client(&self, account_id: &str) -> Result<Client, PluginError> {
+        if let Some(client) = self.account_clients.read().await.get(account_id) {
+            return Ok(client.clone());
+        }
+        let client = net::client(self.config.allow_private_network)
+            .map_err(|e| PluginError::Http(e.to_string()))?;
+        let mut map = self.account_clients.write().await;
+        Ok(map.entry(account_id.to_owned()).or_insert(client).clone())
+    }
+
+    /// Drops the in-memory HTTP client and cookie jar associated with `account_id`.
+    pub async fn forget_account(&self, account_id: &str) {
+        self.account_clients.write().await.remove(account_id);
+    }
+
     async fn call(
         &self,
         plugin: &Loaded,
         method: &str,
-        url: &str,
-        with_host: bool,
+        args: CallArgs<'_>,
     ) -> Result<String, PluginError> {
         let mut slot = plugin.instance.lock().await;
         if slot.is_none() {
@@ -377,7 +466,13 @@ impl QuickJsHost {
         let result = match slot.as_ref() {
             Some(instance) => {
                 instance
-                    .call(method, url, with_host, self.config.call_timeout)
+                    .call(
+                        &plugin.manifest.id,
+                        method,
+                        args,
+                        self.config.allow_private_network,
+                        self.config.call_timeout,
+                    )
                     .await
             }
             None => Err(PluginError::Execution(
@@ -393,21 +488,75 @@ impl QuickJsHost {
 
     pub async fn check_online(&self, url: &str) -> Result<OnlineCheckResult, PluginError> {
         match self.find_loaded(url, PluginKind::Hoster).await {
-            Some(plugin) => parse(&self.call(&plugin, "checkOnline", url, true).await?),
+            Some(plugin) => parse(
+                &self
+                    .call(&plugin, "checkOnline", CallArgs::HostUrl(url))
+                    .await?,
+            ),
             None => Err(PluginError::NoPlugin(url.to_owned())),
         }
     }
 
     pub async fn resolve_download(&self, url: &str) -> Result<ResolvedDownload, PluginError> {
-        match self.find_loaded(url, PluginKind::Hoster).await {
-            Some(plugin) => parse(&self.call(&plugin, "resolveDownload", url, true).await?),
-            None => Err(PluginError::NoPlugin(url.to_owned())),
+        self.resolve_download_as(url, None).await
+    }
+
+    /// Resolves `url` using the matching hoster plugin, optionally passing account credentials
+    /// only when the account's `hoster` matches that plugin's `manifest.id` (ADR-021).
+    pub async fn resolve_download_as(
+        &self,
+        url: &str,
+        account: Option<(&str, &str, &Credentials)>,
+    ) -> Result<ResolvedDownload, PluginError> {
+        let Some(plugin) = self.find_loaded(url, PluginKind::Hoster).await else {
+            return Err(PluginError::NoPlugin(url.to_owned()));
+        };
+        let args = match account.filter(|(hoster, _, _)| *hoster == plugin.manifest.id) {
+            Some((_, account_id, creds)) => CallArgs::AccountUrl {
+                client: self.account_client(account_id).await?,
+                url,
+                creds,
+            },
+            None => CallArgs::HostUrl(url),
+        };
+        parse(&self.call(&plugin, "resolveDownload", args).await?)
+    }
+
+    /// Calls the hoster plugin's `login` method with a per-account cookie jar.
+    pub async fn login(
+        &self,
+        hoster: &str,
+        account_id: &str,
+        creds: &Credentials,
+    ) -> Result<AccountInfo, PluginError> {
+        let plugin = self
+            .plugins
+            .read()
+            .await
+            .iter()
+            .find(|p| p.manifest.kind == PluginKind::Hoster && p.manifest.id == hoster)
+            .cloned()
+            .ok_or_else(|| PluginError::NoPlugin(hoster.to_owned()))?;
+        if !plugin.manifest.supports_accounts {
+            return Err(PluginError::Execution(format!(
+                "plugin {hoster} does not support accounts"
+            )));
         }
+        let client = self.account_client(account_id).await?;
+        parse(
+            &self
+                .call(&plugin, "login", CallArgs::AccountLogin { client, creds })
+                .await?,
+        )
     }
 
     pub async fn decrypt_links(&self, url: &str) -> Result<Vec<String>, PluginError> {
         match self.find_loaded(url, PluginKind::Decrypter).await {
-            Some(plugin) => parse(&self.call(&plugin, "decryptLinks", url, true).await?),
+            Some(plugin) => parse(
+                &self
+                    .call(&plugin, "decryptLinks", CallArgs::HostUrl(url))
+                    .await?,
+            ),
             None => Err(PluginError::NoPlugin(url.to_owned())),
         }
     }

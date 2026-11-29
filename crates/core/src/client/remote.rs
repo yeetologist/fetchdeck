@@ -12,7 +12,7 @@ use url::Url;
 
 use super::{CoreError, CoreEvent, EVENT_CAPACITY, PackageSnapshot};
 use crate::linkgrabber::service::IngestReport;
-use crate::storage::{AppConfig, StagedLinkRecord};
+use crate::storage::{AccountView, AppConfig, StagedLinkRecord};
 
 const INITIAL_BACKOFF: Duration = Duration::from_secs(1);
 const MAX_BACKOFF: Duration = Duration::from_secs(30);
@@ -195,6 +195,66 @@ impl RemoteCore {
             .send_replace(config.clipboard_monitor_enabled);
         *self.config.write().await = config;
         Ok(())
+    }
+
+    pub(super) async fn accounts(&self) -> Result<Vec<AccountView>, CoreError> {
+        let resp = self.send_get(&["accounts"]).await?;
+        decode_json(resp).await
+    }
+
+    pub(super) async fn account_hosters(&self) -> Result<Vec<String>, CoreError> {
+        let resp = self.send_get(&["accounts", "hosters"]).await?;
+        decode_json(resp).await
+    }
+
+    pub(super) async fn add_account(
+        &self,
+        hoster: &str,
+        username: &str,
+        password: &str,
+    ) -> Result<AccountView, CoreError> {
+        let body = serde_json::to_vec(&serde_json::json!({
+            "hoster": hoster,
+            "username": username,
+            "password": password,
+        }))
+        .map_err(|_| CoreError::Remote("failed to encode account request".to_owned()))?;
+        let resp = self.send_json_post(&["accounts"], body).await?;
+        decode_json(resp).await
+    }
+
+    pub(super) async fn remove_account(&self, id: &str) -> Result<(), CoreError> {
+        let resp = self
+            .http
+            .delete(self.endpoint(&["accounts", id])?)
+            .send()
+            .await
+            .map_err(|err| CoreError::Remote(err.to_string()))?;
+        check_response(resp).await?;
+        Ok(())
+    }
+
+    pub(super) async fn set_account_enabled(
+        &self,
+        id: &str,
+        enabled: bool,
+    ) -> Result<(), CoreError> {
+        let body = serde_json::to_vec(&serde_json::json!({ "enabled": enabled }))
+            .map_err(|err| CoreError::Remote(err.to_string()))?;
+        let _ = self
+            .send_json_post(&["accounts", id, "enabled"], body)
+            .await?;
+        Ok(())
+    }
+
+    pub(super) async fn recheck_account(&self, id: &str) -> Result<AccountView, CoreError> {
+        let resp = self
+            .http
+            .post(self.endpoint(&["accounts", id, "recheck"])?)
+            .send()
+            .await
+            .map_err(|err| CoreError::Remote(err.to_string()))?;
+        decode_json(check_response(resp).await?).await
     }
 
     async fn fetch_config(&self) -> Result<AppConfig, CoreError> {

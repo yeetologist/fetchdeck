@@ -47,11 +47,38 @@ export interface ResolvedDownload {
   readonly headers?: Readonly<Record<string, string>>;
 }
 
+export interface AccountCredentials {
+  readonly username: string;
+  readonly password: string;
+}
+
+export interface AccountInfo {
+  readonly valid: boolean;
+  readonly premium?: boolean;
+  readonly expiresAt?: number;
+  readonly trafficLeftBytes?: number;
+}
+
+export type AccountErrorKind = "invalid" | "quota";
+
+export function accountError(kind: AccountErrorKind, message: string): Error {
+  return new Error(`[fetchdeck-account:${kind}] ${message}`);
+}
+
 export interface HosterPlugin {
   readonly manifest: PluginManifest & { readonly kind: "hoster" };
   canHandle(url: string): boolean;
-  checkOnline(ctx: HostContext, url: string): Promise<OnlineCheckResult>;
-  resolveDownload(ctx: HostContext, url: string): Promise<ResolvedDownload>;
+  login?(ctx: HostContext, account: AccountCredentials): Promise<AccountInfo>;
+  checkOnline(
+    ctx: HostContext,
+    url: string,
+    account?: AccountCredentials,
+  ): Promise<OnlineCheckResult>;
+  resolveDownload(
+    ctx: HostContext,
+    url: string,
+    account?: AccountCredentials,
+  ): Promise<ResolvedDownload>;
 }
 
 export interface DecrypterPlugin {

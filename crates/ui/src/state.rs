@@ -7,10 +7,13 @@ use std::path::{Path, PathBuf};
 use fetchdeck_core::client::{CoreEvent, PackageSnapshot};
 use fetchdeck_core::engine::byte_map::ByteRangeSnapshot;
 use fetchdeck_core::linkgrabber::Availability;
-use fetchdeck_core::storage::{AppConfig, CollisionPolicy, DownloadStatus, StagedLinkRecord};
+use fetchdeck_core::storage::{
+    AccountView, AppConfig, CollisionPolicy, DownloadStatus, StagedLinkRecord,
+};
 
-pub const TABS: [&str; 3] = ["Downloads", "LinkGrabber", "Settings"];
+pub const TABS: [&str; 4] = ["Downloads", "LinkGrabber", "Accounts", "Settings"];
 pub const LINKGRABBER_TAB: usize = 1;
+pub const ACCOUNTS_TAB: usize = 2;
 pub const DEFAULT_API_BIND: &str = "127.0.0.1:7313";
 pub const SPEED_PRESETS: [Option<u64>; 5] = [
     None,
@@ -22,6 +25,16 @@ pub const SPEED_PRESETS: [Option<u64>; 5] = [
 pub const CONTAINER_EXTENSIONS: [&str; 3] = ["dlc", "ccf", "rsdf"];
 pub const DOWNLOAD_COLUMNS: [&str; 6] = ["Name", "Host", "Size", "Progress", "Speed", "Status"];
 pub const GRABBER_COLUMNS: [&str; 5] = ["Name", "Host", "Size", "Online", "Folder"];
+pub const ACCOUNT_COLUMNS: [&str; 8] = [
+    "Hoster",
+    "Username",
+    "Enabled",
+    "Status",
+    "Premium",
+    "Expiry",
+    "Traffic Left",
+    "Last Error",
+];
 pub const PROGRESS_COL: usize = 3;
 pub const COLLISION_POLICIES: [CollisionPolicy; 3] = [
     CollisionPolicy::AutoRename,
@@ -76,9 +89,10 @@ impl ShellState {
                 }
                 Update::Refresh
             }
-            CoreEvent::LinkGrabberChanged | CoreEvent::DownloadsChanged | CoreEvent::Resync => {
-                Update::Refresh
-            }
+            CoreEvent::LinkGrabberChanged
+            | CoreEvent::DownloadsChanged
+            | CoreEvent::AccountsChanged
+            | CoreEvent::Resync => Update::Refresh,
         }
     }
 
@@ -567,6 +581,65 @@ pub fn first_run_download_dir(saved: &str, data_dir: &Path) -> Option<PathBuf> {
         .then(|| dirs::download_dir().unwrap_or_else(|| data_dir.join("downloads")))
 }
 
+/// Formats one cell of the Accounts table from a password-free [`AccountView`].
+#[must_use]
+pub fn account_cell(account: &AccountView, col: usize) -> String {
+    match col {
+        0 => account.hoster.clone(),
+        1 => account.username.clone(),
+        2 => if account.enabled { "Yes" } else { "No" }.to_owned(),
+        3 => account.status.as_str().to_owned(),
+        4 => match account.premium {
+            Some(true) => "Yes".to_owned(),
+            Some(false) => "No".to_owned(),
+            None => String::new(),
+        },
+        5 => account.expires_at.map_or_else(String::new, format_epoch_ms),
+        6 => account
+            .traffic_left_bytes
+            .map_or_else(String::new, format_bytes),
+        7 => account.last_error.clone().unwrap_or_default(),
+        _ => String::new(),
+    }
+}
+
+/// Formats a Unix timestamp in milliseconds as `YYYY-MM-DD` (UTC).
+#[must_use]
+pub fn format_epoch_ms(ms: i64) -> String {
+    let days = ms.div_euclid(86_400_000);
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146_096) / 365;
+    let y = yoe + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = y + i64::from(m <= 2);
+    format!("{year:04}-{m:02}-{d:02}")
+}
+
+/// Validates inputs for the Add Account dialog before sending to the core.
+pub fn validate_add_account<'a>(
+    hoster: Option<&'a str>,
+    username: &'a str,
+    password: &'a str,
+) -> Result<(&'a str, &'a str, &'a str), String> {
+    let hoster = hoster
+        .map(str::trim)
+        .filter(|h| !h.is_empty())
+        .ok_or_else(|| "Select a hoster first".to_owned())?;
+    let username = username.trim();
+    if username.is_empty() {
+        return Err("Username must not be empty".to_owned());
+    }
+    if password.is_empty() {
+        return Err("Password must not be empty".to_owned());
+    }
+    Ok((hoster, username, password))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -907,5 +980,41 @@ mod tests {
         let data = Path::new("data");
         assert!(first_run_download_dir("downloads", data).is_some());
         assert_eq!(first_run_download_dir("D:/Media", data), None);
+    }
+
+    #[test]
+    fn accounts_view_model_formats_cells_validates_and_refreshes() {
+        use fetchdeck_core::storage::AccountStatus;
+
+        let mut shell = ShellState::default();
+        assert_eq!(shell.apply(&CoreEvent::AccountsChanged), Update::Refresh);
+
+        let view = AccountView {
+            id: "a1".into(),
+            hoster: "test.account-hoster".into(),
+            username: "alice".into(),
+            enabled: true,
+            status: AccountStatus::Valid,
+            premium: Some(true),
+            expires_at: Some(1_735_689_600_000), // 2025-01-01T00:00:00Z
+            traffic_left_bytes: Some(2 * 1024 * 1024),
+            last_error: None,
+        };
+        assert_eq!(account_cell(&view, 0), "test.account-hoster");
+        assert_eq!(account_cell(&view, 1), "alice");
+        assert_eq!(account_cell(&view, 2), "Yes");
+        assert_eq!(account_cell(&view, 3), "valid");
+        assert_eq!(account_cell(&view, 4), "Yes");
+        assert_eq!(account_cell(&view, 5), "2025-01-01");
+        assert_eq!(account_cell(&view, 6), "2.0 MiB");
+        assert_eq!(account_cell(&view, 7), "");
+
+        assert!(validate_add_account(None, "alice", "pw").is_err());
+        assert!(validate_add_account(Some("h"), "  ", "pw").is_err());
+        assert!(validate_add_account(Some("h"), "alice", "").is_err());
+        assert_eq!(
+            validate_add_account(Some(" h "), " alice ", "pw"),
+            Ok(("h", "alice", "pw"))
+        );
     }
 }

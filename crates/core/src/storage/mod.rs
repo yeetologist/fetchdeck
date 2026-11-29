@@ -1,3 +1,5 @@
+mod accounts;
+
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
@@ -7,6 +9,7 @@ use turso::{Builder, Connection, Database, Row, Value, params_from_iter};
 use crate::checksum::ChecksumSpec;
 use crate::engine::byte_map::ByteRangeSnapshot;
 use crate::linkgrabber::GrabbedLink;
+pub use accounts::{AccountStatus, AccountView};
 
 #[derive(Debug, Error)]
 pub enum StorageError {
@@ -18,6 +21,8 @@ pub enum StorageError {
     Io(#[from] std::io::Error),
     #[error("invalid persisted data: {0}")]
     InvalidData(String),
+    #[error("credential encryption error: {0}")]
+    Crypto(&'static str),
 }
 
 /// Lifecycle state of a queued download item.
@@ -175,29 +180,42 @@ pub struct StagedLinkRecord {
 pub struct QueueStore {
     _db: Database,
     conn: Connection,
+    secret_key: [u8; 32],
 }
 
 impl QueueStore {
     /// Opens (or creates) a persistent local `turso` database at `path` and applies migrations.
     pub async fn open_local(path: &Path) -> Result<Self, StorageError> {
-        if let Some(parent) = path.parent()
-            && !parent.as_os_str().is_empty()
-        {
-            std::fs::create_dir_all(parent)?;
-        }
+        let key_dir = match path.parent() {
+            Some(parent) if !parent.as_os_str().is_empty() => {
+                std::fs::create_dir_all(parent)?;
+                parent
+            }
+            _ => Path::new("."),
+        };
+        let secret_key = accounts::load_or_create_key(key_dir)?;
         let path_str = path.to_string_lossy().into_owned();
         let db = Builder::new_local(&path_str).build().await?;
         let conn = db.connect()?;
-        let store = Self { _db: db, conn };
+        let store = Self {
+            _db: db,
+            conn,
+            secret_key,
+        };
         store.init_schema().await?;
         Ok(store)
     }
 
     /// Opens an ephemeral in-memory `turso` database (for tests and dry runs).
     pub async fn open_in_memory() -> Result<Self, StorageError> {
+        let secret_key = accounts::random_key()?;
         let db = Builder::new_local(":memory:").build().await?;
         let conn = db.connect()?;
-        let store = Self { _db: db, conn };
+        let store = Self {
+            _db: db,
+            conn,
+            secret_key,
+        };
         store.init_schema().await?;
         Ok(store)
     }
@@ -260,22 +278,48 @@ impl QueueStore {
             )
             .await?;
         // v2: container-supplied archive passwords per package.
+        self.apply_migration(
+            2,
+            "ALTER TABLE download_packages ADD COLUMN passwords_json TEXT",
+        )
+        .await?;
+        // v3: hoster accounts with sealed passwords (ADR-020).
+        self.apply_migration(
+            3,
+            "CREATE TABLE IF NOT EXISTS accounts (
+                id TEXT PRIMARY KEY,
+                hoster TEXT NOT NULL,
+                username TEXT NOT NULL,
+                enabled INTEGER NOT NULL,
+                status TEXT NOT NULL,
+                premium INTEGER,
+                expires_at INTEGER,
+                traffic_left INTEGER,
+                last_error TEXT,
+                nonce BLOB NOT NULL,
+                sealed_password BLOB NOT NULL,
+                created_at INTEGER NOT NULL
+            )",
+        )
+        .await?;
+        Ok(())
+    }
+
+    async fn apply_migration(&self, version: i64, sql: &str) -> Result<(), StorageError> {
         let mut rows = self
             .conn
-            .query("SELECT 1 FROM schema_migrations WHERE version = 2", ())
+            .query(
+                "SELECT 1 FROM schema_migrations WHERE version = ?1",
+                params_from_iter([Value::Integer(version)]),
+            )
             .await?;
         if rows.next().await?.is_none() {
             drop(rows);
+            self.conn.execute(sql, ()).await?;
             self.conn
                 .execute(
-                    "ALTER TABLE download_packages ADD COLUMN passwords_json TEXT",
-                    (),
-                )
-                .await?;
-            self.conn
-                .execute(
-                    "INSERT INTO schema_migrations (version, applied_at) VALUES (2, 0)",
-                    (),
+                    "INSERT INTO schema_migrations (version, applied_at) VALUES (?1, 0)",
+                    params_from_iter([Value::Integer(version)]),
                 )
                 .await?;
         }

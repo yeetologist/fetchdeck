@@ -2,7 +2,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use fetchdeck_plugin_rt::{HostConfig, OnlineState, PluginError, PluginKind, QuickJsHost};
+use fetchdeck_plugin_rt::{
+    AccountErrorKind, Credentials, HostConfig, OnlineState, PluginError, PluginKind, QuickJsHost,
+};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 
@@ -80,8 +82,15 @@ async fn mock_server() -> String {
 async fn loads_fixtures_and_routes_urls_by_kind_and_can_handle() {
     let base = mock_server().await;
     let host = QuickJsHost::new(fixtures(), test_config()).await;
-    let ids: Vec<String> = host.list().await.into_iter().map(|m| m.id).collect();
-    assert_eq!(ids, ["test.decrypter", "test.hoster"]);
+    let manifests = host.list().await;
+    let ids: Vec<&str> = manifests.iter().map(|m| m.id.as_str()).collect();
+    assert_eq!(
+        ids,
+        ["test.account-hoster", "test.decrypter", "test.hoster"]
+    );
+    assert!(manifests[0].supports_accounts);
+    assert!(!manifests[1].supports_accounts);
+    assert!(!manifests[2].supports_accounts);
 
     let hoster = host.find(&format!("{base}/file"), PluginKind::Hoster).await;
     assert_eq!(hoster.map(|m| m.id).as_deref(), Some("test.hoster"));
@@ -236,4 +245,58 @@ async fn example_bundle_loads_when_built() {
     let host = QuickJsHost::new(dist, HostConfig::default()).await;
     let ids: Vec<String> = host.list().await.into_iter().map(|m| m.id).collect();
     assert!(ids.contains(&"example.direct-http".to_owned()), "{ids:?}");
+}
+
+#[tokio::test]
+async fn account_errors_are_parsed_and_credentials_debug_redacts_password() {
+    let secret = "super-secret-password-98765";
+    let bad = Credentials {
+        username: "bad".to_owned(),
+        password: secret.to_owned(),
+    };
+    let debug = format!("{bad:?}");
+    assert!(!debug.contains(secret), "password leaked in Debug: {debug}");
+    assert!(debug.contains("bad"));
+
+    let host = QuickJsHost::new(fixtures(), test_config()).await;
+    let url = "http://127.0.0.1:9999/acct/item.bin";
+
+    let err_invalid = host
+        .resolve_download_as(url, Some(("test.account-hoster", "acc-1", &bad)))
+        .await;
+    assert!(
+        matches!(
+            err_invalid,
+            Err(PluginError::Account {
+                kind: AccountErrorKind::Invalid,
+                ref message,
+            }) if message.contains("session rejected") && !message.contains(secret)
+        ),
+        "{err_invalid:?}"
+    );
+
+    let quota = Credentials {
+        username: "quota".to_owned(),
+        password: secret.to_owned(),
+    };
+    let err_quota = host
+        .resolve_download_as(url, Some(("test.account-hoster", "acc-2", &quota)))
+        .await;
+    assert!(
+        matches!(
+            err_quota,
+            Err(PluginError::Account {
+                kind: AccountErrorKind::Quota,
+                ref message,
+            }) if message.contains("daily quota exceeded") && !message.contains(secret)
+        ),
+        "{err_quota:?}"
+    );
+
+    // Account for another hoster is not passed to test.account-hoster (falls back to free).
+    let free = host
+        .resolve_download_as(url, Some(("other.hoster", "acc-3", &bad)))
+        .await
+        .expect("wrong hoster falls back to free");
+    assert!(free.url.contains("/free/"), "{free:?}");
 }

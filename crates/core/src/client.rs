@@ -2,13 +2,15 @@
 
 mod remote;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Weak};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use fetchdeck_plugin_rt::{PluginKind, QuickJsHost, ytdlp};
+use fetchdeck_plugin_rt::{
+    AccountErrorKind, Credentials, PluginError, PluginKind, QuickJsHost, ResolvedDownload, ytdlp,
+};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use tokio::sync::{Mutex, Notify, RwLock, broadcast, mpsc, watch};
@@ -28,8 +30,8 @@ use crate::linkgrabber::service::{
     IngestReport, LinkGrabberError, LinkGrabberService, is_html, spawn_clipboard_watcher,
 };
 use crate::storage::{
-    AppConfig, DownloadItemRecord, DownloadPackageRecord, DownloadStatus, QueueStore,
-    StagedLinkRecord, StorageError,
+    AccountStatus, AccountView, AppConfig, DownloadItemRecord, DownloadPackageRecord,
+    DownloadStatus, QueueStore, StagedLinkRecord, StorageError,
 };
 
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(250);
@@ -46,6 +48,10 @@ pub enum CoreError {
     Download(#[from] DownloadError),
     #[error(transparent)]
     LinkGrabber(#[from] LinkGrabberError),
+    #[error("invalid input: {0}")]
+    InvalidInput(String),
+    #[error("not found: {0}")]
+    NotFound(String),
     #[error("remote API error: {0}")]
     Remote(String),
 }
@@ -72,6 +78,7 @@ pub enum CoreEvent {
     },
     LinkGrabberChanged,
     DownloadsChanged,
+    AccountsChanged,
     Stats {
         speed: u64,
         active: usize,
@@ -111,6 +118,8 @@ struct LocalCore {
     state: Mutex<State>,
     live: std::sync::Mutex<HashMap<String, DownloadProgress>>,
     clipboard: watch::Sender<bool>,
+    /// Account ids that have completed an in-process login (ADR-021).
+    logged_in_accounts: Mutex<HashSet<String>>,
 }
 
 #[derive(Default)]
@@ -174,6 +183,7 @@ impl CoreClient {
             state: Mutex::new(State::default()),
             live: std::sync::Mutex::new(HashMap::new()),
             clipboard,
+            logged_in_accounts: Mutex::new(HashSet::new()),
         });
         spawn_scheduler(Arc::downgrade(&inner), Arc::clone(&inner.wake));
         spawn_stats(Arc::downgrade(&inner));
@@ -399,6 +409,109 @@ impl CoreClient {
         let mut config = self.config().await;
         config.clipboard_monitor_enabled = enabled;
         self.update_config(config).await
+    }
+
+    pub async fn accounts(&self) -> Result<Vec<AccountView>, CoreError> {
+        match &self.inner {
+            Inner::Remote(remote) => remote.accounts().await,
+            Inner::Local(local) => Ok(local.store.lock().await.list_accounts().await?),
+        }
+    }
+
+    /// Returns the manifest ids of loaded hoster plugins that implement `login`.
+    pub async fn account_hosters(&self) -> Result<Vec<String>, CoreError> {
+        match &self.inner {
+            Inner::Remote(remote) => remote.account_hosters().await,
+            Inner::Local(local) => Ok(local.account_hosters().await),
+        }
+    }
+
+    /// Stores a new hoster account (sealed at rest) and immediately runs `login` to populate status.
+    pub async fn add_account(
+        &self,
+        hoster: &str,
+        username: &str,
+        password: &str,
+    ) -> Result<AccountView, CoreError> {
+        let local = match &self.inner {
+            Inner::Remote(remote) => return remote.add_account(hoster, username, password).await,
+            Inner::Local(local) => local,
+        };
+        if !local.account_hosters().await.iter().any(|id| id == hoster) {
+            return Err(CoreError::InvalidInput(format!(
+                "hoster {hoster} does not support accounts"
+            )));
+        }
+        let id = new_id();
+        local
+            .store
+            .lock()
+            .await
+            .insert_account(&id, hoster, username, password, now())
+            .await?;
+        let creds = Credentials {
+            username: username.to_owned(),
+            password: password.to_owned(),
+        };
+        let view = local.login_and_record(&id, hoster, &creds).await?;
+        local.emit(CoreEvent::AccountsChanged);
+        Ok(view)
+    }
+
+    pub async fn remove_account(&self, id: &str) -> Result<(), CoreError> {
+        let local = match &self.inner {
+            Inner::Remote(remote) => return remote.remove_account(id).await,
+            Inner::Local(local) => local,
+        };
+        if !local.store.lock().await.delete_account(id).await? {
+            return Err(CoreError::NotFound(format!("account {id} not found")));
+        }
+        local.logged_in_accounts.lock().await.remove(id);
+        if let Some(host) = &local.plugins {
+            host.forget_account(id).await;
+        }
+        local.emit(CoreEvent::AccountsChanged);
+        Ok(())
+    }
+
+    pub async fn set_account_enabled(&self, id: &str, enabled: bool) -> Result<(), CoreError> {
+        let local = match &self.inner {
+            Inner::Remote(remote) => return remote.set_account_enabled(id, enabled).await,
+            Inner::Local(local) => local,
+        };
+        if !local
+            .store
+            .lock()
+            .await
+            .set_account_enabled(id, enabled)
+            .await?
+        {
+            return Err(CoreError::NotFound(format!("account {id} not found")));
+        }
+        local.emit(CoreEvent::AccountsChanged);
+        Ok(())
+    }
+
+    pub async fn recheck_account(&self, id: &str) -> Result<AccountView, CoreError> {
+        let local = match &self.inner {
+            Inner::Remote(remote) => return remote.recheck_account(id).await,
+            Inner::Local(local) => local,
+        };
+        let (account, creds) = {
+            let store = local.store.lock().await;
+            let account = store
+                .get_account(id)
+                .await?
+                .ok_or_else(|| CoreError::NotFound(format!("account {id} not found")))?;
+            let creds = store
+                .account_credentials(id)
+                .await?
+                .ok_or_else(|| CoreError::NotFound(format!("account {id} not found")))?;
+            (account, creds)
+        };
+        let view = local.login_and_record(id, &account.hoster, &creds).await?;
+        local.emit(CoreEvent::AccountsChanged);
+        Ok(view)
     }
 
     /// Starts watching the OS clipboard (follows `clipboard_monitor_enabled`); new text is added as links.
@@ -804,19 +917,27 @@ impl LocalCore {
         }
     }
 
-    /// Hoster plugin, else `yt-dlp` for web pages, else the URL as-is: (url, filename, headers).
+    /// Hoster plugin (with ordered account failover + free fallback), else `yt-dlp`, else URL as-is.
     async fn resolve(
         &self,
         item: &DownloadItemRecord,
     ) -> Result<(String, Option<String>, Vec<(String, String)>), String> {
         if let Some(host) = &self.plugins
-            && host.find(&item.url, PluginKind::Hoster).await.is_some()
+            && let Some(manifest) = host.find(&item.url, PluginKind::Hoster).await
         {
-            let r = host
-                .resolve_download(&item.url)
-                .await
-                .map_err(|e| e.to_string())?;
-            return Ok((r.url, r.filename, r.headers.into_iter().collect()));
+            let resolved = if manifest.supports_accounts {
+                self.resolve_with_accounts(host, &manifest.id, &item.url)
+                    .await?
+            } else {
+                host.resolve_download(&item.url)
+                    .await
+                    .map_err(|e| e.to_string())?
+            };
+            return Ok((
+                resolved.url,
+                resolved.filename,
+                resolved.headers.into_iter().collect(),
+            ));
         }
         if ytdlp::available()
             && self
@@ -831,6 +952,210 @@ impl LocalCore {
             return Ok((r.url, r.filename, r.headers.into_iter().collect()));
         }
         Ok((item.url.clone(), None, Vec::new()))
+    }
+
+    async fn account_hosters(&self) -> Vec<String> {
+        let Some(host) = &self.plugins else {
+            return Vec::new();
+        };
+        host.list()
+            .await
+            .into_iter()
+            .filter(|m| m.kind == PluginKind::Hoster && m.supports_accounts)
+            .map(|m| m.id)
+            .collect()
+    }
+
+    async fn login_and_record(
+        &self,
+        account_id: &str,
+        hoster: &str,
+        creds: &Credentials,
+    ) -> Result<AccountView, CoreError> {
+        let outcome = match &self.plugins {
+            Some(host) => host.login(hoster, account_id, creds).await,
+            None => Err(PluginError::NoPlugin(hoster.to_owned())),
+        };
+        let (status, premium, expires_at, traffic_left, last_error) = match outcome {
+            Ok(info) if !info.valid => (
+                AccountStatus::Invalid,
+                info.premium,
+                info.expires_at,
+                info.traffic_left_bytes,
+                Some("login rejected".to_owned()),
+            ),
+            Ok(info) if info.expires_at.is_some_and(|exp| exp <= now()) => (
+                AccountStatus::Expired,
+                info.premium,
+                info.expires_at,
+                info.traffic_left_bytes,
+                Some("account expired".to_owned()),
+            ),
+            Ok(info) => (
+                AccountStatus::Valid,
+                info.premium,
+                info.expires_at,
+                info.traffic_left_bytes,
+                None,
+            ),
+            Err(err @ PluginError::Account { .. }) => (
+                AccountStatus::Invalid,
+                None,
+                None,
+                None,
+                Some(err.to_string()),
+            ),
+            // Timeouts / network errors say nothing about the credentials; retry lazily later.
+            Err(err) => (
+                AccountStatus::Unchecked,
+                None,
+                None,
+                None,
+                Some(err.to_string()),
+            ),
+        };
+        if status == AccountStatus::Valid {
+            self.logged_in_accounts
+                .lock()
+                .await
+                .insert(account_id.to_owned());
+        } else {
+            self.logged_in_accounts.lock().await.remove(account_id);
+        }
+        self.store
+            .lock()
+            .await
+            .update_account_status(
+                account_id,
+                status,
+                premium,
+                expires_at,
+                traffic_left,
+                last_error.as_deref(),
+            )
+            .await?
+            .ok_or_else(|| CoreError::NotFound(format!("account {account_id} not found")))
+    }
+
+    async fn mark_account_error(
+        &self,
+        account: &AccountView,
+        status: AccountStatus,
+        message: &str,
+    ) {
+        if status == AccountStatus::Invalid {
+            self.logged_in_accounts.lock().await.remove(&account.id);
+        }
+        let res = self
+            .store
+            .lock()
+            .await
+            .update_account_status(
+                &account.id,
+                status,
+                account.premium,
+                account.expires_at,
+                account.traffic_left_bytes,
+                Some(message),
+            )
+            .await;
+        if let Err(err) = res {
+            tracing::warn!(%err, account_id = %account.id, "could not persist account failure");
+        }
+        self.emit(CoreEvent::AccountsChanged);
+    }
+
+    async fn resolve_with_accounts(
+        &self,
+        host: &QuickJsHost,
+        hoster: &str,
+        url: &str,
+    ) -> Result<ResolvedDownload, String> {
+        let candidates: Vec<AccountView> = self
+            .store
+            .lock()
+            .await
+            .list_accounts()
+            .await
+            .map_err(|e| e.to_string())?
+            .into_iter()
+            .filter(|a| {
+                a.hoster == hoster
+                    && a.enabled
+                    && matches!(a.status, AccountStatus::Valid | AccountStatus::Unchecked)
+            })
+            .collect();
+
+        for account in candidates {
+            // Bound first so the store lock is released before `mark_account_error` relocks it.
+            let stored = self
+                .store
+                .lock()
+                .await
+                .account_credentials(&account.id)
+                .await;
+            let creds = match stored {
+                Ok(Some(creds)) => creds,
+                Ok(None) => continue,
+                Err(err) => {
+                    self.mark_account_error(&account, AccountStatus::Invalid, &err.to_string())
+                        .await;
+                    continue;
+                }
+            };
+            if !self.logged_in_accounts.lock().await.contains(&account.id) {
+                let view = self
+                    .login_and_record(&account.id, hoster, &creds)
+                    .await
+                    .map_err(|e| e.to_string())?;
+                self.emit(CoreEvent::AccountsChanged);
+                if view.status != AccountStatus::Valid {
+                    continue;
+                }
+            }
+            match host
+                .resolve_download_as(url, Some((hoster, &account.id, &creds)))
+                .await
+            {
+                Ok(resolved) => return Ok(resolved),
+                Err(PluginError::Account {
+                    kind: AccountErrorKind::Invalid,
+                    ..
+                }) => {
+                    let view = self
+                        .login_and_record(&account.id, hoster, &creds)
+                        .await
+                        .map_err(|e| e.to_string())?;
+                    self.emit(CoreEvent::AccountsChanged);
+                    if view.status != AccountStatus::Valid {
+                        continue;
+                    }
+                    match host
+                        .resolve_download_as(url, Some((hoster, &account.id, &creds)))
+                        .await
+                    {
+                        Ok(resolved) => return Ok(resolved),
+                        Err(PluginError::Account { kind, message }) => {
+                            let status = match kind {
+                                AccountErrorKind::Invalid => AccountStatus::Invalid,
+                                AccountErrorKind::Quota => AccountStatus::QuotaExhausted,
+                            };
+                            self.mark_account_error(&view, status, &message).await;
+                        }
+                        Err(err) => return Err(err.to_string()),
+                    }
+                }
+                Err(PluginError::Account {
+                    kind: AccountErrorKind::Quota,
+                    message,
+                }) => {
+                    self.mark_account_error(&account, AccountStatus::QuotaExhausted, &message)
+                        .await;
+                }
+                Err(err) => return Err(err.to_string()),
+            }
+        }
+        host.resolve_download(url).await.map_err(|e| e.to_string())
     }
 
     /// Once every item of the package is done, extracts each archive set it contains.

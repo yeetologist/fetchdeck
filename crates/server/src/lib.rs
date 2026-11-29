@@ -17,7 +17,7 @@ use axum::routing::{delete, get, post};
 use axum::{Json, Router};
 use fetchdeck_core::client::{CoreClient, CoreError, PackageSnapshot};
 use fetchdeck_core::linkgrabber::service::IngestReport;
-use fetchdeck_core::storage::{AppConfig, StagedLinkRecord};
+use fetchdeck_core::storage::{AccountView, AppConfig, StagedLinkRecord};
 use futures_util::Stream;
 use serde::{Deserialize, Serialize};
 use subtle::ConstantTimeEq;
@@ -47,6 +47,18 @@ struct ConfirmRequest {
     packages: Vec<String>,
 }
 
+#[derive(Deserialize)]
+struct AddAccountRequest {
+    hoster: String,
+    username: String,
+    password: String,
+}
+
+#[derive(Deserialize)]
+struct SetAccountEnabledRequest {
+    enabled: bool,
+}
+
 enum ApiError {
     Unauthorized,
     BadRequest(String),
@@ -70,7 +82,10 @@ impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
         let (status, error) = match self {
             Self::Unauthorized => (StatusCode::UNAUTHORIZED, "unauthorized".to_owned()),
-            Self::BadRequest(msg) => (StatusCode::BAD_REQUEST, msg),
+            Self::BadRequest(msg) | Self::Core(CoreError::InvalidInput(msg)) => {
+                (StatusCode::BAD_REQUEST, msg)
+            }
+            Self::Core(CoreError::NotFound(msg)) => (StatusCode::NOT_FOUND, msg),
             Self::Core(err) => (StatusCode::INTERNAL_SERVER_ERROR, err.to_string()),
             Self::Io(err) => (StatusCode::INTERNAL_SERVER_ERROR, err.to_string()),
         };
@@ -154,6 +169,11 @@ pub fn router(core: CoreClient, token: String) -> Router {
         .route("/packages/{id}/pause", post(pause_package))
         .route("/packages/{id}", delete(remove_package))
         .route("/config", get(get_config).put(put_config))
+        .route("/accounts", get(list_accounts).post(add_account))
+        .route("/accounts/hosters", get(list_account_hosters))
+        .route("/accounts/{id}", delete(remove_account))
+        .route("/accounts/{id}/enabled", post(set_account_enabled))
+        .route("/accounts/{id}/recheck", post(recheck_account))
         .route("/events", get(events));
 
     Router::new()
@@ -280,6 +300,51 @@ async fn put_config(
     incoming.api_bind = state.core.config().await.api_bind;
     state.core.update_config(incoming).await?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+async fn list_accounts(State(state): State<AppState>) -> Result<Json<Vec<AccountView>>, ApiError> {
+    Ok(Json(state.core.accounts().await?))
+}
+
+async fn list_account_hosters(
+    State(state): State<AppState>,
+) -> Result<Json<Vec<String>>, ApiError> {
+    Ok(Json(state.core.account_hosters().await?))
+}
+
+async fn add_account(
+    State(state): State<AppState>,
+    Json(body): Json<AddAccountRequest>,
+) -> Result<Json<AccountView>, ApiError> {
+    let view = state
+        .core
+        .add_account(&body.hoster, &body.username, &body.password)
+        .await?;
+    Ok(Json(view))
+}
+
+async fn remove_account(
+    State(state): State<AppState>,
+    AxumPath(id): AxumPath<String>,
+) -> Result<StatusCode, ApiError> {
+    state.core.remove_account(&id).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn set_account_enabled(
+    State(state): State<AppState>,
+    AxumPath(id): AxumPath<String>,
+    Json(body): Json<SetAccountEnabledRequest>,
+) -> Result<StatusCode, ApiError> {
+    state.core.set_account_enabled(&id, body.enabled).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn recheck_account(
+    State(state): State<AppState>,
+    AxumPath(id): AxumPath<String>,
+) -> Result<Json<AccountView>, ApiError> {
+    Ok(Json(state.core.recheck_account(&id).await?))
 }
 
 async fn events(

@@ -1,6 +1,7 @@
 //! Sandboxed `QuickJS` plugin host (ADR-004, ADR-011, ADR-012) with an optional `yt-dlp` fallback.
 
 use std::collections::BTreeMap;
+use std::fmt;
 
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -20,6 +21,45 @@ pub struct PluginManifest {
     pub version: String,
     pub kind: PluginKind,
     pub url_patterns: Vec<String>,
+    /// Populated by the host from `typeof plugin.login === "function"` at load time.
+    #[serde(default)]
+    pub supports_accounts: bool,
+}
+
+/// Plaintext account credentials passed transiently to a matching hoster plugin (ADR-021).
+#[derive(Clone, PartialEq, Eq, Serialize)]
+pub struct Credentials {
+    pub username: String,
+    pub password: String,
+}
+
+impl fmt::Debug for Credentials {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Credentials")
+            .field("username", &self.username)
+            .field("password", &"[REDACTED]")
+            .finish()
+    }
+}
+
+/// Result returned by a hoster plugin's optional `login` method.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AccountInfo {
+    pub valid: bool,
+    #[serde(default)]
+    pub premium: Option<bool>,
+    #[serde(default)]
+    pub expires_at: Option<i64>,
+    #[serde(default)]
+    pub traffic_left_bytes: Option<u64>,
+}
+
+/// Account-specific failure class raised via the SDK's `accountError` helper.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AccountErrorKind {
+    Invalid,
+    Quota,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -67,4 +107,9 @@ pub enum PluginError {
     NoPlugin(String),
     #[error("http client error: {0}")]
     Http(String),
+    #[error("account error ({kind:?}): {message}")]
+    Account {
+        kind: AccountErrorKind,
+        message: String,
+    },
 }
