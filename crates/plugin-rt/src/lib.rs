@@ -7,7 +7,7 @@ use thiserror::Error;
 
 mod host;
 mod net;
-mod ytdlp;
+pub mod ytdlp;
 
 pub use host::{HostConfig, QuickJsHost};
 

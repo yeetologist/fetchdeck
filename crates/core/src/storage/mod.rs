@@ -79,6 +79,9 @@ pub struct ExtractionConfig {
     pub auto_extract_enabled: bool,
     pub smart_subfolder: bool,
     pub delete_archives_after_extract: bool,
+    /// Global password list tried after any container-supplied passwords.
+    #[serde(default)]
+    pub passwords: Vec<String>,
 }
 
 impl Default for ExtractionConfig {
@@ -87,6 +90,7 @@ impl Default for ExtractionConfig {
             auto_extract_enabled: true,
             smart_subfolder: true,
             delete_archives_after_extract: false,
+            passwords: Vec::new(),
         }
     }
 }
@@ -128,6 +132,9 @@ pub struct DownloadPackageRecord {
     pub comment: Option<String>,
     pub created_at: i64,
     pub sort_order: i64,
+    /// Archive passwords supplied by the source container (tried first on extraction).
+    #[serde(default)]
+    pub passwords: Vec<String>,
 }
 
 /// Persisted download item row (`DownloadItem`) including `ByteRangeSnapshot` resume state.
@@ -249,6 +256,26 @@ impl QueueStore {
                 params_from_iter([Value::Integer(1), Value::Integer(0)]),
             )
             .await?;
+        // v2: container-supplied archive passwords per package.
+        let mut rows = self
+            .conn
+            .query("SELECT 1 FROM schema_migrations WHERE version = 2", ())
+            .await?;
+        if rows.next().await?.is_none() {
+            drop(rows);
+            self.conn
+                .execute(
+                    "ALTER TABLE download_packages ADD COLUMN passwords_json TEXT",
+                    (),
+                )
+                .await?;
+            self.conn
+                .execute(
+                    "INSERT INTO schema_migrations (version, applied_at) VALUES (2, 0)",
+                    (),
+                )
+                .await?;
+        }
         Ok(())
     }
 
@@ -256,8 +283,8 @@ impl QueueStore {
         self.conn
             .execute(
                 "INSERT OR REPLACE INTO download_packages
-                 (id, name, download_folder, comment, created_at, sort_order)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                 (id, name, download_folder, comment, created_at, sort_order, passwords_json)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
                 params_from_iter([
                     Value::Text(pkg.id.clone()),
                     Value::Text(pkg.name.clone()),
@@ -265,6 +292,7 @@ impl QueueStore {
                     opt_text(pkg.comment.as_deref()),
                     Value::Integer(pkg.created_at),
                     Value::Integer(pkg.sort_order),
+                    Value::Text(serde_json::to_string(&pkg.passwords)?),
                 ]),
             )
             .await?;
@@ -275,7 +303,7 @@ impl QueueStore {
         let mut rows = self
             .conn
             .query(
-                "SELECT id, name, download_folder, comment, created_at, sort_order
+                "SELECT id, name, download_folder, comment, created_at, sort_order, passwords_json
                  FROM download_packages
                  ORDER BY sort_order ASC, created_at ASC, id ASC",
                 (),
@@ -290,6 +318,10 @@ impl QueueStore {
                 comment: col_opt_text(&row, 3)?,
                 created_at: col_i64(&row, 4)?,
                 sort_order: col_i64(&row, 5)?,
+                passwords: col_opt_text(&row, 6)?
+                    .map(|json| serde_json::from_str(&json))
+                    .transpose()?
+                    .unwrap_or_default(),
             });
         }
         Ok(out)
@@ -511,6 +543,18 @@ impl QueueStore {
             });
         }
         Ok(out)
+    }
+
+    pub async fn delete_staged_links(&self, ids: &[String]) -> Result<(), StorageError> {
+        for id in ids {
+            self.conn
+                .execute(
+                    "DELETE FROM grabbed_links WHERE id = ?1",
+                    params_from_iter([Value::Text(id.clone())]),
+                )
+                .await?;
+        }
+        Ok(())
     }
 
     pub async fn clear_staged_links(&self) -> Result<(), StorageError> {

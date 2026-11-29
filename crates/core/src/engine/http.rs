@@ -88,6 +88,8 @@ pub struct ProbeInfo {
     pub range_supported: bool,
     pub suggested_filename: Option<String>,
     pub etag: Option<String>,
+    /// `Content-Type` (a `text/html` answer means a web page, not a file).
+    pub content_type: Option<String>,
 }
 
 /// Live progress snapshot published via `watch::Sender<DownloadProgress>`.
@@ -243,6 +245,7 @@ impl HttpDownloadEngine {
                 range_supported: true,
                 suggested_filename: extract_content_disposition_filename(&resp),
                 etag: extract_etag(&resp),
+                content_type: content_type_of(&resp),
             });
         }
         if status.is_success() {
@@ -252,6 +255,7 @@ impl HttpDownloadEngine {
                 range_supported: false,
                 suggested_filename: extract_content_disposition_filename(&resp),
                 etag: extract_etag(&resp),
+                content_type: content_type_of(&resp),
             });
         }
         Err(DownloadError::HttpStatus {
@@ -882,7 +886,15 @@ fn probe_from_head(resp: &Response) -> ProbeInfo {
         range_supported,
         suggested_filename: extract_content_disposition_filename(resp),
         etag: extract_etag(resp),
+        content_type: content_type_of(resp),
     }
+}
+
+fn content_type_of(resp: &Response) -> Option<String> {
+    resp.headers()
+        .get(reqwest::header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .map(str::to_owned)
 }
 
 fn merge_probe_info(head: ProbeInfo, ranged: ProbeInfo) -> ProbeInfo {
@@ -892,6 +904,7 @@ fn merge_probe_info(head: ProbeInfo, ranged: ProbeInfo) -> ProbeInfo {
         range_supported: ranged.range_supported || head.range_supported,
         suggested_filename: ranged.suggested_filename.or(head.suggested_filename),
         etag: ranged.etag.or(head.etag),
+        content_type: ranged.content_type.or(head.content_type),
     }
 }
 

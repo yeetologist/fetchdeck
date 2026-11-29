@@ -19,6 +19,9 @@ use crate::linkgrabber::filter::{FilterContext, FilterDecision, LinkFilterEngine
 use crate::linkgrabber::naming::ParsedFilename;
 use crate::linkgrabber::rules::{PackageRuleEngine, group_into_packages};
 use crate::linkgrabber::{Availability, GrabbedLink, GrabbedPackage};
+use fetchdeck_plugin_rt::{
+    OnlineCheckResult, OnlineState, PluginError, PluginKind, QuickJsHost, ytdlp,
+};
 
 const DEFAULT_MAX_CONCURRENT_CHECKS: usize = 8;
 const FALLBACK_FILENAME: &str = "download.bin";
@@ -52,6 +55,7 @@ pub struct LinkGrabberService {
     default_download_dir: String,
     max_concurrent_checks: usize,
     dlc_resolver: Option<Arc<dyn DlcKeyResolver + Send + Sync>>,
+    plugins: Option<Arc<QuickJsHost>>,
     seen_urls: HashSet<String>,
 }
 
@@ -65,6 +69,7 @@ impl LinkGrabberService {
             default_download_dir: default_download_dir.into(),
             max_concurrent_checks: DEFAULT_MAX_CONCURRENT_CHECKS,
             dlc_resolver: None,
+            plugins: None,
             seen_urls: HashSet::new(),
         }
     }
@@ -84,6 +89,18 @@ impl LinkGrabberService {
     #[must_use]
     pub fn with_dlc_resolver(mut self, resolver: Arc<dyn DlcKeyResolver + Send + Sync>) -> Self {
         self.dlc_resolver = Some(resolver);
+        self
+    }
+
+    /// Folder given to new packages (follows `AppConfig.default_download_dir`).
+    pub fn set_default_download_dir(&mut self, dir: impl Into<String>) {
+        self.default_download_dir = dir.into();
+    }
+
+    /// Decrypter plugins expand matching URLs; hoster plugins answer online checks.
+    #[must_use]
+    pub fn with_plugins(mut self, plugins: Arc<QuickJsHost>) -> Self {
+        self.plugins = Some(plugins);
         self
     }
 
@@ -107,7 +124,8 @@ impl LinkGrabberService {
     /// Extracts URLs from raw text (e.g. clipboard or paste dialog) and runs the full
     /// deduplication, optional online check, filter, and Packagizer pipeline.
     pub async fn ingest_text(&mut self, text: &str, check_online: bool) -> IngestReport {
-        let links: Vec<GrabbedLink> = extract_urls(text)
+        let expanded = self.expand_decrypters(text).await;
+        let links: Vec<GrabbedLink> = extract_urls(&expanded)
             .into_iter()
             .map(|item| {
                 let filename = item
@@ -154,6 +172,25 @@ impl LinkGrabberService {
         Ok(self.ingest_links(links, check_online).await)
     }
 
+    /// Replaces every URL a decrypter plugin handles with the links it returns.
+    async fn expand_decrypters(&self, text: &str) -> String {
+        let Some(plugins) = &self.plugins else {
+            return text.to_owned();
+        };
+        let mut out = Vec::new();
+        for item in extract_urls(text) {
+            match plugins.decrypt_links(&item.url).await {
+                Ok(links) => out.extend(links),
+                Err(PluginError::NoPlugin(_)) => out.push(item.url),
+                Err(err) => {
+                    tracing::warn!(url = %item.url, %err, "decrypter failed; keeping original link");
+                    out.push(item.url);
+                }
+            }
+        }
+        out.join("\n")
+    }
+
     async fn ingest_links(&mut self, links: Vec<GrabbedLink>, check_online: bool) -> IngestReport {
         let mut unique = Vec::with_capacity(links.len());
         let mut batch_seen = HashSet::new();
@@ -168,7 +205,13 @@ impl LinkGrabberService {
         }
 
         if check_online && !unique.is_empty() {
-            unique = check_links_online(&self.engine, unique, self.max_concurrent_checks).await;
+            unique = check_links_online(
+                &self.engine,
+                self.plugins.clone(),
+                unique,
+                self.max_concurrent_checks,
+            )
+            .await;
         }
 
         let mut accepted = Vec::with_capacity(unique.len());
@@ -232,6 +275,12 @@ fn links_from_container(doc: &ContainerDocument) -> Vec<GrabbedLink> {
 
             let mut link = GrabbedLink::new(item.url.clone(), host, filename);
             link.file_size = item.size;
+            link.passwords = pkg
+                .passwords
+                .iter()
+                .chain(&item.passwords)
+                .cloned()
+                .collect();
             if let Some(pkg_name) = pkg.name.as_deref().filter(|s| !s.trim().is_empty()) {
                 link.desired_package = Some(pkg_name.to_owned());
             }
@@ -243,6 +292,7 @@ fn links_from_container(doc: &ContainerDocument) -> Vec<GrabbedLink> {
 
 async fn check_links_online(
     engine: &HttpDownloadEngine,
+    plugins: Option<Arc<QuickJsHost>>,
     links: Vec<GrabbedLink>,
     max_concurrent: usize,
 ) -> Vec<GrabbedLink> {
@@ -252,29 +302,13 @@ async fn check_links_online(
 
     for (idx, mut link) in links.into_iter().enumerate() {
         let engine = engine.clone();
+        let plugins = plugins.clone();
         let sem = Arc::clone(&sem);
         join_set.spawn(async move {
             let Ok(_permit) = sem.acquire_owned().await else {
                 return (idx, link);
             };
-            match engine.probe(&link.url, &[]).await {
-                Ok(probe) => {
-                    link.availability = Availability::Online;
-                    link.file_size = probe.content_length.or(link.file_size);
-                    if let Some(name) = probe.suggested_filename.filter(|s| !s.trim().is_empty()) {
-                        link.file_type = ParsedFilename::parse(&name).file_type();
-                        link.filename = name;
-                    }
-                }
-                Err(DownloadError::HttpStatus { status, .. }) if matches!(status, 404 | 410) => {
-                    link.availability = Availability::Offline {
-                        status: Some(status),
-                    };
-                }
-                Err(_) => {
-                    link.availability = Availability::Unknown;
-                }
-            }
+            check_one(&engine, plugins.as_deref(), &mut link).await;
             (idx, link)
         });
     }
@@ -288,6 +322,71 @@ async fn check_links_online(
         }
     }
     ordered.into_iter().flatten().collect()
+}
+
+/// Hoster plugin if one matches; otherwise an HTTP probe, handing web pages to `yt-dlp`.
+async fn check_one(
+    engine: &HttpDownloadEngine,
+    plugins: Option<&QuickJsHost>,
+    link: &mut GrabbedLink,
+) {
+    if let Some(host) = plugins
+        && host.find(&link.url, PluginKind::Hoster).await.is_some()
+    {
+        match host.check_online(&link.url).await {
+            Ok(result) => apply_check(link, result),
+            Err(err) => {
+                tracing::warn!(url = %link.url, %err, "hoster plugin check failed");
+                link.availability = Availability::Unknown;
+            }
+        }
+        return;
+    }
+    match engine.probe(&link.url, &[]).await {
+        Ok(probe) if is_html(probe.content_type.as_deref()) && ytdlp::available() => {
+            match ytdlp::check_online(&link.url).await {
+                Ok(result) => apply_check(link, result),
+                Err(_) => link.availability = Availability::Unknown,
+            }
+        }
+        Ok(probe) => {
+            link.availability = Availability::Online;
+            link.file_size = probe.content_length.or(link.file_size);
+            if let Some(name) = probe.suggested_filename.filter(|s| !s.trim().is_empty()) {
+                link.file_type = ParsedFilename::parse(&name).file_type();
+                link.filename = name;
+            }
+        }
+        Err(DownloadError::HttpStatus { status, .. }) if matches!(status, 404 | 410) => {
+            link.availability = Availability::Offline {
+                status: Some(status),
+            };
+        }
+        Err(_) => link.availability = Availability::Unknown,
+    }
+}
+
+/// `text/html` answers are web pages (media sites), not downloadable files.
+#[must_use]
+pub fn is_html(content_type: Option<&str>) -> bool {
+    content_type.is_some_and(|ct| {
+        ct.trim_start()
+            .to_ascii_lowercase()
+            .starts_with("text/html")
+    })
+}
+
+fn apply_check(link: &mut GrabbedLink, result: OnlineCheckResult) {
+    link.availability = match result.state {
+        OnlineState::Online => Availability::Online,
+        OnlineState::Offline => Availability::Offline { status: None },
+        OnlineState::Unknown => Availability::Unknown,
+    };
+    link.file_size = result.size_bytes.or(link.file_size);
+    if let Some(name) = result.filename.filter(|s| !s.trim().is_empty()) {
+        link.file_type = ParsedFilename::parse(&name).file_type();
+        link.filename = name;
+    }
 }
 
 /// Spawns a background OS clipboard monitor backed by `arboard` (ADR-015).

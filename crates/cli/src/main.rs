@@ -3,14 +3,22 @@ use std::fs;
 use std::path::Path;
 use std::process::ExitCode;
 
+use std::path::PathBuf;
+
+use fetchdeck_core::client::{CoreClient, CoreError, CoreEvent};
 use fetchdeck_core::container::{ContainerKind, ccf, detect_kind_by_extension, rsdf};
+use fetchdeck_core::extract::detect::group_archive_sets;
+use fetchdeck_core::storage::{DownloadStatus, QueueStore};
+use tokio::sync::broadcast::error::RecvError;
 
 fn main() -> ExitCode {
     let args: Vec<String> = env::args().skip(1).collect();
     match args.as_slice() {
         [cmd, path] if cmd == "decode-container" => run_decode(Path::new(path)),
+        [cmd, rest @ ..] if cmd == "get" && !rest.is_empty() => run_get(rest),
         _ => {
             eprintln!("Usage: fetchdeck-cli decode-container <path.ccf|path.rsdf>");
+            eprintln!("       fetchdeck-cli get [--dir <folder>] <url|container>...");
             ExitCode::from(2)
         }
     }
@@ -50,4 +58,100 @@ fn run_decode(path: &Path) -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+/// Adds every URL / container, downloads everything and waits for auto-extraction.
+fn run_get(args: &[String]) -> ExitCode {
+    let (dir, inputs) = match args {
+        [flag, dir, rest @ ..] if flag == "--dir" && !rest.is_empty() => (PathBuf::from(dir), rest),
+        _ => (PathBuf::from("downloads"), args),
+    };
+    let runtime = match tokio::runtime::Runtime::new() {
+        Ok(runtime) => runtime,
+        Err(err) => {
+            eprintln!("cannot start async runtime: {err}");
+            return ExitCode::FAILURE;
+        }
+    };
+    match runtime.block_on(get(dir, inputs)) {
+        Ok(true) => ExitCode::SUCCESS,
+        Ok(false) => ExitCode::FAILURE,
+        Err(err) => {
+            eprintln!("error: {err}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+async fn get(dir: PathBuf, inputs: &[String]) -> Result<bool, CoreError> {
+    let store = QueueStore::open_in_memory().await?;
+    let core = CoreClient::new(store, None).await?;
+    let mut config = core.config().await;
+    config.default_download_dir = dir.display().to_string();
+    config.clipboard_monitor_enabled = false;
+    core.update_config(config).await?;
+    let mut events = core.subscribe();
+    for input in inputs {
+        if Path::new(input).is_file() {
+            core.add_container(Path::new(input)).await?;
+        } else {
+            core.add_links(input).await?;
+        }
+    }
+    core.confirm_all().await?;
+    let snapshot = core.downloads().await?;
+    // One PackageExtracted event is expected per archive set once its package finishes.
+    let mut pending_archives: usize = snapshot
+        .iter()
+        .map(|p| {
+            let names: Vec<&str> = p.items.iter().map(|i| i.filename.as_str()).collect();
+            group_archive_sets(&names).len()
+        })
+        .sum();
+    let total = snapshot.iter().map(|p| p.items.len()).sum::<usize>();
+    let (mut finished, mut ok) = (0usize, true);
+    // Completed / Skipped is reported again after extraction restores the status; count once.
+    let mut seen = std::collections::HashSet::new();
+    core.start_all().await?;
+    while finished < total || pending_archives > 0 {
+        match events.recv().await {
+            Ok(CoreEvent::ItemState {
+                item_id,
+                status,
+                error,
+            }) => match status {
+                DownloadStatus::Completed | DownloadStatus::Skipped
+                    if seen.insert(item_id.clone()) =>
+                {
+                    finished += 1;
+                    println!("done    {item_id}");
+                }
+                DownloadStatus::Failed => {
+                    finished += 1;
+                    ok = false;
+                    println!("failed  {item_id}: {}", error.unwrap_or_default());
+                }
+                _ => {}
+            },
+            Ok(CoreEvent::PackageExtracted {
+                archive, result, ..
+            }) => {
+                pending_archives = pending_archives.saturating_sub(1);
+                match result {
+                    Ok(report) => println!("extract {archive} -> {}", report.dest.display()),
+                    Err(err) => {
+                        ok = false;
+                        println!("extract {archive} failed: {err}");
+                    }
+                }
+            }
+            Ok(CoreEvent::Stats { speed, active }) => eprintln!("  {active} active, {speed} B/s"),
+            Ok(_) | Err(RecvError::Lagged(_)) => {}
+            Err(RecvError::Closed) => break,
+        }
+        if total == 0 {
+            break;
+        }
+    }
+    Ok(ok && total > 0)
 }

@@ -864,6 +864,7 @@ dependencies = [
  "fetchdeck-core",
  "hex",
  "serde_json",
+ "tokio",
 ]
 
 [[package]]
@@ -878,6 +879,7 @@ dependencies = [
  "crc32fast",
  "digest 0.10.7",
  "ecb",
+ "fetchdeck-plugin-rt",
  "futures-util",
  "hex",
  "md-5",

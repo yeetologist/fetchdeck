@@ -17,6 +17,7 @@ crc32c.workspace = true
 crc32fast.workspace = true
 digest.workspace = true
 ecb.workspace = true
+fetchdeck-plugin-rt = { version = "0.1.0", path = "../plugin-rt" }
 futures-util.workspace = true
 hex.workspace = true
 md-5.workspace = true

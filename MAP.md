@@ -23,7 +23,7 @@ See [DECISIONS.md](DECISIONS.md) for full context and consequences:
 - **ADR-010** (`accepted`): Stop-and-review checkpoints after planning and after each Wave
 - **ADR-011** (`accepted`): TypeScript plugin authoring (`bun` + `biome` → ESM JS hot-reload; never hand-write JS)
 - **ADR-012** (`accepted`): Plugin sandbox (zero FS/process/env; manifest URL patterns; host `http.fetch` + cookie jar)
-- **ADR-013** (`accepted`): Phase 1 in-process `fetchdeck-ui` ↔ `fetchdeck-core` behind `CoreClient` trait
+- **ADR-013** (`accepted`): Phase 1 in-process `fetchdeck-ui` ↔ `fetchdeck-core` behind the `CoreClient` handle
 - **ADR-014** (`accepted`): `<filename>.part` + `turso` `ByteRangeMap` checkpoints + atomic rename + auto-rename default
 - **ADR-015** (`accepted`): Clipboard monitor ON + smart-subfolder auto-extract ON + keep source archives by default
 - **ADR-016** (`accepted`): Rust Edition 2024 + Windows/Linux/macOS GitHub Actions CI matrix
@@ -57,9 +57,10 @@ See [DECISIONS.md](DECISIONS.md) for full context and consequences:
 
 | Unit ID | State | `svn_trunk` Sources | Scope & Deliverables | Notes / Risks |
 | --- | --- | --- | --- | --- |
-| `unit-10-gpui-shell` | `open` | New GPUI UI replacing `src/jd/gui/swing/` (ADR-002) | `fetchdeck-ui` (`gpui` + `gpui-component`): main window, tabs (Downloads, LinkGrabber, Settings), toolbar (Start/Pause/Add Links/Speed Limit), status bar | Verify `gpui` + `gpui-component` Windows DirectX/MSVC build |
-| `unit-11-gpui-views` | `open` | New GPUI UI replacing `src/org/jdownloader/gui/views/` | Virtualized Downloads & LinkGrabber package/link tree tables, per-chunk progress bars, Add Links / container drag-and-drop dialog, settings panel | High row-count table rendering performance & live speed/progress streaming |
-| `unit-12-e2e-verification` | `open` | All Phase 1 crates + `fetchdeck-cli` | End-to-end integration tests (local mock HTTP range server, pause/resume across daemon restart, DLC/CCF/RSDF fixtures, multi-part archive auto-extraction), `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test` | Full Phase 1 exit gate |
+| `unit-10-core-controller` | `done (2026-11-30)` — 5/5 async tests + 1 CLI test (`client::CoreClient` handle over `LocalCore`: staged→queued confirm, concurrency limit, global/package start-pause-remove, pause/resume across restart, `Running`→`Queued` & `Extracting`→`Completed` recovery, failure state, auto-extract with container + configured passwords, decrypter expansion, event stream; `fetchdeck-cli get`) | Inserted at Wave 3 start: in-process download controller behind `CoreClient` (ADR-013) | Storage, engine, LinkGrabber, extractor, plugin host | UI and CLI are thin clients over it |
+| `unit-11-gpui-shell` | `open` | New GPUI UI replacing `src/jd/gui/swing/` (ADR-002) | `fetchdeck-ui` (`gpui` + `gpui-component`): main window, tabs (Downloads, LinkGrabber, Settings), toolbar (Start/Pause/Add Links/Speed Limit), status bar | Verify `gpui` + `gpui-component` Windows DirectX/MSVC build |
+| `unit-12-gpui-views` | `open` | New GPUI UI replacing `src/org/jdownloader/gui/views/` | Virtualized Downloads & LinkGrabber package/link tree tables, per-chunk progress bars, Add Links / container drag-and-drop dialog, settings panel | High row-count table rendering performance & live speed/progress streaming |
+| `unit-13-e2e-verification` | `open` | All Phase 1 crates + `fetchdeck-cli` | End-to-end integration tests (local mock HTTP range server, pause/resume across daemon restart, DLC/CCF/RSDF fixtures, multi-part archive auto-extraction), `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test` | Full Phase 1 exit gate |
 
 ---
 

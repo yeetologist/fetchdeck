@@ -12,9 +12,7 @@ use rquickjs::{
 use serde::de::DeserializeOwned;
 use tokio::sync::{Mutex, RwLock};
 
-use crate::{
-    OnlineCheckResult, PluginError, PluginKind, PluginManifest, ResolvedDownload, net, ytdlp,
-};
+use crate::{OnlineCheckResult, PluginError, PluginKind, PluginManifest, ResolvedDownload, net};
 
 const PLUGIN_GLOBAL: &str = "__fetchdeckPlugin";
 const HOST_GLOBAL: &str = "__fetchdeckHost";
@@ -396,7 +394,6 @@ impl QuickJsHost {
     pub async fn check_online(&self, url: &str) -> Result<OnlineCheckResult, PluginError> {
         match self.find_loaded(url, PluginKind::Hoster).await {
             Some(plugin) => parse(&self.call(&plugin, "checkOnline", url, true).await?),
-            None if ytdlp::available() => ytdlp::check_online(url).await,
             None => Err(PluginError::NoPlugin(url.to_owned())),
         }
     }
@@ -404,7 +401,6 @@ impl QuickJsHost {
     pub async fn resolve_download(&self, url: &str) -> Result<ResolvedDownload, PluginError> {
         match self.find_loaded(url, PluginKind::Hoster).await {
             Some(plugin) => parse(&self.call(&plugin, "resolveDownload", url, true).await?),
-            None if ytdlp::available() => ytdlp::resolve_download(url).await,
             None => Err(PluginError::NoPlugin(url.to_owned())),
         }
     }

@@ -1,3 +1,5 @@
+//! Optional `yt-dlp` subprocess backend for media pages no plugin handles.
+
 use std::collections::BTreeMap;
 use std::process::Stdio;
 use std::time::Duration;
@@ -37,7 +39,8 @@ impl Info {
     }
 }
 
-pub(crate) fn available() -> bool {
+#[must_use]
+pub fn available() -> bool {
     let exe = format!("yt-dlp{}", std::env::consts::EXE_SUFFIX);
     std::env::var_os("PATH")
         .is_some_and(|path| std::env::split_paths(&path).any(|dir| dir.join(&exe).is_file()))
@@ -74,7 +77,7 @@ async fn probe(url: &str) -> Result<Info, PluginError> {
     parse_info(&out.stdout)
 }
 
-pub(crate) async fn check_online(url: &str) -> Result<OnlineCheckResult, PluginError> {
+pub async fn check_online(url: &str) -> Result<OnlineCheckResult, PluginError> {
     let info = probe(url).await?;
     Ok(OnlineCheckResult {
         state: OnlineState::Online,
@@ -83,7 +86,7 @@ pub(crate) async fn check_online(url: &str) -> Result<OnlineCheckResult, PluginE
     })
 }
 
-pub(crate) async fn resolve_download(url: &str) -> Result<ResolvedDownload, PluginError> {
+pub async fn resolve_download(url: &str) -> Result<ResolvedDownload, PluginError> {
     let info = probe(url).await?;
     let filename = info.filename();
     Ok(ResolvedDownload {

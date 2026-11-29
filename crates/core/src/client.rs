@@ -1,0 +1,838 @@
+//! In-process download controller behind the `CoreClient` handle (ADR-013).
+
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Weak};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+use fetchdeck_plugin_rt::{PluginKind, QuickJsHost, ytdlp};
+use thiserror::Error;
+use tokio::sync::{Mutex, Notify, RwLock, broadcast, mpsc, watch};
+
+use crate::engine::http::{
+    DownloadControl, DownloadError, DownloadOutcome, DownloadProgress, DownloadRequest,
+    HttpDownloadEngine,
+};
+use crate::engine::throttle::BandwidthLimiter;
+use crate::extract::detect::group_archive_sets;
+use crate::extract::unpack::{ExtractReport, extract_set};
+use crate::linkgrabber::service::{
+    IngestReport, LinkGrabberError, LinkGrabberService, is_html, spawn_clipboard_watcher,
+};
+use crate::storage::{
+    AppConfig, DownloadItemRecord, DownloadPackageRecord, DownloadStatus, QueueStore,
+    StagedLinkRecord, StorageError,
+};
+
+const PROGRESS_INTERVAL: Duration = Duration::from_millis(250);
+const STATS_INTERVAL: Duration = Duration::from_secs(1);
+const CLIPBOARD_POLL: Duration = Duration::from_secs(1);
+const EVENT_CAPACITY: usize = 1024;
+const FALLBACK_FILENAME: &str = "download.bin";
+
+#[derive(Debug, Error)]
+pub enum CoreError {
+    #[error(transparent)]
+    Storage(#[from] StorageError),
+    #[error(transparent)]
+    Download(#[from] DownloadError),
+    #[error(transparent)]
+    LinkGrabber(#[from] LinkGrabberError),
+}
+
+/// Broadcast notifications; on `RecvError::Lagged` re-read the snapshots.
+#[derive(Debug, Clone)]
+pub enum CoreEvent {
+    ItemProgress {
+        item_id: String,
+        done: u64,
+        total: Option<u64>,
+        speed: u64,
+    },
+    ItemState {
+        item_id: String,
+        status: DownloadStatus,
+        error: Option<String>,
+    },
+    PackageExtracted {
+        package_id: String,
+        archive: String,
+        result: Result<ExtractReport, String>,
+    },
+    LinkGrabberChanged,
+    DownloadsChanged,
+    Stats {
+        speed: u64,
+        active: usize,
+    },
+}
+
+#[derive(Debug, Clone)]
+pub struct PackageSnapshot {
+    pub package: DownloadPackageRecord,
+    pub items: Vec<DownloadItemRecord>,
+}
+
+/// Cheap-to-clone handle to the download core (Phase 2 swaps the inner field for a remote one).
+#[derive(Clone)]
+pub struct CoreClient {
+    inner: Arc<LocalCore>,
+}
+
+struct LocalCore {
+    store: Mutex<QueueStore>,
+    engine: HttpDownloadEngine,
+    limiter: BandwidthLimiter,
+    grabber: Mutex<LinkGrabberService>,
+    plugins: Option<Arc<QuickJsHost>>,
+    config: RwLock<AppConfig>,
+    events: broadcast::Sender<CoreEvent>,
+    wake: Arc<Notify>,
+    /// Lock order: `state` before `store`.
+    state: Mutex<State>,
+    live: std::sync::Mutex<HashMap<String, DownloadProgress>>,
+    clipboard: watch::Sender<bool>,
+}
+
+#[derive(Default)]
+struct State {
+    running: bool,
+    active: HashMap<String, watch::Sender<DownloadControl>>,
+}
+
+enum Finish {
+    Done(DownloadOutcome),
+    Cancelled,
+    Failed(String),
+}
+
+fn now() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX))
+}
+
+fn new_id() -> String {
+    static COUNTER: AtomicU64 = AtomicU64::new(0);
+    format!("{:x}-{:x}", now(), COUNTER.fetch_add(1, Ordering::Relaxed))
+}
+
+impl Drop for LocalCore {
+    fn drop(&mut self) {
+        // Lets the scheduler loop notice the core is gone.
+        self.wake.notify_one();
+    }
+}
+
+impl CoreClient {
+    /// Opens the core on `store`, resetting items interrupted by a crash or exit.
+    pub async fn new(
+        store: QueueStore,
+        plugins: Option<Arc<QuickJsHost>>,
+    ) -> Result<Self, CoreError> {
+        let config = store.load_config().await?;
+        let known = recover(&store).await?;
+        let limiter = BandwidthLimiter::new(config.speed_limit_bytes_per_sec);
+        let engine = HttpDownloadEngine::new(limiter.clone())?;
+        let mut grabber =
+            LinkGrabberService::new(engine.clone(), config.default_download_dir.clone());
+        if let Some(host) = &plugins {
+            grabber = grabber.with_plugins(Arc::clone(host));
+        }
+        grabber.seed_known_urls(known);
+        let (events, _) = broadcast::channel(EVENT_CAPACITY);
+        let (clipboard, _) = watch::channel(config.clipboard_monitor_enabled);
+        let inner = Arc::new(LocalCore {
+            store: Mutex::new(store),
+            engine,
+            limiter,
+            grabber: Mutex::new(grabber),
+            plugins,
+            config: RwLock::new(config),
+            events,
+            wake: Arc::new(Notify::new()),
+            state: Mutex::new(State::default()),
+            live: std::sync::Mutex::new(HashMap::new()),
+            clipboard,
+        });
+        spawn_scheduler(Arc::downgrade(&inner), Arc::clone(&inner.wake));
+        spawn_stats(Arc::downgrade(&inner));
+        Ok(Self { inner })
+    }
+
+    #[must_use]
+    pub fn subscribe(&self) -> broadcast::Receiver<CoreEvent> {
+        self.inner.events.subscribe()
+    }
+
+    pub async fn downloads(&self) -> Result<Vec<PackageSnapshot>, CoreError> {
+        let store = self.inner.store.lock().await;
+        let mut out = Vec::new();
+        for package in store.list_packages().await? {
+            let items = store.list_items_by_package(&package.id).await?;
+            out.push(PackageSnapshot { package, items });
+        }
+        Ok(out)
+    }
+
+    pub async fn link_grabber(&self) -> Result<Vec<StagedLinkRecord>, CoreError> {
+        Ok(self.inner.store.lock().await.list_staged_links().await?)
+    }
+
+    /// Extracts links from text (decrypters expand them), checks them online and stages them.
+    pub async fn add_links(&self, text: &str) -> Result<IngestReport, CoreError> {
+        let report = self
+            .inner
+            .grabber
+            .lock()
+            .await
+            .ingest_text(text, true)
+            .await;
+        self.inner.stage(&report).await?;
+        Ok(report)
+    }
+
+    pub async fn add_container(&self, path: &Path) -> Result<IngestReport, CoreError> {
+        let report = self
+            .inner
+            .grabber
+            .lock()
+            .await
+            .ingest_container_file(path, true)
+            .await?;
+        self.inner.stage(&report).await?;
+        Ok(report)
+    }
+
+    /// Moves the named staged packages into the download queue; returns the new package ids.
+    pub async fn confirm(&self, package_names: &[String]) -> Result<Vec<String>, CoreError> {
+        self.inner.confirm(package_names).await
+    }
+
+    pub async fn confirm_all(&self) -> Result<Vec<String>, CoreError> {
+        let staged = self.link_grabber().await?;
+        let mut names: Vec<String> = Vec::new();
+        for record in staged {
+            if !names.contains(&record.package_name) {
+                names.push(record.package_name);
+            }
+        }
+        self.inner.confirm(&names).await
+    }
+
+    pub async fn start_all(&self) -> Result<(), CoreError> {
+        self.inner.requeue(None, &[DownloadStatus::Paused]).await
+    }
+
+    pub async fn pause_all(&self) {
+        let mut state = self.inner.state.lock().await;
+        state.running = false;
+        for control in state.active.values() {
+            control.send_replace(DownloadControl::Pause);
+        }
+    }
+
+    /// Requeues the package's paused and failed items and turns downloading on.
+    pub async fn start(&self, package_id: &str) -> Result<(), CoreError> {
+        self.inner
+            .requeue(
+                Some(package_id),
+                &[DownloadStatus::Paused, DownloadStatus::Failed],
+            )
+            .await
+    }
+
+    pub async fn pause(&self, package_id: &str) -> Result<(), CoreError> {
+        let core = &self.inner;
+        let state = core.state.lock().await;
+        let items = core
+            .store
+            .lock()
+            .await
+            .list_items_by_package(package_id)
+            .await?;
+        for item in items {
+            if let Some(control) = state.active.get(&item.id) {
+                control.send_replace(DownloadControl::Pause);
+            } else if item.status == DownloadStatus::Queued {
+                core.set_status(&item.id, DownloadStatus::Paused, None)
+                    .await?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Forgets the package and its items; files on disk are kept.
+    pub async fn remove(&self, package_id: &str) -> Result<(), CoreError> {
+        let core = &self.inner;
+        let mut state = core.state.lock().await;
+        let store = core.store.lock().await;
+        for item in store.list_items_by_package(package_id).await? {
+            if let Some(control) = state.active.remove(&item.id) {
+                control.send_replace(DownloadControl::Cancel);
+            }
+            if let Ok(mut live) = core.live.lock() {
+                live.remove(&item.id);
+            }
+        }
+        store.delete_package(package_id).await?;
+        core.emit(CoreEvent::DownloadsChanged);
+        Ok(())
+    }
+
+    #[must_use]
+    pub async fn config(&self) -> AppConfig {
+        self.inner.config.read().await.clone()
+    }
+
+    /// Persists and applies a new configuration (speed limit, concurrency, clipboard, folder).
+    pub async fn update_config(&self, config: AppConfig) -> Result<(), CoreError> {
+        let core = &self.inner;
+        core.store.lock().await.save_config(&config, now()).await?;
+        core.limiter.set_limit(config.speed_limit_bytes_per_sec);
+        core.clipboard
+            .send_replace(config.clipboard_monitor_enabled);
+        core.grabber
+            .lock()
+            .await
+            .set_default_download_dir(config.default_download_dir.clone());
+        *core.config.write().await = config;
+        core.wake.notify_one();
+        Ok(())
+    }
+
+    pub async fn set_speed_limit(&self, bytes_per_sec: Option<u64>) -> Result<(), CoreError> {
+        let mut config = self.config().await;
+        config.speed_limit_bytes_per_sec = bytes_per_sec;
+        self.update_config(config).await
+    }
+
+    pub async fn set_max_concurrent(&self, max: usize) -> Result<(), CoreError> {
+        let mut config = self.config().await;
+        config.max_concurrent_downloads = max.max(1);
+        self.update_config(config).await
+    }
+
+    pub async fn set_clipboard_monitor(&self, enabled: bool) -> Result<(), CoreError> {
+        let mut config = self.config().await;
+        config.clipboard_monitor_enabled = enabled;
+        self.update_config(config).await
+    }
+
+    /// Starts watching the OS clipboard (follows `clipboard_monitor_enabled`); new text is added as links.
+    #[must_use]
+    pub fn spawn_clipboard_monitor(&self) -> tokio::task::JoinHandle<()> {
+        let (tx, mut rx) = mpsc::channel(16);
+        let watcher = spawn_clipboard_watcher(CLIPBOARD_POLL, self.inner.clipboard.subscribe(), tx);
+        let client = self.clone();
+        tokio::spawn(async move {
+            while let Some(text) = rx.recv().await {
+                if let Err(err) = client.add_links(&text).await {
+                    tracing::warn!(%err, "clipboard links could not be staged");
+                }
+            }
+            watcher.abort();
+        })
+    }
+
+    /// Pauses every transfer (saving resume state) and waits up to 10 s for them to stop.
+    pub async fn shutdown(&self) {
+        self.pause_all().await;
+        for _ in 0..200 {
+            if self.inner.state.lock().await.active.is_empty() {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+    }
+}
+
+/// Startup recovery: `Running` → `Queued`, `Extracting` → `Completed`. Returns all known URLs.
+async fn recover(store: &QueueStore) -> Result<Vec<String>, StorageError> {
+    let mut urls = Vec::new();
+    for package in store.list_packages().await? {
+        for item in store.list_items_by_package(&package.id).await? {
+            let reset = match item.status {
+                DownloadStatus::Running => Some(DownloadStatus::Queued),
+                DownloadStatus::Extracting => Some(DownloadStatus::Completed),
+                _ => None,
+            };
+            if let Some(status) = reset {
+                store
+                    .update_item_status(&item.id, status, item.last_error.as_deref(), now())
+                    .await?;
+            }
+            urls.push(item.url);
+        }
+    }
+    urls.extend(
+        store
+            .list_staged_links()
+            .await?
+            .into_iter()
+            .map(|r| r.link.url),
+    );
+    Ok(urls)
+}
+
+fn spawn_scheduler(core: Weak<LocalCore>, wake: Arc<Notify>) {
+    tokio::spawn(async move {
+        loop {
+            wake.notified().await;
+            let Some(core) = core.upgrade() else { break };
+            if let Err(err) = core.schedule().await {
+                tracing::warn!(%err, "download scheduling failed");
+            }
+        }
+    });
+}
+
+fn spawn_stats(core: Weak<LocalCore>) {
+    tokio::spawn(async move {
+        let mut was_active = false;
+        loop {
+            tokio::time::sleep(STATS_INTERVAL).await;
+            let Some(core) = core.upgrade() else { break };
+            let (speed, active) = core.live.lock().map_or((0, 0), |live| {
+                (
+                    live.values().map(|p| p.speed_bytes_per_sec).sum(),
+                    live.len(),
+                )
+            });
+            if active > 0 || was_active {
+                core.emit(CoreEvent::Stats { speed, active });
+            }
+            was_active = active > 0;
+        }
+    });
+}
+
+impl LocalCore {
+    fn emit(&self, event: CoreEvent) {
+        // No subscribers is fine.
+        let _ = self.events.send(event);
+    }
+
+    async fn set_status(
+        &self,
+        item_id: &str,
+        status: DownloadStatus,
+        error: Option<&str>,
+    ) -> Result<(), StorageError> {
+        self.store
+            .lock()
+            .await
+            .update_item_status(item_id, status, error, now())
+            .await?;
+        self.emit(CoreEvent::ItemState {
+            item_id: item_id.to_owned(),
+            status,
+            error: error.map(str::to_owned),
+        });
+        Ok(())
+    }
+
+    async fn stage(&self, report: &IngestReport) -> Result<(), CoreError> {
+        let store = self.store.lock().await;
+        for package in &report.packages {
+            for link in &package.links {
+                store
+                    .upsert_staged_link(&StagedLinkRecord {
+                        id: new_id(),
+                        package_name: package.name.clone(),
+                        download_folder: package.download_folder.clone(),
+                        link: link.clone(),
+                        created_at: now(),
+                    })
+                    .await?;
+            }
+        }
+        self.emit(CoreEvent::LinkGrabberChanged);
+        Ok(())
+    }
+
+    async fn confirm(&self, names: &[String]) -> Result<Vec<String>, CoreError> {
+        let store = self.store.lock().await;
+        let mut groups: Vec<((String, String), Vec<StagedLinkRecord>)> = Vec::new();
+        for record in store.list_staged_links().await? {
+            if !names.contains(&record.package_name) {
+                continue;
+            }
+            let key = (record.package_name.clone(), record.download_folder.clone());
+            match groups.iter_mut().find(|(k, _)| *k == key) {
+                Some((_, records)) => records.push(record),
+                None => groups.push((key, vec![record])),
+            }
+        }
+        let base_order = i64::try_from(store.list_packages().await?.len()).unwrap_or(i64::MAX);
+        let mut ids = Vec::new();
+        for (offset, ((name, folder), records)) in (0_i64..).zip(groups) {
+            let mut passwords: Vec<String> = Vec::new();
+            for pw in records.iter().flat_map(|r| &r.link.passwords) {
+                if !passwords.contains(pw) {
+                    passwords.push(pw.clone());
+                }
+            }
+            let package_id = new_id();
+            store
+                .upsert_package(&DownloadPackageRecord {
+                    id: package_id.clone(),
+                    name,
+                    download_folder: folder,
+                    comment: None,
+                    created_at: now(),
+                    sort_order: base_order.saturating_add(offset),
+                    passwords,
+                })
+                .await?;
+            for record in &records {
+                store.upsert_item(&queued_item(&package_id, record)).await?;
+            }
+            let staged: Vec<String> = records.into_iter().map(|r| r.id).collect();
+            store.delete_staged_links(&staged).await?;
+            ids.push(package_id);
+        }
+        drop(store);
+        self.emit(CoreEvent::LinkGrabberChanged);
+        self.emit(CoreEvent::DownloadsChanged);
+        self.wake.notify_one();
+        Ok(ids)
+    }
+
+    /// Sets matching items (one package or all) back to `Queued` and turns downloading on.
+    async fn requeue(
+        &self,
+        package_id: Option<&str>,
+        from: &[DownloadStatus],
+    ) -> Result<(), CoreError> {
+        self.state.lock().await.running = true;
+        let packages = self.store.lock().await.list_packages().await?;
+        for package in packages
+            .iter()
+            .filter(|p| package_id.is_none_or(|id| p.id == id))
+        {
+            let items = self
+                .store
+                .lock()
+                .await
+                .list_items_by_package(&package.id)
+                .await?;
+            for item in items.iter().filter(|i| from.contains(&i.status)) {
+                self.set_status(&item.id, DownloadStatus::Queued, None)
+                    .await?;
+            }
+        }
+        self.wake.notify_one();
+        Ok(())
+    }
+
+    async fn schedule(self: &Arc<Self>) -> Result<(), StorageError> {
+        let mut state = self.state.lock().await;
+        let max = self.config.read().await.max_concurrent_downloads.max(1);
+        if !state.running || state.active.len() >= max {
+            return Ok(());
+        }
+        let store = self.store.lock().await;
+        for package in store.list_packages().await? {
+            for item in store.list_items_by_package(&package.id).await? {
+                if state.active.len() >= max {
+                    return Ok(());
+                }
+                if item.status != DownloadStatus::Queued
+                    || !item.enabled
+                    || state.active.contains_key(&item.id)
+                {
+                    continue;
+                }
+                let (control, rx) = watch::channel(DownloadControl::Run);
+                state.active.insert(item.id.clone(), control);
+                let folder = package.download_folder.clone();
+                tokio::spawn(Arc::clone(self).run_item(item, folder, rx));
+            }
+        }
+        Ok(())
+    }
+
+    async fn run_item(
+        self: Arc<Self>,
+        item: DownloadItemRecord,
+        folder: String,
+        control: watch::Receiver<DownloadControl>,
+    ) {
+        let id = item.id.clone();
+        if let Err(err) = self.set_status(&id, DownloadStatus::Running, None).await {
+            tracing::warn!(%err, "could not mark item running");
+        }
+        let finish = self.transfer(&item, folder, control).await;
+        if let Ok(mut live) = self.live.lock() {
+            live.remove(&id);
+        }
+        // `remove` already dropped the item from `active`: write nothing back.
+        if self.state.lock().await.active.remove(&id).is_none() {
+            return;
+        }
+        let finished = match self.record_finish(item, finish).await {
+            Ok(finished) => finished,
+            Err(err) => {
+                tracing::warn!(%err, item = %id, "could not record download result");
+                None
+            }
+        };
+        self.wake.notify_one();
+        if let Some(package_id) = finished {
+            self.maybe_extract(&package_id).await;
+        }
+    }
+
+    /// Persists the outcome; returns the package id when the item finished successfully.
+    async fn record_finish(
+        &self,
+        mut item: DownloadItemRecord,
+        finish: Finish,
+    ) -> Result<Option<String>, StorageError> {
+        let (path, status, size) = match finish {
+            Finish::Done(DownloadOutcome::Completed {
+                final_path,
+                total_bytes,
+                ..
+            }) => (final_path, DownloadStatus::Completed, Some(total_bytes)),
+            Finish::Done(DownloadOutcome::Skipped { existing_path }) => {
+                (existing_path, DownloadStatus::Skipped, item.final_size)
+            }
+            Finish::Done(DownloadOutcome::Paused { snapshot, .. }) => {
+                self.store
+                    .lock()
+                    .await
+                    .save_byte_map(&item.id, &snapshot, now())
+                    .await?;
+                self.set_status(&item.id, DownloadStatus::Paused, None)
+                    .await?;
+                return Ok(None);
+            }
+            Finish::Cancelled => return Ok(None),
+            Finish::Failed(error) => {
+                self.set_status(&item.id, DownloadStatus::Failed, Some(&error))
+                    .await?;
+                return Ok(None);
+            }
+        };
+        if let Some(name) = path.file_name() {
+            item.filename = name.to_string_lossy().into_owned();
+        }
+        item.status = status;
+        item.final_size = size;
+        item.byte_map = None;
+        item.last_error = None;
+        item.updated_at = now();
+        self.store.lock().await.upsert_item(&item).await?;
+        self.emit(CoreEvent::ItemState {
+            item_id: item.id.clone(),
+            status,
+            error: None,
+        });
+        Ok(Some(item.package_id))
+    }
+
+    async fn transfer(
+        self: &Arc<Self>,
+        item: &DownloadItemRecord,
+        folder: String,
+        control: watch::Receiver<DownloadControl>,
+    ) -> Finish {
+        let (url, filename, headers) = match self.resolve(item).await {
+            Ok(resolved) => resolved,
+            Err(error) => return Finish::Failed(error),
+        };
+        let config = self.config.read().await.clone();
+        let mut request = DownloadRequest::new(url, folder);
+        request.filename = filename
+            .or_else(|| (item.filename != FALLBACK_FILENAME).then(|| item.filename.clone()));
+        request.max_chunks = config.max_chunks_per_download.max(1);
+        request.collision_policy = config.collision_policy;
+        request.checksum.clone_from(&item.checksum_spec);
+        request.resume_snapshot.clone_from(&item.byte_map);
+        request.headers = headers;
+
+        let (progress_tx, mut progress_rx) = watch::channel(DownloadProgress {
+            downloaded_bytes: 0,
+            total_bytes: item.final_size,
+            speed_bytes_per_sec: 0,
+            active_chunks: 0,
+        });
+        let core = Arc::clone(self);
+        let item_id = item.id.clone();
+        let forward = tokio::spawn(async move {
+            while progress_rx.changed().await.is_ok() {
+                let p = progress_rx.borrow_and_update().clone();
+                core.emit(CoreEvent::ItemProgress {
+                    item_id: item_id.clone(),
+                    done: p.downloaded_bytes,
+                    total: p.total_bytes,
+                    speed: p.speed_bytes_per_sec,
+                });
+                if let Ok(mut live) = core.live.lock() {
+                    live.insert(item_id.clone(), p);
+                }
+                tokio::time::sleep(PROGRESS_INTERVAL).await;
+            }
+        });
+        let result = self
+            .engine
+            .download(request, control, Some(progress_tx))
+            .await;
+        forward.abort();
+        match result {
+            Ok(outcome) => Finish::Done(outcome),
+            Err(DownloadError::Cancelled) => Finish::Cancelled,
+            Err(err) => Finish::Failed(err.to_string()),
+        }
+    }
+
+    /// Hoster plugin, else `yt-dlp` for web pages, else the URL as-is: (url, filename, headers).
+    async fn resolve(
+        &self,
+        item: &DownloadItemRecord,
+    ) -> Result<(String, Option<String>, Vec<(String, String)>), String> {
+        if let Some(host) = &self.plugins
+            && host.find(&item.url, PluginKind::Hoster).await.is_some()
+        {
+            let r = host
+                .resolve_download(&item.url)
+                .await
+                .map_err(|e| e.to_string())?;
+            return Ok((r.url, r.filename, r.headers.into_iter().collect()));
+        }
+        if ytdlp::available()
+            && self
+                .engine
+                .probe(&item.url, &[])
+                .await
+                .is_ok_and(|p| is_html(p.content_type.as_deref()))
+        {
+            let r = ytdlp::resolve_download(&item.url)
+                .await
+                .map_err(|e| e.to_string())?;
+            return Ok((r.url, r.filename, r.headers.into_iter().collect()));
+        }
+        Ok((item.url.clone(), None, Vec::new()))
+    }
+
+    /// Once every item of the package is done, extracts each archive set it contains.
+    async fn maybe_extract(&self, package_id: &str) {
+        let config = self.config.read().await.clone();
+        if !config.extraction.auto_extract_enabled {
+            return;
+        }
+        let Ok(Some((package, members))) = self.claim_archives(package_id).await else {
+            return;
+        };
+        let folder = PathBuf::from(&package.download_folder);
+        let mut passwords = package.passwords.clone();
+        for pw in config.extraction.passwords {
+            if !passwords.contains(&pw) {
+                passwords.push(pw);
+            }
+        }
+        let paths: Vec<String> = members.iter().map(|(path, _)| path.clone()).collect();
+        let refs: Vec<&str> = paths.iter().map(String::as_str).collect();
+        for set in group_archive_sets(&refs) {
+            let archive = Path::new(&set.base_name)
+                .file_name()
+                .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+            let (dest, pw) = (folder.clone(), passwords.clone());
+            let result = if set.is_complete() {
+                tokio::task::spawn_blocking(move || extract_set(&set, &dest, &pw))
+                    .await
+                    .map_err(|e| e.to_string())
+                    .and_then(|r| r.map_err(|e| e.to_string()))
+            } else {
+                Err(format!("missing parts: {}", set.missing_parts.join(", ")))
+            };
+            self.emit(CoreEvent::PackageExtracted {
+                package_id: package_id.to_owned(),
+                archive,
+                result,
+            });
+        }
+        for (_, item) in members {
+            if let Err(err) = self.set_status(&item.id, item.status, None).await {
+                tracing::warn!(%err, "could not restore item status after extraction");
+            }
+        }
+    }
+
+    /// If the package is fully downloaded, marks its archive items `Extracting` (under one store
+    /// lock, so concurrent completions extract once) and returns them with their full paths.
+    async fn claim_archives(
+        &self,
+        package_id: &str,
+    ) -> Result<Option<(DownloadPackageRecord, Vec<(String, DownloadItemRecord)>)>, StorageError>
+    {
+        let store = self.store.lock().await;
+        let Some(package) = store
+            .list_packages()
+            .await?
+            .into_iter()
+            .find(|p| p.id == package_id)
+        else {
+            return Ok(None);
+        };
+        let items = store.list_items_by_package(package_id).await?;
+        let done = |s| matches!(s, DownloadStatus::Completed | DownloadStatus::Skipped);
+        if items.is_empty() || !items.iter().all(|i| done(i.status)) {
+            return Ok(None);
+        }
+        let folder = PathBuf::from(&package.download_folder);
+        let paths: Vec<String> = items
+            .iter()
+            .map(|i| folder.join(&i.filename).display().to_string())
+            .collect();
+        let refs: Vec<&str> = paths.iter().map(String::as_str).collect();
+        let in_sets: Vec<String> = group_archive_sets(&refs)
+            .into_iter()
+            .flat_map(|s| s.parts)
+            .collect();
+        let members: Vec<(String, DownloadItemRecord)> = paths
+            .into_iter()
+            .zip(items)
+            .filter(|(path, _)| in_sets.contains(path))
+            .collect();
+        if members.is_empty() {
+            return Ok(None);
+        }
+        for (_, item) in &members {
+            store
+                .update_item_status(&item.id, DownloadStatus::Extracting, None, now())
+                .await?;
+            self.emit(CoreEvent::ItemState {
+                item_id: item.id.clone(),
+                status: DownloadStatus::Extracting,
+                error: None,
+            });
+        }
+        Ok(Some((package, members)))
+    }
+}
+
+fn queued_item(package_id: &str, record: &StagedLinkRecord) -> DownloadItemRecord {
+    let link = &record.link;
+    DownloadItemRecord {
+        id: new_id(),
+        package_id: package_id.to_owned(),
+        url: link.url.clone(),
+        host: link.host.clone(),
+        filename: link.filename.clone(),
+        final_size: link.file_size,
+        status: DownloadStatus::Queued,
+        priority: link.priority,
+        enabled: link.enabled,
+        auto_extract: link.auto_extract,
+        checksum_spec: None,
+        byte_map: None,
+        retries: 0,
+        last_error: None,
+        created_at: now(),
+        updated_at: now(),
+    }
+}

@@ -381,6 +381,7 @@ async fn persist_and_reload_snapshot(
                 comment: None,
                 created_at: 1,
                 sort_order: 0,
+                passwords: Vec::new(),
             })
             .await
             .expect("upsert pkg");

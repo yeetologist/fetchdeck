@@ -15,7 +15,7 @@
 
 ## 3. Architecture & Scope (ADR-002..ADR-016)
 Cargo workspace (Rust Edition 2024, `unsafe_code = "forbid"`, `clippy::pedantic`):
-- `crates/core` (`fetchdeck-core`): containers, crypto, byte-range chunking, checksums, LinkGrabber, `turso` storage, multi-chunk HTTP/S engine, archive detection/extraction.
+- `crates/core` (`fetchdeck-core`): containers, crypto, byte-range chunking, checksums, LinkGrabber, `turso` storage, multi-chunk HTTP/S engine, archive detection/extraction, `client::CoreClient` controller (depends on `fetchdeck-plugin-rt`).
 - `crates/plugin-rt` (`fetchdeck-plugin-rt`): sandboxed QuickJS (`rquickjs`) hot-reloadable ESM plugin host + optional `yt-dlp` subprocess fallback (zero FS/process/env access; host exposes `http.fetch` + cookie jar).
 - `crates/ui` (`fetchdeck-ui`): GPUI (`gpui` + `gpui-component`) desktop UI embedding `fetchdeck-core` in-process behind a `CoreClient` trait (Phase 1).
 - `crates/cli` (`fetchdeck-cli`): thin headless CLI.
@@ -33,16 +33,17 @@ Cargo workspace (Rust Edition 2024, `unsafe_code = "forbid"`, `clippy::pedantic`
 
 ## 5. Current Progress
 - **Wave 1 (4/4 done):** `unit-01-container-crypto`, `unit-02-byte-range-chunking`, `unit-03-link-parsing-naming`, `unit-04-archive-detection` + Wave 1 hardening.
-- **Wave 2 (5/5 done + ponytail cleanup) — at Wave 2 checkpoint, awaiting review:**
+- **Wave 2 (5/5 done + ponytail cleanup):**
   - `unit-05-queue-persistence` — done (`storage/mod.rs`, `turso`)
   - `unit-06-http-download-engine` — done (`engine/{http,throttle,fs_util}.rs`, unified single/multi-chunk transfer)
   - `unit-07-linkgrabber-service` — done (`linkgrabber/service.rs`, concurrent probe via `HttpDownloadEngine::probe`, container ingest, `arboard` clipboard watcher)
   - `unit-08-archive-extractor` — done (`extract/unpack.rs`: pure-Rust `zip` + `sevenz-rust2`, `7z` CLI fallback)
   - `unit-09-plugin-runtime` — done (`plugin-rt/src/{host,net,ytdlp}.rs`: `QuickJsHost`, sandboxed `http.fetch`, hot-reload, `yt-dlp` fallback)
-- **Test baseline:** 54 passed, 0 failed across workspace; all GitHub Actions jobs green across Windows, Linux, macOS, and TS plugins.
+- **Wave 3 (1/4 done):**
+  - `unit-10-core-controller` — done (`client.rs`: `CoreClient` handle, scheduler, pause/resume, recovery, auto-extract, events; `fetchdeck-cli get`)
+- **Test baseline:** 60 passed, 0 failed across workspace; all GitHub Actions jobs green across Windows, Linux, macOS, and TS plugins.
 - **Remaining:**
-  - **Wave 2 Checkpoint (now):** `HANDOFF.md` & `MAP.md` updated; wait for user review before Wave 3.
-  - **Wave 3:** `unit-10-gpui-shell`, `unit-11-gpui-views`, `unit-12-e2e-verification`.
+  - `unit-11-gpui-shell` *(next)*, `unit-12-gpui-views`, `unit-13-e2e-verification`; then Wave 3 checkpoint (`HANDOFF.md`).
 
 ## 6. Verification Gates (Run Before Every Commit)
 In `rust/`:
@@ -66,5 +67,5 @@ bun run build
 
 ## 8. Resume Checklist for Next Session
 1. Run `git status` and `gh run list -R yeetologist/fetchdeck --limit 3` to verify latest CI passed.
-2. Confirm the user approved the Wave 2 checkpoint, then read `MAP.md` for `unit-10-gpui-shell` and confirm scope.
-3. Claim `unit-10-gpui-shell` in `MAP.md`, implement with minimal code + tests, pass all Section 6 gates, mark done, commit & push.
+2. Read `MAP.md` for `unit-11-gpui-shell` and confirm scope with the user (decisions so far: `gpui-component =0.11.0` + re-exported `gpui-pre 0.3.14`, CI builds UI on all 3 OSes with apt deps on ubuntu, view-model unit tests only, default theme, binary `fetchdeck`).
+3. Claim `unit-11-gpui-shell` in `MAP.md`, implement with minimal code + tests, pass all Section 6 gates, mark done, commit & push.

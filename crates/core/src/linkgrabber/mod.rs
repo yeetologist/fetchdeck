@@ -35,6 +35,9 @@ pub struct GrabbedLink {
     pub auto_extract: Option<bool>,
     pub enabled: bool,
     pub priority: i8,
+    /// Archive passwords from the source container (package + link level).
+    #[serde(default)]
+    pub passwords: Vec<String>,
 }
 
 impl GrabbedLink {
@@ -54,6 +57,7 @@ impl GrabbedLink {
             auto_extract: None,
             enabled: true,
             priority: 0,
+            passwords: Vec::new(),
         }
     }
 }

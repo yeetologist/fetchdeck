@@ -21,6 +21,7 @@ async fn in_memory_package_item_and_checksum_roundtrip() {
         comment: Some("test pkg".to_owned()),
         created_at: 1_700_000_000,
         sort_order: 1,
+        passwords: Vec::new(),
     };
     store.upsert_package(&pkg).await.expect("upsert package");
     assert_eq!(
@@ -109,6 +110,7 @@ async fn disk_persistence_reopen_resumes_byte_range_snapshot() {
                 comment: None,
                 created_at: 100,
                 sort_order: 0,
+                passwords: Vec::new(),
             })
             .await
             .expect("upsert pkg");
@@ -177,6 +179,7 @@ async fn delete_package_cascades_items() {
             comment: None,
             created_at: 1,
             sort_order: 0,
+            passwords: Vec::new(),
         })
         .await
         .expect("pkg");

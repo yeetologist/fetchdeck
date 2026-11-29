@@ -125,10 +125,10 @@ Consequences: Prevents plugins from reading local files or spawning processes wh
 
 ---
 
-## ADR-013: Phase 1 In-Process Topology (`CoreClient` Trait)
+## ADR-013: Phase 1 In-Process Topology (`CoreClient` Handle)
 Status: accepted (2026-11-29)
 Context: The workspace separates `fetchdeck-core`, `fetchdeck-plugin-rt`, `fetchdeck-ui`, and `fetchdeck-cli`, and Phase 2 adds a remote HTTP/WS API.
-Decision: In Phase 1, `fetchdeck-ui` embeds `fetchdeck-core` in-process behind a `CoreClient` command/event trait (single desktop binary, zero IPC overhead). `fetchdeck-cli` and the Phase 2 remote daemon reuse the exact same `CoreClient` boundary.
+Decision: In Phase 1, `fetchdeck-ui` embeds `fetchdeck-core` in-process behind `CoreClient`, a concrete `Clone` handle with plain `async fn` commands, snapshot queries and a broadcast event stream (single desktop binary, zero IPC overhead). It wraps `Arc<LocalCore>` today; Phase 2 turns the inner field into `enum { Local, Remote }` so `fetchdeck-cli`, the UI and the remote daemon keep the same API. (Updated 2026-11-30: a handle instead of a trait avoids `<C: CoreClient>` generics across GPUI views.)
 Consequences: Fast, zero-setup Phase 1 desktop UX without locking UI code to core internals.
 
 ---
