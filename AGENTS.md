@@ -1,0 +1,70 @@
+# FetchDeck — Agent Operating Guide (`AGENTS.md`)
+
+## 1. Project & Legal Boundary (ADR-001)
+- **App:** **FetchDeck** (`fetchdeck-*` crates, GPLv3) — standalone pure-Rust port of Phase 1 core logic from `../svn_trunk`.
+- **Repo:** Standalone git repo at `rust/` → `https://github.com/yeetologist/fetchdeck` (`main`).
+- **Parent repo:** `d:\Documents\Github\jdownloader_mirror` is reference-only (`rust/` is in its `.git/info/exclude`). Never touch unrelated dirty files in the parent mirror.
+- **Strict legal boundary:** Port verified Phase 1 logic ONLY from `../svn_trunk`. **NEVER** port, copy, or translate anything from `svn_utils` (`org.appwork`), `svn_MyJDownloaderClient`, `synthetica*.jar`, or `artwork/`. Keep zero JDownloader branding or `*.java` / `svn_trunk` provenance comments in public Rust source (`crates/*/src/`).
+- **Local-only files:** `rust/plan.md` is gitignored — never commit it to `yeetologist/fetchdeck`.
+
+## 2. Source-of-Truth Docs (Read First on Resume)
+- `MAP.md` — wave plan, unit states, deliverables, risks
+- `DECISIONS.md` — ADR-001 through ADR-016 (all accepted; do not re-ask)
+- `GLOSSARY.md` — domain terminology
+- `.github/workflows/ci.yml` — Windows / Linux / macOS + TS plugins CI matrix
+
+## 3. Architecture & Scope (ADR-002..ADR-016)
+Cargo workspace (Rust Edition 2024, `unsafe_code = "forbid"`, `clippy::pedantic`):
+- `crates/core` (`fetchdeck-core`): containers, crypto, byte-range chunking, checksums, LinkGrabber, `turso` storage, multi-chunk HTTP/S engine, archive detection/extraction.
+- `crates/plugin-rt` (`fetchdeck-plugin-rt`): sandboxed QuickJS (`rquickjs`) hot-reloadable ESM plugin host + optional `yt-dlp` subprocess fallback (zero FS/process/env access; host exposes `http.fetch` + cookie jar).
+- `crates/ui` (`fetchdeck-ui`): GPUI (`gpui` + `gpui-component`) desktop UI embedding `fetchdeck-core` in-process behind a `CoreClient` trait (Phase 1).
+- `crates/cli` (`fetchdeck-cli`): thin headless CLI.
+- `plugins/`: TypeScript plugin SDK & examples (`biome` + `bun build --format=esm` → `plugins/dist/`).
+
+**Phase 1 MVP only:** (1) Multi-chunk HTTP/S download engine + `turso` persistence, (2) LinkGrabber + clipboard monitor (ON by default) + online check, (3) DLC/CCF/RSDF + ZIP/RAR/7z auto-extract (smart subfolder ON, keep archives by default).
+**Phase 2 (out of scope):** Account manager, CAPTCHA broker, remote HTTP/WS API.
+
+## 4. Standing Rules & Style
+- **Full Ponytail Mode (active):** Solve each unit with the smallest complete diff. Reuse existing modules (`HttpDownloadEngine::probe`, `sanitize_entry_path`, `CompiledRuleCriteria`, `ChunkScheduler::plan_batch`, etc.). No speculative abstractions, dead code, or unrequested knobs. End every turn with 1–2 lines noting what was skipped and any risk.
+- **Never hand-write `.js`:** Author all plugins/scripts in TypeScript under `plugins/`, linted with `biome` and bundled via `bun run build`.
+- **Rust safety & lints:** Zero `unsafe`, zero production `.unwrap()` / `.expect()` / `panic!()`, zero `clippy::pedantic` warnings (`-D warnings`). Keep functions < 100 lines (`clippy::too_many_lines`).
+- **Git workflow:** After all gates pass for a completed unit, update `MAP.md` and **commit + push to `origin/main` automatically** without asking.
+- **Checkpoints:** Pause for user approval between units and write/update `HANDOFF.md` at Wave checkpoints (end of Wave 2, end of Wave 3).
+
+## 5. Current Progress (as of `3c88f20`)
+- **Wave 1 (4/4 done):** `unit-01-container-crypto`, `unit-02-byte-range-chunking`, `unit-03-link-parsing-naming`, `unit-04-archive-detection` + Wave 1 hardening.
+- **Wave 2 (3/5 done + ponytail cleanup):**
+  - `unit-05-queue-persistence` — done (`storage/mod.rs`, `turso`)
+  - `unit-06-http-download-engine` — done (`engine/{http,throttle,fs_util}.rs`, unified single/multi-chunk transfer)
+  - `unit-07-linkgrabber-service` — done (`linkgrabber/service.rs`, concurrent probe via `HttpDownloadEngine::probe`, container ingest, `arboard` clipboard watcher)
+- **Test baseline:** 38 passed, 0 failed across workspace; all GitHub Actions jobs green across Windows, Linux, macOS, and TS plugins.
+- **Remaining:**
+  - `unit-08-archive-extractor` *(next)*: pure-Rust `zip` + `sevenz-rust2` (multi-volume `Read + Seek` adapter) + external CLI (`7z`/`unrar`/`unar`) fallback for RAR (ADR-008), smart subfolder & keep-archives defaults (ADR-015), Zip-Slip via `extract::manifest::sanitize_entry_path`, password list trial.
+  - `unit-09-plugin-runtime`: `rquickjs` sandboxed ESM host + `yt-dlp` fallback, hot-reload `plugins/dist/`.
+  - **Wave 2 Checkpoint:** Update `HANDOFF.md` & `MAP.md`, stop for review.
+  - **Wave 3:** `unit-10-gpui-shell`, `unit-11-gpui-views`, `unit-12-e2e-verification`.
+
+## 6. Verification Gates (Run Before Every Commit)
+In `rust/`:
+```sh
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+```
+In `rust/plugins/`:
+```sh
+biome check .
+bun run build
+```
+
+## 7. Known Toolchain & Crate Gotchas
+- **`turso = { version = "0.9.0-pre.6", default-features = false }`**: MUST keep `default-features = false` so `turso` does not enable C-backed `mimalloc` (`#[global_allocator]` hijack).
+- **`reqwest = { version = "0.12", features = ["stream", "gzip", "deflate"] }`**: Stay on `0.12` native TLS (avoids `reqwest 0.13`'s `aws-lc-rs` `cmake`/`nasm` Windows build requirement).
+- **`arboard = { version = "3", default-features = false }`**: Text-only pure Rust; do not hold `Clipboard` across threads (create inside `spawn_blocking` or a dedicated OS thread for macOS/Linux/Windows `Send` safety).
+- **Windows MSVC:** VS 2022 Build Tools (`MSVC 14.44` `cl.exe`) is installed and auto-discovered by `cc` (`rquickjs` & `gpui` unblocked). `7z.exe`, `yt-dlp.exe`, `bun`, `biome`, `gh`, `javac 25` are on `PATH`.
+- **No `eza` under dumb terminals** (`TERM=dumb` hangs it); use `fd` / `rg`.
+
+## 8. Resume Checklist for Next Session
+1. Run `git status` and `gh run list -R yeetologist/fetchdeck --limit 3` to verify latest CI passed.
+2. Read `MAP.md` for `unit-08-archive-extractor` and confirm scope with the user (or proceed if already approved).
+3. Claim `unit-08-archive-extractor` in `MAP.md`, implement with minimal code + tests, pass all Section 6 gates, mark done, commit & push.
