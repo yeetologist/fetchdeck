@@ -171,7 +171,7 @@ fn detect_rar_archive(filename: &str) -> Option<ArchiveMatch> {
     None
 }
 
-/// Detects archive type from filename in exact `ArchiveType.java` precedence order.
+/// Detects archive type from filename in strict multipart-first precedence order.
 #[must_use]
 pub fn detect_archive(filename: &str) -> Option<ArchiveMatch> {
     if let Some(rar) = detect_rar_archive(filename) {
@@ -290,7 +290,7 @@ static RE_SPLIT_HACHA: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)^(.*)\.(\d|[1-9][0-9]{1,2})$").unwrap_or_else(|_| unreachable!())
 });
 
-/// Detects split-file formats (`SplitType.java`).
+/// Detects split-file formats (`HJSplit`, Unix split, etc.).
 #[must_use]
 pub fn detect_split(filename: &str) -> Option<SplitMatch> {
     if let Some(c) = RE_SPLIT_XTM.captures(filename) {

@@ -149,8 +149,7 @@ impl ByteRangeMap {
         matches!(self.final_size, Some(size) if self.marked_bytes == size)
     }
 
-    /// Returns how many contiguous leading bytes in `[begin, begin + length)` are already marked
-    /// (`FileBytesMap.skippable`).
+    /// Returns how many contiguous leading bytes in `[begin, begin + length)` are already marked.
     #[must_use]
     pub fn skippable(&self, begin: u64, length: u64) -> u64 {
         if length == 0 {
@@ -238,7 +237,7 @@ impl ByteRangeMap {
         })
     }
 
-    /// Returns all unmarked byte ranges in ascending offset order (`FileBytesMap.getUnMarkedAreas`),
+    /// Returns all unmarked byte ranges in ascending offset order,
     /// including any leading gap `[0, spans[0].begin - 1]` when the first span starts past byte 0.
     #[must_use]
     pub fn unmarked_areas(&self) -> Vec<ChunkRange> {

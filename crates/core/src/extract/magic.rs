@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-/// Archive binary container format identified from leading magic bytes (`FileSignatures.java`).
+/// Archive binary container format identified from leading magic bytes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum MagicFormat {

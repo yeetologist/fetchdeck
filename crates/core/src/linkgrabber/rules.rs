@@ -5,7 +5,7 @@ use regex::Regex;
 use serde::{Deserialize, Serialize};
 
 use crate::linkgrabber::filter::{
-    CompiledRegexFilter, FilesizeFilter, FiletypeFilter, FilterContext, FilterError, RegexFilter,
+    CompiledRuleCriteria, FilesizeFilter, FiletypeFilter, FilterContext, FilterError, RegexFilter,
 };
 use crate::linkgrabber::naming::{FilenameNormalizer, ParsedFilename};
 use crate::linkgrabber::{GrabbedLink, GrabbedPackage};
@@ -16,7 +16,7 @@ static JD_VAR_RE: LazyLock<Regex> = LazyLock::new(|| {
         .unwrap_or_else(|_| unreachable!())
 });
 
-/// Serializable Packagizer rule (`PackagizerRule.java`).
+/// Serializable Packagizer rule.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PackageRule {
     pub name: String,
@@ -49,7 +49,7 @@ pub struct RuleEvalContext<'a> {
     pub source_captures: Vec<String>,
 }
 
-/// Expands `<jd:*>` Packagizer variables (`PackagizerController.java`).
+/// Expands `<jd:*>` Packagizer variables.
 #[must_use]
 pub fn expand_variables(template: &str, ctx: &RuleEvalContext<'_>) -> String {
     JD_VAR_RE
@@ -87,11 +87,7 @@ fn capture_at(captures: &[String], idx_str: &str) -> String {
 
 #[derive(Debug, Clone)]
 struct CompiledPackageRule {
-    filename_filter: Option<CompiledRegexFilter>,
-    hoster_filter: Option<CompiledRegexFilter>,
-    url_filter: Option<CompiledRegexFilter>,
-    filesize_filter: Option<FilesizeFilter>,
-    filetype_filter: Option<FiletypeFilter>,
+    criteria: CompiledRuleCriteria,
     package_name: Option<String>,
     download_folder: Option<String>,
     filename: Option<String>,
@@ -100,41 +96,7 @@ struct CompiledPackageRule {
     link_enabled: Option<bool>,
 }
 
-impl CompiledPackageRule {
-    fn matches(&self, ctx: &FilterContext<'_>) -> bool {
-        if let Some(f) = &self.filename_filter
-            && !f.matches(ctx.filename)
-        {
-            return false;
-        }
-        if let Some(h) = &self.hoster_filter
-            && !h.matches(ctx.host)
-        {
-            return false;
-        }
-        if let Some(u) = &self.url_filter
-            && !u.matches(ctx.url)
-        {
-            return false;
-        }
-        if let Some(sz) = &self.filesize_filter {
-            let Some(actual) = ctx.file_size else {
-                return false;
-            };
-            if !sz.matches(actual) {
-                return false;
-            }
-        }
-        if let Some(ft) = &self.filetype_filter
-            && !ft.matches(ctx.file_type, ctx.filename)
-        {
-            return false;
-        }
-        true
-    }
-}
-
-/// Compiled Packagizer rule engine (`PackagizerController.java`).
+/// Compiled Packagizer rule engine.
 #[derive(Debug, Clone, Default)]
 pub struct PackageRuleEngine {
     rules: Vec<CompiledPackageRule>,
@@ -147,27 +109,15 @@ impl PackageRuleEngine {
             if !rule.enabled {
                 continue;
             }
+            let criteria = CompiledRuleCriteria::compile(
+                rule.filename_filter.as_ref(),
+                rule.hoster_filter.as_ref(),
+                rule.url_filter.as_ref(),
+                rule.filesize_filter.as_ref(),
+                rule.filetype_filter.as_ref(),
+            )?;
             compiled.push(CompiledPackageRule {
-                filename_filter: rule
-                    .filename_filter
-                    .as_ref()
-                    .filter(|f| f.enabled)
-                    .map(CompiledRegexFilter::compile)
-                    .transpose()?,
-                hoster_filter: rule
-                    .hoster_filter
-                    .as_ref()
-                    .filter(|f| f.enabled)
-                    .map(CompiledRegexFilter::compile)
-                    .transpose()?,
-                url_filter: rule
-                    .url_filter
-                    .as_ref()
-                    .filter(|f| f.enabled)
-                    .map(CompiledRegexFilter::compile)
-                    .transpose()?,
-                filesize_filter: rule.filesize_filter.as_ref().filter(|f| f.enabled).cloned(),
-                filetype_filter: rule.filetype_filter.as_ref().filter(|f| f.enabled).cloned(),
+                criteria,
                 package_name: rule.package_name.clone(),
                 download_folder: rule.download_folder.clone(),
                 filename: rule.filename.clone(),
@@ -196,28 +146,15 @@ impl PackageRuleEngine {
                 filename: &link.filename,
                 file_size: link.file_size,
                 file_type: link.file_type,
-                online: None,
             };
 
-            if !rule.matches(&ctx) {
+            if !rule.criteria.matches(&ctx) {
                 continue;
             }
 
-            let filename_captures = rule
-                .filename_filter
-                .as_ref()
-                .and_then(|f| f.capture_groups(&link.filename))
-                .unwrap_or_default();
-            let hoster_captures = rule
-                .hoster_filter
-                .as_ref()
-                .and_then(|f| f.capture_groups(&link.host))
-                .unwrap_or_default();
-            let source_captures = rule
-                .url_filter
-                .as_ref()
-                .and_then(|f| f.capture_groups(&link.url))
-                .unwrap_or_default();
+            let filename_captures = rule.criteria.filename_captures(&link.filename);
+            let hoster_captures = rule.criteria.hoster_captures(&link.host);
+            let source_captures = rule.criteria.url_captures(&link.url);
 
             let current_pkg = link.desired_package.clone().unwrap_or_default();
             let eval_ctx = RuleEvalContext {

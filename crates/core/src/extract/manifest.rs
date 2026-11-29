@@ -44,7 +44,7 @@ impl PackedEntry {
     }
 }
 
-/// Hierarchical archive content view matching `ContentView.java` + ADR-015 smart subfolder logic.
+/// Hierarchical archive content view with ADR-015 smart subfolder logic.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ArchiveManifest {
     root: PackedEntry,
@@ -71,7 +71,7 @@ impl ArchiveManifest {
     }
 
     /// Adds a file or directory entry to the manifest, creating missing intermediate directories
-    /// without double-counting duplicates (`ContentView.add` + `mkParent`).
+    /// without double-counting duplicates.
     pub fn add_entry(&mut self, raw_path: &str, is_directory: bool, size: Option<u64>) {
         let segments: Vec<&str> = raw_path
             .split(['/', '\\'])

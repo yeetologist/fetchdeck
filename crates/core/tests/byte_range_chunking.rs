@@ -5,9 +5,7 @@ use fetchdeck_core::checksum::{
 };
 use fetchdeck_core::crypto::base64_encode;
 use fetchdeck_core::engine::byte_map::{ByteMapError, ByteRangeMap, ByteRangeSnapshot, ByteSpan};
-use fetchdeck_core::engine::chunk::{
-    ChunkErrorKind, ChunkRange, ChunkRangeError, ChunkScheduler, ChunkSchedulerConfig,
-};
+use fetchdeck_core::engine::chunk::{ChunkErrorKind, ChunkRange, ChunkRangeError, ChunkScheduler};
 use serde::Deserialize;
 
 #[derive(Debug, Deserialize)]
@@ -222,42 +220,38 @@ fn byte_range_map_merge_skip_unmarked_and_snapshot() {
 
 #[test]
 fn chunk_scheduler_planning_splitting_and_backoff() {
-    let mut scheduler = ChunkScheduler::new(ChunkSchedulerConfig {
-        max_chunks: 4,
-        max_jump_length: 10 * 1024 * 1024,
-        min_chunk_split_size: 256 * 1024,
-        initial_min_chunk_size: 10 * 1024 * 1024,
-    });
+    let mut scheduler = ChunkScheduler::new(4);
 
-    // Non-range server -> single unbounded chunk only when idle
+    // Non-range server -> single unbounded chunk
     let map_40m = ByteRangeMap::with_final_size(40 * 1024 * 1024);
-    let c0 = scheduler
-        .plan_next_chunk(&map_40m, &[], false)
-        .expect("unbounded");
-    assert!(!c0.is_range_requested());
-    assert_eq!(scheduler.plan_next_chunk(&map_40m, &[c0], false), None);
+    let non_range = scheduler.plan_batch(&map_40m, false);
+    assert_eq!(non_range.len(), 1);
+    assert!(!non_range[0].is_range_requested());
 
-    // Unknown final size -> single open-ended chunk only when idle
+    // Unknown final size -> single open-ended chunk
     let map_unknown = ByteRangeMap::new();
-    let u0 = scheduler
-        .plan_next_chunk(&map_unknown, &[], true)
-        .expect("open");
-    assert_eq!(u0.from(), 0);
-    assert_eq!(u0.to(), None);
-    assert_eq!(scheduler.plan_next_chunk(&map_unknown, &[u0], true), None);
+    let unknown = scheduler.plan_batch(&map_unknown, true);
+    assert_eq!(unknown.len(), 1);
+    assert_eq!(unknown[0].from(), 0);
+    assert_eq!(unknown[0].to(), None);
 
-    // Known 40 MiB file -> first chunk covers [0..40MiB-1], second splits into upper half
-    let first = scheduler
-        .plan_next_chunk(&map_40m, &[], true)
-        .expect("first chunk");
-    assert_eq!(first.from(), 0);
-    assert_eq!(first.to(), Some(40 * 1024 * 1024 - 1));
+    // Known 40 MiB file -> 4 disjoint chunks covering [0, 40MiB) with zero gaps or overlap
+    let batch = scheduler.plan_batch(&map_40m, true);
+    assert_eq!(batch.len(), 4);
+    let mut cursor = 0u64;
+    for chunk in &batch {
+        assert_eq!(chunk.from(), cursor);
+        cursor = chunk.to().expect("bounded") + 1;
+    }
+    assert_eq!(cursor, 40 * 1024 * 1024);
 
-    let second = scheduler
-        .plan_next_chunk(&map_40m, std::slice::from_ref(&first), true)
-        .expect("split chunk");
-    assert!(second.from() > first.from());
-    assert_eq!(second.to(), first.to());
+    // Partial resume -> splits remaining unmarked gaps
+    let mut resumed = ByteRangeMap::with_final_size(1024 * 1024);
+    resumed.mark(0, 256 * 1024).expect("mark");
+    let resume_batch = scheduler.plan_batch(&resumed, true);
+    assert_eq!(resume_batch.len(), 4);
+    assert_eq!(resume_batch[0].from(), 256 * 1024);
+    assert_eq!(resume_batch[3].to(), Some(1024 * 1024 - 1));
 
     // Error backoff lowers max_chunks on Range error, leaves unchanged on Abort
     assert_eq!(
@@ -268,7 +262,7 @@ fn chunk_scheduler_planning_splitting_and_backoff() {
         scheduler.reduce_max_chunks_on_error(ChunkErrorKind::Range, 1),
         1
     );
-    assert_eq!(scheduler.plan_next_chunk(&map_40m, &[first], true), None);
+    assert_eq!(scheduler.plan_batch(&map_40m, true).len(), 1);
 }
 
 #[test]

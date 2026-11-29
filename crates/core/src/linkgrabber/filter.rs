@@ -21,7 +21,7 @@ pub enum SizeMatchType {
     NotBetween,
 }
 
-/// File-size range filter (`CompiledFilesizeFilter.java`).
+/// File-size range filter.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FilesizeFilter {
     pub enabled: bool,
@@ -47,7 +47,7 @@ pub enum FiletypeMatchType {
     IsNot,
 }
 
-/// File-type & custom-extension filter (`CompiledFiletypeFilter.java`).
+/// File-type & custom-extension filter.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FiletypeFilter {
     pub enabled: bool,
@@ -87,7 +87,7 @@ pub enum RegexMatchType {
     EqualsNot,
 }
 
-/// Wildcard or regex string filter (`RegexFilter.java`).
+/// Wildcard or regex string filter.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RegexFilter {
     pub enabled: bool,
@@ -96,7 +96,7 @@ pub struct RegexFilter {
     pub match_type: RegexMatchType,
 }
 
-/// Compiled representation of `RegexFilter` (`CompiledRegexFilter.java`).
+/// Compiled representation of `RegexFilter`.
 #[derive(Debug, Clone)]
 pub struct CompiledRegexFilter {
     regex: Regex,
@@ -163,34 +163,11 @@ pub struct FilterContext<'a> {
     pub filename: &'a str,
     pub file_size: Option<u64>,
     pub file_type: FileType,
-    pub online: Option<bool>,
 }
 
-/// Serializable `LinkGrabber` filter rule (`LinkgrabberFilterRule.java`).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct FilterRule {
-    pub id: String,
-    pub name: String,
-    pub enabled: bool,
-    /// When `true`, matching links are explicitly accepted (view/exception rule).
-    pub accept_exception: bool,
-    pub filename_filter: Option<RegexFilter>,
-    pub hoster_filter: Option<RegexFilter>,
-    pub url_filter: Option<RegexFilter>,
-    pub filesize_filter: Option<FilesizeFilter>,
-    pub filetype_filter: Option<FiletypeFilter>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum FilterDecision {
-    Accept,
-    Drop { rule_name: String },
-}
-
+/// Shared compiled match criteria used by both `LinkFilterEngine` and `PackageRuleEngine`.
 #[derive(Debug, Clone)]
-struct CompiledFilterRule {
-    name: String,
-    accept_exception: bool,
+pub(crate) struct CompiledRuleCriteria {
     filename: Option<CompiledRegexFilter>,
     hoster: Option<CompiledRegexFilter>,
     url: Option<CompiledRegexFilter>,
@@ -198,8 +175,33 @@ struct CompiledFilterRule {
     filetype: Option<FiletypeFilter>,
 }
 
-impl CompiledFilterRule {
-    fn matches(&self, ctx: &FilterContext<'_>) -> bool {
+impl CompiledRuleCriteria {
+    pub(crate) fn compile(
+        filename: Option<&RegexFilter>,
+        hoster: Option<&RegexFilter>,
+        url: Option<&RegexFilter>,
+        filesize: Option<&FilesizeFilter>,
+        filetype: Option<&FiletypeFilter>,
+    ) -> Result<Self, FilterError> {
+        Ok(Self {
+            filename: filename
+                .filter(|f| f.enabled)
+                .map(CompiledRegexFilter::compile)
+                .transpose()?,
+            hoster: hoster
+                .filter(|f| f.enabled)
+                .map(CompiledRegexFilter::compile)
+                .transpose()?,
+            url: url
+                .filter(|f| f.enabled)
+                .map(CompiledRegexFilter::compile)
+                .transpose()?,
+            filesize: filesize.filter(|f| f.enabled).cloned(),
+            filetype: filetype.filter(|f| f.enabled).cloned(),
+        })
+    }
+
+    pub(crate) fn matches(&self, ctx: &FilterContext<'_>) -> bool {
         if let Some(f) = &self.filename
             && !f.matches(ctx.filename)
         {
@@ -230,9 +232,58 @@ impl CompiledFilterRule {
         }
         true
     }
+
+    pub(crate) fn filename_captures(&self, input: &str) -> Vec<String> {
+        self.filename
+            .as_ref()
+            .and_then(|f| f.capture_groups(input))
+            .unwrap_or_default()
+    }
+
+    pub(crate) fn hoster_captures(&self, input: &str) -> Vec<String> {
+        self.hoster
+            .as_ref()
+            .and_then(|f| f.capture_groups(input))
+            .unwrap_or_default()
+    }
+
+    pub(crate) fn url_captures(&self, input: &str) -> Vec<String> {
+        self.url
+            .as_ref()
+            .and_then(|f| f.capture_groups(input))
+            .unwrap_or_default()
+    }
 }
 
-/// Compiled `LinkGrabber` filter engine (`LinkFilterController.java`).
+/// Serializable `LinkGrabber` filter rule.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FilterRule {
+    pub id: String,
+    pub name: String,
+    pub enabled: bool,
+    /// When `true`, matching links are explicitly accepted (view/exception rule).
+    pub accept_exception: bool,
+    pub filename_filter: Option<RegexFilter>,
+    pub hoster_filter: Option<RegexFilter>,
+    pub url_filter: Option<RegexFilter>,
+    pub filesize_filter: Option<FilesizeFilter>,
+    pub filetype_filter: Option<FiletypeFilter>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum FilterDecision {
+    Accept,
+    Drop { rule_name: String },
+}
+
+#[derive(Debug, Clone)]
+struct CompiledFilterRule {
+    name: String,
+    accept_exception: bool,
+    criteria: CompiledRuleCriteria,
+}
+
+/// Compiled `LinkGrabber` filter engine.
 #[derive(Debug, Clone, Default)]
 pub struct LinkFilterEngine {
     rules: Vec<CompiledFilterRule>,
@@ -245,35 +296,17 @@ impl LinkFilterEngine {
             if !rule.enabled {
                 continue;
             }
-            let filename = rule
-                .filename_filter
-                .as_ref()
-                .filter(|f| f.enabled)
-                .map(CompiledRegexFilter::compile)
-                .transpose()?;
-            let hoster = rule
-                .hoster_filter
-                .as_ref()
-                .filter(|f| f.enabled)
-                .map(CompiledRegexFilter::compile)
-                .transpose()?;
-            let url = rule
-                .url_filter
-                .as_ref()
-                .filter(|f| f.enabled)
-                .map(CompiledRegexFilter::compile)
-                .transpose()?;
-            let filesize = rule.filesize_filter.as_ref().filter(|f| f.enabled).cloned();
-            let filetype = rule.filetype_filter.as_ref().filter(|f| f.enabled).cloned();
-
+            let criteria = CompiledRuleCriteria::compile(
+                rule.filename_filter.as_ref(),
+                rule.hoster_filter.as_ref(),
+                rule.url_filter.as_ref(),
+                rule.filesize_filter.as_ref(),
+                rule.filetype_filter.as_ref(),
+            )?;
             compiled.push(CompiledFilterRule {
                 name: rule.name.clone(),
                 accept_exception: rule.accept_exception,
-                filename,
-                hoster,
-                url,
-                filesize,
-                filetype,
+                criteria,
             });
         }
         Ok(Self { rules: compiled })
@@ -283,12 +316,12 @@ impl LinkFilterEngine {
     #[must_use]
     pub fn evaluate(&self, ctx: &FilterContext<'_>) -> FilterDecision {
         for rule in &self.rules {
-            if rule.accept_exception && rule.matches(ctx) {
+            if rule.accept_exception && rule.criteria.matches(ctx) {
                 return FilterDecision::Accept;
             }
         }
         for rule in &self.rules {
-            if !rule.accept_exception && rule.matches(ctx) {
+            if !rule.accept_exception && rule.criteria.matches(ctx) {
                 return FilterDecision::Drop {
                     rule_name: rule.name.clone(),
                 };

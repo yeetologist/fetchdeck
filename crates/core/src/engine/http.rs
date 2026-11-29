@@ -18,13 +18,12 @@ use url::Url;
 
 use crate::checksum::{self, ChecksumResult, ChecksumSpec};
 use crate::engine::byte_map::{ByteMapError, ByteRangeMap, ByteRangeSnapshot};
-use crate::engine::chunk::{ChunkErrorKind, ChunkRange, ChunkScheduler, ChunkSchedulerConfig};
+use crate::engine::chunk::{ChunkErrorKind, ChunkRange, ChunkScheduler};
 use crate::engine::fs_util::{DestinationPlan, finalize_part_file, resolve_destination};
 use crate::engine::throttle::{BandwidthLimiter, SpeedMeter};
 use crate::storage::CollisionPolicy;
 
 const DEFAULT_USER_AGENT: &str = concat!("FetchDeck/", env!("CARGO_PKG_VERSION"));
-const MIN_SPLIT_BYTES: u64 = 16 * 1024;
 
 #[derive(Debug, Error)]
 pub enum DownloadError {
@@ -42,8 +41,6 @@ pub enum DownloadError {
     Cancelled,
     #[error("download failed after {attempts} attempts: {last_error}")]
     RetriesExhausted { attempts: u32, last_error: String },
-    #[error("invalid range response: {0}")]
-    InvalidRange(String),
 }
 
 /// Live control signal sent to an active download task.
@@ -114,7 +111,6 @@ pub struct DownloadRequest {
     pub resume_snapshot: Option<ByteRangeSnapshot>,
     pub retry_policy: RetryPolicy,
     pub headers: Vec<(String, String)>,
-    pub scheduler_config: Option<ChunkSchedulerConfig>,
 }
 
 impl DownloadRequest {
@@ -130,7 +126,6 @@ impl DownloadRequest {
             resume_snapshot: None,
             retry_policy: RetryPolicy::default(),
             headers: Vec::new(),
-            scheduler_config: None,
         }
     }
 }
@@ -302,13 +297,13 @@ impl HttpDownloadEngine {
         };
 
         if *control.borrow() == DownloadControl::Pause {
-            let snap = request.resume_snapshot.unwrap_or(ByteRangeSnapshot {
+            let snapshot = request.resume_snapshot.unwrap_or(ByteRangeSnapshot {
                 final_size: probe.content_length,
                 marked_areas: Vec::new(),
             });
             return Ok(DownloadOutcome::Paused {
                 part_path,
-                snapshot: snap,
+                snapshot,
             });
         }
 
@@ -325,7 +320,7 @@ impl HttpDownloadEngine {
 
         if probe.content_length != Some(0)
             && let Some(paused) = self
-                .execute_transfer(
+                .run_transfer(
                     &request,
                     &probe,
                     &part_path,
@@ -349,44 +344,6 @@ impl HttpDownloadEngine {
             progress_tx.as_ref(),
         )
         .await
-    }
-
-    #[expect(clippy::too_many_arguments)]
-    async fn execute_transfer(
-        &self,
-        request: &DownloadRequest,
-        probe: &ProbeInfo,
-        part_path: &Path,
-        shared_map: Arc<Mutex<ByteRangeMap>>,
-        meter: SpeedMeter,
-        control: &mut watch::Receiver<DownloadControl>,
-        progress_tx: Option<&watch::Sender<DownloadProgress>>,
-    ) -> Result<Option<DownloadOutcome>, DownloadError> {
-        let use_multi =
-            probe.range_supported && probe.content_length.is_some() && request.max_chunks > 1;
-        if use_multi {
-            self.run_multi_chunk(
-                request,
-                probe,
-                part_path,
-                shared_map,
-                meter,
-                control,
-                progress_tx,
-            )
-            .await
-        } else {
-            self.run_single_stream(
-                request,
-                probe,
-                part_path,
-                shared_map,
-                meter,
-                control,
-                progress_tx,
-            )
-            .await
-        }
     }
 
     async fn probe_with_retries(
@@ -418,7 +375,7 @@ impl HttpDownloadEngine {
     }
 
     #[expect(clippy::too_many_arguments)]
-    async fn run_multi_chunk(
+    async fn run_transfer(
         &self,
         request: &DownloadRequest,
         probe: &ProbeInfo,
@@ -428,11 +385,8 @@ impl HttpDownloadEngine {
         control: &mut watch::Receiver<DownloadControl>,
         progress_tx: Option<&watch::Sender<DownloadProgress>>,
     ) -> Result<Option<DownloadOutcome>, DownloadError> {
-        let base_cfg = request.scheduler_config.unwrap_or(ChunkSchedulerConfig {
-            max_chunks: request.max_chunks.max(1),
-            ..ChunkSchedulerConfig::default()
-        });
-        let mut scheduler = ChunkScheduler::new(base_cfg);
+        let mut scheduler = ChunkScheduler::new(request.max_chunks.max(1));
+        let mut range_supported = probe.range_supported;
         let mut attempt = 0u32;
 
         loop {
@@ -440,10 +394,7 @@ impl HttpDownloadEngine {
                 let guard = shared_map
                     .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner);
-                if guard.is_complete() {
-                    return Ok(None);
-                }
-                partition_unmarked(&guard, scheduler.config().max_chunks.max(1))
+                scheduler.plan_batch(&guard, range_supported)
             };
             if ranges.is_empty() {
                 return Ok(None);
@@ -463,6 +414,7 @@ impl HttpDownloadEngine {
                     control: control.clone(),
                     progress_tx: progress_tx.cloned(),
                     active_chunks: active_count,
+                    probe_content_length: probe.content_length,
                 };
                 join_set.spawn(async move { run_chunk_worker(ctx, range).await });
             }
@@ -484,24 +436,13 @@ impl HttpDownloadEngine {
             }
             if summary.fallback_single {
                 debug!("server ignored Range header; falling back to single-stream download");
-                {
-                    let mut guard = shared_map
-                        .lock()
-                        .unwrap_or_else(std::sync::PoisonError::into_inner);
-                    guard.reset();
-                    guard.set_final_size(probe.content_length);
-                }
-                return self
-                    .run_single_stream(
-                        request,
-                        probe,
-                        part_path,
-                        shared_map,
-                        meter,
-                        control,
-                        progress_tx,
-                    )
-                    .await;
+                range_supported = false;
+                let mut guard = shared_map
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                guard.reset();
+                guard.set_final_size(probe.content_length);
+                continue;
             }
             if let Some(err) = summary.fatal_err {
                 return Err(err);
@@ -530,134 +471,6 @@ impl HttpDownloadEngine {
                 return Ok(None);
             }
         }
-    }
-
-    #[expect(clippy::too_many_arguments)]
-    async fn run_single_stream(
-        &self,
-        request: &DownloadRequest,
-        probe: &ProbeInfo,
-        part_path: &Path,
-        shared_map: Arc<Mutex<ByteRangeMap>>,
-        meter: SpeedMeter,
-        control: &mut watch::Receiver<DownloadControl>,
-        progress_tx: Option<&watch::Sender<DownloadProgress>>,
-    ) -> Result<Option<DownloadOutcome>, DownloadError> {
-        let mut attempt = 0u32;
-        loop {
-            let resume_from = next_single_resume_offset(&shared_map, probe.range_supported);
-            let Some(resp) = self
-                .open_single_response(
-                    &probe.final_url,
-                    &request.headers,
-                    probe.range_supported,
-                    resume_from,
-                    request.retry_policy,
-                    &mut attempt,
-                    control,
-                )
-                .await?
-            else {
-                continue;
-            };
-
-            let write_offset =
-                resolve_single_write_offset(&resp, resume_from, probe.content_length, &shared_map);
-            let mut file = OpenOptions::new()
-                .create(true)
-                .write(true)
-                .truncate(write_offset == 0)
-                .open(part_path)
-                .await?;
-            if write_offset > 0 {
-                file.seek(SeekFrom::Start(write_offset)).await?;
-            }
-
-            let step = stream_single_body(
-                resp,
-                &mut file,
-                write_offset,
-                &self.limiter,
-                &shared_map,
-                &meter,
-                control,
-                progress_tx,
-                request.retry_policy,
-                &mut attempt,
-            )
-            .await?;
-
-            match step {
-                SingleStep::Paused => {
-                    let snapshot = shared_map
-                        .lock()
-                        .unwrap_or_else(std::sync::PoisonError::into_inner)
-                        .snapshot();
-                    return Ok(Some(DownloadOutcome::Paused {
-                        part_path: part_path.to_path_buf(),
-                        snapshot,
-                    }));
-                }
-                SingleStep::Retry => {}
-                SingleStep::Eof(cursor) => {
-                    let finished = {
-                        let mut guard = shared_map
-                            .lock()
-                            .unwrap_or_else(std::sync::PoisonError::into_inner);
-                        if guard.final_size().is_none() {
-                            guard.set_final_size(Some(cursor));
-                        }
-                        guard.is_complete()
-                    };
-                    if finished {
-                        return Ok(None);
-                    }
-                }
-            }
-        }
-    }
-
-    #[expect(clippy::too_many_arguments)]
-    async fn open_single_response(
-        &self,
-        url: &str,
-        headers: &[(String, String)],
-        range_supported: bool,
-        resume_from: u64,
-        retry_policy: RetryPolicy,
-        attempt: &mut u32,
-        control: &mut watch::Receiver<DownloadControl>,
-    ) -> Result<Option<Response>, DownloadError> {
-        let mut req_builder = apply_headers(self.client.get(url), headers);
-        if range_supported && resume_from > 0 {
-            req_builder = req_builder.header(RANGE, format!("bytes={resume_from}-"));
-        }
-
-        let resp = match req_builder.send().await {
-            Ok(r) => r,
-            Err(err) if is_retryable_reqwest(&err) && *attempt < retry_policy.max_retries => {
-                let delay = retry_policy.backoff_for_attempt(*attempt);
-                *attempt += 1;
-                sleep_or_cancel(delay, control).await?;
-                return Ok(None);
-            }
-            Err(err) => return Err(DownloadError::Http(err)),
-        };
-
-        let status = resp.status();
-        if is_retryable_status(status) && *attempt < retry_policy.max_retries {
-            let delay = retry_policy.backoff_for_attempt(*attempt);
-            *attempt += 1;
-            sleep_or_cancel(delay, control).await?;
-            return Ok(None);
-        }
-        if !status.is_success() {
-            return Err(DownloadError::HttpStatus {
-                status: status.as_u16(),
-                url: resp.url().to_string(),
-            });
-        }
-        Ok(Some(resp))
     }
 }
 
@@ -692,112 +505,6 @@ async fn collect_chunk_results(mut join_set: JoinSet<ChunkWorkerExit>) -> ChunkB
         }
     }
     summary
-}
-
-enum SingleStep {
-    Eof(u64),
-    Paused,
-    Retry,
-}
-
-fn next_single_resume_offset(shared_map: &Mutex<ByteRangeMap>, range_supported: bool) -> u64 {
-    if !range_supported {
-        return 0;
-    }
-    shared_map
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .unmarked_areas()
-        .first()
-        .map_or(0, ChunkRange::from)
-}
-
-fn resolve_single_write_offset(
-    resp: &Response,
-    resume_from: u64,
-    probe_len: Option<u64>,
-    shared_map: &Mutex<ByteRangeMap>,
-) -> u64 {
-    if resp.status() == StatusCode::PARTIAL_CONTENT {
-        return resume_from;
-    }
-    if resume_from > 0 {
-        let mut guard = shared_map
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        guard.reset();
-        guard.set_final_size(parse_content_length(resp).or(probe_len));
-    }
-    0
-}
-
-#[expect(clippy::too_many_arguments)]
-async fn stream_single_body(
-    resp: Response,
-    file: &mut tokio::fs::File,
-    start_offset: u64,
-    limiter: &BandwidthLimiter,
-    shared_map: &Mutex<ByteRangeMap>,
-    meter: &SpeedMeter,
-    control: &mut watch::Receiver<DownloadControl>,
-    progress_tx: Option<&watch::Sender<DownloadProgress>>,
-    retry_policy: RetryPolicy,
-    attempt: &mut u32,
-) -> Result<SingleStep, DownloadError> {
-    let mut cursor = start_offset;
-    let mut stream = resp.bytes_stream();
-    loop {
-        let next_chunk = tokio::select! {
-            biased;
-            changed = control.changed() => {
-                if changed.is_ok() {
-                    let state = *control.borrow();
-                    match state {
-                        DownloadControl::Cancel => return Err(DownloadError::Cancelled),
-                        DownloadControl::Pause => {
-                            file.flush().await?;
-                            return Ok(SingleStep::Paused);
-                        }
-                        DownloadControl::Run => continue,
-                    }
-                }
-                continue;
-            }
-            item = stream.next() => item,
-        };
-
-        let Some(chunk_res) = next_chunk else {
-            file.flush().await?;
-            return Ok(SingleStep::Eof(cursor));
-        };
-        let bytes = match chunk_res {
-            Ok(b) => b,
-            Err(err) if is_retryable_reqwest(&err) && *attempt < retry_policy.max_retries => {
-                file.flush().await?;
-                let delay = retry_policy.backoff_for_attempt(*attempt);
-                *attempt += 1;
-                sleep_or_cancel(delay, control).await?;
-                return Ok(SingleStep::Retry);
-            }
-            Err(err) => return Err(DownloadError::Http(err)),
-        };
-        if bytes.is_empty() {
-            continue;
-        }
-        let len = bytes.len() as u64;
-        limiter.acquire(len).await;
-        file.write_all(&bytes).await?;
-        let (downloaded, total) = {
-            let mut guard = shared_map
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            guard.mark(cursor, len)?;
-            (guard.marked_bytes(), guard.final_size())
-        };
-        cursor = cursor.saturating_add(len);
-        meter.record(len);
-        emit_progress(progress_tx, downloaded, total, meter.bytes_per_sec(), 1);
-    }
 }
 
 async fn finalize_download(
@@ -852,6 +559,13 @@ struct ChunkWorkerCtx {
     control: watch::Receiver<DownloadControl>,
     progress_tx: Option<watch::Sender<DownloadProgress>>,
     active_chunks: usize,
+    probe_content_length: Option<u64>,
+}
+
+struct OpenedChunk {
+    resp: Response,
+    start_offset: u64,
+    truncate: bool,
 }
 
 async fn run_chunk_worker(mut ctx: ChunkWorkerCtx, range: ChunkRange) -> ChunkWorkerExit {
@@ -861,22 +575,30 @@ async fn run_chunk_worker(mut ctx: ChunkWorkerCtx, range: ChunkRange) -> ChunkWo
         DownloadControl::Run => {}
     }
 
-    let resp = match open_chunk_response(&ctx, &range).await {
-        Ok(r) => r,
+    let opened = match open_chunk_response(&ctx, &range).await {
+        Ok(o) => o,
         Err(exit) => return exit,
     };
 
-    let mut file = match OpenOptions::new().write(true).open(&ctx.part_path).await {
+    let mut file = match OpenOptions::new()
+        .create(true)
+        .write(true)
+        .truncate(opened.truncate)
+        .open(&ctx.part_path)
+        .await
+    {
         Ok(f) => f,
         Err(err) => return ChunkWorkerExit::Fatal(DownloadError::Io(err)),
     };
-    let mut cursor = range.from();
-    let end_inclusive = range.to();
-    if let Err(err) = file.seek(SeekFrom::Start(cursor)).await {
+    let mut cursor = opened.start_offset;
+    let end_inclusive = if opened.truncate { None } else { range.to() };
+    if cursor > 0
+        && let Err(err) = file.seek(SeekFrom::Start(cursor)).await
+    {
         return ChunkWorkerExit::Fatal(DownloadError::Io(err));
     }
 
-    let mut stream = resp.bytes_stream();
+    let mut stream = opened.resp.bytes_stream();
     loop {
         let next_chunk = tokio::select! {
             biased;
@@ -932,15 +654,27 @@ async fn run_chunk_worker(mut ctx: ChunkWorkerCtx, range: ChunkRange) -> ChunkWo
     if let Err(err) = file.flush().await {
         return ChunkWorkerExit::Fatal(DownloadError::Io(err));
     }
+    if end_inclusive.is_none() {
+        let mut guard = ctx
+            .shared_map
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if guard.final_size().is_none() {
+            guard.set_final_size(Some(cursor));
+        }
+    }
     ChunkWorkerExit::Completed
 }
 
 async fn open_chunk_response(
     ctx: &ChunkWorkerCtx,
     range: &ChunkRange,
-) -> Result<Response, ChunkWorkerExit> {
-    let range_header = range.range_header(false);
-    let req = apply_headers(ctx.client.get(&ctx.url), &ctx.headers).header(RANGE, range_header);
+) -> Result<OpenedChunk, ChunkWorkerExit> {
+    let send_range = range.is_range_requested() && (range.to().is_some() || range.from() > 0);
+    let mut req = apply_headers(ctx.client.get(&ctx.url), &ctx.headers);
+    if send_range {
+        req = req.header(RANGE, range.range_header(false));
+    }
     let resp = match req.send().await {
         Ok(r) => r,
         Err(err) if is_retryable_reqwest(&err) => {
@@ -953,22 +687,41 @@ async fn open_chunk_response(
     };
 
     let status = resp.status();
-    if status == StatusCode::OK {
-        return Err(ChunkWorkerExit::FallbackSingleStream);
-    }
     if is_retryable_status(status) {
         return Err(ChunkWorkerExit::Retryable {
             kind: ChunkErrorKind::Downloading,
             message: format!("HTTP {}", status.as_u16()),
         });
     }
-    if status != StatusCode::PARTIAL_CONTENT {
-        return Err(ChunkWorkerExit::Fatal(DownloadError::HttpStatus {
-            status: status.as_u16(),
-            url: resp.url().to_string(),
-        }));
+    if status == StatusCode::PARTIAL_CONTENT {
+        return Ok(OpenedChunk {
+            resp,
+            start_offset: range.from(),
+            truncate: false,
+        });
     }
-    Ok(resp)
+    if status == StatusCode::OK {
+        if send_range && ctx.active_chunks > 1 {
+            return Err(ChunkWorkerExit::FallbackSingleStream);
+        }
+        if range.from() > 0 {
+            let mut guard = ctx
+                .shared_map
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            guard.reset();
+            guard.set_final_size(parse_content_length(&resp).or(ctx.probe_content_length));
+        }
+        return Ok(OpenedChunk {
+            resp,
+            start_offset: 0,
+            truncate: true,
+        });
+    }
+    Err(ChunkWorkerExit::Fatal(DownloadError::HttpStatus {
+        status: status.as_u16(),
+        url: resp.url().to_string(),
+    }))
 }
 
 fn bounded_write_len(cursor: u64, end_inclusive: Option<u64>, available: usize) -> Option<usize> {
@@ -1021,50 +774,6 @@ async fn write_chunk_slice(
         }
         Err(err) => Some(ChunkWorkerExit::Fatal(DownloadError::ByteMap(err))),
     }
-}
-
-/// Splits unmarked areas into up to `max_chunks` disjoint `ChunkRange`s for parallel workers.
-fn partition_unmarked(map: &ByteRangeMap, max_chunks: usize) -> Vec<ChunkRange> {
-    let mut areas = map.unmarked_areas();
-    if areas.is_empty() || max_chunks <= 1 {
-        return areas.into_iter().take(1).collect();
-    }
-
-    while areas.len() < max_chunks {
-        let Some((idx, area_len)) = areas
-            .iter()
-            .enumerate()
-            .filter_map(|(i, r)| r.length().map(|len| (i, len)))
-            .max_by_key(|&(_, len)| len)
-        else {
-            break;
-        };
-        if area_len < MIN_SPLIT_BYTES * 2 {
-            break;
-        }
-        let target = areas.remove(idx);
-        let Some(end) = target.to() else {
-            areas.push(target);
-            break;
-        };
-        let half = area_len / 2;
-        let mid_end = target.from() + half - 1;
-        let right_start = mid_end + 1;
-        if let (Ok(left), Ok(right)) = (
-            ChunkRange::new(target.from(), Some(mid_end)),
-            ChunkRange::new(right_start, Some(end)),
-        ) {
-            areas.push(left);
-            areas.push(right);
-        } else {
-            areas.push(target);
-            break;
-        }
-    }
-
-    areas.sort_by_key(ChunkRange::from);
-    areas.truncate(max_chunks);
-    areas
 }
 
 fn init_byte_map(

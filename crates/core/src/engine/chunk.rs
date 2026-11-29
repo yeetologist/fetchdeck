@@ -1,9 +1,9 @@
-use std::cmp::Ordering;
-
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 use crate::engine::byte_map::ByteRangeMap;
+
+const DEFAULT_MIN_SPLIT_BYTES: u64 = 16 * 1024;
 
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum ChunkRangeError {
@@ -131,7 +131,7 @@ impl ChunkRange {
     }
 }
 
-/// Chunk failure categories matching `HTTPChunk.ERROR`.
+/// Chunk failure categories for adaptive concurrency backoff.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ChunkErrorKind {
     Range,
@@ -145,45 +145,36 @@ pub enum ChunkErrorKind {
     NotEnoughSpaceOnDisk,
 }
 
-/// Tuning knobs for `ChunkScheduler` (`MaxJumpStrategy.java`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub struct ChunkSchedulerConfig {
-    pub max_chunks: usize,
-    pub max_jump_length: u64,
-    pub min_chunk_split_size: u64,
-    pub initial_min_chunk_size: u64,
-}
-
-impl Default for ChunkSchedulerConfig {
-    fn default() -> Self {
-        Self {
-            max_chunks: 8,
-            max_jump_length: 10 * 1024 * 1024,
-            min_chunk_split_size: 256 * 1024,
-            initial_min_chunk_size: 10 * 1024 * 1024,
-        }
-    }
-}
-
-/// Adaptive multi-chunk planner with progressive jump splitting and error backoff.
-#[derive(Debug, Clone)]
+/// Multi-chunk batch planner with disjoint range splitting and error backoff.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ChunkScheduler {
-    config: ChunkSchedulerConfig,
+    max_chunks: usize,
+    min_split_bytes: u64,
 }
 
 impl ChunkScheduler {
     #[must_use]
-    pub const fn new(config: ChunkSchedulerConfig) -> Self {
-        Self { config }
+    pub const fn new(max_chunks: usize) -> Self {
+        Self {
+            max_chunks,
+            min_split_bytes: DEFAULT_MIN_SPLIT_BYTES,
+        }
     }
 
     #[must_use]
-    pub const fn config(&self) -> ChunkSchedulerConfig {
-        self.config
+    pub const fn with_min_split(max_chunks: usize, min_split_bytes: u64) -> Self {
+        Self {
+            max_chunks,
+            min_split_bytes,
+        }
     }
 
-    /// Lowers `max_chunks` to `active_chunks` on recoverable HTTP/range/connection errors
-    /// (`MaxJumpStrategy.processFinishedChunks`).
+    #[must_use]
+    pub const fn max_chunks(&self) -> usize {
+        self.max_chunks
+    }
+
+    /// Lowers `max_chunks` to `active_chunks` on recoverable HTTP/range/connection errors.
     pub const fn reduce_max_chunks_on_error(
         &mut self,
         kind: ChunkErrorKind,
@@ -196,93 +187,68 @@ impl ChunkScheduler {
             | ChunkErrorKind::Redirect
             | ChunkErrorKind::Connecting
             | ChunkErrorKind::Downloading => {
-                if active_chunks < self.config.max_chunks {
-                    self.config.max_chunks = active_chunks;
+                if active_chunks < self.max_chunks {
+                    self.max_chunks = active_chunks;
                 }
             }
             ChunkErrorKind::Abort
             | ChunkErrorKind::Flushing
             | ChunkErrorKind::NotEnoughSpaceOnDisk => {}
         }
-        self.config.max_chunks
+        self.max_chunks
     }
 
-    /// Plans the next `ChunkRange` to assign, or `None` if concurrency is saturated or no
-    /// splittable unmarked area remains.
+    /// Plans up to `max_chunks` disjoint `ChunkRange`s covering unmarked areas of `map`.
     #[must_use]
-    pub fn plan_next_chunk(
-        &self,
-        map: &ByteRangeMap,
-        active_chunks: &[ChunkRange],
-        range_supported: bool,
-    ) -> Option<ChunkRange> {
-        if self.config.max_chunks == 0 || active_chunks.len() >= self.config.max_chunks {
-            return None;
+    pub fn plan_batch(&self, map: &ByteRangeMap, range_supported: bool) -> Vec<ChunkRange> {
+        if self.max_chunks == 0 || map.is_complete() {
+            return Vec::new();
         }
-
-        let mut unmarked = map.unmarked_areas();
-        if unmarked.is_empty() {
-            return None;
-        }
-
         if !range_supported {
-            return active_chunks.is_empty().then(ChunkRange::unbounded);
+            return vec![ChunkRange::unbounded()];
         }
 
-        let Some(final_size) = map.final_size() else {
-            return active_chunks
-                .is_empty()
-                .then(|| ChunkRange::open_from(unmarked[0].from()));
-        };
+        let mut areas = map.unmarked_areas();
+        if areas.is_empty() {
+            return Vec::new();
+        }
+        if map.final_size().is_none() || self.max_chunks == 1 {
+            return areas.into_iter().take(1).collect();
+        }
 
-        // Sort largest unmarked area first; tie-break by lowest `from` for determinism.
-        unmarked.sort_by(|a, b| {
-            b.length()
-                .cmp(&a.length())
-                .then_with(|| match a.from().cmp(&b.from()) {
-                    Ordering::Equal => Ordering::Equal,
-                    ord => ord,
-                })
-        });
-
-        let max_jump = self.config.max_jump_length.max(1);
-        let min_split = self.config.min_chunk_split_size.max(1);
-        let mut min_chunk_size = self.config.initial_min_chunk_size.max(min_split);
-        let mut chunk_jump_position: u64 = 0;
-
-        loop {
-            let mut skipped_for_size = false;
-            for area in &unmarked {
-                if area.from() > chunk_jump_position {
-                    continue;
-                }
-                let area_len = area.length()?;
-                let has_active = active_chunks.iter().any(|active| active.overlaps(area));
-                if !has_active {
-                    return Some(area.clone());
-                }
-
-                let bounded_size = chunk_jump_position.saturating_add(max_jump).min(area_len);
-                let new_chunk_size = bounded_size / 2;
-                if new_chunk_size <= min_chunk_size {
-                    skipped_for_size = true;
-                    continue;
-                }
-                let split_offset = area.from().saturating_add(max_jump.min(new_chunk_size));
-                if let Ok(next) = ChunkRange::new(split_offset, area.to()) {
-                    return Some(next);
-                }
+        let min_bisect = self.min_split_bytes.max(1).saturating_mul(2);
+        while areas.len() < self.max_chunks {
+            let Some((idx, area_len)) = areas
+                .iter()
+                .enumerate()
+                .filter_map(|(i, r)| r.length().map(|len| (i, len)))
+                .max_by_key(|&(_, len)| len)
+            else {
+                break;
+            };
+            if area_len < min_bisect {
+                break;
             }
-
-            chunk_jump_position = chunk_jump_position.saturating_add(max_jump);
-            if chunk_jump_position >= final_size {
-                if skipped_for_size && min_chunk_size > min_split {
-                    min_chunk_size = (min_chunk_size / 2).max(min_split);
-                    chunk_jump_position = 0;
-                } else {
-                    return None;
-                }
+            let target = areas.remove(idx);
+            let Some(end) = target.to() else {
+                areas.push(target);
+                break;
+            };
+            let mid_end = target.from() + (area_len / 2) - 1;
+            if let (Ok(left), Ok(right)) = (
+                ChunkRange::new(target.from(), Some(mid_end)),
+                ChunkRange::new(mid_end + 1, Some(end)),
+            ) {
+                areas.push(left);
+                areas.push(right);
+            } else {
+                areas.push(target);
+                break;
             }
         }
+
+        areas.sort_by_key(ChunkRange::from);
+        areas.truncate(self.max_chunks);
+        areas
     }
 }

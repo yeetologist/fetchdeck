@@ -182,7 +182,6 @@ fn link_filter_engine_evaluates_size_type_wildcard_regex_and_exceptions() {
         filename: "movie_sample.mkv",
         file_size: Some(10 * 1024 * 1024),
         file_type: FileType::Video,
-        online: Some(true),
     };
     assert_eq!(
         engine.evaluate(&sample_ctx),

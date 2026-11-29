@@ -3,7 +3,7 @@ use std::sync::LazyLock;
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 
-/// High-level file category matching `CompiledFiletypeFilter.FILETYPE`.
+/// High-level file category for filename classification and filtering.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum FileType {
@@ -227,7 +227,7 @@ static MULTI_DOT_PAT: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"\.{2,}").unwrap_or_else(|_| unreachable!())
 });
 
-/// Filename and package-name sanitization/derivation matching `LinknameCleaner.java`.
+/// Filename and package-name sanitization and derivation helpers.
 pub struct FilenameNormalizer;
 
 impl FilenameNormalizer {

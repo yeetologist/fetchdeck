@@ -14,7 +14,7 @@ use crate::crypto::{
     base64_decode_lenient, base64_encode, jd_aes_cbc_decrypt,
 };
 
-/// Static AES-128-ECB key used by `D.java:gk()` to unwrap the DLC key-service `<rc>` response.
+/// Static AES-128-ECB key used to unwrap the DLC key-service `<rc>` response.
 pub const DLC_SERVICE_KEY: [u8; 16] = [
     0x44, 0x7E, 0x78, 0x73, 0x51, 0xE6, 0x0E, 0x2C, 0x6A, 0x96, 0xB3, 0x96, 0x4B, 0xE0, 0xC9, 0xBD,
 ];
@@ -63,7 +63,7 @@ impl DlcKeyResolver for ServiceResponseResolver {
     }
 }
 
-/// Filters characters to the exact allowed set in `D.java:filterString`.
+/// Filters characters to the allowed DLC key/field character set.
 #[must_use]
 pub fn filter_dlc_string(input: &str) -> String {
     input
@@ -72,7 +72,7 @@ pub fn filter_dlc_string(input: &str) -> String {
         .collect()
 }
 
-/// Validates and splits a DLC container text into `(payload_b64, key_block_88)` (`D.java:110-123`).
+/// Validates and splits a DLC container text into `(payload_b64, key_block_88)`.
 pub fn split_dlc_envelope(raw: &str) -> Result<(String, String), ContainerError> {
     let trimmed = raw.trim();
     if trimmed.len() < 100 {
@@ -100,8 +100,7 @@ pub fn split_dlc_envelope(raw: &str) -> Result<(String, String), ContainerError>
     Ok((payload_b64, key_block))
 }
 
-/// Unwraps the Base64 `<rc>` response from a DLC key service into a 16-byte AES-128 key
-/// (`D.java:dsk` + `filterString`).
+/// Unwraps the Base64 `<rc>` response from a DLC key service into a 16-byte AES-128 key.
 pub fn unwrap_service_key(rc_b64: &str) -> Result<[u8; 16], ContainerError> {
     let encrypted = base64_decode_lenient(rc_b64)?;
     let decrypted = aes128_ecb_decrypt_nopad(&encrypted, &DLC_SERVICE_KEY)?;
@@ -122,7 +121,7 @@ pub fn unwrap_service_key(rc_b64: &str) -> Result<[u8; 16], ContainerError> {
     Ok(key)
 }
 
-/// Decrypts a Base64-encoded DLC payload with the 16-byte AES-128 key (`D.java:d5` + `fds`).
+/// Decrypts a Base64-encoded DLC payload with the 16-byte AES-128 key.
 /// Tries AES-128-CBC (PKCS7 then `NoPadding`), then falls back to legacy AES-128-ECB.
 pub fn decrypt_dlc_payload(payload_b64: &str, key: &[u8; 16]) -> Result<String, ContainerError> {
     let ciphertext = base64_decode_lenient(payload_b64)?;
@@ -158,7 +157,7 @@ pub fn decrypt_dlc_payload(payload_b64: &str, key: &[u8; 16]) -> Result<String, 
     Ok(filter_dlc_string(&normalized))
 }
 
-/// Encrypts DLC XML into a Base64 AES-128-CBC (`NoPadding`) payload matching `D.java:encrypt`.
+/// Encrypts DLC XML into a Base64 AES-128-CBC (`NoPadding`) payload.
 pub fn encrypt_dlc_payload(xml: &str, key: &[u8; 16]) -> Result<String, ContainerError> {
     let mut b64 = base64_encode(xml.as_bytes());
     while !b64.len().is_multiple_of(16) {
@@ -182,7 +181,7 @@ fn extract_or_wrap_dlc_xml(raw: &str) -> String {
     }
 }
 
-/// Parses DLC password syntax (`D.java:parsePassword`): `{"pw1","pw2"}` or single password.
+/// Parses DLC password syntax: `{"pw1","pw2"}` or single password.
 #[must_use]
 pub fn parse_passwords(raw: &str) -> Vec<String> {
     if raw.trim().is_empty() {

@@ -30,7 +30,7 @@ pub enum ChecksumError {
     InvalidImportFormat(String),
 }
 
-/// Supported checksum algorithms in descending strength order (`HashInfo.TYPE`).
+/// Supported checksum algorithms in descending strength order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "UPPERCASE")]
 pub enum ChecksumKind {
@@ -57,7 +57,7 @@ const ALL_AUTO_KINDS: [ChecksumKind; 7] = [
 ];
 
 impl ChecksumKind {
-    /// Expected hex character length (`HashInfo.TYPE.getSize`).
+    /// Expected hex character length for this digest algorithm.
     #[must_use]
     pub const fn hex_len(self) -> usize {
         match self {
@@ -72,7 +72,7 @@ impl ChecksumKind {
         }
     }
 
-    /// Whether this algorithm participates in length-based auto-detection (`HashInfo.TYPE.isAutoMode`).
+    /// Whether this algorithm participates in length-based auto-detection.
     #[must_use]
     pub const fn is_auto_mode(self) -> bool {
         !matches!(self, Self::Whirlpool | Self::Crc32c | Self::None)
@@ -209,7 +209,7 @@ impl ChecksumSpec {
     }
 
     /// Parses a checksum string with optional `[ALGO] <hex>` / `ALGO: <hex>` prefix or auto-mode
-    /// length detection (`HashInfo.parse`).
+    /// length detection.
     pub fn parse(
         input: &str,
         requested_kind: Option<ChecksumKind>,
@@ -278,8 +278,8 @@ impl ChecksumSpec {
         self.forced
     }
 
-    /// Returns `true` if `self` uses a strictly stronger digest algorithm than `other`
-    /// (`HashInfo.isStrongerThan`). Any spec is stronger than `None`.
+    /// Returns `true` if `self` uses a strictly stronger digest algorithm than `other`.
+    /// Any spec is stronger than `None`.
     #[must_use]
     pub fn is_stronger_than(&self, other: Option<&Self>) -> bool {
         match other {

@@ -1,5 +1,5 @@
 use aes::cipher::{
-    BlockDecrypt, BlockDecryptMut, BlockEncrypt, BlockEncryptMut, KeyInit, KeyIvInit,
+    BlockDecryptMut, BlockEncrypt, BlockEncryptMut, KeyInit, KeyIvInit,
     block_padding::{NoPadding, Pkcs7},
     generic_array::GenericArray,
 };
@@ -10,10 +10,8 @@ use thiserror::Error;
 
 type Aes128CbcEnc = cbc::Encryptor<Aes128>;
 type Aes128CbcDec = cbc::Decryptor<Aes128>;
-type Aes128EcbEnc = ecb::Encryptor<Aes128>;
 type Aes128EcbDec = ecb::Decryptor<Aes128>;
 type Aes256CbcDec = cbc::Decryptor<Aes256>;
-type Aes256CbcEnc = cbc::Encryptor<Aes256>;
 
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum CryptoError {
@@ -29,7 +27,7 @@ pub enum CryptoError {
     DecryptFailed,
 }
 
-/// Decodes hex string matching `D.java:base16Decode` (pads odd length with trailing `'0'`).
+/// Decodes hex string, padding odd lengths with a trailing `'0'`.
 pub fn base16_decode(input: &str) -> Result<Vec<u8>, CryptoError> {
     let mut padded = input.to_owned();
     if !padded.len().is_multiple_of(2) {
@@ -79,14 +77,13 @@ pub fn base64_encode(bytes: &[u8]) -> String {
     STANDARD.encode(bytes)
 }
 
-/// AES-128-CBC encryption with PKCS7 padding matching `JDCrypt.encrypt(String, byte[], byte[])`.
+/// AES-128-CBC encryption with PKCS7 padding.
 #[must_use]
 pub fn jd_aes_cbc_encrypt(plaintext: &str, key: &[u8; 16], iv: &[u8; 16]) -> Vec<u8> {
     Aes128CbcEnc::new(key.into(), iv.into()).encrypt_padded_vec_mut::<Pkcs7>(plaintext.as_bytes())
 }
 
-/// AES-128-CBC decryption matching `JDCrypt.decrypt(byte[], byte[], byte[])`:
-/// tries PKCS7 padding first, then falls back to `NoPadding` if block-aligned.
+/// AES-128-CBC decryption: tries PKCS7 padding first, then falls back to `NoPadding` if block-aligned.
 pub fn jd_aes_cbc_decrypt(
     ciphertext: &[u8],
     key: &[u8; 16],
@@ -141,16 +138,8 @@ pub fn aes128_ecb_decrypt_pkcs7_or_nopad(
     aes128_ecb_decrypt_nopad(ciphertext, key)
 }
 
-/// AES-128-ECB encryption with `NoPadding` (for test fixtures / key wrapping).
-pub fn aes128_ecb_encrypt_nopad(plaintext: &[u8], key: &[u8; 16]) -> Result<Vec<u8>, CryptoError> {
-    if !plaintext.len().is_multiple_of(16) {
-        return Err(CryptoError::InvalidBlockLength(plaintext.len()));
-    }
-    Ok(Aes128EcbEnc::new(key.into()).encrypt_padded_vec_mut::<NoPadding>(plaintext))
-}
-
 /// AES-256-CBC decryption with `NoPadding`, dropping any trailing partial block to match
-/// `BouncyCastle` `CipherInputStream(BufferedBlockCipher(CBCBlockCipher(RijndaelEngine())))`.
+/// streaming block-cipher behavior.
 #[must_use]
 pub fn aes256_cbc_decrypt_stream_nopad(
     ciphertext: &[u8],
@@ -166,20 +155,8 @@ pub fn aes256_cbc_decrypt_stream_nopad(
     buf
 }
 
-/// AES-256-CBC encryption with `NoPadding` (16-byte aligned, for test fixtures).
-pub fn aes256_cbc_encrypt_nopad(
-    plaintext: &[u8],
-    key: &[u8; 32],
-    iv: &[u8; 16],
-) -> Result<Vec<u8>, CryptoError> {
-    if !plaintext.len().is_multiple_of(16) {
-        return Err(CryptoError::InvalidBlockLength(plaintext.len()));
-    }
-    Ok(Aes256CbcEnc::new(key.into(), iv.into()).encrypt_padded_vec_mut::<NoPadding>(plaintext))
-}
-
-/// AES-192-CFB8 decryption matching `R.java:178-185` + `jd.crypt.AESencrypt`.
-/// Mutates `iv` in-place so multi-line RSDF streams carry state across lines.
+/// AES-192-CFB8 decryption, mutating `iv` in-place so multi-line RSDF streams carry state
+/// across lines.
 #[must_use]
 pub fn aes192_cfb8_decrypt(ciphertext: &[u8], key: &[u8; 24], iv: &mut [u8; 16]) -> Vec<u8> {
     let cipher = Aes192::new(key.into());
@@ -191,33 +168,6 @@ pub fn aes192_cfb8_decrypt(ciphertext: &[u8], key: &[u8; 24], iv: &mut [u8; 16])
         iv.copy_within(1..16, 0);
         iv[15] = byte;
     }
-    out
-}
-
-/// AES-192-CFB8 encryption (inverse of `aes192_cfb8_decrypt`, for roundtrip fixtures).
-#[must_use]
-pub fn aes192_cfb8_encrypt(plaintext: &[u8], key: &[u8; 24], iv: &mut [u8; 16]) -> Vec<u8> {
-    let cipher = Aes192::new(key.into());
-    let mut out = Vec::with_capacity(plaintext.len());
-    for &byte in plaintext {
-        let mut block = GenericArray::clone_from_slice(iv);
-        cipher.encrypt_block(&mut block);
-        let cipher_byte = byte ^ block[0];
-        out.push(cipher_byte);
-        iv.copy_within(1..16, 0);
-        iv[15] = cipher_byte;
-    }
-    out
-}
-
-/// Single-block AES-128 decryption helper (internal sanity / parity tests).
-#[must_use]
-pub fn aes128_decrypt_block(block_in: &[u8; 16], key: &[u8; 16]) -> [u8; 16] {
-    let cipher = Aes128::new(key.into());
-    let mut block = GenericArray::clone_from_slice(block_in);
-    cipher.decrypt_block(&mut block);
-    let mut out = [0u8; 16];
-    out.copy_from_slice(&block);
     out
 }
 

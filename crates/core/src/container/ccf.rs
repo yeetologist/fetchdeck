@@ -175,14 +175,14 @@ pub fn decrypt_ccf30(ccf_bytes: &[u8]) -> Result<String, ContainerError> {
     Ok(String::from_utf8_lossy(&result[..final_len]).into_owned())
 }
 
-/// Decrypts a CCF 0.7–1.0 payload with a specific key/IV pair (`C.java:decryptCCF07_10`).
+/// Decrypts a CCF 0.7–1.0 payload with a specific key/IV pair.
 #[must_use]
 pub fn decrypt_ccf07_10(ccf_bytes: &[u8], key: &[u8; 32], iv: &[u8; 16]) -> String {
     let decrypted = aes256_cbc_decrypt_stream_nopad(ccf_bytes, key, iv);
     String::from_utf8_lossy(&decrypted).into_owned()
 }
 
-/// Decrypts a CCF 5.0 payload using triple-layered AES-256-CBC (`C.java:decryptCCF5`).
+/// Decrypts a CCF 5.0 payload using triple-layered AES-256-CBC.
 #[must_use]
 pub fn decrypt_ccf50(ccf_bytes: &[u8]) -> String {
     let (k0, iv0) = &CCF50_KEYS[0];
