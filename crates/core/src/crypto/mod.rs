@@ -36,7 +36,7 @@ pub fn base16_decode(input: &str) -> Result<Vec<u8>, CryptoError> {
     hex::decode(&padded).map_err(|err| CryptoError::InvalidHex(err.to_string()))
 }
 
-/// Strict uppercase Base16 decoder matching `jd.crypt.Base16Decoder`.
+/// Strict uppercase Base16 decoder.
 pub fn base16_decode_strict(input: &str) -> Result<Vec<u8>, CryptoError> {
     if !input
         .bytes()
@@ -52,8 +52,7 @@ pub fn base16_decode_strict(input: &str) -> Result<Vec<u8>, CryptoError> {
     hex::decode(input).map_err(|err| CryptoError::InvalidHex(err.to_string()))
 }
 
-/// Lenient Base64 decoder stripping ASCII whitespace and tolerating missing `=` padding,
-/// matching `jd.nutils.encoding.Base64.decode`.
+/// Lenient Base64 decoder stripping ASCII whitespace and tolerating missing `=` padding.
 pub fn base64_decode_lenient(input: &str) -> Result<Vec<u8>, CryptoError> {
     let cleaned: String = input
         .chars()

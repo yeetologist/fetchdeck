@@ -188,6 +188,10 @@ impl HttpDownloadEngine {
         &self.limiter
     }
 
+    pub(crate) const fn client(&self) -> &Client {
+        &self.client
+    }
+
     /// Probes a URL via `HEAD` (falling back to `GET Range: bytes=0-0`) to determine size,
     /// range support, and suggested filename.
     pub async fn probe(

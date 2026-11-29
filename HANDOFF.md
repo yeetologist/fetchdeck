@@ -1,33 +1,38 @@
-# FetchDeck Session Handoff — Wave 2 Checkpoint
+# FetchDeck Session Handoff — Wave 3 / Phase 1 Exit Checkpoint
 
 - **Repository:** `https://github.com/yeetologist/fetchdeck` (`main`, GPLv3)
-- **Progress:** Wave 1 complete (4/4) + Wave 2 complete (5/5 + ponytail cleanup)
-- **Status:** Wave 2 checkpoint (ADR-010) — stop for user review before starting Wave 3.
-- **Next Unit (after approval):** `unit-10-gpui-shell`
+- **Progress:** **Phase 1 MVP complete (13/13 units)** — Wave 1 (4/4), Wave 2 (5/5), Wave 3 (4/4)
+- **Status:** Wave 3 / Phase 1 exit checkpoint (ADR-010) — ready for user review before Phase 2 planning.
 - **Active Mode:** Full ponytail (minimum code, reuse existing modules, zero dead code); auto-commit & push after all gates pass.
 
-## Completed Units & Gates
-- `unit-01-container-crypto`: done — 6/6 tests (Java 25 oracle parity)
-- `unit-02-byte-range-chunking`: done — 6/6 tests (Java 25 oracle + 200-round bitmap-oracle invariants)
-- `unit-03-link-parsing-naming`: done — 5/5 tests
-- `unit-04-archive-detection`: done — 5/5 tests (Java 25 oracle parity)
-- `unit-05-queue-persistence`: done — 4/4 async `turso` tests
-- `unit-06-http-download-engine`: done — 7/7 async mock-server tests (unified single/multi-chunk transfer)
-- `unit-07-linkgrabber-service`: done — 3/3 async tests (concurrent probe, container ingest, clipboard watcher)
-- `unit-08-archive-extractor`: done — 7/7 tests (`extract::unpack::extract_set`: ZIP/7z pure Rust incl. split volumes & AES, `7z` CLI fallback, password trial, Zip-Slip refusal, rollback, skip-existing)
-- `unit-09-plugin-runtime`: done — 9/9 tests (`fetchdeck_plugin_rt::QuickJsHost`)
-- `fetchdeck-cli`: 2/2 CLI tests
-- **Total:** `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace` (**54/54 passing**), `plugins/` `biome check .` & `bun run build` passing.
+## Completed Units & Verification Gates
+- **Wave 1 (4/4):** `unit-01-container-crypto` (6), `unit-02-byte-range-chunking` (6), `unit-03-link-parsing-naming` (5), `unit-04-archive-detection` (5) — Java 25 oracle parity + randomized bitmap-oracle invariants.
+- **Wave 2 (5/5):** `unit-05-queue-persistence` (4, `turso`), `unit-06-http-download-engine` (7), `unit-07-linkgrabber-service` (3), `unit-08-archive-extractor` (7), `unit-09-plugin-runtime` (9, `rquickjs` + `yt-dlp` fallback).
+- **Wave 3 (4/4):**
+  - `unit-10-core-controller` (5 core + 1 CLI): `CoreClient` handle over `LocalCore`, scheduler, crash recovery, auto-extract, plugin expansion, `fetchdeck-cli get`.
+  - `unit-11-gpui-shell`: `fetchdeck` GPUI desktop window, toolbar, tabs, status bar, clipboard toggle, 3 s bounded shutdown.
+  - `unit-12-gpui-views` (11 UI view-model tests): `DataTable` package/file trees, progress bars, Add Links dialog + container drop, Settings form; 10k-row Windows launch verified.
+  - `unit-13-e2e-verification` (4 core E2E + 1 CLI E2E):
+    - Wired async HTTP `dlc::resolve_key_http` from `AppConfig.dlc_key_service_url` in `LinkGrabberService` / `CoreClient` (ADR-007; no hardcoded JDownloader endpoint or app-ID spoofing).
+    - Fixed `fetchdeck-cli get` hang when an item in an archive package fails (`package_archives` cancelled on `DownloadStatus::Failed`; empty-input early return).
+    - Verified E2E: DLC HTTP key service + multi-part encrypted `.7z.001/.002` auto-extract with container password; CCF & RSDF container downloads; true pause → restart → `Range:` resume (asserting `Paused` persists across reopen and no byte-0 refetch); decrypter → hoster redirect/custom `Referer`/filename download pipeline; `fetchdeck-cli get` container + multi-part archive + failed-archive exit.
+    - ADR-001 hygiene audit clean across `crates/*/src/**` (cleaned 2 `jd.*` doc mentions in `crypto/mod.rs`; only DLC XML v1 format check `header.generator_app == Some("jDownloader")` remains in `dlc.rs`).
+    - Windows GPUI smoke launch verified (`fetchdeck.exe`: window titled `FetchDeck`, `fetchdeck.db` created in isolated `FETCHDECK_DATA_DIR`, clean exit code `0` on `WM_CLOSE`).
+- **Gates:** `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace` (**76/76 passing**), `plugins/` `biome check .` & `bun run build` + fixture drift check passing.
 
-## Wave 2 Notes for Review
-- **Plugin sandbox:** one `rquickjs` runtime per plugin, 64 MiB / 30 s per call (rebuilt after timeout or OOM); host API is `http.fetch` (http/https, GET/POST/HEAD, ≤10 redirects, per-plugin in-memory cookie jar, 8 MiB body cap, loopback/private/link-local blocked after DNS and on redirects) plus `log.*`. Limits live in `HostConfig` (defaults = production policy; tests relax them).
-- **Routing:** manifest `urlPatterns` (Rust regex) prefilter, then JS `canHandle`; first bundle by file name wins, duplicate ids ignored.
-- **Hot reload:** `QuickJsHost::watch` polls `plugins/dist/*.js` mtimes every 2 s; a bundle that fails to reload keeps its old version.
-- **`yt-dlp` fallback:** `-J --no-playlist -f b` for `check_online` / `resolve_download` when no hoster plugin matches (60 s timeout).
-- **Build:** `bun run build` writes `plugins/dist/<folder>.js` and `crates/plugin-rt/tests/fixtures/<fixture>.js` (committed). The Rust CI job now installs bun, builds, and fails on fixture drift (ubuntu).
-- **Security fix:** `sanitize_entry_path` now rejects Windows drive prefixes inside path segments (`foo/C:x`).
-- **Not yet wired:** plugin host and extractor are not connected to the LinkGrabber / download engine — that is Wave 3 (`CoreClient`, ADR-013).
-- **CLI extractor:** `7z` only (ADR-008 updated; `unrar`/`unar` dropped as untestable). `yt-dlp` runs with `--ignore-config`; covered by a JSON-parsing unit test plus a manual offline check against a local server.
+## Known Phase 1 Shortcuts (Documented in Code)
+- `crates/core/src/client.rs:269`: `remove()` leaves removed URLs in LinkGrabber's in-memory dedup set until restart.
+- `crates/core/src/client.rs:606`: `ByteRangeMap` checkpoints are written on pause/shutdown, not periodically mid-transfer.
+- `crates/core/src/client.rs:726`: `ExtractionConfig.smart_subfolder = false` and `delete_archives_after_extract = true` are stored in config but not yet branched in `maybe_extract` (Phase 1 defaults: smart subfolder ON, keep archives ON).
+- `crates/ui/src/shell.rs:224`: native file picker has no extension filter; non-containers are reported after selection.
+- `crates/ui/src/state.rs`: Settings UI edits the 6 primary fields (`dlc_key_service_url` is honoured by `CoreClient` via `AppConfig` / DB, not yet exposed as a 7th Settings input or CLI flag).
+- `crates/plugin-rt/src/host.rs:284`: broken plugin bundles retry on each hot-reload poll.
+
+## Next Milestone (Phase 2 — Out of Scope Until Approved)
+Per ADR-003 / ADR-013:
+1. Remote HTTP/WS API (`CoreClient` inner `enum { Local, Remote }`) + standalone `fetchdeckd` daemon mode.
+2. Account manager & CAPTCHA broker.
+3. Optional follow-ups from the shortcut list above (`delete_archives_after_extract` / `smart_subfolder` toggles, `dlc_key_service_url` UI/CLI input, `remove()` dedup cleanup, periodic `ByteRangeMap` checkpoints).
 
 ## Key References
 - Agent instructions: [AGENTS.md](AGENTS.md)

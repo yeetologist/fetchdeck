@@ -100,15 +100,23 @@ async fn get(dir: PathBuf, inputs: &[String]) -> Result<bool, CoreError> {
     }
     core.confirm_all().await?;
     let snapshot = core.downloads().await?;
-    // One PackageExtracted event is expected per archive set once its package finishes.
-    let mut pending_archives: usize = snapshot
+    let total = snapshot.iter().map(|p| p.items.len()).sum::<usize>();
+    if total == 0 {
+        return Ok(false);
+    }
+    // Track expected archive extractions per package; a failed item cancels extraction for its package.
+    let mut package_archives: std::collections::HashMap<String, usize> = snapshot
         .iter()
         .map(|p| {
             let names: Vec<&str> = p.items.iter().map(|i| i.filename.as_str()).collect();
-            group_archive_sets(&names).len()
+            (p.package.id.clone(), group_archive_sets(&names).len())
         })
-        .sum();
-    let total = snapshot.iter().map(|p| p.items.len()).sum::<usize>();
+        .collect();
+    let item_package: std::collections::HashMap<String, String> = snapshot
+        .iter()
+        .flat_map(|p| p.items.iter().map(|i| (i.id.clone(), p.package.id.clone())))
+        .collect();
+    let mut pending_archives: usize = package_archives.values().sum();
     let (mut finished, mut ok) = (0usize, true);
     // Completed / Skipped is reported again after extraction restores the status; count once.
     let mut seen = std::collections::HashSet::new();
@@ -126,17 +134,29 @@ async fn get(dir: PathBuf, inputs: &[String]) -> Result<bool, CoreError> {
                     finished += 1;
                     println!("done    {item_id}");
                 }
-                DownloadStatus::Failed => {
+                DownloadStatus::Failed if seen.insert(item_id.clone()) => {
                     finished += 1;
                     ok = false;
+                    if let Some(pkg_id) = item_package.get(&item_id)
+                        && let Some(cancelled) = package_archives.remove(pkg_id)
+                    {
+                        pending_archives = pending_archives.saturating_sub(cancelled);
+                    }
                     println!("failed  {item_id}: {}", error.unwrap_or_default());
                 }
                 _ => {}
             },
             Ok(CoreEvent::PackageExtracted {
-                archive, result, ..
+                package_id,
+                archive,
+                result,
             }) => {
-                pending_archives = pending_archives.saturating_sub(1);
+                if let Some(left) = package_archives.get_mut(&package_id)
+                    && *left > 0
+                {
+                    *left -= 1;
+                    pending_archives = pending_archives.saturating_sub(1);
+                }
                 match result {
                     Ok(report) => println!("extract {archive} -> {}", report.dest.display()),
                     Err(err) => {
@@ -149,9 +169,6 @@ async fn get(dir: PathBuf, inputs: &[String]) -> Result<bool, CoreError> {
             Ok(_) | Err(RecvError::Lagged(_)) => {}
             Err(RecvError::Closed) => break,
         }
-        if total == 0 {
-            break;
-        }
     }
-    Ok(ok && total > 0)
+    Ok(ok)
 }

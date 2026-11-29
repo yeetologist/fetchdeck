@@ -9,7 +9,10 @@ use tokio::sync::{Semaphore, mpsc, watch};
 use tokio::task::JoinSet;
 use url::Url;
 
-use crate::container::dlc::{DlcKeyResolver, decode_dlc};
+use crate::container::dlc::{
+    DlcKeyResolver, decode_dlc, decrypt_dlc_payload, parse_dlc_xml, resolve_key_http,
+    split_dlc_envelope,
+};
 use crate::container::{
     ContainerDocument, ContainerError, ContainerKind, ccf, detect_kind_by_extension, rsdf,
 };
@@ -55,6 +58,7 @@ pub struct LinkGrabberService {
     default_download_dir: String,
     max_concurrent_checks: usize,
     dlc_resolver: Option<Arc<dyn DlcKeyResolver + Send + Sync>>,
+    dlc_key_service_url: Option<String>,
     plugins: Option<Arc<QuickJsHost>>,
     seen_urls: HashSet<String>,
 }
@@ -69,6 +73,7 @@ impl LinkGrabberService {
             default_download_dir: default_download_dir.into(),
             max_concurrent_checks: DEFAULT_MAX_CONCURRENT_CHECKS,
             dlc_resolver: None,
+            dlc_key_service_url: None,
             plugins: None,
             seen_urls: HashSet::new(),
         }
@@ -95,6 +100,14 @@ impl LinkGrabberService {
     /// Folder given to new packages (follows `AppConfig.default_download_dir`).
     pub fn set_default_download_dir(&mut self, dir: impl Into<String>) {
         self.default_download_dir = dir.into();
+    }
+
+    /// Configures or clears the remote HTTP/S DLC key service URL (ADR-007).
+    pub fn set_dlc_key_service_url(&mut self, url: Option<String>) {
+        self.dlc_key_service_url = url.and_then(|u| {
+            let trimmed = u.trim();
+            (!trimmed.is_empty()).then(|| trimmed.to_owned())
+        });
     }
 
     /// Decrypter plugins expand matching URLs; hoster plugins answer online checks.
@@ -160,11 +173,18 @@ impl LinkGrabberService {
                 rsdf::decode_rsdf(&text)?
             }
             ContainerKind::Dlc => {
-                let Some(resolver) = self.dlc_resolver.as_ref() else {
-                    return Err(LinkGrabberError::MissingDlcResolver);
-                };
                 let text = tokio::fs::read_to_string(path).await?;
-                decode_dlc(&text, &DynDlcResolver(resolver.as_ref()))?
+                if let Some(resolver) = self.dlc_resolver.as_ref() {
+                    decode_dlc(&text, &DynDlcResolver(resolver.as_ref()))?
+                } else if let Some(service_url) = self.dlc_key_service_url.as_deref() {
+                    let (payload_b64, key_block) = split_dlc_envelope(&text)?;
+                    let key =
+                        resolve_key_http(self.engine.client(), service_url, &key_block).await?;
+                    let xml = decrypt_dlc_payload(&payload_b64, &key)?;
+                    parse_dlc_xml(&xml)?
+                } else {
+                    return Err(LinkGrabberError::MissingDlcResolver);
+                }
             }
         };
 

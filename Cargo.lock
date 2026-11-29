@@ -1964,9 +1964,11 @@ dependencies = [
 name = "fetchdeck-cli"
 version = "0.1.0"
 dependencies = [
+ "aes 0.8.4",
  "fetchdeck-core",
  "hex",
  "serde_json",
+ "sevenz-rust2",
  "tokio",
 ]
 

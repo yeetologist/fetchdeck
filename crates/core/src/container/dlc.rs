@@ -1,9 +1,11 @@
 use std::collections::HashSet;
 use std::sync::LazyLock;
+use std::time::Duration;
 
 use quick_xml::Reader;
 use quick_xml::events::Event;
 use regex::Regex;
+use url::{Url, form_urlencoded};
 
 use crate::container::{
     ContainerDocument, ContainerError, ContainerHeader, ContainerKind, ContainerLink,
@@ -35,6 +37,11 @@ static PASSWORD_LIST_RE: LazyLock<Regex> = LazyLock::new(|| {
 static PASSWORD_SEP_RE: LazyLock<Regex> = LazyLock::new(|| {
     // INFALLIBLE: static regex literal verified at compile/test time.
     Regex::new(r#""\s*,\s*""#).unwrap_or_else(|_| unreachable!())
+});
+
+static RC_TAG_RE: LazyLock<Regex> = LazyLock::new(|| {
+    // INFALLIBLE: static regex literal verified at compile/test time.
+    Regex::new(r"(?s)<rc>(.*?)</rc>").unwrap_or_else(|_| unreachable!())
 });
 
 /// Pluggable DLC key resolver (ADR-007) decoupling offline container decryption from any
@@ -444,6 +451,55 @@ pub fn parse_dlc_xml(xml: &str) -> Result<ContainerDocument, ContainerError> {
         header: Some(header),
         packages,
     })
+}
+
+/// Resolves a DLC 88-byte key block against a user-configured HTTP/S key service (ADR-007).
+pub async fn resolve_key_http(
+    client: &reqwest::Client,
+    service_url: &str,
+    key_block_88: &str,
+) -> Result<[u8; 16], ContainerError> {
+    let parsed = Url::parse(service_url)
+        .map_err(|err| ContainerError::KeyResolution(format!("invalid DLC service URL: {err}")))?;
+    if !matches!(parsed.scheme(), "http" | "https") || parsed.host_str().is_none() {
+        return Err(ContainerError::KeyResolution(
+            "DLC service URL must use http or https".to_owned(),
+        ));
+    }
+    let body = form_urlencoded::Serializer::new(String::new())
+        .append_pair("destType", "jdtc6")
+        .append_pair("srcType", "dlc")
+        .append_pair("data", key_block_88)
+        .finish();
+    let response = client
+        .post(parsed)
+        .timeout(Duration::from_secs(15))
+        .header(
+            reqwest::header::CONTENT_TYPE,
+            "application/x-www-form-urlencoded",
+        )
+        .body(body)
+        .send()
+        .await
+        .map_err(|err| ContainerError::KeyResolution(format!("DLC key request failed: {err}")))?;
+    let status = response.status();
+    if !status.is_success() {
+        return Err(ContainerError::KeyResolution(format!(
+            "DLC key service returned HTTP {status}"
+        )));
+    }
+    let text = response.text().await.map_err(|err| {
+        ContainerError::KeyResolution(format!("DLC key response read error: {err}"))
+    })?;
+    let rc = RC_TAG_RE
+        .captures(&text)
+        .and_then(|caps| caps.get(1))
+        .map(|m| m.as_str().trim())
+        .filter(|s| !s.is_empty())
+        .ok_or_else(|| {
+            ContainerError::KeyResolution("DLC key service response missing <rc> tag".to_owned())
+        })?;
+    unwrap_service_key(rc)
 }
 
 /// Full offline-capable DLC container decoder (`split_dlc_envelope` → `DlcKeyResolver` →

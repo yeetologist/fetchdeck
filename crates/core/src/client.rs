@@ -135,9 +135,9 @@ impl CoreClient {
         let known = recover(&store).await?;
         let limiter = BandwidthLimiter::new(config.speed_limit_bytes_per_sec);
         let engine = HttpDownloadEngine::new(limiter.clone())?;
-        // shortcut: no DLC key resolver is wired (`dlc_key_service_url` unused), so .dlc containers fail; add one with ADR-007.
         let mut grabber =
             LinkGrabberService::new(engine.clone(), config.default_download_dir.clone());
+        grabber.set_dlc_key_service_url(config.dlc_key_service_url.clone());
         if let Some(host) = &plugins {
             grabber = grabber.with_plugins(Arc::clone(host));
         }
@@ -296,10 +296,11 @@ impl CoreClient {
         core.limiter.set_limit(config.speed_limit_bytes_per_sec);
         core.clipboard
             .send_replace(config.clipboard_monitor_enabled);
-        core.grabber
-            .lock()
-            .await
-            .set_default_download_dir(config.default_download_dir.clone());
+        {
+            let mut grabber = core.grabber.lock().await;
+            grabber.set_default_download_dir(config.default_download_dir.clone());
+            grabber.set_dlc_key_service_url(config.dlc_key_service_url.clone());
+        }
         *core.config.write().await = config;
         core.wake.notify_one();
         Ok(())
