@@ -13,17 +13,17 @@
 - `GLOSSARY.md` — domain terminology
 - `.github/workflows/ci.yml` — Windows / Linux / macOS + TS plugins CI matrix
 
-## 3. Architecture & Scope (ADR-002..ADR-022)
+## 3. Architecture & Scope (ADR-002..ADR-027)
 Cargo workspace (Rust Edition 2024, `unsafe_code = "forbid"`, `clippy::pedantic`):
 - `crates/core` (`fetchdeck-core`): containers, crypto, byte-range chunking, checksums, LinkGrabber, `turso` storage (incl. sealed accounts), multi-chunk HTTP/S engine, archive detection/extraction, `client::CoreClient` controller (`Local` | `Remote` over HTTP/SSE) with account failover and the CAPTCHA broker (depends on `fetchdeck-plugin-rt`).
 - `crates/plugin-rt` (`fetchdeck-plugin-rt`): sandboxed QuickJS (`rquickjs`) hot-reloadable ESM plugin host + optional `yt-dlp` subprocess fallback (zero FS/process/env access; host exposes `http.fetch` + cookie jar, `login`/account calls, `captcha.solve` via a host-supplied solver).
 - `crates/server` (`fetchdeck-server`): `axum` `/v1` API + SSE, bearer-token auth, `fetchdeckd` daemon.
 - `crates/ui` (`fetchdeck-ui`): GPUI (`gpui` + `gpui-component`) desktop UI over `CoreClient` (embedded core, optional embedded API server, or `--connect` remote).
 - `crates/cli` (`fetchdeck-cli`): thin headless CLI.
-- `plugins/`: TypeScript plugin SDK & examples (`biome` + `bun build --format=esm` → `plugins/dist/`).
+- `plugins/`: TypeScript plugin SDK, examples, fixtures and the plugin catalog (`hosters/`, `decrypters/`, shared `lib/`; `biome` + `bun build --format=esm` → `plugins/dist/`, examples in `dist/examples/`). Each catalog plugin has an anonymised `replay.json` tested in `crates/plugin-rt/tests/catalog.rs`. The ignored `tests/live.rs` plus the nightly `plugins-live` workflow check real links from the `LIVE_TEST_LINKS` secret, or the gitignored `plugins/live-links.txt` locally.
 
 **Phase 1 (done):** (1) Multi-chunk HTTP/S download engine + `turso` persistence, (2) LinkGrabber + clipboard monitor (ON by default) + online check, (3) DLC/CCF/RSDF + ZIP/RAR/7z auto-extract.
-**Phase 2 (done, Wave 4, ADR-017..022):** remote HTTP + SSE API and daemon, remote client, account manager, CAPTCHA broker. Anything else (see "Still open after Wave 4" in `MAP.md`) needs user direction for Phase 3.
+**Phase 2 (done, Wave 4, ADR-017..022):** remote HTTP + SSE API and daemon, remote client, account manager, CAPTCHA broker. Phase 3 (done, Wave 5, ADR-023..027): plugin catalog for Pixeldrain, Bunkr, turbo.cr, Cyberdrop, Cyberfile, FileDitch, Filester and MEGA, plus `html.select`, `crypto.aesDecrypt` and AES-CTR content decryption. Anything else (see "Still open after Wave 5" in `MAP.md`) needs user direction.
 
 ## 4. Standing Rules & Style
 - **Full Ponytail Mode (active):** Solve each unit with the smallest complete diff. Reuse existing modules (`HttpDownloadEngine::probe`, `sanitize_entry_path`, `CompiledRuleCriteria`, `ChunkScheduler::plan_batch`, etc.). No speculative abstractions, dead code, or unrequested knobs. End every turn with 1–2 lines noting what was skipped and any risk.
@@ -47,6 +47,7 @@ Cargo workspace (Rust Edition 2024, `unsafe_code = "forbid"`, `clippy::pedantic`
   - `unit-13-e2e-verification` — done (`crates/core/tests/e2e.rs`, extended `crates/cli/tests/cli_get.rs`, HTTP `dlc::resolve_key_http` wired via `config.dlc_key_service_url`, fixed `fetchdeck-cli get` failed-archive hang, ADR-001 audit clean, Windows GPUI smoke launch verified, Wave 3 `HANDOFF.md` written)
 - **Test baseline:** 151 passed, 0 failed across workspace; all GitHub Actions jobs green across Windows, Linux, macOS, and TS plugins.
 - **Wave 4 / Phase 2 (5/5 done, ADR-017..022, contracts in `MAP.md`):** `unit-14-phase1-closeout`, `unit-15-remote-server`, `unit-16-remote-client`, `unit-17-account-manager`, `unit-18-captcha-broker` — done. Workflow: Opus architect/reviewer delegates one unit at a time to Gemini 4 Neon (Medium) via `delegate_task`, reviews the diff, runs gates, commits, pauses for approval.
+- **Wave 5 / Phase 3 (7/7 done, ADR-023..027):** `unit-19-plugin-sdk-v2`, `unit-20-pixeldrain`, `unit-21-bunkr-family`, `unit-22-cyberfile`, `unit-23-fileditch`, `unit-24-filester`, `unit-25-mega` — done, run end to end without pauses. Live: 9/11 user links pass. Both FileDitch links are `blocked` by a WASM proof-of-work bot gate, which is not bypassed (ADR-023).
 
 ## 6. Verification Gates (Run Before Every Commit)
 In `rust/`:
@@ -70,4 +71,5 @@ bun run build
 
 ## 8. Resume Checklist for Next Session
 1. Run `git status` and `gh run list -R yeetologist/fetchdeck --limit 3` to verify latest CI passed.
-2. Read `HANDOFF.md` (Wave 4 / Phase 2 exit checkpoint) and wait for the user's Phase 3 direction (candidates: the "Still open after Wave 4" list in `MAP.md` and the documented `shortcut:` comments).
+2. Read `HANDOFF.md` (Wave 5 / Phase 3 exit checkpoint) and wait for the user's next direction (candidates: the "Still open after Wave 5" list in `MAP.md` and the documented `shortcut:` comments).
+3. Before touching a catalog plugin, run the live harness locally (`cd plugins && bun run build && cd .. && cargo test -p fetchdeck-plugin-rt --test live -- --ignored --nocapture`) and check the latest `plugins-live` run.
