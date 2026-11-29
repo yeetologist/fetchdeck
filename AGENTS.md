@@ -39,12 +39,13 @@ Cargo workspace (Rust Edition 2024, `unsafe_code = "forbid"`, `clippy::pedantic`
   - `unit-07-linkgrabber-service` — done (`linkgrabber/service.rs`, concurrent probe via `HttpDownloadEngine::probe`, container ingest, `arboard` clipboard watcher)
   - `unit-08-archive-extractor` — done (`extract/unpack.rs`: pure-Rust `zip` + `sevenz-rust2`, `7z` CLI fallback)
   - `unit-09-plugin-runtime` — done (`plugin-rt/src/{host,net,ytdlp}.rs`: `QuickJsHost`, sandboxed `http.fetch`, hot-reload, `yt-dlp` fallback)
-- **Wave 3 (2/4 done):**
+- **Wave 3 (3/4 done):**
   - `unit-10-core-controller` — done (`client.rs`: `CoreClient` handle, scheduler, pause/resume, recovery, auto-extract, events; `fetchdeck-cli get`)
-  - `unit-11-gpui-shell` — done (`crates/ui/src/{main,shell,state}.rs`: window, toolbar, tabs with summaries, status bar + clipboard toggle; `ShellState` view-model tests)
-- **Test baseline:** 64 passed, 0 failed across workspace; all GitHub Actions jobs green across Windows, Linux, macOS, and TS plugins.
+  - `unit-11-gpui-shell` — done (`crates/ui/src/{main,shell,state}.rs`: window, toolbar, tabs, status bar + clipboard toggle)
+  - `unit-12-gpui-views` — done (`crates/ui/src/{tables,shell,state}.rs`: `DataTable` package/file trees, progress bars, Add Links dialog + container drop, Settings form; `Tree`/`SettingsForm` view-model tests)
+- **Test baseline:** 71 passed, 0 failed across workspace; all GitHub Actions jobs green across Windows, Linux, macOS, and TS plugins.
 - **Remaining:**
-  - `unit-12-gpui-views` *(next)*, `unit-13-e2e-verification`; then Wave 3 checkpoint (`HANDOFF.md`).
+  - `unit-13-e2e-verification` *(next)*; then Wave 3 checkpoint (`HANDOFF.md`).
 
 ## 6. Verification Gates (Run Before Every Commit)
 In `rust/`:
@@ -68,5 +69,5 @@ bun run build
 
 ## 8. Resume Checklist for Next Session
 1. Run `git status` and `gh run list -R yeetologist/fetchdeck --limit 3` to verify latest CI passed.
-2. Read `MAP.md` for `unit-12-gpui-views` and confirm scope with the user (carried over: `gpui-kit =0.11.0` façade, view-model unit tests only, default theme; replace the shell's clipboard-only Add Links with the dialog and the tab summaries with virtualized tables).
-3. Claim `unit-12-gpui-views` in `MAP.md`, implement with minimal code + tests, pass all Section 6 gates, mark done, commit & push.
+2. Read `MAP.md` for `unit-13-e2e-verification` and confirm scope with the user.
+3. Claim `unit-13-e2e-verification` in `MAP.md`, implement with minimal code + tests, pass all Section 6 gates, mark done, commit & push; then write the Wave 3 `HANDOFF.md` checkpoint.

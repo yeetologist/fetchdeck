@@ -1,9 +1,12 @@
 //! UI-free view-model for the shell, so it can be unit-tested without a window.
 
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use fetchdeck_core::client::{CoreEvent, PackageSnapshot};
-use fetchdeck_core::storage::{AppConfig, DownloadStatus, StagedLinkRecord};
+use fetchdeck_core::engine::byte_map::ByteRangeSnapshot;
+use fetchdeck_core::linkgrabber::Availability;
+use fetchdeck_core::storage::{AppConfig, CollisionPolicy, DownloadStatus, StagedLinkRecord};
 
 pub const TABS: [&str; 3] = ["Downloads", "LinkGrabber", "Settings"];
 pub const LINKGRABBER_TAB: usize = 1;
@@ -14,12 +17,22 @@ pub const SPEED_PRESETS: [Option<u64>; 5] = [
     Some(5 * 1024 * 1024),
     Some(10 * 1024 * 1024),
 ];
+pub const CONTAINER_EXTENSIONS: [&str; 3] = ["dlc", "ccf", "rsdf"];
+pub const DOWNLOAD_COLUMNS: [&str; 6] = ["Name", "Host", "Size", "Progress", "Speed", "Status"];
+pub const GRABBER_COLUMNS: [&str; 5] = ["Name", "Host", "Size", "Online", "Folder"];
+pub const PROGRESS_COL: usize = 3;
+pub const COLLISION_POLICIES: [CollisionPolicy; 3] = [
+    CollisionPolicy::AutoRename,
+    CollisionPolicy::Skip,
+    CollisionPolicy::Overwrite,
+];
 
 /// What the shell must do after an event.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Update {
-    Nothing,
     Redraw,
+    /// Patch the Downloads rows in place ([`Tree::apply`]).
+    Rows,
     Refresh,
 }
 
@@ -31,25 +44,26 @@ pub struct ShellState {
     pub last_error: Option<String>,
     pub clipboard_monitor: bool,
     pub speed_limit: Option<u64>,
-    pub downloads: String,
-    pub grabber: String,
-    pub settings: String,
 }
 
 impl ShellState {
     pub fn apply(&mut self, event: &CoreEvent) -> Update {
         match event {
-            CoreEvent::ItemProgress { .. } => Update::Nothing,
+            CoreEvent::ItemProgress { .. } => Update::Rows,
             CoreEvent::Stats { speed, active } => {
                 self.speed = *speed;
                 self.active = *active;
                 Update::Redraw
             }
-            CoreEvent::ItemState { error, .. } => {
+            CoreEvent::ItemState { status, error, .. } => {
                 if let Some(error) = error {
                     self.last_error = Some(error.clone());
                 }
-                Update::Refresh
+                if matches!(status, DownloadStatus::Completed | DownloadStatus::Skipped) {
+                    Update::Refresh
+                } else {
+                    Update::Rows
+                }
             }
             CoreEvent::PackageExtracted {
                 archive, result, ..
@@ -63,33 +77,409 @@ impl ShellState {
         }
     }
 
-    pub fn load(
-        &mut self,
-        downloads: &[PackageSnapshot],
-        staged: &[StagedLinkRecord],
-        config: &AppConfig,
-    ) {
-        let items = downloads.iter().map(|p| p.items.len()).sum::<usize>();
-        let done = downloads
-            .iter()
-            .flat_map(|p| &p.items)
-            .filter(|i| i.status == DownloadStatus::Completed)
-            .count();
-        self.downloads = format!(
-            "{} packages, {items} links ({done} completed)",
-            downloads.len()
-        );
-        let mut packages: Vec<&str> = staged.iter().map(|s| s.package_name.as_str()).collect();
-        packages.sort_unstable();
-        packages.dedup();
-        self.grabber = format!("{} links in {} packages", staged.len(), packages.len());
-        self.settings = format!(
-            "Download folder: {} · max {} concurrent downloads",
-            config.default_download_dir, config.max_concurrent_downloads
-        );
+    pub fn load(&mut self, config: &AppConfig) {
         self.clipboard_monitor = config.clipboard_monitor_enabled;
         self.speed_limit = config.speed_limit_bytes_per_sec;
     }
+}
+
+/// One file row (Downloads or `LinkGrabber`).
+#[derive(Debug, Clone, Default)]
+pub struct ItemRow {
+    pub id: String,
+    pub name: String,
+    pub host: String,
+    pub size: Option<u64>,
+    pub done: u64,
+    pub speed: u64,
+    pub status: Option<DownloadStatus>,
+    pub online: Availability,
+    pub folder: String,
+}
+
+impl ItemRow {
+    fn completed(&self) -> bool {
+        self.status == Some(DownloadStatus::Completed)
+    }
+
+    fn progress(&self) -> Option<f32> {
+        if self.completed() {
+            return Some(1.0);
+        }
+        self.size.map(|size| ratio(self.done, size))
+    }
+}
+
+/// A package: id for Downloads, `package_name` for `LinkGrabber`.
+#[derive(Debug, Clone, Default)]
+pub struct Group {
+    pub key: String,
+    pub name: String,
+    pub items: Vec<ItemRow>,
+}
+
+impl Group {
+    fn size(&self) -> Option<u64> {
+        self.items.iter().map(|i| i.size).sum()
+    }
+
+    fn progress(&self) -> Option<f32> {
+        if self.items.iter().all(ItemRow::completed) {
+            return Some(1.0);
+        }
+        let size = self.size()?;
+        let done = self
+            .items
+            .iter()
+            .map(|i| {
+                if i.completed() {
+                    i.size.unwrap_or(0)
+                } else {
+                    i.done
+                }
+            })
+            .sum();
+        Some(ratio(done, size))
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Row {
+    Package(usize),
+    Item(usize, usize),
+}
+
+/// Packages flattened into table rows; a collapsed package hides its files.
+#[derive(Debug, Default)]
+pub struct Tree {
+    pub groups: Vec<Group>,
+    pub rows: Vec<Row>,
+    collapsed: HashSet<String>,
+    index: HashMap<String, (usize, usize)>,
+}
+
+impl Tree {
+    /// Replaces the data, keeps collapse state by package key and clamps `selected`.
+    pub fn set_groups(&mut self, groups: Vec<Group>, selected: Option<usize>) -> Option<usize> {
+        self.groups = groups;
+        self.collapsed
+            .retain(|key| self.groups.iter().any(|g| &g.key == key));
+        self.index = self
+            .groups
+            .iter()
+            .enumerate()
+            .flat_map(|(g, group)| {
+                group
+                    .items
+                    .iter()
+                    .enumerate()
+                    .map(move |(i, item)| (item.id.clone(), (g, i)))
+            })
+            .collect();
+        self.rebuild();
+        let last = self.rows.len().checked_sub(1)?;
+        selected.map(|s| s.min(last))
+    }
+
+    fn rebuild(&mut self) {
+        self.rows.clear();
+        for (g, group) in self.groups.iter().enumerate() {
+            self.rows.push(Row::Package(g));
+            if !self.collapsed.contains(&group.key) {
+                self.rows
+                    .extend((0..group.items.len()).map(|i| Row::Item(g, i)));
+            }
+        }
+    }
+
+    pub fn is_expanded(&self, group: usize) -> bool {
+        self.groups
+            .get(group)
+            .is_some_and(|g| !self.collapsed.contains(&g.key))
+    }
+
+    /// Toggles a package; returns where the selected row moved (its package if it was hidden).
+    pub fn toggle(&mut self, group: usize, selected: Option<usize>) -> Option<usize> {
+        let key = self.groups.get(group)?.key.clone();
+        let before = selected.and_then(|s| self.rows.get(s).copied());
+        if !self.collapsed.remove(&key) {
+            self.collapsed.insert(key);
+        }
+        self.rebuild();
+        let target = match before? {
+            Row::Item(g, _) if g == group && !self.is_expanded(group) => Row::Package(g),
+            row => row,
+        };
+        self.rows.iter().position(|r| *r == target)
+    }
+
+    pub fn group_of(&self, row: usize) -> Option<&Group> {
+        match self.rows.get(row)? {
+            Row::Package(g) | Row::Item(g, _) => self.groups.get(*g),
+        }
+    }
+
+    /// Patches one file from a live event; false when nothing changed (unknown id).
+    pub fn apply(&mut self, event: &CoreEvent) -> bool {
+        let (id, update): (&str, &dyn Fn(&mut ItemRow)) = match event {
+            CoreEvent::ItemProgress {
+                item_id,
+                done,
+                total,
+                speed,
+            } => (item_id, &|item: &mut ItemRow| {
+                item.done = *done;
+                item.size = total.or(item.size);
+                item.speed = *speed;
+            }),
+            CoreEvent::ItemState {
+                item_id, status, ..
+            } => (item_id, &|item: &mut ItemRow| {
+                item.status = Some(*status);
+                if matches!(status, DownloadStatus::Paused | DownloadStatus::Failed) {
+                    item.speed = 0;
+                }
+            }),
+            _ => return false,
+        };
+        let Some(&(g, i)) = self.index.get(id) else {
+            return false;
+        };
+        update(&mut self.groups[g].items[i]);
+        true
+    }
+
+    pub fn progress(&self, row: usize) -> Option<f32> {
+        match self.rows.get(row)? {
+            Row::Package(g) => self.groups[*g].progress(),
+            Row::Item(g, i) => self.groups[*g].items[*i].progress(),
+        }
+    }
+
+    pub fn download_cell(&self, row: usize, col: usize) -> String {
+        match self.rows.get(row) {
+            Some(Row::Package(g)) => {
+                let group = &self.groups[*g];
+                match col {
+                    0 => group.name.clone(),
+                    1 => format!("{} files", group.items.len()),
+                    2 => group.size().map_or_else(String::new, format_bytes),
+                    PROGRESS_COL => {
+                        progress_label(group.progress(), group.items.iter().map(|i| i.done).sum())
+                    }
+                    4 => speed_label(group.items.iter().map(|i| i.speed).sum()),
+                    _ => String::new(),
+                }
+            }
+            Some(Row::Item(g, i)) => {
+                let item = &self.groups[*g].items[*i];
+                match col {
+                    0 => item.name.clone(),
+                    1 => item.host.clone(),
+                    2 => item.size.map_or_else(String::new, format_bytes),
+                    PROGRESS_COL => progress_label(item.progress(), item.done),
+                    4 => speed_label(item.speed),
+                    5 => item
+                        .status
+                        .map_or_else(String::new, |s| s.as_str().to_owned()),
+                    _ => String::new(),
+                }
+            }
+            None => String::new(),
+        }
+    }
+
+    pub fn grabber_cell(&self, row: usize, col: usize) -> String {
+        match self.rows.get(row) {
+            Some(Row::Package(g)) => {
+                let group = &self.groups[*g];
+                match col {
+                    0 => group.name.clone(),
+                    1 => format!("{} links", group.items.len()),
+                    2 => group.size().map_or_else(String::new, format_bytes),
+                    4 => group
+                        .items
+                        .first()
+                        .map_or_else(String::new, |i| i.folder.clone()),
+                    _ => String::new(),
+                }
+            }
+            Some(Row::Item(g, i)) => {
+                let item = &self.groups[*g].items[*i];
+                match col {
+                    0 => item.name.clone(),
+                    1 => item.host.clone(),
+                    2 => item.size.map_or_else(String::new, format_bytes),
+                    3 => match item.online {
+                        Availability::Online => "online".to_owned(),
+                        Availability::Offline { status: Some(code) } => format!("offline ({code})"),
+                        Availability::Offline { status: None } => "offline".to_owned(),
+                        Availability::Unknown => "unknown".to_owned(),
+                    },
+                    4 => item.folder.clone(),
+                    _ => String::new(),
+                }
+            }
+            None => String::new(),
+        }
+    }
+}
+
+pub fn download_groups(packages: &[PackageSnapshot]) -> Vec<Group> {
+    packages
+        .iter()
+        .map(|p| Group {
+            key: p.package.id.clone(),
+            name: p.package.name.clone(),
+            items: p
+                .items
+                .iter()
+                .map(|i| ItemRow {
+                    id: i.id.clone(),
+                    name: i.filename.clone(),
+                    host: i.host.clone(),
+                    size: i.final_size,
+                    done: i.byte_map.as_ref().map_or(0, marked_bytes),
+                    status: Some(i.status),
+                    ..ItemRow::default()
+                })
+                .collect(),
+        })
+        .collect()
+}
+
+/// `LinkGrabber` rows grouped by package name, in first-seen order.
+pub fn grabber_groups(staged: &[StagedLinkRecord]) -> Vec<Group> {
+    let mut groups: Vec<Group> = Vec::new();
+    for record in staged {
+        let item = ItemRow {
+            id: record.id.clone(),
+            name: record.link.filename.clone(),
+            host: record.link.host.clone(),
+            size: record.link.file_size,
+            online: record.link.availability,
+            folder: record.download_folder.clone(),
+            ..ItemRow::default()
+        };
+        match groups.iter_mut().find(|g| g.key == record.package_name) {
+            Some(group) => group.items.push(item),
+            None => groups.push(Group {
+                key: record.package_name.clone(),
+                name: record.package_name.clone(),
+                items: vec![item],
+            }),
+        }
+    }
+    groups
+}
+
+fn marked_bytes(snapshot: &ByteRangeSnapshot) -> u64 {
+    snapshot.marked_areas.iter().map(|(_, len)| len).sum()
+}
+
+/// `done / total` clamped to 0..=1 in 0.1% steps; an empty total counts as nothing to do.
+fn ratio(done: u64, total: u64) -> f32 {
+    if total == 0 {
+        return 0.0;
+    }
+    let permille = u128::from(done.min(total)) * 1000 / u128::from(total);
+    f32::from(u16::try_from(permille).unwrap_or(1000)) / 1000.0
+}
+
+fn progress_label(progress: Option<f32>, done: u64) -> String {
+    progress.map_or_else(|| format_bytes(done), |p| format!("{:.0}%", p * 100.0))
+}
+
+fn speed_label(speed: u64) -> String {
+    if speed == 0 {
+        String::new()
+    } else {
+        format_rate(speed)
+    }
+}
+
+/// The six Settings fields as typed; only [`SettingsForm::merge`] turns them into config.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SettingsForm {
+    pub download_dir: String,
+    pub max_concurrent: String,
+    pub max_chunks: String,
+    pub collision: CollisionPolicy,
+    pub auto_extract: bool,
+    pub passwords: String,
+}
+
+impl SettingsForm {
+    pub fn from_config(config: &AppConfig) -> Self {
+        Self {
+            download_dir: config.default_download_dir.clone(),
+            max_concurrent: config.max_concurrent_downloads.to_string(),
+            max_chunks: config.max_chunks_per_download.to_string(),
+            collision: config.collision_policy,
+            auto_extract: config.extraction.auto_extract_enabled,
+            passwords: config.extraction.passwords.join("\n"),
+        }
+    }
+
+    /// Validates and writes the six fields onto `fresh`, leaving every other field as the core has it.
+    pub fn merge(&self, mut fresh: AppConfig) -> Result<AppConfig, String> {
+        let dir = self.download_dir.trim();
+        if dir.is_empty() {
+            return Err("Download folder must not be empty".to_owned());
+        }
+        dir.clone_into(&mut fresh.default_download_dir);
+        fresh.max_concurrent_downloads =
+            positive(&self.max_concurrent, "Max concurrent downloads")?;
+        fresh.max_chunks_per_download = positive(&self.max_chunks, "Max chunks per download")?;
+        fresh.collision_policy = self.collision;
+        fresh.extraction.auto_extract_enabled = self.auto_extract;
+        fresh.extraction.passwords = self
+            .passwords
+            .lines()
+            .map(str::trim)
+            .filter(|p| !p.is_empty())
+            .map(str::to_owned)
+            .collect();
+        Ok(fresh)
+    }
+}
+
+fn positive(value: &str, field: &str) -> Result<usize, String> {
+    match value.trim().parse::<usize>() {
+        Ok(n) if n >= 1 => Ok(n),
+        _ => Err(format!("{field} must be a whole number of at least 1")),
+    }
+}
+
+pub const fn collision_label(policy: CollisionPolicy) -> &'static str {
+    match policy {
+        CollisionPolicy::AutoRename => "Rename new file",
+        CollisionPolicy::Skip => "Skip download",
+        CollisionPolicy::Overwrite => "Overwrite",
+    }
+}
+
+pub fn is_container(path: &Path) -> bool {
+    path.extension().and_then(|e| e.to_str()).is_some_and(|e| {
+        CONTAINER_EXTENSIONS
+            .iter()
+            .any(|c| e.eq_ignore_ascii_case(c))
+    })
+}
+
+pub fn format_bytes(bytes: u64) -> String {
+    const UNITS: [&str; 4] = ["KiB", "MiB", "GiB", "TiB"];
+    if bytes < 1024 {
+        return format!("{bytes} B");
+    }
+    let mut unit = 0;
+    let mut scaled = bytes;
+    while scaled >= 1024 * 1024 && unit < UNITS.len() - 1 {
+        scaled /= 1024;
+        unit += 1;
+    }
+    let tenths = scaled * 10 / 1024;
+    format!("{}.{} {}", tenths / 10, tenths % 10, UNITS[unit])
 }
 
 pub fn format_rate(bytes_per_sec: u64) -> String {
@@ -124,8 +514,45 @@ pub fn first_run_download_dir(saved: &str, data_dir: &Path) -> Option<PathBuf> {
 mod tests {
     use super::*;
 
+    fn item(id: &str, size: Option<u64>, done: u64, status: DownloadStatus) -> ItemRow {
+        ItemRow {
+            id: id.into(),
+            name: id.into(),
+            size,
+            done,
+            status: Some(status),
+            ..ItemRow::default()
+        }
+    }
+
+    fn group(key: &str, items: Vec<ItemRow>) -> Group {
+        Group {
+            key: key.into(),
+            name: key.into(),
+            items,
+        }
+    }
+
+    fn sample() -> Tree {
+        let mut tree = Tree::default();
+        tree.set_groups(
+            vec![
+                group(
+                    "p1",
+                    vec![
+                        item("a", Some(100), 50, DownloadStatus::Running),
+                        item("b", Some(100), 0, DownloadStatus::Queued),
+                    ],
+                ),
+                group("p2", vec![item("c", Some(10), 0, DownloadStatus::Queued)]),
+            ],
+            None,
+        );
+        tree
+    }
+
     #[test]
-    fn stats_redraw_and_errors_stick_until_replaced() {
+    fn events_route_to_rows_or_refresh() {
         let mut state = ShellState::default();
         let tick = CoreEvent::Stats {
             speed: 2048,
@@ -133,34 +560,185 @@ mod tests {
         };
         assert_eq!(state.apply(&tick), Update::Redraw);
         assert_eq!((state.speed, state.active), (2048, 2));
-
         let failed = CoreEvent::ItemState {
             item_id: "a".into(),
             status: DownloadStatus::Failed,
             error: Some("HTTP 404".into()),
         };
-        assert_eq!(state.apply(&failed), Update::Refresh);
-        let ok = CoreEvent::ItemState {
-            item_id: "b".into(),
-            status: DownloadStatus::Completed,
-            error: None,
-        };
-        state.apply(&ok);
+        assert_eq!(state.apply(&failed), Update::Rows);
+        for status in [DownloadStatus::Completed, DownloadStatus::Skipped] {
+            let done = CoreEvent::ItemState {
+                item_id: "b".into(),
+                status,
+                error: None,
+            };
+            assert_eq!(state.apply(&done), Update::Refresh);
+        }
         assert_eq!(state.last_error.as_deref(), Some("HTTP 404"));
-    }
-
-    #[test]
-    fn progress_is_ignored_and_changes_refresh() {
-        let mut state = ShellState::default();
         let progress = CoreEvent::ItemProgress {
             item_id: "a".into(),
             done: 1,
             total: None,
             speed: 1,
         };
-        assert_eq!(state.apply(&progress), Update::Nothing);
+        assert_eq!(state.apply(&progress), Update::Rows);
         assert_eq!(state.apply(&CoreEvent::DownloadsChanged), Update::Refresh);
         assert_eq!(state.apply(&CoreEvent::LinkGrabberChanged), Update::Refresh);
+    }
+
+    #[test]
+    fn rows_flatten_and_collapse_moves_selection() {
+        let mut tree = sample();
+        assert_eq!(tree.rows.len(), 5);
+        // Selected file "b" (row 2) is hidden by collapsing p1: selection moves to p1.
+        assert_eq!(tree.toggle(0, Some(2)), Some(0));
+        assert_eq!(
+            tree.rows,
+            vec![Row::Package(0), Row::Package(1), Row::Item(1, 0)]
+        );
+        // A selection outside the collapsed package follows its row.
+        assert_eq!(tree.toggle(0, Some(2)), Some(4));
+        assert_eq!(tree.toggle(1, None), None);
+        // Collapse state survives a refresh; selection is clamped.
+        assert_eq!(tree.set_groups(sample().groups, Some(9)), Some(3));
+        assert!(!tree.is_expanded(1));
+        assert_eq!(tree.set_groups(Vec::new(), Some(0)), None);
+        assert_eq!(tree.group_of(0).map(|g| g.key.as_str()), None);
+    }
+
+    #[test]
+    fn selected_file_maps_to_its_package() {
+        let tree = sample();
+        assert_eq!(tree.group_of(4).map(|g| g.key.as_str()), Some("p2"));
+        assert_eq!(tree.group_of(1).map(|g| g.key.as_str()), Some("p1"));
+    }
+
+    #[test]
+    fn live_events_patch_rows_in_place() {
+        let mut tree = sample();
+        let progress = CoreEvent::ItemProgress {
+            item_id: "b".into(),
+            done: 25,
+            total: Some(100),
+            speed: 4096,
+        };
+        assert!(tree.apply(&progress));
+        assert_eq!(tree.download_cell(2, PROGRESS_COL), "25%");
+        assert_eq!(tree.download_cell(2, 4), "4 KiB/s");
+        assert_eq!(tree.download_cell(0, PROGRESS_COL), "38%");
+        let paused = CoreEvent::ItemState {
+            item_id: "b".into(),
+            status: DownloadStatus::Paused,
+            error: None,
+        };
+        assert!(tree.apply(&paused));
+        assert_eq!(tree.download_cell(2, 4), "");
+        assert_eq!(tree.download_cell(2, 5), "paused");
+        let unknown = CoreEvent::ItemProgress {
+            item_id: "zz".into(),
+            done: 1,
+            total: None,
+            speed: 1,
+        };
+        assert!(!tree.apply(&unknown));
+        assert!(!tree.apply(&CoreEvent::DownloadsChanged));
+    }
+
+    #[test]
+    fn progress_edge_cases() {
+        let mut tree = Tree::default();
+        tree.set_groups(
+            vec![
+                group(
+                    "empty",
+                    vec![item("z", Some(0), 0, DownloadStatus::Completed)],
+                ),
+                group(
+                    "unknown",
+                    vec![
+                        item("u", None, 3 * 1024 * 1024, DownloadStatus::Running),
+                        item("k", Some(10), 10, DownloadStatus::Running),
+                    ],
+                ),
+            ],
+            None,
+        );
+        assert_eq!(tree.progress(0), Some(1.0));
+        assert_eq!(tree.progress(1), Some(1.0));
+        // An unknown size leaves the package bar empty and shows bytes instead.
+        assert_eq!(tree.progress(2), None);
+        assert_eq!(tree.download_cell(2, PROGRESS_COL), "3.0 MiB");
+        assert_eq!(tree.download_cell(4, PROGRESS_COL), "100%");
+        assert!((ratio(0, 0)).abs() < f32::EPSILON);
+        assert!((ratio(5, 3) - 1.0).abs() < f32::EPSILON);
+    }
+
+    #[test]
+    fn paused_items_start_from_their_byte_map() {
+        let snapshot = ByteRangeSnapshot {
+            final_size: Some(100),
+            marked_areas: vec![(0, 30), (50, 10)],
+        };
+        assert_eq!(marked_bytes(&snapshot), 40);
+    }
+
+    #[test]
+    fn ten_thousand_rows_flatten_and_collapse() {
+        let items = (0..10_000)
+            .map(|i| item(&i.to_string(), Some(1), 0, DownloadStatus::Queued))
+            .collect();
+        let mut tree = Tree::default();
+        tree.set_groups(vec![group("big", items)], None);
+        assert_eq!(tree.rows.len(), 10_001);
+        assert_eq!(tree.download_cell(10_000, 0), "9999");
+        assert_eq!(tree.toggle(0, Some(10_000)), Some(0));
+        assert_eq!(tree.rows.len(), 1);
+    }
+
+    #[test]
+    fn settings_merge_keeps_other_fields_and_validates() {
+        let mut fresh = AppConfig {
+            speed_limit_bytes_per_sec: Some(1024),
+            clipboard_monitor_enabled: false,
+            ..AppConfig::default()
+        };
+        fresh.extraction.smart_subfolder = false;
+        let mut form = SettingsForm::from_config(&fresh);
+        form.download_dir = " D:/Media ".into();
+        form.max_concurrent = " 3 ".into();
+        form.collision = CollisionPolicy::Skip;
+        form.auto_extract = false;
+        form.passwords = "one\n\n two \n".into();
+        let merged = form.merge(fresh.clone()).expect("valid form");
+        assert_eq!(merged.default_download_dir, "D:/Media");
+        assert_eq!(merged.max_concurrent_downloads, 3);
+        assert_eq!(merged.collision_policy, CollisionPolicy::Skip);
+        assert!(!merged.extraction.auto_extract_enabled);
+        assert_eq!(merged.extraction.passwords, ["one", "two"]);
+        assert_eq!(merged.speed_limit_bytes_per_sec, Some(1024));
+        assert!(!merged.clipboard_monitor_enabled);
+        assert!(!merged.extraction.smart_subfolder);
+        assert_eq!(SettingsForm::from_config(&merged).passwords, "one\ntwo");
+
+        for (field, value) in [("chunks", "0"), ("chunks", "x"), ("dir", "  ")] {
+            let mut bad = SettingsForm::from_config(&fresh);
+            match field {
+                "chunks" => bad.max_chunks = value.into(),
+                _ => bad.download_dir = value.into(),
+            }
+            assert!(bad.merge(fresh.clone()).is_err(), "{field}={value:?}");
+        }
+    }
+
+    #[test]
+    fn containers_and_sizes() {
+        assert!(is_container(Path::new("a/b.DLC")));
+        assert!(is_container(Path::new("x.rsdf")));
+        assert!(!is_container(Path::new("movie.mkv")));
+        assert!(!is_container(Path::new("ccf")));
+        assert_eq!(format_bytes(512), "512 B");
+        assert_eq!(format_bytes(1536), "1.5 KiB");
+        assert_eq!(format_bytes(5 * 1024 * 1024 * 1024), "5.0 GiB");
     }
 
     #[test]

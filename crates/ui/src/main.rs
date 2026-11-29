@@ -2,6 +2,7 @@
 
 mod shell;
 mod state;
+mod tables;
 
 use std::error::Error;
 use std::path::{Path, PathBuf};
@@ -61,6 +62,7 @@ fn shutdown(rt: &Handle, core: &CoreClient) {
 fn main() -> Result<(), BoxError> {
     let rt = Runtime::new()?;
     let core = rt.block_on(open_core(&data_dir()))?;
+    let config = rt.block_on(core.config());
     let handle = rt.handle().clone();
     gpui_kit::application()
         .with_assets(gpui_kit::assets::Assets)
@@ -81,8 +83,8 @@ fn main() -> Result<(), BoxError> {
                 }),
                 ..WindowOptions::default()
             };
-            if let Err(e) = gpui_kit::open_window(options, cx, |_, cx| {
-                cx.new(|cx| Shell::new(core, handle, cx))
+            if let Err(e) = gpui_kit::open_window(options, cx, |window, cx| {
+                cx.new(|cx| Shell::new(core, handle, &config, window, cx))
             }) {
                 tracing::error!("cannot open window: {e}");
                 cx.quit();

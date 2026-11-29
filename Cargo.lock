@@ -2022,7 +2022,6 @@ dependencies = [
 name = "fetchdeck-ui"
 version = "0.1.0"
 dependencies = [
- "arboard",
  "dirs 7.0.0",
  "fetchdeck-core",
  "fetchdeck-plugin-rt",

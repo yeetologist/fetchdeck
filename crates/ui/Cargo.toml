@@ -13,7 +13,6 @@ name = "fetchdeck"
 path = "src/main.rs"
 
 [dependencies]
-arboard.workspace = true
 dirs = "7.0.0"
 fetchdeck-core = { path = "../core" }
 fetchdeck-plugin-rt = { path = "../plugin-rt" }

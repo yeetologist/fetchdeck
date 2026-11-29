@@ -1,38 +1,80 @@
-//! Main window: toolbar, tabs with one-line summaries, status bar.
+//! Main window: toolbar, Downloads / `LinkGrabber` tables, Settings form, status bar.
 
 use std::fmt::Display;
 use std::future::Future;
+use std::path::PathBuf;
 
-use fetchdeck_core::client::{CoreClient, CoreError};
+use fetchdeck_core::client::{CoreClient, CoreError, CoreEvent};
+use fetchdeck_core::storage::AppConfig;
 use gpui_kit::component::button::{Button, ButtonVariants};
+use gpui_kit::component::checkbox::Checkbox;
+use gpui_kit::component::input::{Input, InputState, Textarea, TextareaState};
 use gpui_kit::component::label::Label;
 use gpui_kit::component::menu::{DropdownMenu, PopupMenuItem};
 use gpui_kit::component::status_bar::StatusBar;
 use gpui_kit::component::switch::Switch;
 use gpui_kit::component::tab::TabBar;
-use gpui_kit::component::{h_flex, v_flex};
-use gpui_kit::{Context, IntoElement, ParentElement, Render, Styled, Window, div};
+use gpui_kit::component::table::{DataTable, TableState};
+use gpui_kit::component::{WindowExt, h_flex, v_flex};
+use gpui_kit::{
+    AppContext, Context, Entity, ExternalPaths, InteractiveElement, IntoElement, ParentElement,
+    PathPromptOptions, Render, Styled, Window, div, px,
+};
 use tokio::runtime::Handle;
 use tokio::sync::broadcast::error::RecvError;
 
 use crate::state::{
-    LINKGRABBER_TAB, SPEED_PRESETS, ShellState, TABS, Update, custom_limit, format_rate,
-    limit_label,
+    COLLISION_POLICIES, Group, LINKGRABBER_TAB, SPEED_PRESETS, SettingsForm, ShellState, TABS,
+    Update, collision_label, custom_limit, download_groups, format_rate, grabber_groups,
+    is_container, limit_label,
 };
+use crate::tables::{Kind, PackageAction, TreeTable};
+
+type Table = Entity<TableState<TreeTable>>;
 
 pub struct Shell {
     core: CoreClient,
     rt: Handle,
     state: ShellState,
+    downloads: Table,
+    grabber: Table,
+    links: Entity<TextareaState>,
+    dir: Entity<InputState>,
+    max_concurrent: Entity<InputState>,
+    max_chunks: Entity<InputState>,
+    passwords: Entity<TextareaState>,
+    /// Settings choices without an input entity; only loaded at start and after Save.
+    form: SettingsForm,
 }
 
 impl Shell {
-    pub fn new(core: CoreClient, rt: Handle, cx: &mut Context<Self>) -> Self {
-        let shell = Self {
+    pub fn new(
+        core: CoreClient,
+        rt: Handle,
+        config: &AppConfig,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let me = cx.weak_entity();
+        let table = |kind, window: &mut Window, cx: &mut Context<Self>| {
+            let delegate = TreeTable::new(kind, me.clone());
+            cx.new(|cx| TableState::new(delegate, window, cx))
+        };
+        let mut shell = Self {
+            downloads: table(Kind::Downloads, window, cx),
+            grabber: table(Kind::Grabber, window, cx),
+            links: cx.new(|cx| TextareaState::new(window, cx).rows(10)),
+            dir: cx.new(|cx| InputState::new(window, cx)),
+            max_concurrent: cx.new(|cx| InputState::new(window, cx)),
+            max_chunks: cx.new(|cx| InputState::new(window, cx)),
+            passwords: cx.new(|cx| TextareaState::new(window, cx).rows(4)),
+            form: SettingsForm::from_config(config),
             core,
             rt,
             state: ShellState::default(),
         };
+        shell.state.load(config);
+        shell.fill_form(SettingsForm::from_config(config), window, cx);
         shell.listen(cx);
         shell.refresh(cx);
         shell
@@ -43,7 +85,7 @@ impl Shell {
         &self,
         cx: &mut Context<Self>,
         fut: impl Future<Output = Result<T, E>> + Send + 'static,
-        done: impl FnOnce(&mut Self, T) + 'static,
+        done: impl FnOnce(&mut Self, T, &mut Context<Self>) + 'static,
     ) where
         T: Send + 'static,
         E: Display + Send + 'static,
@@ -57,7 +99,7 @@ impl Shell {
             };
             this.update(cx, |this, cx| {
                 match result {
-                    Ok(value) => done(this, value),
+                    Ok(value) => done(this, value, cx),
                     Err(e) => this.state.last_error = Some(e),
                 }
                 cx.notify();
@@ -71,16 +113,10 @@ impl Shell {
         let mut events = self.core.subscribe();
         cx.spawn(async move |this, cx| {
             loop {
-                let update = match events.recv().await {
-                    Ok(event) => this.update(cx, |this, _| this.state.apply(&event)),
-                    Err(RecvError::Lagged(_)) => Ok(Update::Refresh),
+                let alive = match events.recv().await {
+                    Ok(event) => this.update(cx, |this, cx| this.on_event(&event, cx)),
+                    Err(RecvError::Lagged(_)) => this.update(cx, |this, cx| this.refresh(cx)),
                     Err(RecvError::Closed) => break,
-                };
-                let alive = match update {
-                    Ok(Update::Nothing) => Ok(()),
-                    Ok(Update::Redraw) => this.update(cx, |_, cx| cx.notify()),
-                    Ok(Update::Refresh) => this.update(cx, |this, cx| this.refresh(cx)),
-                    Err(e) => Err(e),
                 };
                 if alive.is_err() {
                     break;
@@ -88,6 +124,23 @@ impl Shell {
             }
         })
         .detach();
+    }
+
+    fn on_event(&mut self, event: &CoreEvent, cx: &mut Context<Self>) {
+        match self.state.apply(event) {
+            Update::Redraw => cx.notify(),
+            Update::Rows => {
+                self.downloads.update(cx, |table, cx| {
+                    if table.delegate_mut().tree.apply(event) {
+                        cx.notify();
+                    }
+                });
+                if matches!(event, CoreEvent::ItemState { error: Some(_), .. }) {
+                    cx.notify();
+                }
+            }
+            Update::Refresh => self.refresh(cx),
+        }
     }
 
     fn refresh(&self, cx: &mut Context<Self>) {
@@ -99,26 +152,216 @@ impl Shell {
                 let staged = core.link_grabber().await?;
                 Ok::<_, CoreError>((downloads, staged, core.config().await))
             },
-            |this, (downloads, staged, config)| this.state.load(&downloads, &staged, &config),
+            |this, (downloads, staged, config), cx| {
+                this.state.load(&config);
+                load_table(&this.downloads, download_groups(&downloads), cx);
+                load_table(&this.grabber, grabber_groups(&staged), cx);
+            },
         );
     }
 
-    fn add_links_from_clipboard(&self, cx: &mut Context<Self>) {
+    pub fn package_action(&self, action: PackageAction, id: String, cx: &mut Context<Self>) {
         let core = self.core.clone();
         self.call(
             cx,
             async move {
-                // arboard's Clipboard is not Send-safe everywhere: create and use it on one blocking thread.
-                let text = tokio::task::spawn_blocking(|| {
-                    arboard::Clipboard::new().and_then(|mut c| c.get_text())
-                })
-                .await
-                .map_err(|e| e.to_string())?
-                .map_err(|e| format!("clipboard: {e}"))?;
-                core.add_links(&text).await.map_err(|e| e.to_string())
+                match action {
+                    PackageAction::Start => core.start(&id).await,
+                    PackageAction::Pause => core.pause(&id).await,
+                    PackageAction::Remove => core.remove(&id).await,
+                }
             },
-            |this, _| this.state.tab = LINKGRABBER_TAB,
+            |_, (), _| {},
         );
+    }
+
+    fn open_add_links(&self, window: &mut Window, cx: &mut Context<Self>) {
+        let text = cx
+            .read_from_clipboard()
+            .and_then(|item| item.text())
+            .unwrap_or_default();
+        self.links
+            .update(cx, |input, cx| input.set_value(text, window, cx));
+        let (links, shell) = (self.links.clone(), cx.weak_entity());
+        window.open_dialog(cx, move |dialog, _, _| {
+            let (links, open, add) = (links.clone(), shell.clone(), shell.clone());
+            dialog
+                .title("Add Links")
+                .w(px(600.))
+                .child(Textarea::new(&links))
+                .footer(
+                    h_flex()
+                        .gap_2()
+                        .justify_end()
+                        .child(
+                            Button::new("open-container")
+                                .label("Open container…")
+                                .on_click(move |_, window, cx| {
+                                    window.close_dialog(cx);
+                                    open.update(cx, |_, cx| Self::pick_containers(cx)).ok();
+                                }),
+                        )
+                        .child(Button::new("add").primary().label("Add").on_click(
+                            move |_, window, cx| {
+                                let text = links.read(cx).value().to_string();
+                                window.close_dialog(cx);
+                                add.update(cx, |this, cx| this.add_links(text, cx)).ok();
+                            },
+                        )),
+                )
+        });
+    }
+
+    fn add_links(&self, text: String, cx: &mut Context<Self>) {
+        let core = self.core.clone();
+        self.call(
+            cx,
+            async move { core.add_links(&text).await },
+            |this, _, _| this.state.tab = LINKGRABBER_TAB,
+        );
+    }
+
+    // shortcut: the native picker has no extension filter; non-containers are reported after picking.
+    fn pick_containers(cx: &mut Context<Self>) {
+        let picked = cx.prompt_for_paths(PathPromptOptions {
+            files: true,
+            directories: false,
+            multiple: true,
+            prompt: Some("Open container".into()),
+        });
+        cx.spawn(async move |this, cx| {
+            let paths = picked.await;
+            this.update(cx, |this, cx| match paths {
+                Ok(Ok(Some(paths))) => this.add_containers(paths, cx),
+                Ok(Err(e)) => {
+                    this.state.last_error = Some(e.to_string());
+                    cx.notify();
+                }
+                _ => {}
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    fn add_containers(&mut self, paths: Vec<PathBuf>, cx: &mut Context<Self>) {
+        let (containers, others): (Vec<_>, Vec<_>) =
+            paths.into_iter().partition(|p| is_container(p));
+        if !others.is_empty() {
+            let names: Vec<_> = others.iter().map(|p| p.display().to_string()).collect();
+            self.state.last_error = Some(format!(
+                "Not a .dlc/.ccf/.rsdf container: {}",
+                names.join(", ")
+            ));
+            cx.notify();
+        }
+        if containers.is_empty() {
+            return;
+        }
+        let core = self.core.clone();
+        self.call(
+            cx,
+            async move {
+                for path in &containers {
+                    core.add_container(path).await?;
+                }
+                Ok::<_, CoreError>(())
+            },
+            |this, (), _| this.state.tab = LINKGRABBER_TAB,
+        );
+    }
+
+    fn confirm_selected(&mut self, cx: &mut Context<Self>) {
+        let grabber = self.grabber.read(cx);
+        let package = grabber
+            .selected_row()
+            .and_then(|row| grabber.delegate().tree.group_of(row))
+            .map(|g| g.key.clone());
+        let Some(package) = package else {
+            self.state.last_error = Some("Select a LinkGrabber row first".to_owned());
+            cx.notify();
+            return;
+        };
+        let core = self.core.clone();
+        self.call(
+            cx,
+            async move { core.confirm(&[package]).await },
+            |_, _, _| {},
+        );
+    }
+
+    fn fill_form(&mut self, form: SettingsForm, window: &mut Window, cx: &mut Context<Self>) {
+        for (input, value) in [
+            (&self.dir, &form.download_dir),
+            (&self.max_concurrent, &form.max_concurrent),
+            (&self.max_chunks, &form.max_chunks),
+        ] {
+            input.update(cx, |input, cx| input.set_value(value.clone(), window, cx));
+        }
+        self.passwords.update(cx, |input, cx| {
+            input.set_value(form.passwords.clone(), window, cx);
+        });
+        self.form = form;
+    }
+
+    fn read_form(&self, cx: &Context<Self>) -> SettingsForm {
+        SettingsForm {
+            download_dir: self.dir.read(cx).value().to_string(),
+            max_concurrent: self.max_concurrent.read(cx).value().to_string(),
+            max_chunks: self.max_chunks.read(cx).value().to_string(),
+            passwords: self.passwords.read(cx).value().to_string(),
+            ..self.form.clone()
+        }
+    }
+
+    /// Merges the form onto a fresh config so toolbar changes and hidden fields survive.
+    fn save_settings(&self, window: &mut Window, cx: &mut Context<Self>) {
+        let (form, core) = (self.read_form(cx), self.core.clone());
+        let task = self.rt.spawn(async move {
+            let merged = form.merge(core.config().await)?;
+            core.update_config(merged.clone())
+                .await
+                .map_err(|e| e.to_string())?;
+            Ok::<_, String>(merged)
+        });
+        cx.spawn_in(window, async move |this, cx| {
+            let result = task.await.map_err(|e| e.to_string()).and_then(|r| r);
+            this.update_in(cx, |this, window, cx| {
+                match result {
+                    Ok(config) => {
+                        this.state.last_error = None;
+                        this.state.load(&config);
+                        this.fill_form(SettingsForm::from_config(&config), window, cx);
+                    }
+                    Err(e) => this.state.last_error = Some(e),
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    fn browse_folder(window: &mut Window, cx: &mut Context<Self>) {
+        let picked = cx.prompt_for_paths(PathPromptOptions {
+            files: false,
+            directories: true,
+            multiple: false,
+            prompt: Some("Download folder".into()),
+        });
+        cx.spawn_in(window, async move |this, cx| {
+            if let Ok(Ok(Some(paths))) = picked.await
+                && let Some(dir) = paths.into_iter().next()
+            {
+                this.update_in(cx, |this, window, cx| {
+                    let dir = dir.display().to_string();
+                    this.dir
+                        .update(cx, |input, cx| input.set_value(dir, window, cx));
+                })
+                .ok();
+            }
+        })
+        .detach();
     }
 
     fn set_speed_limit(&self, limit: Option<u64>, cx: &mut Context<Self>) {
@@ -126,7 +369,7 @@ impl Shell {
         self.call(
             cx,
             async move { core.set_speed_limit(limit).await },
-            move |this, ()| this.state.speed_limit = limit,
+            move |this, (), _| this.state.speed_limit = limit,
         );
     }
 
@@ -135,7 +378,7 @@ impl Shell {
         self.call(
             cx,
             async move { core.set_clipboard_monitor(enabled).await },
-            move |this, ()| this.state.clipboard_monitor = enabled,
+            move |this, (), _| this.state.clipboard_monitor = enabled,
         );
     }
 
@@ -169,7 +412,7 @@ impl Shell {
                     .label("Start")
                     .on_click(cx.listener(|this, _, _, cx| {
                         let core = this.core.clone();
-                        this.call(cx, async move { core.start_all().await }, |_, ()| {});
+                        this.call(cx, async move { core.start_all().await }, |_, (), _| {});
                     })),
             )
             .child(
@@ -183,16 +426,120 @@ impl Shell {
                                 core.pause_all().await;
                                 Ok::<_, CoreError>(())
                             },
-                            |_, ()| {},
+                            |_, (), _| {},
                         );
                     })),
             )
             .child(
                 Button::new("add-links")
                     .label("Add Links")
-                    .on_click(cx.listener(|this, _, _, cx| this.add_links_from_clipboard(cx))),
+                    .on_click(cx.listener(|this, _, window, cx| this.open_add_links(window, cx))),
             )
             .child(speed)
+    }
+
+    fn grabber_view(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        v_flex()
+            .size_full()
+            .gap_2()
+            .child(
+                h_flex()
+                    .gap_2()
+                    .child(
+                        Button::new("confirm-selected")
+                            .label("Confirm selected")
+                            .on_click(cx.listener(|this, _, _, cx| this.confirm_selected(cx))),
+                    )
+                    .child(
+                        Button::new("confirm-all")
+                            .primary()
+                            .label("Confirm all")
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                let core = this.core.clone();
+                                this.call(
+                                    cx,
+                                    async move { core.confirm_all().await },
+                                    |_, _, _| {},
+                                );
+                            })),
+                    ),
+            )
+            .child(div().flex_1().child(DataTable::new(&self.grabber)))
+    }
+
+    fn settings_view(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let entity = cx.entity();
+        let current = self.form.collision;
+        let collision = Button::new("collision")
+            .label(collision_label(current))
+            .dropdown_menu(move |mut menu, _, _| {
+                for policy in COLLISION_POLICIES {
+                    let entity = entity.clone();
+                    menu = menu.item(
+                        PopupMenuItem::new(collision_label(policy))
+                            .checked(policy == current)
+                            .on_click(move |_, _, cx| {
+                                entity.update(cx, |this, cx| {
+                                    this.form.collision = policy;
+                                    cx.notify();
+                                });
+                            }),
+                    );
+                }
+                menu
+            });
+        let field = |label: &'static str, input: &Entity<InputState>| {
+            v_flex()
+                .gap_1()
+                .child(Label::new(label))
+                .child(Input::new(input))
+        };
+        v_flex()
+            .gap_3()
+            .max_w(px(560.))
+            .child(
+                v_flex().gap_1().child(Label::new("Download folder")).child(
+                    h_flex()
+                        .gap_2()
+                        .child(div().flex_1().child(Input::new(&self.dir)))
+                        .child(Button::new("browse").label("Browse…").on_click(
+                            cx.listener(|_, _, window, cx| Self::browse_folder(window, cx)),
+                        )),
+                ),
+            )
+            .child(field("Max concurrent downloads", &self.max_concurrent))
+            .child(field("Max chunks per download", &self.max_chunks))
+            .child(
+                v_flex()
+                    .gap_1()
+                    .child(Label::new("When the file already exists"))
+                    .child(collision),
+            )
+            .child(
+                Checkbox::new("auto-extract")
+                    .label("Extract archives after download")
+                    .checked(self.form.auto_extract)
+                    .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                        this.form.auto_extract = *checked;
+                        cx.notify();
+                    })),
+            )
+            .child(
+                v_flex()
+                    .gap_1()
+                    .child(Label::new("Archive passwords (one per line)"))
+                    .child(Textarea::new(&self.passwords)),
+            )
+            .child(Label::new(
+                "Max chunks and the existing-file rule apply to downloads started after saving; \
+                 the folder applies to links added after saving.",
+            ))
+            .child(
+                Button::new("save-settings")
+                    .primary()
+                    .label("Save")
+                    .on_click(cx.listener(|this, _, window, cx| this.save_settings(window, cx))),
+            )
     }
 
     fn status_bar(&self, cx: &mut Context<Self>) -> impl IntoElement {
@@ -215,15 +562,31 @@ impl Shell {
     }
 }
 
+/// Swaps a table's rows, keeping the selection on a row that still exists.
+fn load_table(table: &Table, groups: Vec<Group>, cx: &mut Context<Shell>) {
+    table.update(cx, |table, cx| {
+        let selected = table.selected_row();
+        match table.delegate_mut().tree.set_groups(groups, selected) {
+            Some(ix) if Some(ix) != selected => table.set_selected_row(ix, cx),
+            None if selected.is_some() => table.clear_selection(cx),
+            _ => {}
+        }
+        cx.notify();
+    });
+}
+
 impl Render for Shell {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let summary = match self.state.tab {
-            0 => self.state.downloads.clone(),
-            LINKGRABBER_TAB => self.state.grabber.clone(),
-            _ => self.state.settings.clone(),
+        let body = match self.state.tab {
+            0 => DataTable::new(&self.downloads).into_any_element(),
+            LINKGRABBER_TAB => self.grabber_view(cx).into_any_element(),
+            _ => self.settings_view(cx).into_any_element(),
         };
         v_flex()
             .size_full()
+            .on_drop(cx.listener(|this, paths: &ExternalPaths, _, cx| {
+                this.add_containers(paths.paths().to_vec(), cx);
+            }))
             .child(self.toolbar(cx))
             .child(
                 TabBar::new("tabs")
@@ -234,7 +597,7 @@ impl Render for Shell {
                     }))
                     .children(TABS),
             )
-            .child(div().flex_1().p_4().child(Label::new(summary)))
+            .child(div().flex_1().p_4().child(body))
             .child(self.status_bar(cx))
     }
 }
