@@ -1,0 +1,48 @@
+[
+  {
+    "method": "GET",
+    "url": "https://cyberfile.me/AAAAAAAA~i",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><head><title>CyberFile</title><meta name=\"description\" content=\"Information about sample-file.bin\"/></head><body><p class=\"text-center\">Information about \"sample-file.bin\"</p><ul><li><span class=\"type--fine-print block\">Filesize:</span><span>2.00 MB</span></li><li><span class=\"type--fine-print block\">Status:</span><span>Active</span></li></ul></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://cyberfile.me/AAAAAAAA",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><head><title>sample-file.bin - CyberFile</title></head><body><script>showFileInformation(123456);</script></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://cyberfile.me/account/ajax/file_details",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":true,\"page_title\":\"sample-file.bin\",\"html\":\"<div class=\\\"image-name-title\\\">sample-file.bin</div><button type=\\\"button\\\" class=\\\"btn btn-info\\\" onClick=\\\"openUrl('https://cdn.example.invalid/AAAAAAAA/sample-file.bin?download_token=tok123456'); return false;\\\">Download</button>\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://cyberfile.me/MISSING1~i",
+    "status": 200,
+    "finalUrl": "https://cyberfile.me/error?e=File+not+found.",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><head><title>CyberFile</title></head><body><h1>Error</h1><div class=\"alert bg--error\">File not found.</div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://cyberfile.me/BLOCKED1~i",
+    "status": 403,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Just a moment...</title></head><body><div id=\"cf-chl-widget\">Checking your browser</div></body></html>"
+  }
+]

@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://cyberfile.me/folder/0123456789abcdef0123456789abcdef",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><head><title>Sample Folder Folder - CyberFile</title></head><body><script>$(document).ready(function(){ loadImages('folder', '42001', 1, 0, ''); });</script></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://cyberfile.me/account/ajax/load_files",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"page_title\":\"Sample Folder\",\"html\":\"<ol id=\\\"folderBreadcrumbs\\\"><a href=\\\"#\\\" class=\\\"btn btn-white\\\">Sample Folder</a></ol><div id=\\\"fileListing\\\"><div dtfullurl=\\\"https://cyberfile.me/AAAAAAAA\\\" dtfilename=\\\"sample-file.bin\\\" dtsizeraw=\\\"2097152\\\" fileId=\\\"123456\\\" class=\\\"fileIconLi\\\"></div><div dtfullurl=\\\"https://cyberfile.me/BBBBBBBB\\\" dtfilename=\\\"second-file.txt\\\" dtsizeraw=\\\"512\\\" fileId=\\\"123457\\\" class=\\\"fileIconLi\\\"></div></div>\"}"
+  }
+]
