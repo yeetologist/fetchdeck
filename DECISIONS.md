@@ -34,7 +34,7 @@ Decision:
   3. Container & archive support (DLC/CCF/RSDF decryption + auto-extract ZIP/RAR/7z).
 - **Phase 2 (Deferred / Out of Scope):** Account manager, CAPTCHA broker, remote HTTP/WS API.
 - **Permanently Dropped:** Swing/Synthetica UI, `svn_utils` (AppWorkUtils), MyJDownloader client, router reconnect/UPnP (`org.seamless`/`org.fourthline`), IRC chat (`org.schwering`), EventScripter/Rhino, SVN updater (`org.tmatesoft`), 1-to-1 Java hoster/decrypter plugins.
-Consequences: Cuts initial porting surface from 388 units to 12 focused workspace units across Waves 1–3.
+Consequences: Cuts initial porting surface from 388 units to 12 focused workspace units across Waves 1–3. (Updated 2026-11-30: Phase 2 scope and order accepted in ADR-017; the remote API uses HTTP + SSE per ADR-018.)
 
 ---
 
@@ -154,3 +154,76 @@ Status: accepted (2026-11-29)
 Context: Local toolchain is `rustc 1.100.0` on Windows x64, and the app targets desktop users across operating systems.
 Decision: Target Rust Edition 2024 with cross-platform-clean code and configure a GitHub Actions CI matrix (`.github/workflows/ci.yml` at the `rust/` standalone repo root, `yeetologist/fetchdeck`) across `windows-latest`, `ubuntu-latest`, and `macos-latest` immediately (running `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`, plus a `plugins-ts` job running `biome check .` and `bun run build`).
 Consequences: Platform regressions and lint drift are caught from the first commit.
+
+---
+
+## ADR-017: Phase 2 Scope, Order & Phase 1 Closeout
+Status: accepted (2026-11-30)
+Context: Phase 1 is complete (ADR-010 Wave 3 checkpoint). ADR-003 deferred the remote API, the account manager and the CAPTCHA broker to Phase 2. `HANDOFF.md` lists five Phase 1 shortcuts.
+Decision: Phase 2 is Wave 4. It runs five units, one at a time, in this order: `unit-14-phase1-closeout` → `unit-15-remote-server` → `unit-16-remote-client` → `unit-17-account-manager` → `unit-18-captcha-broker`. The remote API comes before the CAPTCHA broker because API clients double as external solvers (ADR-022). Accounts come before CAPTCHAs because CAPTCHAs mostly appear in login and resolve flows. Unit 14 closes three shortcuts: periodic `ByteRangeMap` checkpoints, honouring `smart_subfolder` / `delete_archives_after_extract`, and the `dlc_key_service_url` Settings field + CLI flag. Two shortcuts stay open: the file-picker extension filter and the broken-plugin retry on each hot-reload poll.
+Consequences: Phase 2 builds on a daemon-safe core (a crash no longer restarts files from byte 0), and every config field the API exposes is honoured.
+
+---
+
+## ADR-018: Remote API Transport, Topology & Event Semantics
+Status: accepted (2026-11-30); amends ADR-003 ("HTTP/WS" → HTTP + SSE) and completes ADR-013
+Context: `CoreClient` commands are request/response, and the only push channel is the one-way, lossy `CoreEvent` broadcast. The workspace has no HTTP server or WebSocket crate. `reqwest 0.12` is already a dependency of the core.
+Decision:
+- Transport is HTTP JSON under `/v1` with camelCase bodies, plus Server-Sent Events at `GET /v1/events`. The server uses `axum` 0.8 (its built-in `Sse`). The client is the existing `reqwest` byte stream with a small `data:` line parser. No WebSocket dependency.
+- New crate `crates/server` (`fetchdeck-server`) holds the router and `serve(core, addr, token)`, plus `[[bin]] fetchdeckd`. The desktop app links it, so an embedded (Local) core can also serve the API.
+- The Remote client lives in core (`client/remote.rs`). `CoreClient` wraps `enum Inner { Local(Arc<LocalCore>), Remote(RemoteCore) }` and each method dispatches with a `match`. Config shortcuts (`set_speed_limit`, `set_max_concurrent`, `set_clipboard_monitor`) and `confirm_all` stay read-modify-write helpers over `config` / `update_config` / `confirm`, so they need no routes.
+- Events stay lossy. On every SSE (re)connect, and when the server reports its broadcast lagged, the remote pump emits `CoreEvent::Resync` (never emitted by Local), and clients treat it exactly like `RecvError::Lagged`: they re-read snapshots. Reconnect is automatic with 1 s → 30 s capped backoff. There are no event IDs and no replay buffer.
+- Some operations are tied to one machine. `add_container` uploads raw bytes (`POST /v1/containers`, `X-Filename` header), and the server stages them through a temp file into the existing `add_container`. A Remote client watches its local clipboard and follows the flag it read at connect time or set itself. `default_download_dir` is a path on the daemon's filesystem. Errors travel as `{"error": "<display>"}` with a 4xx/5xx status and arrive as the new `CoreError::Remote(String)`.
+Consequences: The UI, CLI and daemon share one `CoreClient` API. Remote mode loses typed error variants (nothing matches on them today). Clipboard toggles made by other clients are seen only after reconnect.
+
+---
+
+## ADR-019: Remote API Auth & Bind Boundary
+Status: accepted (2026-11-30)
+Context: Other local users and DNS-rebinding web pages can reach a loopback listener. The API exposes download control and config, and later account and CAPTCHA operations.
+Decision:
+- Every route needs `Authorization: Bearer <token>`, SSE and loopback included. The check is constant-time (`subtle`).
+- The token is 32 random bytes from the OS RNG, hex-encoded. It is created on first serve at `<data_dir>/api-token` with owner-only permissions. Delete the file and restart to rotate it. Logs carry the file path, never the token.
+- The default bind is `127.0.0.1:7313`. Any other address needs an explicit `--bind` (daemon) or a Settings edit (desktop).
+- No CORS headers. No TLS inside the process: a non-loopback bind is documented to sit behind a reverse proxy, SSH tunnel or tailnet. There is one shared token, with no users or scopes.
+- The desktop app keeps the setting in `AppConfig.api_bind: Option<SocketAddr>` (`None` = off). It applies on restart. `PUT /v1/config` always keeps the current `api_bind`, so the API cannot widen its own exposure. Settings shows the token file path and a Copy-token button.
+- `fetchdeck --connect <url>` reads the token from `--token` or `FETCHDECK_TOKEN` and never opens a local DB. `fetchdeckd [--bind ADDR] [--data-dir DIR]`.
+Consequences: Without the token, a local attacker cannot drive the API, and neither can a browser page (cross-origin requests cannot add the header). Transport security off-host is the operator's job.
+
+---
+
+## ADR-020: Account Credential Storage at Rest
+Status: accepted (2026-11-30)
+Context: Hoster accounts need passwords that persist and work unattended on a headless daemon after a reboot. OS keyrings are often missing on headless Linux or NAS boxes, and a master password blocks unattended start.
+Decision: Store accounts in a new turso `accounts` table. The password, and any later session secret, is sealed with `chacha20poly1305` 0.10 (pure RustCrypto, matching the existing `cipher 0.4` generation). Each row has a random nonce, and the row id is the AAD. The key is 32 random bytes in `<data_dir>/secret.key` with owner-only permissions, created on first use. Hoster, username, enabled flag and status stay in plaintext so they can be listed. A password never leaves the core after `add_account`: no API response, event, `Debug` output or log contains one.
+Consequences: Leaks of DB copies, backups or sync folders don't expose credentials. Malware running as the same user does (no scheme here prevents that). Losing `secret.key` loses the stored passwords, and the accounts have to be re-entered.
+
+---
+
+## ADR-021: Account Model & Plugin Auth Handoff
+Status: accepted (2026-11-30)
+Context: Hoster plugins (ADR-004/012) currently have no credential input and one cookie jar per plugin. Account semantics (validity, premium, expiry, traffic left) are modeled from `svn_trunk`'s account classes, field meanings only (ADR-001).
+Decision:
+- A hoster can have many accounts. The resolver uses the first enabled account whose status allows use, in insertion order.
+- The SDK change is backward compatible:
+  - Optional `login(ctx, account: {username, password}): Promise<AccountInfo>` returning `{valid, premium?, expiresAt?, trafficLeftBytes?}`.
+  - `checkOnline` / `resolveDownload` take an optional third argument, `account?`.
+  - Helper `accountError(kind: "invalid" | "quota", message)` throws a tagged error, which the host maps to `PluginError::Account { kind }`.
+- The host detects `login` at load time and exposes it as `PluginManifest.supports_accounts`. Authors declare nothing.
+- Each account gets its own `reqwest` client and cookie jar, kept in memory only. Login is lazy before the first resolve and also runs on add or recheck.
+- On `invalid`, the host re-runs `login` once. If it fails again, the account is marked `Invalid` and the next account is tried. On `quota`, the account is marked `QuotaExhausted` (cleared by the next successful recheck) and the next account is tried. When all accounts are used up, the item falls back to a free (no-account) resolve.
+- Credentials only go to the plugin whose manifest `id` equals the account's `hoster`.
+- Surface: `CoreClient::{accounts, add_account, remove_account, set_account_enabled, recheck_account}`, `/v1/accounts` routes, and a GPUI Accounts tab. No CLI account commands (`fetchdeck-cli get` has no plugins).
+Consequences: Existing plugins keep working unchanged. Stated trust: a plugin sees its own hoster's plaintext password and, under ADR-012's any-domain fetch, could send it anywhere. Users trust a hoster plugin with that hoster's credentials.
+
+---
+
+## ADR-022: CAPTCHA Broker & Solver Boundary
+Status: accepted (2026-11-30)
+Context: Hosters gate downloads with image and token CAPTCHAs. ADR-003 drops `jd.captcha`. Built-in third-party solver services would need commercial API keys. GPUI has no webview.
+Decision:
+- Clean-room design. Plugins call `ctx.captcha.solve(challenge)`, where the challenge is `{kind: "image", mime, dataBase64, hint?}` or `{kind: "token", provider, siteKey, pageUrl}`, and get back a string answer.
+- The broker is a queue inside the core. It emits `CoreEvent::CaptchaChanged` on add and on remove. `CoreClient::captchas()` lists pending `CaptchaRequest {id, plugin, challenge, createdAt}` for resync, and `solve_captcha(id, Option<String>)` answers (`None` = skip). Routes: `GET /v1/captchas`, `POST /v1/captchas/{id}`.
+- Solvers are whoever answers. The GPUI app shows a modal for the oldest pending image challenge (answer field + Skip). Token challenges appear as a status-bar notice with Skip and can only be answered by an external Remote API client. No built-in solver services.
+- The plugin's call deadline (`host.rs` interrupt deadline) is disarmed while `solve` awaits and re-armed afterwards. A challenge expires after `AppConfig.captcha_timeout_secs` (default 300). A skipped or expired challenge throws in the plugin and surfaces as `PluginError::Captcha`, which fails the item with that message.
+Consequences: No solver-vendor code or keys. Any automation (a browser extension, a script, a paid solver bridge) plugs in through the authenticated API. Token CAPTCHAs need such a client.
