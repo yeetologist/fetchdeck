@@ -1,0 +1,38 @@
+[
+  {
+    "method": "GET",
+    "url": "https://filester.me/d/AAAAAAAA",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><head><title>sample-file.bin | filester.me</title><meta property=\"og:title\" content=\"sample-file.bin\"></head><body><h1 id=\"fileTitle\">sample-file.bin</h1><div><span>Size</span><span>2.00 MB</span></div><script>window.fileName = \"sample-file.bin\";</script></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://filester.me/v2/api/public/download",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"expires_in\":1800,\"file\":\"00000000-0000-0000-0000-000000000001.bin\",\"name\":\"sample-file.bin\",\"server\":\"https://cdn.example.invalid\",\"success\":true,\"token\":\"tok123456\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://filester.me/d/MISSING1",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><head><title>Page not found - filester.me</title></head><body><h1>Page not found</h1></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://filester.me/d/BLOCKED1",
+    "status": 403,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>DDoS-Guard</title></head><body>Checking your browser before accessing filester.me</body></html>"
+  }
+]

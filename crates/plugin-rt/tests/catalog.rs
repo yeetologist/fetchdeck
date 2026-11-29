@@ -555,3 +555,86 @@ async fn fileditch_album_decrypt() {
     );
     assert_eq!(decrypted.links[1].size_bytes, Some(512 * 1024));
 }
+
+#[tokio::test]
+async fn filester_online_and_resolve() {
+    let host = catalog_host(
+        &["filester", "filester-folder"],
+        &plugin_replay("hosters/filester/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://filester.me/d/AAAAAAAA")
+        .await
+        .expect("filester check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-file.bin"));
+    assert_eq!(online.size_bytes, Some(2_097_152));
+
+    let resolved = host
+        .resolve_download("https://filester.gg/d/AAAAAAAA")
+        .await
+        .expect("filester resolve_download");
+    assert_eq!(
+        resolved.url,
+        "https://cdn.example.invalid/v2/00000000-0000-0000-0000-000000000001.bin?token=tok123456&download=true&n=sample-file.bin"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample-file.bin"));
+    assert_eq!(
+        resolved.headers.get("Referer").map(String::as_str),
+        Some("https://filester.me/d/AAAAAAAA")
+    );
+}
+
+#[tokio::test]
+async fn filester_offline_and_challenge() {
+    let host = catalog_host(
+        &["filester", "filester-folder"],
+        &plugin_replay("hosters/filester/replay.json"),
+    )
+    .await;
+
+    let offline = host
+        .check_online("https://filester.me/d/MISSING1")
+        .await
+        .expect("filester offline check_online");
+    assert_eq!(offline.state, OnlineState::Offline);
+
+    let err = host
+        .check_online("https://filester.me/d/BLOCKED1")
+        .await
+        .expect_err("filester challenge should fail");
+    assert!(
+        matches!(err, PluginError::Execution(ref m) if m.contains("blocked by bot protection")),
+        "{err:?}"
+    );
+}
+
+#[tokio::test]
+async fn filester_folder_decrypt() {
+    let host = catalog_host(
+        &["filester", "filester-folder"],
+        &plugin_replay("decrypters/filester-folder/replay.json"),
+    )
+    .await;
+
+    let decrypted = host
+        .decrypt_links("https://filester.gg/f/0123456789abcdef")
+        .await
+        .expect("filester folder decrypt");
+    assert_eq!(decrypted.package_name.as_deref(), Some("Sample Folder"));
+    assert_eq!(decrypted.links.len(), 2);
+    assert_eq!(decrypted.links[0].url, "https://filester.me/d/AAAAAAAA");
+    assert_eq!(
+        decrypted.links[0].filename.as_deref(),
+        Some("sample-file.bin")
+    );
+    assert_eq!(decrypted.links[0].size_bytes, Some(2_097_152));
+    assert_eq!(decrypted.links[1].url, "https://filester.me/d/BBBBBBBB");
+    assert_eq!(
+        decrypted.links[1].filename.as_deref(),
+        Some("second-file.txt")
+    );
+    assert_eq!(decrypted.links[1].size_bytes, Some(512));
+}

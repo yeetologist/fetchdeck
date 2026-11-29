@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://filester.me/f/0123456789abcdef",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><head><title>Sample Folder | filester.me</title><meta property=\"og:title\" content=\"Sample Folder\"></head><body><main><h1>Sample Folder</h1><div class=\"pagination\"><span class=\"page-info\">1 / 2</span><a href=\"?page=2\" class=\"page-link\">→</a></div><div class=\"files-list\"><div class=\"file-item\" data-name=\"sample-file.bin\" data-size=\"2097152\" onclick=\"window.location.href='/d/AAAAAAAA'\"><div class=\"file-name\">sample-file.bin</div><button class=\"download-btn\" onclick=\"event.stopPropagation(); downloadFile('AAAAAAAA')\">↓</button></div></div></main></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://filester.me/f/0123456789abcdef?page=2",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><head><title>Sample Folder | filester.me</title><meta property=\"og:title\" content=\"Sample Folder\"></head><body><main><h1>Sample Folder</h1><div class=\"pagination\"><a href=\"?page=1\" class=\"page-link\">←</a><span class=\"page-info\">2 / 2</span></div><div class=\"files-list\"><div class=\"file-item\" data-name=\"second-file.txt\" data-size=\"512\" onclick=\"window.location.href='/d/BBBBBBBB'\"><div class=\"file-name\">second-file.txt</div><button class=\"download-btn\" onclick=\"event.stopPropagation(); downloadFile('BBBBBBBB')\">↓</button></div></div></main></body></html>"
+  }
+]
