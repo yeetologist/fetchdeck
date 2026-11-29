@@ -35,9 +35,18 @@ export type CaptchaChallenge =
       readonly pageUrl: string;
     };
 
+export interface HtmlElement {
+  readonly text: string;
+  readonly html: string;
+  readonly attrs: Readonly<Record<string, string>>;
+}
+
 export interface HostContext {
   readonly http: {
     fetch(url: string, options?: HttpRequestOptions): Promise<HttpResponse>;
+  };
+  readonly html: {
+    select(source: string, selector: string): ReadonlyArray<HtmlElement>;
   };
   readonly log: {
     debug(message: string): void;
@@ -82,6 +91,40 @@ export function accountError(kind: AccountErrorKind, message: string): Error {
   return new Error(`[fetchdeck-account:${kind}] ${message}`);
 }
 
+export function blockedError(detail?: string): Error {
+  return new Error(detail ? `blocked by bot protection: ${detail}` : "blocked by bot protection");
+}
+
+const CHALLENGE_MARKERS = [
+  "cf-chl",
+  "Just a moment",
+  "ddos-guard",
+  "DDoS-Guard",
+  "challenge-platform",
+] as const;
+
+export function isChallenge(resp: HttpResponse): boolean {
+  if (resp.status !== 403 && resp.status !== 503) {
+    return false;
+  }
+  return CHALLENGE_MARKERS.some((marker) => resp.text.includes(marker));
+}
+
+export type DecryptedLink =
+  | string
+  | {
+      readonly url: string;
+      readonly filename?: string;
+      readonly sizeBytes?: number;
+    };
+
+export type DecryptResult =
+  | readonly string[]
+  | {
+      readonly packageName?: string;
+      readonly links: readonly DecryptedLink[];
+    };
+
 export interface HosterPlugin {
   readonly manifest: PluginManifest & { readonly kind: "hoster" };
   canHandle(url: string): boolean;
@@ -101,7 +144,7 @@ export interface HosterPlugin {
 export interface DecrypterPlugin {
   readonly manifest: PluginManifest & { readonly kind: "decrypter" };
   canHandle(url: string): boolean;
-  decryptLinks(ctx: HostContext, url: string): Promise<readonly string[]>;
+  decryptLinks(ctx: HostContext, url: string): Promise<DecryptResult>;
 }
 
 export function defineHosterPlugin(plugin: HosterPlugin): HosterPlugin {

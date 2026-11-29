@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex as StdMutex, RwLock as StdRwLock};
 use std::time::{Duration, Instant, SystemTime};
@@ -11,11 +11,15 @@ use rquickjs::{
     AsyncContext, AsyncRuntime, CatchResultExt, Ctx, Exception, Function, Module, Object, Value,
 };
 use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize};
 use tokio::sync::{Mutex, RwLock};
 
+#[cfg(feature = "replay")]
+use crate::RecordedResponse;
 use crate::{
-    AccountErrorKind, AccountInfo, CaptchaChallenge, CaptchaSolver, Credentials, OnlineCheckResult,
-    PluginError, PluginKind, PluginManifest, ResolvedDownload, net,
+    AccountErrorKind, AccountInfo, CaptchaChallenge, CaptchaSolver, Credentials, DecryptedLink,
+    DecryptedLinks, OnlineCheckResult, PluginError, PluginKind, PluginManifest, ResolvedDownload,
+    net,
 };
 
 const PLUGIN_GLOBAL: &str = "__fetchdeckPlugin";
@@ -25,10 +29,23 @@ const ACCOUNT_ERR_INVALID: &str = "[fetchdeck-account:invalid]";
 const ACCOUNT_ERR_QUOTA: &str = "[fetchdeck-account:quota]";
 const CAPTCHA_ERR: &str = "[fetchdeck-captcha]";
 const MAX_CAPTCHA_IMAGE_B64: usize = 1024 * 1024;
+const MAX_HTML_BYTES: usize = 8 * 1024 * 1024;
+const MAX_HTML_RESULT_BYTES: usize = 16 * 1024 * 1024;
 const WATCHDOG_POLL: Duration = Duration::from_millis(100);
 
 type DeadlineSlot = Arc<StdMutex<Option<Instant>>>;
 type CaptchaSlot = Arc<StdRwLock<Option<CaptchaSolver>>>;
+#[cfg(feature = "replay")]
+type ReplaySlot = Arc<StdRwLock<Option<Vec<RecordedResponse>>>>;
+
+#[derive(Clone)]
+struct HostDeps {
+    allow_private: bool,
+    deadline: DeadlineSlot,
+    captcha: CaptchaSlot,
+    #[cfg(feature = "replay")]
+    replay: ReplaySlot,
+}
 
 /// Sandbox limits; the defaults are the production policy.
 #[derive(Debug, Clone)]
@@ -58,6 +75,9 @@ pub struct QuickJsHost {
     account_clients: RwLock<HashMap<String, Client>>,
     /// Host-supplied async CAPTCHA solver, looked up at call time (ADR-022).
     captcha: CaptchaSlot,
+    /// Optional recorded HTTP responses for hermetic plugin tests (ADR-026).
+    #[cfg(feature = "replay")]
+    replay: ReplaySlot,
 }
 
 struct Loaded {
@@ -268,20 +288,94 @@ fn parse<T: DeserializeOwned>(json: &str) -> Result<T, PluginError> {
     serde_json::from_str(json).map_err(|e| PluginError::InvalidResult(e.to_string()))
 }
 
-/// Builds the `HostContext` object handed to plugin methods: `http.fetch`, `log.*`, and `captcha.solve`.
+#[derive(Serialize)]
+struct HtmlElement {
+    text: String,
+    html: String,
+    attrs: BTreeMap<String, String>,
+}
+
+fn html_select(source: &str, selector: &str) -> Result<Vec<HtmlElement>, String> {
+    if source.len() > MAX_HTML_BYTES {
+        return Err(format!(
+            "html source exceeds maximum length of {MAX_HTML_BYTES} bytes"
+        ));
+    }
+    let parsed =
+        scraper::Selector::parse(selector).map_err(|err| format!("invalid CSS selector: {err}"))?;
+    let doc = scraper::Html::parse_document(source);
+    // Nested matches repeat their subtree in `html`/`text`, so output can grow quadratically.
+    let mut total = 0usize;
+    let mut out = Vec::new();
+    for el in doc.select(&parsed) {
+        let element = HtmlElement {
+            text: el.text().collect(),
+            html: el.inner_html(),
+            attrs: el
+                .value()
+                .attrs()
+                .map(|(k, v)| (k.to_owned(), v.to_owned()))
+                .collect(),
+        };
+        total += element.text.len() + element.html.len();
+        if total > MAX_HTML_RESULT_BYTES {
+            return Err(format!(
+                "html.select result exceeds {MAX_HTML_RESULT_BYTES} bytes; use a narrower selector"
+            ));
+        }
+        out.push(element);
+    }
+    Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::html_select;
+
+    #[test]
+    fn html_select_caps_quadratic_output() {
+        let depth = 3000;
+        let source = format!("{}x{}", "<div>".repeat(depth), "</div>".repeat(depth));
+        let err = html_select(&source, "div").err().unwrap_or_default();
+        assert!(err.contains("exceeds"), "{err}");
+        assert_eq!(html_select("<p>a</p>", "p").map(|v| v.len()), Ok(1));
+    }
+}
+
+fn html_object<'js>(ctx: &Ctx<'js>) -> rquickjs::Result<Object<'js>> {
+    let select = Function::new(
+        ctx.clone(),
+        |ctx: Ctx<'js>, source: String, selector: String| -> rquickjs::Result<Value<'js>> {
+            let json = html_select(&source, &selector)
+                .and_then(|els| serde_json::to_string(&els).map_err(|e| e.to_string()));
+            match json {
+                Ok(json) => ctx.json_parse(json),
+                Err(message) => Err(Exception::throw_message(&ctx, &message)),
+            }
+        },
+    )?;
+    let obj = Object::new(ctx.clone())?;
+    obj.set("select", select)?;
+    Ok(obj)
+}
+
+/// Builds the `HostContext` object handed to plugin methods: `http.fetch`, `html.select`, `log.*`, and `captcha.solve`.
 fn host_object<'js>(
     ctx: &Ctx<'js>,
     id: &str,
     client: Client,
-    allow_private: bool,
-    deadline: DeadlineSlot,
-    captcha: CaptchaSlot,
+    deps: HostDeps,
 ) -> rquickjs::Result<Object<'js>> {
+    let allow_private = deps.allow_private;
+    #[cfg(feature = "replay")]
+    let replay = Arc::clone(&deps.replay);
     let fetch = Function::new(
         ctx.clone(),
         Async(
             move |ctx: Ctx<'js>, url: String, options: Opt<Value<'js>>| {
                 let client = client.clone();
+                #[cfg(feature = "replay")]
+                let replay = Arc::clone(&replay);
                 let options = options
                     .0
                     .filter(|v| !v.is_undefined() && !v.is_null())
@@ -297,7 +391,22 @@ fn host_object<'js>(
                         Ok(Some(Err(e))) | Err(e) => Err(e.to_string()),
                     };
                     let response = match options {
-                        Ok(options) => net::fetch(&client, &url, options, allow_private).await,
+                        Ok(options) => {
+                            #[cfg(feature = "replay")]
+                            let replayed = replay.read().ok().and_then(|slot| {
+                                slot.as_deref().map(|entries| {
+                                    net::replay_fetch(entries, options.method(), &url)
+                                })
+                            });
+                            #[cfg(feature = "replay")]
+                            if let Some(res) = replayed {
+                                res
+                            } else {
+                                net::fetch(&client, &url, options, allow_private).await
+                            }
+                            #[cfg(not(feature = "replay"))]
+                            net::fetch(&client, &url, options, allow_private).await
+                        }
                         Err(e) => Err(format!("invalid fetch options: {e}")),
                     };
                     let json =
@@ -333,9 +442,11 @@ fn host_object<'js>(
         "error",
         Func::from(move |m: String| tracing::error!(plugin = %plugin, "{m}")),
     )?;
-    let captcha_obj = captcha_object(ctx, id, deadline, captcha)?;
+    let captcha_obj = captcha_object(ctx, id, deps.deadline, deps.captcha)?;
+    let html_obj = html_object(ctx)?;
     let host = Object::new(ctx.clone())?;
     host.set("http", http)?;
+    host.set("html", html_obj)?;
     host.set("log", log)?;
     host.set("captcha", captcha_obj)?;
     Ok(host)
@@ -349,6 +460,7 @@ impl Instance {
         client: &Client,
         config: &HostConfig,
         captcha: &CaptchaSlot,
+        #[cfg(feature = "replay")] replay: &ReplaySlot,
     ) -> Result<(Self, String, bool), PluginError> {
         let exec = |e: rquickjs::Error| PluginError::Execution(e.to_string());
         let runtime = AsyncRuntime::new().map_err(exec)?;
@@ -365,9 +477,13 @@ impl Instance {
             })))
             .await;
         let context = AsyncContext::full(&runtime).await.map_err(exec)?;
-        let allow_private = config.allow_private_network;
-        let dl_for_host = Arc::clone(&deadline);
-        let captcha_for_host = Arc::clone(captcha);
+        let deps = HostDeps {
+            allow_private: config.allow_private_network,
+            deadline: Arc::clone(&deadline),
+            captcha: Arc::clone(captcha),
+            #[cfg(feature = "replay")]
+            replay: Arc::clone(replay),
+        };
         let load = context.async_with(async |ctx| -> Result<(String, bool), PluginError> {
             let declared = caught(&ctx, Module::declare(ctx.clone(), name, source))?;
             let (module, promise) = caught(&ctx, declared.eval())?;
@@ -378,17 +494,7 @@ impl Instance {
                 .is_ok_and(|v| v.is_function());
             let manifest_json = stringify(&ctx, caught(&ctx, plugin.get("manifest"))?)?;
             let id = parse::<PluginManifest>(&manifest_json)?.id;
-            let host = caught(
-                &ctx,
-                host_object(
-                    &ctx,
-                    &id,
-                    client.clone(),
-                    allow_private,
-                    dl_for_host,
-                    captcha_for_host,
-                ),
-            )?;
+            let host = caught(&ctx, host_object(&ctx, &id, client.clone(), deps))?;
             caught(&ctx, ctx.globals().set(PLUGIN_GLOBAL, plugin))?;
             caught(&ctx, ctx.globals().set(HOST_GLOBAL, host))?;
             Ok((manifest_json, has_login))
@@ -415,9 +521,8 @@ impl Instance {
         plugin_id: &str,
         method: &str,
         args: CallArgs<'_>,
-        allow_private: bool,
         timeout: Duration,
-        captcha: &CaptchaSlot,
+        deps: HostDeps,
     ) -> Result<String, PluginError> {
         let creds_json = match &args {
             CallArgs::AccountLogin { creds, .. } | CallArgs::AccountUrl { creds, .. } => {
@@ -428,8 +533,6 @@ impl Instance {
             CallArgs::UrlOnly(_) | CallArgs::HostUrl(_) => None,
         };
         self.arm(Some(Instant::now() + timeout));
-        let deadline = Arc::clone(&self.deadline);
-        let captcha = Arc::clone(captcha);
         let run = self
             .context
             .async_with(async |ctx| -> Result<String, PluginError> {
@@ -442,10 +545,7 @@ impl Instance {
                         caught(&ctx, function.call((This(plugin), host, url)))?
                     }
                     CallArgs::AccountLogin { client, .. } => {
-                        let host = caught(
-                            &ctx,
-                            host_object(&ctx, plugin_id, client, allow_private, deadline, captcha),
-                        )?;
+                        let host = caught(&ctx, host_object(&ctx, plugin_id, client, deps))?;
                         let json = creds_json.unwrap_or_default();
                         let account: Value = ctx.json_parse(json).map_err(|_| {
                             PluginError::Execution("failed to pass credentials".to_owned())
@@ -453,10 +553,7 @@ impl Instance {
                         caught(&ctx, function.call((This(plugin), host, account)))?
                     }
                     CallArgs::AccountUrl { client, url, .. } => {
-                        let host = caught(
-                            &ctx,
-                            host_object(&ctx, plugin_id, client, allow_private, deadline, captcha),
-                        )?;
+                        let host = caught(&ctx, host_object(&ctx, plugin_id, client, deps))?;
                         let json = creds_json.unwrap_or_default();
                         let account: Value = ctx.json_parse(json).map_err(|_| {
                             PluginError::Execution("failed to pass credentials".to_owned())
@@ -482,6 +579,8 @@ impl QuickJsHost {
             plugins: RwLock::new(Vec::new()),
             account_clients: RwLock::new(HashMap::new()),
             captcha: Arc::new(StdRwLock::new(None)),
+            #[cfg(feature = "replay")]
+            replay: Arc::new(StdRwLock::new(None)),
         };
         host.reload().await;
         host
@@ -491,6 +590,14 @@ impl QuickJsHost {
     pub fn set_captcha_solver(&self, solver: CaptchaSolver) {
         if let Ok(mut slot) = self.captcha.write() {
             *slot = Some(solver);
+        }
+    }
+
+    /// Replaces `http.fetch` with recorded responses; unrecorded requests error without hitting the network.
+    #[cfg(feature = "replay")]
+    pub fn set_fetch_replay(&self, responses: Vec<RecordedResponse>) {
+        if let Ok(mut slot) = self.replay.write() {
+            *slot = Some(responses);
         }
     }
 
@@ -542,8 +649,16 @@ impl QuickJsHost {
         let name = file
             .file_name()
             .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
-        let (instance, manifest_json, has_login) =
-            Instance::new(&name, &source, &client, &self.config, &self.captcha).await?;
+        let (instance, manifest_json, has_login) = Instance::new(
+            &name,
+            &source,
+            &client,
+            &self.config,
+            &self.captcha,
+            #[cfg(feature = "replay")]
+            &self.replay,
+        )
+        .await?;
         let mut manifest: PluginManifest = parse(&manifest_json)?;
         manifest.supports_accounts = has_login;
         let patterns = manifest
@@ -629,18 +744,26 @@ impl QuickJsHost {
                 &plugin.client,
                 &self.config,
                 &self.captcha,
+                #[cfg(feature = "replay")]
+                &self.replay,
             )
             .await?
             .0
+        };
+        let deps = HostDeps {
+            allow_private: self.config.allow_private_network,
+            deadline: Arc::clone(&instance.deadline),
+            captcha: Arc::clone(&self.captcha),
+            #[cfg(feature = "replay")]
+            replay: Arc::clone(&self.replay),
         };
         let result = instance
             .call(
                 &plugin.manifest.id,
                 method,
                 args,
-                self.config.allow_private_network,
                 self.config.call_timeout,
-                &self.captcha,
+                deps,
             )
             .await;
         // `QuickJS` state is unreliable after an interrupt or allocation failure.
@@ -714,14 +837,68 @@ impl QuickJsHost {
         )
     }
 
-    pub async fn decrypt_links(&self, url: &str) -> Result<Vec<String>, PluginError> {
+    pub async fn decrypt_links(&self, url: &str) -> Result<DecryptedLinks, PluginError> {
         match self.find_loaded(url, PluginKind::Decrypter).await {
-            Some(plugin) => parse(
-                &self
+            Some(plugin) => {
+                let json = self
                     .call(&plugin, "decryptLinks", CallArgs::HostUrl(url))
-                    .await?,
-            ),
+                    .await?;
+                parse::<RawDecryptResult>(&json).map(DecryptedLinks::from)
+            }
             None => Err(PluginError::NoPlugin(url.to_owned())),
+        }
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum RawDecryptedLink {
+    Url(String),
+    Rich(DecryptedLink),
+}
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum RawDecryptResult {
+    Urls(Vec<String>),
+    Rich {
+        #[serde(default, alias = "packageName")]
+        package_name: Option<String>,
+        links: Vec<RawDecryptedLink>,
+    },
+}
+
+impl From<RawDecryptResult> for DecryptedLinks {
+    fn from(raw: RawDecryptResult) -> Self {
+        match raw {
+            RawDecryptResult::Urls(urls) => Self {
+                package_name: None,
+                links: urls
+                    .into_iter()
+                    .map(|url| DecryptedLink {
+                        url,
+                        filename: None,
+                        size_bytes: None,
+                    })
+                    .collect(),
+            },
+            RawDecryptResult::Rich {
+                package_name,
+                links,
+            } => Self {
+                package_name,
+                links: links
+                    .into_iter()
+                    .map(|entry| match entry {
+                        RawDecryptedLink::Url(url) => DecryptedLink {
+                            url,
+                            filename: None,
+                            size_bytes: None,
+                        },
+                        RawDecryptedLink::Rich(link) => link,
+                    })
+                    .collect(),
+            },
         }
     }
 }

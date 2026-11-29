@@ -18,7 +18,7 @@ use crate::container::{
     ContainerDocument, ContainerError, ContainerKind, ccf, detect_kind_by_extension, rsdf,
 };
 use crate::engine::http::{DownloadError, HttpDownloadEngine};
-use crate::linkgrabber::extract::extract_urls;
+use crate::linkgrabber::extract::{ExtractedLink, extract_urls};
 use crate::linkgrabber::filter::{FilterContext, FilterDecision, LinkFilterEngine};
 use crate::linkgrabber::naming::ParsedFilename;
 use crate::linkgrabber::rules::{PackageRuleEngine, group_into_packages};
@@ -149,16 +149,7 @@ impl LinkGrabberService {
     /// Extracts URLs from raw text (e.g. clipboard or paste dialog) and runs the full
     /// deduplication, optional online check, filter, and Packagizer pipeline.
     pub async fn ingest_text(&mut self, text: &str, check_online: bool) -> IngestReport {
-        let expanded = self.expand_decrypters(text).await;
-        let links: Vec<GrabbedLink> = extract_urls(&expanded)
-            .into_iter()
-            .map(|item| {
-                let filename = item
-                    .suggested_filename
-                    .unwrap_or_else(|| FALLBACK_FILENAME.to_owned());
-                GrabbedLink::new(item.url, item.host, filename)
-            })
-            .collect();
+        let links = self.expand_decrypters(text).await;
         self.ingest_links(links, check_online).await
     }
 
@@ -204,23 +195,43 @@ impl LinkGrabberService {
         Ok(self.ingest_links(links, check_online).await)
     }
 
-    /// Replaces every URL a decrypter plugin handles with the links it returns.
-    async fn expand_decrypters(&self, text: &str) -> String {
-        let Some(plugins) = &self.plugins else {
-            return text.to_owned();
-        };
-        let mut out = Vec::new();
-        for item in extract_urls(text) {
+    /// Extracts URLs from `text`, replacing every URL a decrypter plugin handles with its links.
+    async fn expand_decrypters(&self, text: &str) -> Vec<GrabbedLink> {
+        let extracted = extract_urls(text);
+        let mut out = Vec::with_capacity(extracted.len());
+        for item in extracted {
+            let Some(plugins) = &self.plugins else {
+                out.push(grabbed_from_extracted(item));
+                continue;
+            };
             match plugins.decrypt_links(&item.url).await {
-                Ok(links) => out.extend(links),
-                Err(PluginError::NoPlugin(_)) => out.push(item.url),
+                Ok(decrypted) => {
+                    let pkg = decrypted.package_name.as_deref();
+                    for entry in decrypted.links {
+                        let has_name = entry
+                            .filename
+                            .as_deref()
+                            .is_some_and(|s| !s.trim().is_empty());
+                        let mut link = build_grabbed_link(
+                            entry.url,
+                            entry.filename.as_deref(),
+                            entry.size_bytes,
+                            pkg,
+                        );
+                        if has_name {
+                            link.availability = Availability::Online;
+                        }
+                        out.push(link);
+                    }
+                }
+                Err(PluginError::NoPlugin(_)) => out.push(grabbed_from_extracted(item)),
                 Err(err) => {
                     tracing::warn!(url = %item.url, %err, "decrypter failed; keeping original link");
-                    out.push(item.url);
+                    out.push(grabbed_from_extracted(item));
                 }
             }
         }
-        out.join("\n")
+        out
     }
 
     async fn ingest_links(&mut self, links: Vec<GrabbedLink>, check_online: bool) -> IngestReport {
@@ -282,40 +293,60 @@ impl DlcKeyResolver for DynDlcResolver<'_> {
     }
 }
 
+fn grabbed_from_extracted(item: ExtractedLink) -> GrabbedLink {
+    let filename = item
+        .suggested_filename
+        .unwrap_or_else(|| FALLBACK_FILENAME.to_owned());
+    GrabbedLink::new(item.url, item.host, filename)
+}
+
+fn build_grabbed_link(
+    url: String,
+    filename: Option<&str>,
+    size: Option<u64>,
+    desired_package: Option<&str>,
+) -> GrabbedLink {
+    let parsed_url = Url::parse(&url).ok();
+    let host = parsed_url
+        .as_ref()
+        .and_then(|u| u.host_str().map(str::to_ascii_lowercase))
+        .unwrap_or_default();
+    let filename = filename
+        .filter(|s| !s.trim().is_empty())
+        .map(ToOwned::to_owned)
+        .or_else(|| {
+            parsed_url
+                .as_ref()
+                .and_then(|u| u.path_segments()?.next_back())
+                .filter(|s| !s.is_empty())
+                .map(ToOwned::to_owned)
+        })
+        .unwrap_or_else(|| FALLBACK_FILENAME.to_owned());
+
+    let mut link = GrabbedLink::new(url, host, filename);
+    link.file_size = size;
+    if let Some(pkg_name) = desired_package.filter(|s| !s.trim().is_empty()) {
+        link.desired_package = Some(pkg_name.to_owned());
+    }
+    link
+}
+
 fn links_from_container(doc: &ContainerDocument) -> Vec<GrabbedLink> {
     let mut out = Vec::new();
     for pkg in &doc.packages {
         for item in &pkg.links {
-            let parsed_url = Url::parse(&item.url).ok();
-            let host = parsed_url
-                .as_ref()
-                .and_then(|u| u.host_str().map(str::to_ascii_lowercase))
-                .unwrap_or_default();
-            let filename = item
-                .filename
-                .as_deref()
-                .filter(|s| !s.trim().is_empty())
-                .map(ToOwned::to_owned)
-                .or_else(|| {
-                    parsed_url
-                        .as_ref()
-                        .and_then(|u| u.path_segments()?.next_back())
-                        .filter(|s| !s.is_empty())
-                        .map(ToOwned::to_owned)
-                })
-                .unwrap_or_else(|| FALLBACK_FILENAME.to_owned());
-
-            let mut link = GrabbedLink::new(item.url.clone(), host, filename);
-            link.file_size = item.size;
+            let mut link = build_grabbed_link(
+                item.url.clone(),
+                item.filename.as_deref(),
+                item.size,
+                pkg.name.as_deref(),
+            );
             link.passwords = pkg
                 .passwords
                 .iter()
                 .chain(&item.passwords)
                 .cloned()
                 .collect();
-            if let Some(pkg_name) = pkg.name.as_deref().filter(|s| !s.trim().is_empty()) {
-                link.desired_package = Some(pkg_name.to_owned());
-            }
             out.push(link);
         }
     }
@@ -331,8 +362,13 @@ async fn check_links_online(
     let sem = Arc::new(Semaphore::new(max_concurrent.max(1)));
     let mut join_set = JoinSet::new();
     let count = links.len();
+    let mut ordered: Vec<Option<GrabbedLink>> = vec![None; count];
 
     for (idx, mut link) in links.into_iter().enumerate() {
+        if link.availability == Availability::Online {
+            ordered[idx] = Some(link);
+            continue;
+        }
         let engine = engine.clone();
         let plugins = plugins.clone();
         let sem = Arc::clone(&sem);
@@ -345,7 +381,6 @@ async fn check_links_online(
         });
     }
 
-    let mut ordered: Vec<Option<GrabbedLink>> = vec![None; count];
     while let Some(res) = join_set.join_next().await {
         if let Ok((idx, link)) = res
             && let Some(slot) = ordered.get_mut(idx)

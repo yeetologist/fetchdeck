@@ -288,3 +288,102 @@ async fn clipboard_watcher_emits_changes_deduplicates_and_respects_toggle() {
         .expect("watcher exit")
         .expect("join ok");
 }
+
+#[tokio::test]
+async fn rich_decrypter_sets_package_name_prefills_metadata_and_skips_probe() {
+    let seen_paths: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
+    let seen_clone = Arc::clone(&seen_paths);
+
+    let listener = TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind loopback");
+    let addr = listener.local_addr().expect("local addr");
+    let server = tokio::spawn(async move {
+        loop {
+            let Ok((mut socket, _)) = listener.accept().await else {
+                break;
+            };
+            let seen = Arc::clone(&seen_clone);
+            tokio::spawn(async move {
+                let mut buf = vec![0u8; 4096];
+                let Ok(n) = socket.read(&mut buf).await else {
+                    return;
+                };
+                if n == 0 {
+                    return;
+                }
+                let req = String::from_utf8_lossy(&buf[..n]);
+                let path = req
+                    .lines()
+                    .next()
+                    .and_then(|l| l.split_whitespace().nth(1))
+                    .unwrap_or("/")
+                    .to_owned();
+                seen.lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .push(path);
+                let resp = "HTTP/1.1 200 OK\r\nAccept-Ranges: bytes\r\nContent-Length: 99\r\nConnection: close\r\n\r\n";
+                let _ = socket.write_all(resp.as_bytes()).await;
+            });
+        }
+    });
+
+    let plugin_dir = temp_test_dir("rich_decrypter");
+    let fixture_src = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../plugin-rt/tests/fixtures/rich-decrypter.js");
+    std::fs::copy(&fixture_src, plugin_dir.join("rich-decrypter.js")).expect("copy fixture");
+
+    let host = Arc::new(
+        fetchdeck_plugin_rt::QuickJsHost::new(
+            &plugin_dir,
+            fetchdeck_plugin_rt::HostConfig {
+                allow_private_network: true,
+                ..fetchdeck_plugin_rt::HostConfig::default()
+            },
+        )
+        .await,
+    );
+    let engine = HttpDownloadEngine::new(BandwidthLimiter::new(None)).expect("engine");
+    let mut svc = LinkGrabberService::new(engine, "/downloads").with_plugins(host);
+
+    let report = svc
+        .ingest_text(&format!("http://{addr}/album/123"), true)
+        .await;
+    server.abort();
+    let _ = std::fs::remove_dir_all(&plugin_dir);
+
+    assert_eq!(report.packages.len(), 1);
+    let pkg = &report.packages[0];
+    assert_eq!(pkg.name, "Sample Album");
+    assert_eq!(pkg.links.len(), 2);
+
+    let link_a = pkg
+        .links
+        .iter()
+        .find(|l| l.url.ends_with("/files/a.bin"))
+        .expect("a.bin");
+    assert_eq!(link_a.filename, "a.bin");
+    assert_eq!(link_a.file_size, Some(3));
+    assert_eq!(link_a.availability, Availability::Online);
+
+    let link_b = pkg
+        .links
+        .iter()
+        .find(|l| l.url.ends_with("/files/b.bin"))
+        .expect("b.bin");
+    assert_eq!(link_b.filename, "b.bin");
+    assert_eq!(link_b.file_size, Some(99));
+    assert_eq!(link_b.availability, Availability::Online);
+
+    let paths = seen_paths
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    assert!(
+        !paths.iter().any(|p| p == "/files/a.bin"),
+        "a.bin should not be probed: {paths:?}"
+    );
+    assert!(
+        paths.iter().any(|p| p == "/files/b.bin"),
+        "b.bin should be probed: {paths:?}"
+    );
+}

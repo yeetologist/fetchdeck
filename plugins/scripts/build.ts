@@ -4,7 +4,10 @@ import { Glob } from "bun";
 
 // Each plugin becomes dist/<folder>.js; test fixtures are committed next to the Rust tests.
 const targets = [
-  { pattern: "examples/*/index.ts", outdir: "dist" },
+  // Examples stay out of the loaded `dist/` root (the host only loads top-level bundles).
+  { pattern: "examples/*/index.ts", outdir: "dist/examples" },
+  { pattern: "hosters/*/index.ts", outdir: "dist" },
+  { pattern: "decrypters/*/index.ts", outdir: "dist" },
   { pattern: "fixtures/*/index.ts", outdir: "../crates/plugin-rt/tests/fixtures" },
 ];
 

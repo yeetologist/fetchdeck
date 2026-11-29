@@ -89,14 +89,16 @@ async fn loads_fixtures_and_routes_urls_by_kind_and_can_handle() {
         [
             "test.account-hoster",
             "test.captcha-hoster",
+            "test.html-hoster",
+            "test.rich-decrypter",
             "test.decrypter",
             "test.hoster",
         ]
     );
     assert!(manifests[0].supports_accounts);
-    assert!(!manifests[1].supports_accounts);
-    assert!(!manifests[2].supports_accounts);
-    assert!(!manifests[3].supports_accounts);
+    for manifest in &manifests[1..] {
+        assert!(!manifest.supports_accounts);
+    }
 
     let hoster = host.find(&format!("{base}/file"), PluginKind::Hoster).await;
     assert_eq!(hoster.map(|m| m.id).as_deref(), Some("test.hoster"));
@@ -149,11 +151,19 @@ async fn hoster_calls_use_fetch_redirects_and_cookie_jar() {
         Some(&format!("{base}/redirect"))
     );
 
-    let links = host
+    let decrypted = host
         .decrypt_links(&format!("{base}/folder"))
         .await
         .expect("decrypt");
-    assert_eq!(links, ["https://a.example/1", "https://b.example/2"]);
+    assert_eq!(decrypted.package_name, None);
+    let urls: Vec<&str> = decrypted.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(urls, ["https://a.example/1", "https://b.example/2"]);
+    assert!(
+        decrypted
+            .links
+            .iter()
+            .all(|l| l.filename.is_none() && l.size_bytes.is_none())
+    );
     let missing = host.decrypt_links("https://nowhere.example/x").await;
     assert!(matches!(missing, Err(PluginError::NoPlugin(_))));
 }
@@ -305,4 +315,32 @@ async fn account_errors_are_parsed_and_credentials_debug_redacts_password() {
         .await
         .expect("wrong hoster falls back to free");
     assert!(free.url.contains("/free/"), "{free:?}");
+}
+
+#[tokio::test]
+async fn html_select_extracts_text_attrs_inner_html_and_rejects_invalid_selector() {
+    let host = QuickJsHost::new(fixtures(), test_config()).await;
+
+    let resolved = host
+        .resolve_download("https://html-fixture.invalid/page")
+        .await
+        .expect("resolve html fixture");
+    assert_eq!(resolved.url, "https://cdn.invalid/item.zip");
+    assert_eq!(resolved.filename.as_deref(), Some("Alpha Beta"));
+    assert_eq!(
+        resolved.headers.get("x-inner-html").map(String::as_str),
+        Some("Alpha <b>Beta</b>")
+    );
+    assert_eq!(
+        resolved.headers.get("x-data-dl").map(String::as_str),
+        Some("yes")
+    );
+
+    let err = host
+        .resolve_download("https://html-fixture.invalid/invalid-selector")
+        .await;
+    assert!(
+        matches!(err, Err(PluginError::Execution(ref m)) if m.contains("selector")),
+        "{err:?}"
+    );
 }

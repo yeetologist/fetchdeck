@@ -1,0 +1,23 @@
+name: Plugins Live Check
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+jobs:
+  live:
+    name: Live Plugin Harness
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: oven-sh/setup-bun@v2
+      - name: Build plugin bundles
+        working-directory: plugins
+        run: bun run build
+      - name: Run live link tests
+        env:
+          LIVE_TEST_LINKS: ${{ secrets.LIVE_TEST_LINKS }}
+        run: cargo test -p fetchdeck-plugin-rt --test live -- --ignored --nocapture

@@ -19,6 +19,13 @@ pub(crate) struct FetchOptions {
     body: Option<String>,
 }
 
+#[cfg(feature = "replay")]
+impl FetchOptions {
+    pub(crate) fn method(&self) -> &str {
+        self.method.as_deref().unwrap_or("GET")
+    }
+}
+
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct FetchResponse {
@@ -26,6 +33,23 @@ pub(crate) struct FetchResponse {
     final_url: String,
     headers: BTreeMap<String, String>,
     text: String,
+}
+
+#[cfg(feature = "replay")]
+pub(crate) fn replay_fetch(
+    entries: &[crate::RecordedResponse],
+    method: &str,
+    url: &str,
+) -> Result<FetchResponse, String> {
+    let Some(entry) = entries.iter().find(|e| e.method == method && e.url == url) else {
+        return Err(format!("no recorded response for {method} {url}"));
+    };
+    Ok(FetchResponse {
+        status: entry.status,
+        final_url: entry.final_url.clone().unwrap_or_else(|| entry.url.clone()),
+        headers: entry.headers.clone(),
+        text: entry.text.clone(),
+    })
 }
 
 /// Loopback, private, link-local, CGNAT, unspecified and broadcast ranges (v4, v6, v4-mapped).

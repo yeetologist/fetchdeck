@@ -1,0 +1,11 @@
+[
+  {
+    "method": "HEAD",
+    "url": "https://example.invalid/sample.bin",
+    "status": 200,
+    "headers": {
+      "content-length": "1234"
+    },
+    "text": ""
+  }
+]

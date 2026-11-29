@@ -126,6 +126,44 @@ pub struct ResolvedDownload {
     pub headers: BTreeMap<String, String>,
 }
 
+/// Single link returned by a decrypter plugin, with optional metadata (ADR-025).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DecryptedLink {
+    pub url: String,
+    #[serde(default)]
+    pub filename: Option<String>,
+    #[serde(default, alias = "sizeBytes")]
+    pub size_bytes: Option<u64>,
+}
+
+/// Result returned by a decrypter plugin (ADR-025).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DecryptedLinks {
+    #[serde(default, alias = "packageName")]
+    pub package_name: Option<String>,
+    pub links: Vec<DecryptedLink>,
+}
+
+#[cfg(feature = "replay")]
+fn default_get() -> String {
+    "GET".to_owned()
+}
+
+/// Recorded HTTP response served by `QuickJsHost::set_fetch_replay` (ADR-026).
+#[cfg(feature = "replay")]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct RecordedResponse {
+    #[serde(default = "default_get")]
+    pub method: String,
+    pub url: String,
+    pub status: u16,
+    #[serde(default, alias = "finalUrl")]
+    pub final_url: Option<String>,
+    #[serde(default)]
+    pub headers: BTreeMap<String, String>,
+    pub text: String,
+}
+
 #[derive(Debug, Error)]
 pub enum PluginError {
     #[error("plugin execution failed: {0}")]
