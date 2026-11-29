@@ -21,9 +21,8 @@
 - **Gates:** `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace` (**76/76 passing**), `plugins/` `biome check .` & `bun run build` + fixture drift check passing.
 
 ## Known Phase 1 Shortcuts (Documented in Code)
-- `crates/core/src/client.rs:269`: `remove()` leaves removed URLs in LinkGrabber's in-memory dedup set until restart.
-- `crates/core/src/client.rs:606`: `ByteRangeMap` checkpoints are written on pause/shutdown, not periodically mid-transfer.
-- `crates/core/src/client.rs:726`: `ExtractionConfig.smart_subfolder = false` and `delete_archives_after_extract = true` are stored in config but not yet branched in `maybe_extract` (Phase 1 defaults: smart subfolder ON, keep archives ON).
+- `crates/core/src/client.rs:615`: `ByteRangeMap` checkpoints are written on pause/shutdown, not periodically mid-transfer.
+- `crates/core/src/client.rs:735`: `ExtractionConfig.smart_subfolder = false` and `delete_archives_after_extract = true` are stored in config but not yet branched in `maybe_extract` (Phase 1 defaults: smart subfolder ON, keep archives ON).
 - `crates/ui/src/shell.rs:224`: native file picker has no extension filter; non-containers are reported after selection.
 - `crates/ui/src/state.rs`: Settings UI edits the 6 primary fields (`dlc_key_service_url` is honoured by `CoreClient` via `AppConfig` / DB, not yet exposed as a 7th Settings input or CLI flag).
 - `crates/plugin-rt/src/host.rs:284`: broken plugin bundles retry on each hot-reload poll.
@@ -32,7 +31,7 @@
 Per ADR-003 / ADR-013:
 1. Remote HTTP/WS API (`CoreClient` inner `enum { Local, Remote }`) + standalone `fetchdeckd` daemon mode.
 2. Account manager & CAPTCHA broker.
-3. Optional follow-ups from the shortcut list above (`delete_archives_after_extract` / `smart_subfolder` toggles, `dlc_key_service_url` UI/CLI input, `remove()` dedup cleanup, periodic `ByteRangeMap` checkpoints).
+3. Optional follow-ups from the shortcut list above (`delete_archives_after_extract` / `smart_subfolder` toggles, `dlc_key_service_url` UI/CLI input, periodic `ByteRangeMap` checkpoints).
 
 ## Key References
 - Agent instructions: [AGENTS.md](AGENTS.md)

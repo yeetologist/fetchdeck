@@ -266,20 +266,28 @@ impl CoreClient {
     }
 
     /// Forgets the package and its items; files on disk are kept.
-    // shortcut: removed URLs stay in the link grabber's duplicate set until restart; forget them there if users re-add removed links.
     pub async fn remove(&self, package_id: &str) -> Result<(), CoreError> {
         let core = &self.inner;
-        let mut state = core.state.lock().await;
-        let store = core.store.lock().await;
-        for item in store.list_items_by_package(package_id).await? {
-            if let Some(control) = state.active.remove(&item.id) {
-                control.send_replace(DownloadControl::Cancel);
+        let urls = {
+            let mut state = core.state.lock().await;
+            let store = core.store.lock().await;
+            let items = store.list_items_by_package(package_id).await?;
+            let mut urls = Vec::with_capacity(items.len());
+            for item in items {
+                if let Some(control) = state.active.remove(&item.id) {
+                    control.send_replace(DownloadControl::Cancel);
+                }
+                if let Ok(mut live) = core.live.lock() {
+                    live.remove(&item.id);
+                }
+                urls.push(item.url);
             }
-            if let Ok(mut live) = core.live.lock() {
-                live.remove(&item.id);
-            }
+            store.delete_package(package_id).await?;
+            urls
+        };
+        if !urls.is_empty() {
+            core.grabber.lock().await.forget_urls(&urls);
         }
-        store.delete_package(package_id).await?;
         core.emit(CoreEvent::DownloadsChanged);
         Ok(())
     }

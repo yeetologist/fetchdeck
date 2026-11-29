@@ -134,6 +134,17 @@ impl LinkGrabberService {
         }
     }
 
+    /// Removes URLs from the deduplication set so removed downloads can be re-added.
+    pub fn forget_urls<I, S>(&mut self, urls: I)
+    where
+        I: IntoIterator<Item = S>,
+        S: AsRef<str>,
+    {
+        for url in urls {
+            self.seen_urls.remove(url.as_ref());
+        }
+    }
+
     /// Extracts URLs from raw text (e.g. clipboard or paste dialog) and runs the full
     /// deduplication, optional online check, filter, and Packagizer pipeline.
     pub async fn ingest_text(&mut self, text: &str, check_online: bool) -> IngestReport {

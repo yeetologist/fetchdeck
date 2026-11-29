@@ -327,6 +327,12 @@ async fn failures_are_recorded_and_remove_keeps_files() {
     wait_for(&mut events, |e| matches!(e, CoreEvent::DownloadsChanged)).await;
     assert!(core.downloads().await.expect("downloads").is_empty());
     assert!(dir.join("out/ok.bin").exists(), "files stay on disk");
+    let readded = core
+        .add_links(&format!("{base}/f/ok.bin"))
+        .await
+        .expect("re-add");
+    assert_eq!(readded.duplicates_skipped, 0);
+    assert_eq!(core.link_grabber().await.expect("staged").len(), 1);
 }
 
 #[tokio::test]
