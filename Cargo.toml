@@ -25,6 +25,7 @@ missing_panics_doc = "allow"
 
 [workspace.dependencies]
 aes = "0.8"
+arboard = { version = "3", default-features = false }
 base64 = "0.22"
 cbc = { version = "0.1", features = ["alloc"] }
 crc32c = "0.6"

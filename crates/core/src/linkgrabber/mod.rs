@@ -2,10 +2,23 @@ pub mod extract;
 pub mod filter;
 pub mod naming;
 pub mod rules;
+pub mod service;
 
 use serde::{Deserialize, Serialize};
 
 use crate::linkgrabber::naming::{FileType, ParsedFilename};
+
+/// Online availability status discovered by probing a link.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Availability {
+    Online,
+    Offline {
+        status: Option<u16>,
+    },
+    #[default]
+    Unknown,
+}
 
 /// Unconfirmed link staged in `LinkGrabber`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -15,6 +28,8 @@ pub struct GrabbedLink {
     pub filename: String,
     pub file_size: Option<u64>,
     pub file_type: FileType,
+    #[serde(default)]
+    pub availability: Availability,
     pub desired_package: Option<String>,
     pub download_folder: Option<String>,
     pub auto_extract: Option<bool>,
@@ -33,6 +48,7 @@ impl GrabbedLink {
             filename,
             file_size: None,
             file_type: parsed.file_type(),
+            availability: Availability::Unknown,
             desired_package: None,
             download_folder: None,
             auto_extract: None,

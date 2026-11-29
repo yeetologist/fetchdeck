@@ -1,0 +1,290 @@
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+use fetchdeck_core::container::dlc::PlainKeyResolver;
+use fetchdeck_core::engine::http::HttpDownloadEngine;
+use fetchdeck_core::engine::throttle::BandwidthLimiter;
+use fetchdeck_core::linkgrabber::Availability;
+use fetchdeck_core::linkgrabber::filter::{
+    FilterRule, LinkFilterEngine, RegexFilter, RegexMatchType,
+};
+use fetchdeck_core::linkgrabber::rules::{PackageRule, PackageRuleEngine};
+use fetchdeck_core::linkgrabber::service::{
+    LinkGrabberError, LinkGrabberService, spawn_clipboard_watcher_with,
+};
+use serde::Deserialize;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::TcpListener;
+use tokio::sync::{mpsc, watch};
+
+async fn start_probe_server() -> (String, tokio::task::JoinHandle<()>) {
+    let listener = TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind loopback");
+    let addr = listener.local_addr().expect("local addr");
+
+    let task = tokio::spawn(async move {
+        loop {
+            let Ok((mut socket, _)) = listener.accept().await else {
+                break;
+            };
+            tokio::spawn(async move {
+                let mut buf = vec![0u8; 4096];
+                let Ok(n) = socket.read(&mut buf).await else {
+                    return;
+                };
+                if n == 0 {
+                    return;
+                }
+                let req = String::from_utf8_lossy(&buf[..n]);
+                let path = req
+                    .lines()
+                    .next()
+                    .and_then(|l| l.split_whitespace().nth(1))
+                    .unwrap_or("/");
+
+                let resp = match path {
+                    "/ok-video" => {
+                        "HTTP/1.1 200 OK\r\nAccept-Ranges: bytes\r\nContent-Length: 4194304\r\nContent-Disposition: attachment; filename=\"Show.S01E01.mkv\"\r\nConnection: close\r\n\r\n"
+                    }
+                    "/tiny-ad.jpg" => {
+                        "HTTP/1.1 200 OK\r\nAccept-Ranges: bytes\r\nContent-Length: 512\r\nConnection: close\r\n\r\n"
+                    }
+                    "/gone.zip" => {
+                        "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                    }
+                    _ => {
+                        "HTTP/1.1 200 OK\r\nAccept-Ranges: bytes\r\nContent-Length: 1024\r\nConnection: close\r\n\r\n"
+                    }
+                };
+                let _ = socket.write_all(resp.as_bytes()).await;
+            });
+        }
+    });
+
+    (format!("http://{addr}"), task)
+}
+
+fn temp_test_dir(tag: &str) -> PathBuf {
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .expect("clock")
+        .as_nanos();
+    let dir = std::env::temp_dir().join(format!("fetchdeck_lg_{tag}_{nanos}"));
+    std::fs::create_dir_all(&dir).expect("create temp dir");
+    dir
+}
+
+#[tokio::test]
+async fn ingest_text_probes_online_offline_filters_groups_and_deduplicates() {
+    let (base_url, server_task) = start_probe_server().await;
+    let engine = HttpDownloadEngine::new(BandwidthLimiter::new(None)).expect("engine");
+
+    let filter = LinkFilterEngine::compile(&[FilterRule {
+        id: "drop-ads".to_owned(),
+        name: "Drop Ads".to_owned(),
+        enabled: true,
+        accept_exception: false,
+        filename_filter: Some(RegexFilter {
+            enabled: true,
+            pattern: "tiny-ad".to_owned(),
+            use_regex: false,
+            match_type: RegexMatchType::Contains,
+        }),
+        hoster_filter: None,
+        url_filter: None,
+        filesize_filter: None,
+        filetype_filter: None,
+    }])
+    .expect("compile filter");
+
+    let rules = PackageRuleEngine::compile(&[PackageRule {
+        name: "Video folder".to_owned(),
+        enabled: true,
+        filename_filter: Some(RegexFilter {
+            enabled: true,
+            pattern: "*.mkv".to_owned(),
+            use_regex: false,
+            match_type: RegexMatchType::Equals,
+        }),
+        download_folder: Some("<jd:default_download_path>/Videos".to_owned()),
+        ..PackageRule::default()
+    }])
+    .expect("compile rules");
+
+    let mut svc = LinkGrabberService::new(engine, "/downloads")
+        .with_filter(filter)
+        .with_rules(rules)
+        .with_max_concurrent_checks(4);
+
+    let already_queued = format!("{base_url}/queued.bin");
+    svc.seed_known_urls([already_queued.clone()]);
+
+    let input = format!(
+        "Links:\n{base_url}/ok-video\n{base_url}/tiny-ad.jpg\n{base_url}/gone.zip\n{already_queued}\n{base_url}/ok-video"
+    );
+    let report = svc.ingest_text(&input, true).await;
+
+    assert_eq!(report.duplicates_skipped, 1);
+    assert_eq!(report.filtered_out, 1);
+    let all_links: Vec<_> = report.packages.iter().flat_map(|p| &p.links).collect();
+    assert_eq!(all_links.len(), 2);
+
+    let video = all_links
+        .iter()
+        .find(|l| l.url.ends_with("/ok-video"))
+        .expect("video link");
+    assert_eq!(video.availability, Availability::Online);
+    assert_eq!(video.filename, "Show.S01E01.mkv");
+    assert_eq!(video.file_size, Some(4_194_304));
+    assert_eq!(video.download_folder.as_deref(), Some("/downloads/Videos"));
+
+    let offline = all_links
+        .iter()
+        .find(|l| l.url.ends_with("/gone.zip"))
+        .expect("offline link");
+    assert_eq!(
+        offline.availability,
+        Availability::Offline { status: Some(404) }
+    );
+
+    // Re-ingesting the same URLs skips all as duplicates.
+    let second = svc
+        .ingest_text(&format!("{base_url}/ok-video"), false)
+        .await;
+    assert_eq!(second.duplicates_skipped, 1);
+    assert_eq!(second.packages.len(), 0);
+
+    server_task.abort();
+}
+
+#[derive(Debug, Deserialize)]
+struct ContainerFixture {
+    rsdf_hex: String,
+    ccf30_hex: String,
+    dlc_plain_key: String,
+    dlc_cbc_payload_b64: String,
+}
+
+#[tokio::test]
+async fn ingest_container_file_decodes_rsdf_ccf_and_dlc_into_packages() {
+    let fixture: ContainerFixture =
+        serde_json::from_str(include_str!("fixtures/container_vectors.json"))
+            .expect("valid fixture");
+    let dir = temp_test_dir("containers");
+
+    let rsdf_path = dir.join("sample.rsdf");
+    std::fs::write(&rsdf_path, &fixture.rsdf_hex).expect("write rsdf");
+
+    let ccf_path = dir.join("sample.ccf");
+    std::fs::write(
+        &ccf_path,
+        hex::decode(&fixture.ccf30_hex).expect("valid ccf hex"),
+    )
+    .expect("write ccf");
+
+    let dlc_path = dir.join("sample.dlc");
+    let key_block_88 = "A".repeat(88);
+    std::fs::write(
+        &dlc_path,
+        format!("{}{key_block_88}", fixture.dlc_cbc_payload_b64),
+    )
+    .expect("write dlc");
+
+    let engine = HttpDownloadEngine::new(BandwidthLimiter::new(None)).expect("engine");
+    let mut svc_no_dlc = LinkGrabberService::new(engine.clone(), "/downloads");
+
+    let rsdf_report = svc_no_dlc
+        .ingest_container_file(&rsdf_path, false)
+        .await
+        .expect("rsdf ingest");
+    assert_ne!(rsdf_report.packages.len(), 0);
+
+    let ccf_report = svc_no_dlc
+        .ingest_container_file(&ccf_path, false)
+        .await
+        .expect("ccf ingest");
+    assert_ne!(ccf_report.packages.len(), 0);
+
+    let dlc_err = svc_no_dlc
+        .ingest_container_file(&dlc_path, false)
+        .await
+        .expect_err("dlc without resolver");
+    assert!(matches!(dlc_err, LinkGrabberError::MissingDlcResolver));
+
+    let key: [u8; 16] = fixture
+        .dlc_plain_key
+        .as_bytes()
+        .try_into()
+        .expect("16-byte key");
+    let mut svc_with_dlc = LinkGrabberService::new(engine, "/downloads")
+        .with_dlc_resolver(Arc::new(PlainKeyResolver(key)));
+    let dlc_report = svc_with_dlc
+        .ingest_container_file(&dlc_path, false)
+        .await
+        .expect("dlc ingest");
+    assert_ne!(dlc_report.packages.len(), 0);
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[tokio::test]
+async fn clipboard_watcher_emits_changes_deduplicates_and_respects_toggle() {
+    let state = Arc::new(Mutex::new(String::from("https://example.com/a.zip")));
+    let reader_state = Arc::clone(&state);
+
+    let (enabled_tx, enabled_rx) = watch::channel(true);
+    let (clip_tx, mut clip_rx) = mpsc::channel(8);
+
+    let handle =
+        spawn_clipboard_watcher_with(Duration::from_millis(15), enabled_rx, clip_tx, move || {
+            let text = reader_state
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .clone();
+            async move { Some(text) }
+        });
+
+    // First poll emits initial clipboard content.
+    let first = tokio::time::timeout(Duration::from_secs(1), clip_rx.recv())
+        .await
+        .expect("timeout")
+        .expect("first item");
+    assert_eq!(first, "https://example.com/a.zip");
+
+    // Unchanged clipboard does not re-emit.
+    assert!(
+        tokio::time::timeout(Duration::from_millis(60), clip_rx.recv())
+            .await
+            .is_err()
+    );
+
+    // Pause watcher, mutate clipboard, confirm nothing emitted while disabled.
+    enabled_tx.send(false).expect("disable");
+    tokio::time::sleep(Duration::from_millis(25)).await;
+    *state
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) =
+        "https://example.com/b.zip".to_owned();
+    assert!(
+        tokio::time::timeout(Duration::from_millis(60), clip_rx.recv())
+            .await
+            .is_err()
+    );
+
+    // Re-enable watcher -> immediately picks up new clipboard text.
+    enabled_tx.send(true).expect("enable");
+    let second = tokio::time::timeout(Duration::from_secs(1), clip_rx.recv())
+        .await
+        .expect("timeout")
+        .expect("second item");
+    assert_eq!(second, "https://example.com/b.zip");
+
+    // Dropping receiver terminates watcher cleanly.
+    drop(clip_rx);
+    tokio::time::timeout(Duration::from_secs(1), handle)
+        .await
+        .expect("watcher exit")
+        .expect("join ok");
+}
