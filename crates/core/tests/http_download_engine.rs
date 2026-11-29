@@ -237,6 +237,7 @@ async fn multi_chunk_range_download_with_sha256_verification() {
         total_bytes: None,
         speed_bytes_per_sec: 0,
         active_chunks: 0,
+        checkpoint: None,
     });
 
     let outcome = engine
@@ -297,6 +298,7 @@ async fn pause_persist_in_turso_and_resume_completes_cleanly() {
         total_bytes: None,
         speed_bytes_per_sec: 0,
         active_chunks: 0,
+        checkpoint: None,
     });
 
     let mut req = DownloadRequest::new(&url, &dir);

@@ -58,6 +58,16 @@ pub fn extract_set(
     dest: &Path,
     passwords: &[String],
 ) -> Result<ExtractReport, ExtractError> {
+    extract_set_with_subfolder(set, dest, passwords, true)
+}
+
+/// Same as [`extract_set`], with `smart_subfolder = false` extracting directly into `dest`.
+pub fn extract_set_with_subfolder(
+    set: &ArchiveSet,
+    dest: &Path,
+    passwords: &[String],
+    smart_subfolder: bool,
+) -> Result<ExtractReport, ExtractError> {
     if !set.is_complete() {
         return Err(ExtractError::Incomplete(set.missing_parts.clone()));
     }
@@ -69,7 +79,7 @@ pub fn extract_set(
         _ => return Err(ExtractError::NoRarBackend),
     };
     for password in std::iter::once(None).chain(passwords.iter().map(|p| Some(p.as_str()))) {
-        let mut sink = Sink::default();
+        let mut sink = Sink::new(smart_subfolder);
         let result = match backend {
             Backend::Zip => extract_zip(&parts, password, dest, &set.base_name, &mut sink),
             Backend::SevenZ => extract_7z(&parts, password, dest, &set.base_name, &mut sink),
@@ -117,8 +127,8 @@ struct Entry {
 }
 
 /// Tracks what one extraction attempt wrote so a failed attempt can be undone.
-#[derive(Default)]
 struct Sink {
+    smart_subfolder: bool,
     root: PathBuf,
     created: Vec<PathBuf>,
     created_dirs: Vec<PathBuf>,
@@ -126,6 +136,16 @@ struct Sink {
 }
 
 impl Sink {
+    fn new(smart_subfolder: bool) -> Self {
+        Self {
+            smart_subfolder,
+            root: PathBuf::new(),
+            created: Vec::new(),
+            created_dirs: Vec::new(),
+            skipped: Vec::new(),
+        }
+    }
+
     /// Refuses the whole archive on any unsafe entry, then picks the (smart subfolder) root.
     fn plan(
         &mut self,
@@ -149,7 +169,9 @@ impl Sink {
             manifest.add_entry(&e.name, e.is_dir, e.size);
         }
         self.root = match Path::new(base_name).file_name() {
-            Some(name) if manifest.needs_smart_subfolder() => dest.join(name),
+            Some(name) if self.smart_subfolder && manifest.needs_smart_subfolder() => {
+                dest.join(name)
+            }
             _ => dest.to_path_buf(),
         };
         Ok(())

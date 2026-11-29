@@ -1,7 +1,7 @@
 use std::io::{self, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use futures_util::StreamExt;
 use reqwest::header::{
@@ -24,6 +24,8 @@ use crate::engine::throttle::{BandwidthLimiter, SpeedMeter};
 use crate::storage::CollisionPolicy;
 
 const DEFAULT_USER_AGENT: &str = concat!("FetchDeck/", env!("CARGO_PKG_VERSION"));
+/// Minimum spacing between periodic `ByteRangeMap` checkpoints surfaced during a transfer.
+const CHECKPOINT_INTERVAL: Duration = Duration::from_secs(5);
 
 #[derive(Debug, Error)]
 pub enum DownloadError {
@@ -99,6 +101,8 @@ pub struct DownloadProgress {
     pub total_bytes: Option<u64>,
     pub speed_bytes_per_sec: u64,
     pub active_chunks: usize,
+    /// Latest periodic `ByteRangeMap` snapshot (updated at most every [`CHECKPOINT_INTERVAL`]).
+    pub checkpoint: Option<ByteRangeSnapshot>,
 }
 
 /// Input parameters for a single HTTP/S download execution.
@@ -396,6 +400,7 @@ impl HttpDownloadEngine {
         let mut scheduler = ChunkScheduler::new(request.max_chunks.max(1));
         let mut range_supported = probe.range_supported;
         let mut attempt = 0u32;
+        let last_checkpoint = Arc::new(Mutex::new(Instant::now()));
 
         loop {
             let ranges = {
@@ -418,6 +423,7 @@ impl HttpDownloadEngine {
                     headers: request.headers.clone(),
                     part_path: part_path.to_path_buf(),
                     shared_map: Arc::clone(&shared_map),
+                    last_checkpoint: Arc::clone(&last_checkpoint),
                     meter: meter.clone(),
                     control: control.clone(),
                     progress_tx: progress_tx.cloned(),
@@ -547,6 +553,7 @@ async fn finalize_download(
         Some(total_bytes),
         meter.bytes_per_sec(),
         0,
+        None,
     );
 
     Ok(DownloadOutcome::Completed {
@@ -563,6 +570,7 @@ struct ChunkWorkerCtx {
     headers: Vec<(String, String)>,
     part_path: PathBuf,
     shared_map: Arc<Mutex<ByteRangeMap>>,
+    last_checkpoint: Arc<Mutex<Instant>>,
     meter: SpeedMeter,
     control: watch::Receiver<DownloadControl>,
     progress_tx: Option<watch::Sender<DownloadProgress>>,
@@ -763,12 +771,22 @@ async fn write_chunk_slice(
             .shared_map
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        guard
-            .mark(*cursor, len_u64)
-            .map(|_| (guard.marked_bytes(), guard.final_size()))
+        guard.mark(*cursor, len_u64).map(|_| {
+            let mut last = ctx
+                .last_checkpoint
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            let checkpoint = if last.elapsed() >= CHECKPOINT_INTERVAL {
+                *last = Instant::now();
+                Some(guard.snapshot())
+            } else {
+                None
+            };
+            (guard.marked_bytes(), guard.final_size(), checkpoint)
+        })
     };
     match mark_res {
-        Ok((downloaded, total)) => {
+        Ok((downloaded, total, checkpoint)) => {
             *cursor = cursor.saturating_add(len_u64);
             ctx.meter.record(len_u64);
             emit_progress(
@@ -777,6 +795,7 @@ async fn write_chunk_slice(
                 total,
                 ctx.meter.bytes_per_sec(),
                 ctx.active_chunks,
+                checkpoint,
             );
             None
         }
@@ -993,13 +1012,17 @@ fn emit_progress(
     total_bytes: Option<u64>,
     speed_bytes_per_sec: u64,
     active_chunks: usize,
+    checkpoint: Option<ByteRangeSnapshot>,
 ) {
     if let Some(sender) = tx {
-        let _ = sender.send(DownloadProgress {
-            downloaded_bytes,
-            total_bytes,
-            speed_bytes_per_sec,
-            active_chunks,
+        sender.send_modify(|p| {
+            p.downloaded_bytes = downloaded_bytes;
+            p.total_bytes = total_bytes;
+            p.speed_bytes_per_sec = speed_bytes_per_sec;
+            p.active_chunks = active_chunks;
+            if let Some(snap) = checkpoint {
+                p.checkpoint = Some(snap);
+            }
         });
     }
 }

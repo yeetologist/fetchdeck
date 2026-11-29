@@ -19,3 +19,4 @@ fetchdeck-plugin-rt = { path = "../plugin-rt" }
 gpui-kit = "=0.11.0"
 tokio.workspace = true
 tracing.workspace = true
+url.workspace = true

@@ -18,7 +18,9 @@ fn main() -> ExitCode {
         [cmd, rest @ ..] if cmd == "get" && !rest.is_empty() => run_get(rest),
         _ => {
             eprintln!("Usage: fetchdeck-cli decode-container <path.ccf|path.rsdf>");
-            eprintln!("       fetchdeck-cli get [--dir <folder>] <url|container>...");
+            eprintln!(
+                "       fetchdeck-cli get [--dir <folder>] [--dlc-key-service <url>] <url|container>..."
+            );
             ExitCode::from(2)
         }
     }
@@ -60,11 +62,44 @@ fn run_decode(path: &Path) -> ExitCode {
     }
 }
 
+fn parse_get_args(args: &[String]) -> Result<(PathBuf, Option<String>, &[String]), String> {
+    let mut dir = PathBuf::from("downloads");
+    let mut dlc_key_service = None;
+    let mut idx = 0;
+    while idx < args.len() {
+        match args[idx].as_str() {
+            "--dir" => {
+                let value = args
+                    .get(idx + 1)
+                    .ok_or_else(|| "missing value for --dir".to_owned())?;
+                dir = PathBuf::from(value);
+                idx += 2;
+            }
+            "--dlc-key-service" => {
+                let value = args
+                    .get(idx + 1)
+                    .ok_or_else(|| "missing value for --dlc-key-service".to_owned())?;
+                dlc_key_service = Some(value.clone());
+                idx += 2;
+            }
+            _ => break,
+        }
+    }
+    let inputs = &args[idx..];
+    if inputs.is_empty() {
+        return Err("at least one URL or container path is required".to_owned());
+    }
+    Ok((dir, dlc_key_service, inputs))
+}
+
 /// Adds every URL / container, downloads everything and waits for auto-extraction.
 fn run_get(args: &[String]) -> ExitCode {
-    let (dir, inputs) = match args {
-        [flag, dir, rest @ ..] if flag == "--dir" && !rest.is_empty() => (PathBuf::from(dir), rest),
-        _ => (PathBuf::from("downloads"), args),
+    let (dir, dlc_key_service, inputs) = match parse_get_args(args) {
+        Ok(parsed) => parsed,
+        Err(err) => {
+            eprintln!("error: {err}");
+            return ExitCode::from(2);
+        }
     };
     let runtime = match tokio::runtime::Runtime::new() {
         Ok(runtime) => runtime,
@@ -73,7 +108,7 @@ fn run_get(args: &[String]) -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    match runtime.block_on(get(dir, inputs)) {
+    match runtime.block_on(get(dir, dlc_key_service, inputs)) {
         Ok(true) => ExitCode::SUCCESS,
         Ok(false) => ExitCode::FAILURE,
         Err(err) => {
@@ -83,12 +118,17 @@ fn run_get(args: &[String]) -> ExitCode {
     }
 }
 
-async fn get(dir: PathBuf, inputs: &[String]) -> Result<bool, CoreError> {
+async fn get(
+    dir: PathBuf,
+    dlc_key_service: Option<String>,
+    inputs: &[String],
+) -> Result<bool, CoreError> {
     let store = QueueStore::open_in_memory().await?;
     let core = CoreClient::new(store, None).await?;
     let mut config = core.config().await;
     config.default_download_dir = dir.display().to_string();
     config.clipboard_monitor_enabled = false;
+    config.dlc_key_service_url = dlc_key_service;
     core.update_config(config).await?;
     let mut events = core.subscribe();
     for input in inputs {

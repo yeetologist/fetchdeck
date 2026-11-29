@@ -43,6 +43,7 @@ pub struct Shell {
     max_concurrent: Entity<InputState>,
     max_chunks: Entity<InputState>,
     passwords: Entity<TextareaState>,
+    dlc_url: Entity<InputState>,
     /// Settings choices without an input entity; only loaded at start and after Save.
     form: SettingsForm,
 }
@@ -68,6 +69,7 @@ impl Shell {
             max_concurrent: cx.new(|cx| InputState::new(window, cx)),
             max_chunks: cx.new(|cx| InputState::new(window, cx)),
             passwords: cx.new(|cx| TextareaState::new(window, cx).rows(4)),
+            dlc_url: cx.new(|cx| InputState::new(window, cx)),
             form: SettingsForm::from_config(config),
             core,
             rt,
@@ -295,6 +297,7 @@ impl Shell {
             (&self.dir, &form.download_dir),
             (&self.max_concurrent, &form.max_concurrent),
             (&self.max_chunks, &form.max_chunks),
+            (&self.dlc_url, &form.dlc_key_service_url),
         ] {
             input.update(cx, |input, cx| input.set_value(value.clone(), window, cx));
         }
@@ -310,6 +313,7 @@ impl Shell {
             max_concurrent: self.max_concurrent.read(cx).value().to_string(),
             max_chunks: self.max_chunks.read(cx).value().to_string(),
             passwords: self.passwords.read(cx).value().to_string(),
+            dlc_key_service_url: self.dlc_url.read(cx).value().to_string(),
             ..self.form.clone()
         }
     }
@@ -530,6 +534,7 @@ impl Shell {
                     .child(Label::new("Archive passwords (one per line)"))
                     .child(Textarea::new(&self.passwords)),
             )
+            .child(field("DLC key service URL (optional)", &self.dlc_url))
             .child(Label::new(
                 "Max chunks and the existing-file rule apply to downloads started after saving; \
                  the folder applies to links added after saving.",

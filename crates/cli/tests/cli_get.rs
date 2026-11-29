@@ -3,11 +3,12 @@ use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::process::Command;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use aes::Aes192;
 use aes::cipher::{BlockEncrypt, KeyInit, generic_array::GenericArray};
-use fetchdeck_core::container::rsdf;
+use aes::{Aes128, Aes192};
+use fetchdeck_core::container::{dlc, rsdf};
 use fetchdeck_core::crypto::base64_encode;
 
 /// Serves `files` over plain HTTP (no Range support) on a background thread.
@@ -154,5 +155,118 @@ fn get_container_extracts_multipart_archive_and_failed_archive_exits_cleanly() {
         .expect("run cli missing archive");
     assert!(!failed.status.success());
     assert!(String::from_utf8_lossy(&failed.stdout).contains("failed"));
+    let _ = std::fs::remove_dir_all(&work);
+}
+
+fn wrap_dlc_rc(plain_key: &[u8; 16]) -> String {
+    let mut inner = base64_encode(plain_key).into_bytes();
+    while !inner.len().is_multiple_of(16) {
+        inner.push(b' ');
+    }
+    let cipher = Aes128::new((&dlc::DLC_SERVICE_KEY).into());
+    for chunk in inner.as_chunks_mut::<16>().0 {
+        let mut block = GenericArray::from(*chunk);
+        cipher.encrypt_block(&mut block);
+        chunk.copy_from_slice(&block);
+    }
+    base64_encode(&inner)
+}
+
+#[test]
+fn get_dlc_key_service_flag_resolves_dlc_container() {
+    let payload = vec![7u8; 4096];
+    let plain_key = *b"0123456789ABCDEF";
+    let key_block_88 = "K".repeat(88);
+    let rc = wrap_dlc_rc(&plain_key);
+    let dlc_hits = Arc::new(AtomicUsize::new(0));
+
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
+    let base = format!("http://{}", listener.local_addr().expect("addr"));
+    let hits_srv = Arc::clone(&dlc_hits);
+    let payload_srv = payload.clone();
+    let kb_srv = key_block_88.clone();
+    std::thread::spawn(move || {
+        for mut stream in listener.incoming().flatten() {
+            let (hits, payload, rc, kb) = (
+                Arc::clone(&hits_srv),
+                payload_srv.clone(),
+                rc.clone(),
+                kb_srv.clone(),
+            );
+            std::thread::spawn(move || {
+                let mut buf = [0u8; 8192];
+                let n = stream.read(&mut buf).unwrap_or(0);
+                let req = String::from_utf8_lossy(&buf[..n]);
+                let mut line = req.lines().next().unwrap_or("").split_whitespace();
+                let method = line.next().unwrap_or("GET");
+                let path = line.next().unwrap_or("/");
+                if method == "POST" && path == "/dlc-key" {
+                    let ok = req.contains("srcType=dlc")
+                        && req.contains("destType=jdtc6")
+                        && req.contains(&kb);
+                    let (status, body) = if ok {
+                        hits.fetch_add(1, Ordering::SeqCst);
+                        ("200 OK", format!("<rc>{rc}</rc>"))
+                    } else {
+                        ("400 Bad Request", "invalid".to_owned())
+                    };
+                    let resp = format!(
+                        "HTTP/1.1 {status}\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                        body.len()
+                    );
+                    let _ = stream.write_all(resp.as_bytes());
+                    return;
+                }
+                let (status, body) = if path == "/from-dlc.bin" {
+                    ("200 OK", payload.as_slice())
+                } else {
+                    ("404 Not Found", [].as_slice())
+                };
+                let head = format!(
+                    "HTTP/1.1 {status}\r\ncontent-length: {}\r\nconnection: close\r\n\r\n",
+                    body.len()
+                );
+                let _ = stream.write_all(head.as_bytes());
+                if method != "HEAD" {
+                    let _ = stream.write_all(body);
+                }
+            });
+        }
+    });
+
+    let work = temp_dir("dlc_flag");
+    let url = format!("{base}/from-dlc.bin");
+    let xml = format!(
+        "<dlc><header><dlcxmlversion>{}</dlcxmlversion></header><content><package name=\"{}\"><file><url>{}</url></file></package></content></dlc>",
+        base64_encode(b"20_02_2008"),
+        base64_encode(b"CliDlc"),
+        base64_encode(url.as_bytes()),
+    );
+    let dlc_text = format!(
+        "{}{key_block_88}",
+        dlc::encrypt_dlc_payload(&xml, &plain_key).expect("encrypt dlc")
+    );
+    let dlc_path = work.join("sample.dlc");
+    std::fs::write(&dlc_path, dlc_text).expect("write dlc");
+
+    let out_dir = work.join("out");
+    let out = Command::new(env!("CARGO_BIN_EXE_fetchdeck-cli"))
+        .args(["get", "--dir"])
+        .arg(&out_dir)
+        .args(["--dlc-key-service", &format!("{base}/dlc-key")])
+        .arg(&dlc_path)
+        .output()
+        .expect("run cli dlc");
+    assert!(
+        out.status.success(),
+        "stdout: {}\nstderr: {}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert_eq!(dlc_hits.load(Ordering::SeqCst), 1);
+    assert_eq!(
+        std::fs::read(out_dir.join("from-dlc.bin")).expect("downloaded"),
+        payload
+    );
     let _ = std::fs::remove_dir_all(&work);
 }

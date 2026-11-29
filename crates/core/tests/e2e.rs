@@ -660,3 +660,231 @@ async fn decrypter_to_hoster_pipeline_downloads_with_redirect_headers_and_filena
     );
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[tokio::test]
+async fn crash_mid_transfer_resumes_from_periodic_checkpoint_without_refetching_from_zero() {
+    let dir = temp_dir("crash_checkpoint");
+    let payload = pseudo_random(200_000, 123);
+    let state = Arc::new(ServerState {
+        files: HashMap::from([("/crash.bin".to_owned(), payload.clone())]),
+        ..ServerState::default()
+    });
+    let base = start_server(Arc::clone(&state)).await;
+    let db = dir.join("q.db");
+    let out = dir.join("out");
+
+    let (db_c, out_c, url) = (db.clone(), out.clone(), format!("{base}/crash.bin"));
+    let checkpointed_bytes = tokio::task::spawn_blocking(move || {
+        let rt = tokio::runtime::Runtime::new().expect("rt");
+        let saved = rt.block_on(async move {
+            let core = open_core(&db_c, &out_c, None).await;
+            let mut config = core.config().await;
+            config.max_chunks_per_download = 1;
+            config.speed_limit_bytes_per_sec = Some(16_384);
+            core.update_config(config).await.expect("config");
+
+            core.add_links(&url).await.expect("add");
+            core.confirm_all().await.expect("confirm");
+            core.start_all().await.expect("start");
+
+            let deadline = tokio::time::Instant::now() + Duration::from_secs(15);
+            loop {
+                let downloads = core.downloads().await.expect("downloads");
+                let item = &downloads[0].items[0];
+                if let Some(snap) = item.byte_map.as_ref() {
+                    let marked: u64 = snap.marked_areas.iter().map(|(_, len)| len).sum();
+                    if marked > 0 {
+                        assert_eq!(item.status, DownloadStatus::Running);
+                        break marked;
+                    }
+                }
+                assert!(
+                    tokio::time::Instant::now() < deadline,
+                    "timed out waiting for periodic checkpoint"
+                );
+                tokio::time::sleep(Duration::from_millis(100)).await;
+            }
+            // Drop `core` WITHOUT calling `shutdown()` or `pause_all()`.
+        });
+        rt.shutdown_timeout(Duration::from_secs(2));
+        saved
+    })
+    .await
+    .expect("crash simulation");
+
+    state.generation.store(1, Ordering::SeqCst);
+
+    let core = open_core(&db, &out, None).await;
+    let mut config = core.config().await;
+    config.speed_limit_bytes_per_sec = None;
+    core.update_config(config).await.expect("unlimit");
+
+    let downloads = core.downloads().await.expect("downloads");
+    assert_eq!(downloads[0].items[0].status, DownloadStatus::Queued);
+    assert!(downloads[0].items[0].byte_map.is_some());
+
+    let mut events = core.subscribe();
+    core.start_all().await.expect("resume");
+    wait_for(&mut events, |e| {
+        matches!(
+            e,
+            CoreEvent::ItemState {
+                status: DownloadStatus::Completed,
+                ..
+            }
+        )
+    })
+    .await;
+
+    let resumed_gets: Vec<RecordedGet> = state
+        .gets
+        .lock()
+        .expect("lock")
+        .iter()
+        .filter(|g| g.generation == 1)
+        .cloned()
+        .collect();
+    assert!(!resumed_gets.is_empty(), "expected resumed GET request");
+    let min_start = usize::try_from(checkpointed_bytes).expect("usize");
+    assert!(
+        resumed_gets
+            .iter()
+            .all(|g| g.path == "/crash.bin" && g.range_start.is_some_and(|s| s >= min_start)),
+        "resumed requests must start at/after checkpoint ({min_start}): {resumed_gets:?}"
+    );
+    assert_eq!(
+        std::fs::read(out.join("crash.bin")).expect("final"),
+        payload
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[tokio::test]
+async fn extract_smart_subfolder_false_writes_directly_into_package_folder() {
+    let dir = temp_dir("flat_extract");
+    let src = dir.join("src");
+    std::fs::create_dir_all(&src).expect("src");
+    std::fs::write(src.join("one.txt"), "first").expect("one");
+    std::fs::write(src.join("two.txt"), "second").expect("two");
+    let archive = dir.join("flat.7z");
+    sevenz_rust2::compress_to_path(&src, &archive).expect("7z");
+
+    let state = Arc::new(ServerState {
+        files: HashMap::from([(
+            "/flat.7z".to_owned(),
+            std::fs::read(&archive).expect("read"),
+        )]),
+        ..ServerState::default()
+    });
+    let base = start_server(state).await;
+
+    let out = dir.join("out");
+    let core = open_core(&dir.join("q.db"), &out, None).await;
+    let mut config = core.config().await;
+    config.extraction.smart_subfolder = false;
+    core.update_config(config).await.expect("config");
+
+    let mut events = core.subscribe();
+    core.add_links(&format!("{base}/flat.7z"))
+        .await
+        .expect("add");
+    core.confirm_all().await.expect("confirm");
+    core.start_all().await.expect("start");
+
+    let CoreEvent::PackageExtracted { result, .. } = wait_for(&mut events, |e| {
+        matches!(e, CoreEvent::PackageExtracted { .. })
+    })
+    .await
+    else {
+        unreachable!()
+    };
+    let report = result.expect("flat extract");
+    assert_eq!(report.dest, out);
+    assert_eq!(
+        std::fs::read_to_string(out.join("one.txt")).expect("one"),
+        "first"
+    );
+    assert_eq!(
+        std::fs::read_to_string(out.join("two.txt")).expect("two"),
+        "second"
+    );
+    assert!(
+        !out.join("flat").exists(),
+        "smart subfolder must not be created when disabled"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[tokio::test]
+async fn extract_delete_archives_removes_volumes_on_success_and_keeps_on_failure() {
+    let dir = temp_dir("delete_archives");
+    let src = dir.join("src");
+    std::fs::create_dir_all(&src).expect("src");
+    std::fs::write(src.join("ok.txt"), "extracted").expect("ok");
+    let ok_archive = dir.join("multi.7z");
+    sevenz_rust2::compress_to_path(&src, &ok_archive).expect("7z");
+    let ok_raw = std::fs::read(&ok_archive).expect("read ok");
+    let mid = ok_raw.len() / 2;
+
+    let enc_archive = dir.join("locked.7z");
+    sevenz_rust2::compress_to_path_encrypted(&src, &enc_archive, "secret".into()).expect("enc 7z");
+    let enc_raw = std::fs::read(&enc_archive).expect("read enc");
+
+    let state = Arc::new(ServerState {
+        files: HashMap::from([
+            ("/multi.7z.001".to_owned(), ok_raw[..mid].to_vec()),
+            ("/multi.7z.002".to_owned(), ok_raw[mid..].to_vec()),
+            ("/locked.7z".to_owned(), enc_raw),
+        ]),
+        ..ServerState::default()
+    });
+    let base = start_server(state).await;
+
+    let out = dir.join("out");
+    let core = open_core(&dir.join("q.db"), &out, None).await;
+    let mut config = core.config().await;
+    config.extraction.delete_archives_after_extract = true;
+    core.update_config(config).await.expect("config");
+
+    let mut events = core.subscribe();
+    core.add_links(&format!("{base}/multi.7z.001\n{base}/multi.7z.002"))
+        .await
+        .expect("add multi");
+    core.confirm_all().await.expect("confirm multi");
+    core.start_all().await.expect("start multi");
+
+    let CoreEvent::PackageExtracted { result, .. } = wait_for(&mut events, |e| {
+        matches!(e, CoreEvent::PackageExtracted { .. })
+    })
+    .await
+    else {
+        unreachable!()
+    };
+    let report = result.expect("multi extract succeeded");
+    assert_eq!(
+        std::fs::read_to_string(report.dest.join("ok.txt")).expect("ok.txt"),
+        "extracted"
+    );
+    assert!(!out.join("multi.7z.001").exists(), "part 1 deleted");
+    assert!(!out.join("multi.7z.002").exists(), "part 2 deleted");
+
+    core.add_links(&format!("{base}/locked.7z"))
+        .await
+        .expect("add locked");
+    core.confirm_all().await.expect("confirm locked");
+    core.start_all().await.expect("start locked");
+
+    let CoreEvent::PackageExtracted { result, .. } = wait_for(&mut events, |e| {
+        matches!(e, CoreEvent::PackageExtracted { .. })
+    })
+    .await
+    else {
+        unreachable!()
+    };
+    assert!(result.is_err(), "encrypted archive without password fails");
+    assert!(
+        out.join("locked.7z").exists(),
+        "failed archive must be kept on disk"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}

@@ -10,13 +10,14 @@ use fetchdeck_plugin_rt::{PluginKind, QuickJsHost, ytdlp};
 use thiserror::Error;
 use tokio::sync::{Mutex, Notify, RwLock, broadcast, mpsc, watch};
 
+use crate::engine::byte_map::ByteRangeSnapshot;
 use crate::engine::http::{
     DownloadControl, DownloadError, DownloadOutcome, DownloadProgress, DownloadRequest,
     HttpDownloadEngine,
 };
 use crate::engine::throttle::BandwidthLimiter;
 use crate::extract::detect::group_archive_sets;
-use crate::extract::unpack::{ExtractReport, extract_set};
+use crate::extract::unpack::{ExtractReport, extract_set_with_subfolder};
 use crate::linkgrabber::service::{
     IngestReport, LinkGrabberError, LinkGrabberService, is_html, spawn_clipboard_watcher,
 };
@@ -612,7 +613,6 @@ impl LocalCore {
             Finish::Done(DownloadOutcome::Skipped { existing_path }) => {
                 (existing_path, DownloadStatus::Skipped, item.final_size)
             }
-            // shortcut: byte maps are saved only on pause/shutdown, so a crash restarts the file; add periodic checkpoints if large downloads crash often.
             Finish::Done(DownloadOutcome::Paused { snapshot, .. }) => {
                 self.store
                     .lock()
@@ -672,12 +672,30 @@ impl LocalCore {
             total_bytes: item.final_size,
             speed_bytes_per_sec: 0,
             active_chunks: 0,
+            checkpoint: None,
         });
         let core = Arc::clone(self);
         let item_id = item.id.clone();
         let forward = tokio::spawn(async move {
+            let mut last_saved: Option<ByteRangeSnapshot> = None;
             while progress_rx.changed().await.is_ok() {
                 let p = progress_rx.borrow_and_update().clone();
+                if let Some(snap) = p.checkpoint.as_ref()
+                    && last_saved.as_ref() != Some(snap)
+                {
+                    match core
+                        .store
+                        .lock()
+                        .await
+                        .save_byte_map(&item_id, snap, now())
+                        .await
+                    {
+                        Ok(()) => last_saved = Some(snap.clone()),
+                        Err(err) => {
+                            tracing::warn!(%err, item = %item_id, "could not save resume checkpoint");
+                        }
+                    }
+                }
                 core.emit(CoreEvent::ItemProgress {
                     item_id: item_id.clone(),
                     done: p.downloaded_bytes,
@@ -695,6 +713,8 @@ impl LocalCore {
             .download(request, control, Some(progress_tx))
             .await;
         forward.abort();
+        // Wait until the forwarder is gone so a late checkpoint cannot overwrite the final state.
+        let _ = forward.await;
         match result {
             Ok(outcome) => Finish::Done(outcome),
             Err(DownloadError::Cancelled) => Finish::Cancelled,
@@ -732,7 +752,6 @@ impl LocalCore {
     }
 
     /// Once every item of the package is done, extracts each archive set it contains.
-    // shortcut: `smart_subfolder = false` and `delete_archives_after_extract` are not honoured yet; wire them into `extract_set` when Settings exposes them.
     async fn maybe_extract(&self, package_id: &str) {
         let config = self.config.read().await.clone();
         if !config.extraction.auto_extract_enabled {
@@ -748,6 +767,8 @@ impl LocalCore {
                 passwords.push(pw);
             }
         }
+        let smart_subfolder = config.extraction.smart_subfolder;
+        let delete_archives = config.extraction.delete_archives_after_extract;
         let paths: Vec<String> = members.iter().map(|(path, _)| path.clone()).collect();
         let refs: Vec<&str> = paths.iter().map(String::as_str).collect();
         for set in group_archive_sets(&refs) {
@@ -755,14 +776,24 @@ impl LocalCore {
                 .file_name()
                 .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
             let (dest, pw) = (folder.clone(), passwords.clone());
+            let parts = set.parts.clone();
             let result = if set.is_complete() {
-                tokio::task::spawn_blocking(move || extract_set(&set, &dest, &pw))
-                    .await
-                    .map_err(|e| e.to_string())
-                    .and_then(|r| r.map_err(|e| e.to_string()))
+                tokio::task::spawn_blocking(move || {
+                    extract_set_with_subfolder(&set, &dest, &pw, smart_subfolder)
+                })
+                .await
+                .map_err(|e| e.to_string())
+                .and_then(|r| r.map_err(|e| e.to_string()))
             } else {
                 Err(format!("missing parts: {}", set.missing_parts.join(", ")))
             };
+            if result.is_ok() && delete_archives {
+                for part in &parts {
+                    if let Err(err) = tokio::fs::remove_file(part).await {
+                        tracing::warn!(%err, path = %part, "could not delete archive volume");
+                    }
+                }
+            }
             self.emit(CoreEvent::PackageExtracted {
                 package_id: package_id.to_owned(),
                 archive,

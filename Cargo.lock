@@ -2030,6 +2030,7 @@ dependencies = [
  "gpui-kit",
  "tokio",
  "tracing",
+ "url",
 ]
 
 [[package]]

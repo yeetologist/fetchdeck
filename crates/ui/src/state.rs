@@ -398,7 +398,7 @@ fn speed_label(speed: u64) -> String {
     }
 }
 
-/// The six Settings fields as typed; only [`SettingsForm::merge`] turns them into config.
+/// The seven Settings fields as typed; only [`SettingsForm::merge`] turns them into config.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SettingsForm {
     pub download_dir: String,
@@ -407,6 +407,7 @@ pub struct SettingsForm {
     pub collision: CollisionPolicy,
     pub auto_extract: bool,
     pub passwords: String,
+    pub dlc_key_service_url: String,
 }
 
 impl SettingsForm {
@@ -418,10 +419,11 @@ impl SettingsForm {
             collision: config.collision_policy,
             auto_extract: config.extraction.auto_extract_enabled,
             passwords: config.extraction.passwords.join("\n"),
+            dlc_key_service_url: config.dlc_key_service_url.clone().unwrap_or_default(),
         }
     }
 
-    /// Validates and writes the six fields onto `fresh`, leaving every other field as the core has it.
+    /// Validates and writes the seven fields onto `fresh`, leaving every other field as the core has it.
     pub fn merge(&self, mut fresh: AppConfig) -> Result<AppConfig, String> {
         let dir = self.download_dir.trim();
         if dir.is_empty() {
@@ -440,6 +442,8 @@ impl SettingsForm {
             .filter(|p| !p.is_empty())
             .map(str::to_owned)
             .collect();
+        fresh.dlc_key_service_url =
+            parse_optional_http_url(&self.dlc_key_service_url, "DLC key service URL")?;
         Ok(fresh)
     }
 }
@@ -448,6 +452,19 @@ fn positive(value: &str, field: &str) -> Result<usize, String> {
     match value.trim().parse::<usize>() {
         Ok(n) if n >= 1 => Ok(n),
         _ => Err(format!("{field} must be a whole number of at least 1")),
+    }
+}
+
+fn parse_optional_http_url(value: &str, field: &str) -> Result<Option<String>, String> {
+    let trimmed = value.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    match url::Url::parse(trimmed) {
+        Ok(parsed) if matches!(parsed.scheme(), "http" | "https") && parsed.has_host() => {
+            Ok(Some(trimmed.to_owned()))
+        }
+        _ => Err(format!("{field} must be an http:// or https:// URL")),
     }
 }
 
@@ -727,6 +744,50 @@ mod tests {
                 _ => bad.download_dir = value.into(),
             }
             assert!(bad.merge(fresh.clone()).is_err(), "{field}={value:?}");
+        }
+    }
+
+    #[test]
+    fn settings_merge_round_trips_and_validates_dlc_key_service_url() {
+        let fresh = AppConfig::default();
+        let mut form = SettingsForm::from_config(&fresh);
+        assert_eq!(form.dlc_key_service_url, "");
+
+        form.dlc_key_service_url = "  https://dlc.example.org/service  ".into();
+        let merged = form.merge(fresh.clone()).expect("valid https url");
+        assert_eq!(
+            merged.dlc_key_service_url.as_deref(),
+            Some("https://dlc.example.org/service")
+        );
+        assert_eq!(
+            SettingsForm::from_config(&merged).dlc_key_service_url,
+            "https://dlc.example.org/service"
+        );
+
+        form.dlc_key_service_url = "http://127.0.0.1:8080/dlc-key".into();
+        let merged = form.merge(merged).expect("valid http url");
+        assert_eq!(
+            merged.dlc_key_service_url.as_deref(),
+            Some("http://127.0.0.1:8080/dlc-key")
+        );
+
+        form.dlc_key_service_url = "   ".into();
+        let cleared = form.merge(merged).expect("blank clears url");
+        assert_eq!(cleared.dlc_key_service_url, None);
+        assert_eq!(SettingsForm::from_config(&cleared).dlc_key_service_url, "");
+
+        for invalid in [
+            "not a url",
+            "ftp://example.org/dlc",
+            "file:///tmp/dlc",
+            "http://",
+        ] {
+            let mut bad = SettingsForm::from_config(&fresh);
+            bad.dlc_key_service_url = invalid.into();
+            assert!(
+                bad.merge(fresh.clone()).is_err(),
+                "expected err for {invalid:?}"
+            );
         }
     }
 
