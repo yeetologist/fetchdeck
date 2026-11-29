@@ -4,8 +4,8 @@ use std::sync::LazyLock;
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 
-/// Archive format variants in exact `svn_trunk/src/org/jdownloader/extensions/extraction/multi/ArchiveType.java`
-/// evaluation order ("DO NOT CHANGE ORDER: some archiveTypes share same extension!").
+/// Archive format variants in strict evaluation precedence order
+/// (do not reorder: multipart and single-volume archive types share extensions).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ArchiveKind {
@@ -256,7 +256,7 @@ pub fn detect_archive(filename: &str) -> Option<ArchiveMatch> {
     None
 }
 
-/// Split-file container formats (`svn_trunk/src/org/jdownloader/extensions/extraction/split/SplitType.java`).
+/// Split-file container formats (`XtreamSplit`, `HJSplit`, Unix split, Hacha).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SplitKind {

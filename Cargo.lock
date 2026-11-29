@@ -143,6 +143,7 @@ name = "fetchdeck-cli"
 version = "0.1.0"
 dependencies = [
  "fetchdeck-core",
+ "hex",
  "serde_json",
 ]
 

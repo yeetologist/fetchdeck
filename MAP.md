@@ -4,7 +4,7 @@
 **Goal:** Port verified Phase 1 core logic from `svn_trunk` into a standalone, GPLv3 pure-Rust workspace under `rust/` (headless `fetchdeck-core` daemon, `fetchdeck-plugin-rt` QuickJS + `yt-dlp` runtime, `fetchdeck-ui` GPUI desktop app, and `fetchdeck-cli`), keeping `svn_trunk` as reference only.
 
 ## Analyzer Baseline
-- Raw analyzer report: [plan.md](plan.md) (`rust-anything analyze svn_trunk --whole-app --json`)
+- Raw analyzer report: local-only `plan.md` (gitignored, not published to `yeetologist/fetchdeck`)
 - Scale: `5,181` Java source files (`838,925` LOC), `48` test files, `388` units (`129` ready, `259` caution, `0` blocked, `0` keep, `1` parse error in `src/org/jdownloader/crosssystem/macos/` — out of scope).
 - Dependency graph: `analyze` found 33 `unknown`-fit Java imports (`org.appwork` in 358 units, `jd.http` in 91 units) and a ~270-unit Wave 2 import cycle caused by Swing UI + controller tangling. Dropping Swing/`org.appwork` breaks the cycle into clean domain waves.
 - Generic `start_here` top 10 in `plan.md` skews toward captcha/UI leaf files (`ImagePHash`, `AADecoder`, `captchaMethodChecker`, `GeeTestChallenge`, etc.); the waves below prioritize Phase 1 MVP core logic instead.

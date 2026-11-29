@@ -221,7 +221,7 @@ pub fn aes128_decrypt_block(block_in: &[u8; 16], key: &[u8; 16]) -> [u8; 16] {
     out
 }
 
-/// Standard RC4 / ARCFOUR stream cipher matching `svn_trunk/src/jd/crypt/RC4.java`.
+/// Standard RC4 / ARCFOUR stream cipher.
 pub fn rc4_apply(key: &[u8], data: &[u8]) -> Result<Vec<u8>, CryptoError> {
     if key.is_empty() {
         return Err(CryptoError::EmptyKey);

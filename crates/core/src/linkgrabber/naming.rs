@@ -78,7 +78,7 @@ static DOUBLE_DOT_7Z: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)(\.7z\.[0-9]+)$").unwrap_or_else(|_| unreachable!())
 });
 
-/// Parsed filename metadata matching `svn_trunk/src/jd/plugins/ParsedFilename.java`.
+/// Parsed filename metadata including double-dot multipart archive extensions.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ParsedFilename {
     original: String,
@@ -173,7 +173,7 @@ impl ParsedFilename {
     }
 }
 
-// Archive-stripping regexes from `svn_trunk/src/jd/controlling/linkcollector/LinknameCleaner.java`
+// Archive-stripping regex patterns for package name derivation.
 static RAR_PATS: LazyLock<Vec<Regex>> = LazyLock::new(|| {
     [
         r"(?i)^(.*)(?:\.|_|-)pa?r?t?\.?[0-9]+\.(?:rar|rev|exe)(?:$|\.html?)",

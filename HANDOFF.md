@@ -13,7 +13,7 @@
 - Workspace gates: `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace` (21/21 passing), `plugins/` `biome check .` & `bun run build` passing.
 
 ## Active Prerequisites for Wave 2
-- **ADR-009 (`cc` missing on Windows):** `rquickjs` (`unit-09`) and native C/SQLite crates (`turso` in `unit-05`, if building from source) may require MSVC Build Tools (`Desktop development with C++`) or `clang` on `PATH`. Verify before `unit-05` / `unit-09`.
+- **ADR-009 (Resolved):** MSVC 14.44 `cl.exe` (`VS 2022 Build Tools`) is installed and auto-discovered by `cc`; `turso` uses `default-features = false` (no `mimalloc` `#[global_allocator]` hijack). Both `turso` (`unit-05`) and `rquickjs` (`unit-09`) are unblocked locally.
 - **Standing user preference:** Commit and push completed units automatically after all gates pass. Never write raw `.js` files by hand (author TypeScript under `plugins/` with `biome` + `bun`).
 
 ## Key References

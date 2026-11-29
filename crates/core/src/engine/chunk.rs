@@ -11,7 +11,7 @@ pub enum ChunkRangeError {
     InvalidBounds { from: u64, to: u64 },
 }
 
-/// Inclusive HTTP byte range (`from..=to`) matching `svn_trunk/src/jd/plugins/download/raf/ChunkRange.java`.
+/// Inclusive HTTP byte range (`from..=to`) for multi-chunk range requests.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ChunkRange {
     from: u64,
@@ -165,7 +165,7 @@ impl Default for ChunkSchedulerConfig {
     }
 }
 
-/// Adaptive multi-chunk planner mirroring `svn_trunk/src/jd/plugins/download/raf/MaxJumpStrategy.java`.
+/// Adaptive multi-chunk planner with progressive jump splitting and error backoff.
 #[derive(Debug, Clone)]
 pub struct ChunkScheduler {
     config: ChunkSchedulerConfig,

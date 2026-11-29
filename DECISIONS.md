@@ -93,11 +93,11 @@ Consequences: Preserves strict GPLv3 compliance and pure-Rust Wave 1 builds. RAR
 
 ---
 
-## ADR-009: Windows C/C++ Toolchain Requirement (`cc` Missing)
-Status: accepted (2026-11-29)
-Context: `rust-anything doctor` reported `cargo 1.100.0`, `java 25.0.5.1`, `javac 25.0.5.1`, `node v24.22.3`, `python 3.14.10`, and the 22-tool MCP server as `ok`, but reported `cc` missing.
-Decision: Wave 1 pure-Rust crates require no C compiler (pass `--allocator rusty_alloc` if using `rust-anything bridge --batch`). Before starting Wave 2 (`rquickjs` compiles C QuickJS; `turso` and Windows GPUI deps may require C/C++ build tools), install Visual Studio Build Tools (`Desktop development with C++`) or ensure `clang`/MSVC `cl.exe` is on `PATH`.
-Consequences: Unblocks Wave 1 immediately while flagging the exact prerequisite needed before Wave 2.
+## ADR-009: Windows C/C++ Toolchain & Global Allocator Policy
+Status: accepted (2026-11-29; updated with verified MSVC 14.44 toolchain)
+Context: `rust-anything doctor` reported `cc` missing from the non-Developer PowerShell `PATH`, but Visual Studio 2022 Build Tools (`MSVC 14.44.35207\bin\Hostx64\x64\cl.exe`) is installed locally and auto-discovered by Rust's `cc` crate. Additionally, `turso 0.9.0-pre.6` enables C-backed `mimalloc` with `#[global_allocator]` by default.
+Decision: Rely on auto-discovered MSVC 14.44 Build Tools for C-backed Wave 2–3 crates (`rquickjs`, `gpui`). Configure `turso = { version = "0.9.0-pre.6", default-features = false }` so `fetchdeck-core` stays pure Rust and never hijacks the workspace `#[global_allocator]`.
+Consequences: `turso`, `rquickjs`, and `gpui` are all unblocked locally on Windows with zero allocator conflicts across workspace binaries.
 
 ---
 

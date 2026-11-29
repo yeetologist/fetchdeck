@@ -3,7 +3,7 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
-/// Tree node inside an archive matching `svn_trunk/src/org/jdownloader/extensions/extraction/content/PackedFile.java`.
+/// Tree node representing a file or directory inside an archive manifest.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PackedEntry {
     pub name: String,

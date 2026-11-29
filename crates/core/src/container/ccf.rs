@@ -112,7 +112,7 @@ fn rotate_right_32(val: u32, steps: u32) -> u32 {
     }
 }
 
-/// Decrypts a CCF 3.0 binary payload matching `svn_trunk/src/org/jdownloader/container/C.java:decryptCCF30`.
+/// Decrypts a CCF 3.0 binary payload (`byte_box` + `bit_box` + 32-bit rolling rotate).
 pub fn decrypt_ccf30(ccf_bytes: &[u8]) -> Result<String, ContainerError> {
     if ccf_bytes.len() < 11 || &ccf_bytes[..6] != b"CCF3.0" {
         return Err(ContainerError::InvalidFormat(

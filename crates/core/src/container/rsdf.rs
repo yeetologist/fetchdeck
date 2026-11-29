@@ -23,7 +23,7 @@ static HTTP_URL_RE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r#"https?://[^\s<>"']+"#).unwrap_or_else(|_| unreachable!())
 });
 
-/// Mirrors `svn_trunk/src/org/jdownloader/container/R.java:filterRSDF`.
+/// Normalizes an RSDF payload by trimming, uppercasing, and keeping the leading hex prefix.
 /// Trims, uppercases, and returns the leading hex prefix up to the first non-hex character (if `i > 0`).
 #[must_use]
 pub fn filter_rsdf(raw: &str) -> String {
@@ -39,7 +39,7 @@ pub fn filter_rsdf(raw: &str) -> String {
     rsdf
 }
 
-/// Decodes an RSDF container string matching `svn_trunk/src/org/jdownloader/container/R.java`.
+/// Decodes an RSDF container string (hex → Base64 lines → AES-192-CFB8 with cross-line IV carry).
 pub fn decode_rsdf(raw: &str) -> Result<ContainerDocument, ContainerError> {
     let filtered = filter_rsdf(raw);
     if filtered.is_empty() {

@@ -125,7 +125,7 @@ static PREFIX_RE: LazyLock<Regex> = LazyLock::new(|| {
         .unwrap_or_else(|_| unreachable!())
 });
 
-/// Checksum specification matching `svn_trunk/src/jd/plugins/download/HashInfo.java`.
+/// Normalized checksum specification with strength ordering and serialization.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ChecksumSpec {
     kind: ChecksumKind,
@@ -378,7 +378,7 @@ impl ChecksumHasher {
     }
 }
 
-/// Verification result matching `svn_trunk/src/jd/plugins/download/HashResult.java`.
+/// Checksum verification result pairing expected spec with computed hex digest.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ChecksumResult {
     pub spec: ChecksumSpec,

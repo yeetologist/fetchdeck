@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::linkgrabber::naming::{FileType, ParsedFilename};
 
-/// Unconfirmed link staged in `LinkGrabber` (`svn_trunk/src/jd/controlling/linkcrawler/CrawledLink.java`).
+/// Unconfirmed link staged in `LinkGrabber`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct GrabbedLink {
     pub url: String,
@@ -42,8 +42,7 @@ impl GrabbedLink {
     }
 }
 
-/// Staged package grouping grabbed links before adding to the download queue
-/// (`svn_trunk/src/jd/controlling/linkcrawler/CrawledPackage.java`).
+/// Staged package grouping grabbed links before adding to the download queue.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct GrabbedPackage {
     pub name: String,

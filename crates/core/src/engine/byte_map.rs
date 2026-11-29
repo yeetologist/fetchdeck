@@ -56,8 +56,8 @@ pub struct ByteRangeSnapshot {
 }
 
 /// Sorted, non-overlapping, non-adjacent byte-interval map for multi-chunk download resume.
-/// Ports `svn_trunk/src/jd/plugins/download/raf/FileBytesMap.java` while fixing bidirectional
-/// prefix-merge and leading-gap invariants.
+/// Maintains strict sorted, non-overlapping, non-adjacent span invariants with bidirectional
+/// prefix-merge and leading-gap support.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ByteRangeMap {
     spans: Vec<ByteSpan>,

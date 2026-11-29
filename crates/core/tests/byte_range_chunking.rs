@@ -325,3 +325,80 @@ fn checksum_spec_parsing_strength_and_serialization() {
         Err(ChecksumError::Unrecognized(_))
     ));
 }
+
+#[test]
+fn byte_range_map_randomized_oracle_invariants() {
+    const FILE_LEN: usize = 1024;
+    let mut map = ByteRangeMap::with_final_size(FILE_LEN as u64);
+    let mut bitmap = [false; FILE_LEN];
+
+    // Deterministic xorshift64 PRNG (zero extra crate dependencies)
+    let mut state: u64 = 0x9E37_79B9_7F4A_7C15;
+    let mut next_u64 = || {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        state
+    };
+
+    for _ in 0..200 {
+        let begin = usize::try_from(next_u64() % (FILE_LEN as u64)).expect("in bounds");
+        let max_len = (FILE_LEN - begin).min(128);
+        let len = usize::try_from((next_u64() % (max_len as u64)) + 1).expect("in bounds");
+
+        let mut expected_overlap = 0u64;
+        for slot in &mut bitmap[begin..begin + len] {
+            if *slot {
+                expected_overlap += 1;
+            } else {
+                *slot = true;
+            }
+        }
+        let expected_new = (len as u64) - expected_overlap;
+
+        let outcome = map
+            .mark(begin as u64, len as u64)
+            .expect("valid random mark");
+        assert_eq!(outcome.newly_marked, expected_new);
+        assert_eq!(outcome.overlapped, expected_overlap);
+
+        // Invariant 1: spans are strictly sorted, non-overlapping, and non-adjacent.
+        let spans = map.spans();
+        for pair in spans.windows(2) {
+            assert!(pair[0].end_exclusive() < pair[1].begin);
+        }
+
+        // Invariant 2: marked_bytes == bitmap count == sum(span lengths).
+        let bitmap_marked = bitmap.iter().filter(|&&b| b).count() as u64;
+        let span_sum: u64 = spans.iter().map(|s| s.length).sum();
+        assert_eq!(map.marked_bytes(), bitmap_marked);
+        assert_eq!(span_sum, bitmap_marked);
+        assert_eq!(
+            map.unmarked_bytes(),
+            Some((FILE_LEN as u64) - bitmap_marked)
+        );
+
+        // Invariant 3: unmarked_areas cover exact remaining bytes.
+        let unmarked = map.unmarked_areas();
+        let unmarked_sum: u64 = unmarked.iter().filter_map(ChunkRange::length).sum();
+        assert_eq!(unmarked_sum, (FILE_LEN as u64) - bitmap_marked);
+
+        // Invariant 4: skippable matches bitmap oracle at probe offsets.
+        let probe_pos = usize::try_from(next_u64() % (FILE_LEN as u64)).expect("in bounds");
+        let probe_len = usize::try_from((next_u64() % 64) + 1)
+            .expect("in bounds")
+            .min(FILE_LEN - probe_pos);
+        let expected_skip = bitmap[probe_pos..probe_pos + probe_len]
+            .iter()
+            .take_while(|&&b| b)
+            .count() as u64;
+        assert_eq!(
+            map.skippable(probe_pos as u64, probe_len as u64),
+            expected_skip
+        );
+
+        // Invariant 5: snapshot roundtrip preserves exact map state.
+        let restored = ByteRangeMap::from_snapshot(&map.snapshot()).expect("snapshot restore");
+        assert_eq!(restored, map);
+    }
+}

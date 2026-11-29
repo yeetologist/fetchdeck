@@ -11,3 +11,6 @@ workspace = true
 [dependencies]
 fetchdeck-core = { path = "../core" }
 serde_json.workspace = true
+
+[dev-dependencies]
+hex.workspace = true
