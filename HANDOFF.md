@@ -14,7 +14,7 @@
 - `unit-05-queue-persistence`: done — 4/4 async `turso` tests
 - `unit-06-http-download-engine`: done — 7/7 async mock-server tests (unified single/multi-chunk transfer)
 - `unit-07-linkgrabber-service`: done — 3/3 async tests (concurrent probe, container ingest, clipboard watcher)
-- `unit-08-archive-extractor`: done — 7/7 tests (`extract::unpack::extract_set`: ZIP/7z pure Rust incl. split volumes & AES, `7z`/`unrar`/`unar` CLI fallback, password trial, Zip-Slip refusal, rollback, skip-existing)
+- `unit-08-archive-extractor`: done — 7/7 tests (`extract::unpack::extract_set`: ZIP/7z pure Rust incl. split volumes & AES, `7z` CLI fallback, password trial, Zip-Slip refusal, rollback, skip-existing)
 - `unit-09-plugin-runtime`: done — 9/9 tests (`fetchdeck_plugin_rt::QuickJsHost`)
 - `fetchdeck-cli`: 2/2 CLI tests
 - **Total:** `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace` (**54/54 passing**), `plugins/` `biome check .` & `bun run build` passing.
@@ -27,7 +27,7 @@
 - **Build:** `bun run build` writes `plugins/dist/<folder>.js` and `crates/plugin-rt/tests/fixtures/<fixture>.js` (committed). The Rust CI job now installs bun, builds, and fails on fixture drift (ubuntu).
 - **Security fix:** `sanitize_entry_path` now rejects Windows drive prefixes inside path segments (`foo/C:x`).
 - **Not yet wired:** plugin host and extractor are not connected to the LinkGrabber / download engine — that is Wave 3 (`CoreClient`, ADR-013).
-- **Untested backends:** `unrar` / `unar` CLI paths (only `7z` available locally); `yt-dlp` covered by a JSON-parsing unit test only (no network in tests).
+- **CLI extractor:** `7z` only (ADR-008 updated; `unrar`/`unar` dropped as untestable). `yt-dlp` runs with `--ignore-config`; covered by a JSON-parsing unit test plus a manual offline check against a local server.
 
 ## Key References
 - Agent instructions: [AGENTS.md](AGENTS.md)

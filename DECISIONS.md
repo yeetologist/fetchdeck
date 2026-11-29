@@ -88,8 +88,8 @@ Consequences: Full DLC decryption logic is verified offline; live remote key exc
 ## ADR-008: RAR Extraction & GPLv3 Compatibility (Missing Pure-Rust Crate Fit)
 Status: accepted (2026-11-29)
 Context: No mature pure-Rust crate exists for RAR4/RAR5 (solid, encrypted, multi-volume `.part01.rar`) extraction. The `unrar` crate links C++ `libunrar`, whose source-available license is incompatible with GPLv3 redistribution.
-Decision: Bundle pure-Rust `zip` and `sevenz-rust2` (plus a thin multi-volume `Read + Seek` adapter for `.7z.001`/`.zip.001`) in `fetchdeck-core`. Handle `.rar` / `.part01.rar` extraction by invoking a user-installed CLI binary (`7z`, `unrar`, or `unar`) detected on `PATH` at runtime.
-Consequences: Preserves strict GPLv3 compliance and pure-Rust Wave 1 builds. RAR extraction requires a system CLI tool; an optional feature-gated `libarchive` backend can be considered later if needed.
+Decision: Bundle pure-Rust `zip` and `sevenz-rust2` (plus a thin multi-volume `Read + Seek` adapter for `.7z.001`/`.zip.001`) in `fetchdeck-core`. Handle `.rar` / `.part01.rar` (and any other non-ZIP/7z format) by invoking a user-installed 7-Zip (`7z`) detected on `PATH` at runtime. (Updated at the Wave 2 checkpoint: `unrar` / `unar` backends were dropped — `7z` covers RAR4/RAR5, passwords and multi-volume sets, and the alternatives could not be tested.)
+Consequences: Preserves strict GPLv3 compliance and pure-Rust Wave 1 builds. RAR extraction requires 7-Zip on `PATH`; an optional feature-gated `libarchive` backend can be considered later if needed.
 
 ---
 

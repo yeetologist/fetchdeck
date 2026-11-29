@@ -47,10 +47,19 @@ fn parse_info(json: &[u8]) -> Result<Info, PluginError> {
     serde_json::from_slice(json).map_err(|e| PluginError::InvalidResult(format!("yt-dlp: {e}")))
 }
 
-/// `-f b` = best single pre-merged format, so no ffmpeg merge is needed.
+/// `-f b` = best single pre-merged format (no ffmpeg merge); `--ignore-config` keeps the
+/// user's own yt-dlp options and cookies out of `FetchDeck`.
 async fn probe(url: &str) -> Result<Info, PluginError> {
     let run = tokio::process::Command::new("yt-dlp")
-        .args(["-J", "--no-playlist", "-f", "b", "--", url])
+        .args([
+            "--ignore-config",
+            "-J",
+            "--no-playlist",
+            "-f",
+            "b",
+            "--",
+            url,
+        ])
         .stdin(Stdio::null())
         .kill_on_drop(true)
         .output();

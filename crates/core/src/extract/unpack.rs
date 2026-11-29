@@ -1,9 +1,9 @@
-//! Post-download archive extraction: ZIP / 7z in pure Rust, RAR (and other formats) via a system CLI.
+//! Post-download archive extraction: ZIP / 7z in pure Rust, RAR (and other formats) via 7-Zip.
 
 use std::ffi::OsString;
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, BufReader, Read, Seek, SeekFrom, Write};
-use std::path::{MAIN_SEPARATOR_STR, Path, PathBuf};
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use sevenz_rust2::{ArchiveEntry, ArchiveReader, EntryDecision, Password};
@@ -29,7 +29,7 @@ pub enum ExtractError {
     WrongPassword,
     #[error("unsafe archive entry path: {0}")]
     UnsafeEntry(String),
-    #[error("no RAR-capable extractor (7z, unrar, unar) found on PATH")]
+    #[error("7-Zip (`7z`) is not on PATH; install it to extract RAR and other formats")]
     NoRarBackend,
     #[error("{tool} exited with {code:?}: {stderr}")]
     Cli {
@@ -47,12 +47,12 @@ pub struct ExtractReport {
     pub extracted: Vec<PathBuf>,
     /// Entries left alone: target already existed, or a link / special file.
     pub skipped: Vec<PathBuf>,
-    /// The candidate password that opened the archive (\`None\` = no password needed).
+    /// The candidate password that opened the archive (`None` = no password needed).
     pub password: Option<String>,
 }
 
-/// Extracts \`set\` (whose \`parts\` are file paths) under \`dest\`, trying no password first and
-/// then each of \`passwords\` in order. Source archives are never modified or deleted.
+/// Extracts `set` (whose `parts` are file paths) under `dest`, trying no password first and
+/// then each of `passwords` in order. Source archives are never modified or deleted.
 pub fn extract_set(
     set: &ArchiveSet,
     dest: &Path,
@@ -65,16 +65,17 @@ pub fn extract_set(
     let backend = match set.kind {
         ArchiveKind::ZipSingle | ArchiveKind::ZipMulti => Backend::Zip,
         ArchiveKind::SevenZipSingle | ArchiveKind::SevenZipMulti => Backend::SevenZ,
-        _ => Backend::Cli(find_tool().ok_or(ExtractError::NoRarBackend)?),
+        _ if has_7z() => Backend::Cli,
+        _ => return Err(ExtractError::NoRarBackend),
     };
     for password in std::iter::once(None).chain(passwords.iter().map(|p| Some(p.as_str()))) {
         let mut sink = Sink::default();
         let result = match backend {
             Backend::Zip => extract_zip(&parts, password, dest, &set.base_name, &mut sink),
             Backend::SevenZ => extract_7z(&parts, password, dest, &set.base_name, &mut sink),
-            Backend::Cli(tool) => {
+            Backend::Cli => {
                 let main = main_part(set).ok_or_else(|| ExtractError::Incomplete(Vec::new()))?;
-                extract_cli(tool, main, password, dest, &set.base_name, &mut sink)
+                extract_cli(main, password, dest, &set.base_name, &mut sink)
             }
         };
         match result {
@@ -104,7 +105,7 @@ pub fn extract_set(
 enum Backend {
     Zip,
     SevenZ,
-    Cli(Tool),
+    Cli,
 }
 
 struct Entry {
@@ -210,7 +211,7 @@ impl Sink {
     }
 }
 
-/// Presents ordered split volumes (\`.001\`, \`.002\`, ...) as one seekable stream.
+/// Presents ordered split volumes (`.001`, `.002`, ...) as one seekable stream.
 struct Volumes {
     files: Vec<File>,
     ends: Vec<u64>,
@@ -358,29 +359,14 @@ fn extract_7z(
     result.map_err(sevenz_err)
 }
 
-#[derive(Clone, Copy)]
-enum Tool {
-    SevenZip,
-    Unrar,
-    Unar,
+/// RAR, old-style spanned zips and every other format go through 7-Zip (ADR-008).
+fn has_7z() -> bool {
+    let exe = format!("7z{}", std::env::consts::EXE_SUFFIX);
+    std::env::var_os("PATH")
+        .is_some_and(|path| std::env::split_paths(&path).any(|dir| dir.join(&exe).is_file()))
 }
 
-fn find_tool() -> Option<Tool> {
-    let path = std::env::var_os("PATH")?;
-    [
-        (Tool::SevenZip, "7z"),
-        (Tool::Unrar, "unrar"),
-        (Tool::Unar, "unar"),
-    ]
-    .into_iter()
-    .find(|(_, bin)| {
-        let exe = format!("{bin}{}", std::env::consts::EXE_SUFFIX);
-        std::env::split_paths(&path).any(|dir| dir.join(&exe).is_file())
-    })
-    .map(|(tool, _)| tool)
-}
-
-/// The volume a CLI extractor must be pointed at (\`.rar\` / \`.zip\` for old-style splits).
+/// The volume 7-Zip must be pointed at (`.rar` / `.zip` for old-style splits).
 fn main_part(set: &ArchiveSet) -> Option<&Path> {
     let ext = match set.kind {
         ArchiveKind::RarMultiOld => ".rar",
@@ -400,71 +386,9 @@ fn os(parts: &[&dyn AsRef<std::ffi::OsStr>]) -> OsString {
     })
 }
 
-/// (program, args) to list and to extract \`archive\` into \`root\` without overwriting.
-fn cli_commands(
-    tool: Tool,
-    archive: &Path,
-    password: Option<&str>,
-    root: &Path,
-) -> [(&'static str, Vec<OsString>); 2] {
-    let a = archive.as_os_str().to_owned();
-    match tool {
-        Tool::SevenZip => {
-            let p = os(&[&"-p", &password.unwrap_or("")]);
-            [
-                ("7z", vec!["l".into(), "-slt".into(), p.clone(), a.clone()]),
-                (
-                    "7z",
-                    vec![
-                        "x".into(),
-                        "-y".into(),
-                        "-aos".into(),
-                        p,
-                        os(&[&"-o", &root]),
-                        a,
-                    ],
-                ),
-            ]
-        }
-        Tool::Unrar => {
-            let p = os(&[&"-p", &password.unwrap_or("-")]);
-            [
-                ("unrar", vec!["lt".into(), p.clone(), a.clone()]),
-                (
-                    "unrar",
-                    vec![
-                        "x".into(),
-                        "-o-".into(),
-                        "-y".into(),
-                        p,
-                        a,
-                        os(&[&root, &MAIN_SEPARATOR_STR]),
-                    ],
-                ),
-            ]
-        }
-        Tool::Unar => {
-            let p: Vec<OsString> =
-                password.map_or_else(Vec::new, |pw| vec!["-p".into(), pw.into()]);
-            let list = [vec!["-j".into()], p.clone(), vec![a.clone()]].concat();
-            let extract = [
-                vec![
-                    "-D".into(),
-                    "-s".into(),
-                    "-o".into(),
-                    root.as_os_str().to_owned(),
-                ],
-                p,
-                vec![a],
-            ]
-            .concat();
-            [("lsar", list), ("unar", extract)]
-        }
-    }
-}
-
-fn run(program: &'static str, args: &[OsString]) -> Result<String, ExtractError> {
-    let out = Command::new(program)
+/// Runs `7z` with stdin closed (an empty `-p` then fails instead of prompting).
+fn run_7z(args: &[OsString]) -> Result<String, ExtractError> {
+    let out = Command::new("7z")
         .args(args)
         .stdin(Stdio::null())
         .output()?;
@@ -473,111 +397,63 @@ fn run(program: &'static str, args: &[OsString]) -> Result<String, ExtractError>
         return Ok(stdout);
     }
     let stderr = String::from_utf8_lossy(&out.stderr).into_owned();
-    // unrar exits 11 on a bad password; 7z / unar only say so in their output.
-    if out.status.code() == Some(11)
-        || format!("{stdout}{stderr}")
-            .to_lowercase()
-            .contains("password")
+    if format!("{stdout}{stderr}")
+        .to_lowercase()
+        .contains("wrong password")
     {
         return Err(ExtractError::WrongPassword);
     }
     Err(ExtractError::Cli {
-        tool: program,
+        tool: "7z",
         code: out.status.code(),
         stderr,
     })
-}
-
-/// Parses blank-line separated \`key<sep>value\` blocks (\`7z l -slt\`, \`unrar lt\`).
-fn kv_entries(
-    text: &str,
-    sep: &str,
-    name_key: &str,
-    kind: impl Fn(&[(&str, &str)]) -> (bool, bool),
-) -> Vec<Entry> {
-    text.replace("\r\n", "\n")
-        .split("\n\n")
-        .filter_map(|block| {
-            let kv: Vec<(&str, &str)> = block
-                .lines()
-                .filter_map(|l| l.trim().split_once(sep))
-                .collect();
-            let get = |k: &str| kv.iter().find(|(key, _)| *key == k).map(|(_, v)| *v);
-            let name = get(name_key)?.to_owned();
-            let (is_dir, is_link) = kind(&kv);
-            Some(Entry {
-                name,
-                is_dir,
-                is_link,
-                size: get("Size").and_then(|s| s.parse().ok()),
-            })
-        })
-        .collect()
 }
 
 fn value<'a>(kv: &[(&str, &'a str)], k: &str) -> &'a str {
     kv.iter().find(|(key, _)| *key == k).map_or("", |(_, v)| *v)
 }
 
-fn parse_listing(tool: Tool, text: &str) -> Result<Vec<Entry>, ExtractError> {
-    Ok(match tool {
-        // Entries follow the \`----------\` line; the block above it describes the archive itself.
-        Tool::SevenZip => {
-            let body = text.replace("\r\n", "\n");
-            let body = body.split_once("\n----------\n").map_or("", |(_, b)| b);
-            kv_entries(body, " = ", "Path", |kv| {
-                let attrs = value(kv, "Attributes");
-                let is_dir = value(kv, "Folder") == "+" || attrs.starts_with('D');
-                // Unix mode string (\`lrwxrwxrwx\`, \`crw-...\`) of anything that is not a file or dir.
-                let special = attrs.split_whitespace().any(|t| {
-                    t.len() == 10
-                        && !t.starts_with(['-', 'd'])
-                        && t[1..].chars().all(|c| "rwxsStT-".contains(c))
-                });
-                (is_dir, special || !value(kv, "Symbolic Link").is_empty())
+/// Parses `7z l -slt`: entry blocks follow the `----------` line (the block above it is the archive).
+fn parse_listing(text: &str) -> Vec<Entry> {
+    let text = text.replace("\r\n", "\n");
+    let body = text.split_once("\n----------\n").map_or("", |(_, b)| b);
+    body.split("\n\n")
+        .filter_map(|block| {
+            let kv: Vec<(&str, &str)> = block
+                .lines()
+                .filter_map(|l| l.trim().split_once(" = "))
+                .collect();
+            let attrs = value(&kv, "Attributes");
+            // Unix mode string (`lrwxrwxrwx`, `crw-...`) of anything that is not a file or dir.
+            let special = attrs.split_whitespace().any(|t| {
+                t.len() == 10
+                    && !t.starts_with(['-', 'd'])
+                    && t[1..].chars().all(|c| "rwxsStT-".contains(c))
+            });
+            let name = value(&kv, "Path");
+            (!name.is_empty()).then(|| Entry {
+                name: name.to_owned(),
+                is_dir: value(&kv, "Folder") == "+" || attrs.starts_with('D'),
+                is_link: special || !value(&kv, "Symbolic Link").is_empty(),
+                size: value(&kv, "Size").parse().ok(),
             })
-        }
-        Tool::Unrar => kv_entries(text, ": ", "Name", |kv| {
-            let kind = value(kv, "Type");
-            (kind == "Directory", kind != "File" && kind != "Directory")
-        }),
-        Tool::Unar => {
-            let json: serde_json::Value = serde_json::from_str(text)
-                .map_err(|e| ExtractError::Io(io::Error::new(io::ErrorKind::InvalidData, e)))?;
-            let truthy = |v: &serde_json::Value, k: &str| {
-                v.get(k).is_some_and(|x| {
-                    x.as_bool().unwrap_or(false) || x.as_i64().is_some_and(|n| n != 0)
-                })
-            };
-            json.get("lsarContents")
-                .and_then(serde_json::Value::as_array)
-                .map_or_default(|items| {
-                    items
-                        .iter()
-                        .filter_map(|v| {
-                            Some(Entry {
-                                name: v.get("XADFileName")?.as_str()?.to_owned(),
-                                is_dir: truthy(v, "XADIsDirectory"),
-                                is_link: truthy(v, "XADIsLink") || truthy(v, "XADIsHardLink"),
-                                size: v.get("XADFileSize").and_then(serde_json::Value::as_u64),
-                            })
-                        })
-                        .collect()
-                })
-        }
-    })
+        })
+        .collect()
 }
 
 fn extract_cli(
-    tool: Tool,
     archive: &Path,
     password: Option<&str>,
     dest: &Path,
     base_name: &str,
     sink: &mut Sink,
 ) -> Result<(), ExtractError> {
-    let [(list_bin, list_args), _] = cli_commands(tool, archive, password, dest);
-    let entries = parse_listing(tool, &run(list_bin, &list_args)?)?;
+    let (a, p) = (
+        archive.as_os_str().to_owned(),
+        os(&[&"-p", &password.unwrap_or("")]),
+    );
+    let entries = parse_listing(&run_7z(&["l".into(), "-slt".into(), p.clone(), a.clone()])?);
     sink.plan(&entries, dest, base_name)?;
     // Pre-create directories so rollback tracks them; remember which files are new.
     let mut targets = Vec::new();
@@ -596,8 +472,8 @@ fn extract_cli(
         }
     }
     sink.mkdirs(&sink.root.clone())?;
-    let [_, (bin, args)] = cli_commands(tool, archive, password, &sink.root);
-    let result = run(bin, &args);
+    let out = os(&[&"-o", &sink.root]);
+    let result = run_7z(&["x".into(), "-y".into(), "-aos".into(), p, out, a]);
     for (entry, path, fresh) in targets {
         match fs::symlink_metadata(&path) {
             _ if !fresh => sink.skipped.push(path),

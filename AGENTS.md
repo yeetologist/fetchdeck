@@ -37,7 +37,7 @@ Cargo workspace (Rust Edition 2024, `unsafe_code = "forbid"`, `clippy::pedantic`
   - `unit-05-queue-persistence` — done (`storage/mod.rs`, `turso`)
   - `unit-06-http-download-engine` — done (`engine/{http,throttle,fs_util}.rs`, unified single/multi-chunk transfer)
   - `unit-07-linkgrabber-service` — done (`linkgrabber/service.rs`, concurrent probe via `HttpDownloadEngine::probe`, container ingest, `arboard` clipboard watcher)
-  - `unit-08-archive-extractor` — done (`extract/unpack.rs`: pure-Rust `zip` + `sevenz-rust2`, `7z`/`unrar`/`unar` CLI fallback)
+  - `unit-08-archive-extractor` — done (`extract/unpack.rs`: pure-Rust `zip` + `sevenz-rust2`, `7z` CLI fallback)
   - `unit-09-plugin-runtime` — done (`plugin-rt/src/{host,net,ytdlp}.rs`: `QuickJsHost`, sandboxed `http.fetch`, hot-reload, `yt-dlp` fallback)
 - **Test baseline:** 54 passed, 0 failed across workspace; all GitHub Actions jobs green across Windows, Linux, macOS, and TS plugins.
 - **Remaining:**

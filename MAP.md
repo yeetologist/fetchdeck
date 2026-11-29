@@ -18,7 +18,7 @@ See [DECISIONS.md](DECISIONS.md) for full context and consequences:
 - **ADR-005** (`accepted`): Crate replacement map for all 33 Java dependencies
 - **ADR-006** (`accepted`): Hybrid `rust-anything` JNI bridging + clean-room characterization test strategy
 - **ADR-007** (`accepted`): DLC remote key-service boundary (`DlcKeyResolver` trait, configurable endpoint)
-- **ADR-008** (`accepted`): RAR extraction via user-installed CLI (`7z`/`unrar`/`unar`) for GPLv3 compliance
+- **ADR-008** (`accepted`): RAR extraction via user-installed 7-Zip (`7z`) for GPLv3 compliance
 - **ADR-009** (`accepted`): Windows `cc` toolchain prerequisite before Wave 2 (`rquickjs` / `turso`)
 - **ADR-010** (`accepted`): Stop-and-review checkpoints after planning and after each Wave
 - **ADR-011** (`accepted`): TypeScript plugin authoring (`bun` + `biome` → ESM JS hot-reload; never hand-write JS)
@@ -66,7 +66,7 @@ See [DECISIONS.md](DECISIONS.md) for full context and consequences:
 ## Open Questions & Flagged Blockers
 1. **ADR-006 (Hybrid Bridge vs Clean-Room Core):** Confirm JNI `rust-anything bridge` only for standalone leaf units vs clean-room `fetchdeck-core` modules + golden test vectors for `org.appwork`-coupled units.
 2. **ADR-007 (DLC Key Service):** Confirm pluggable `DlcKeyResolver` trait with user-configured endpoint (no hardcoded JDownloader service/app-ID).
-3. **ADR-008 (RAR Extraction):** Confirm pure-Rust `zip` + `sevenz-rust2` + external CLI (`7z`/`unrar`/`unar`) fallback for RAR to stay GPLv3-clean.
+3. **ADR-008 (RAR Extraction):** Confirm pure-Rust `zip` + `sevenz-rust2` + external `7z` CLI fallback for RAR to stay GPLv3-clean.
 4. **ADR-009 (`cc` Missing in `doctor`):** Wave 1 is pure Rust (unblocked); MSVC Build Tools (`Desktop development with C++`) will be needed before Wave 2 (`rquickjs` / `turso`).
 5. **Parse error in `svn_trunk`:** `src/org/jdownloader/crosssystem/macos/` had 1 parse error in `analyze` — out of scope for Phase 1.
 
