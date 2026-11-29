@@ -2,6 +2,9 @@
 
 use std::collections::BTreeMap;
 use std::fmt;
+use std::future::Future;
+use std::pin::Pin;
+use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -11,6 +14,36 @@ mod net;
 pub mod ytdlp;
 
 pub use host::{HostConfig, QuickJsHost};
+
+/// CAPTCHA challenge presented by a plugin via `ctx.captcha.solve(challenge)` (ADR-022).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum CaptchaChallenge {
+    Image {
+        mime: String,
+        #[serde(alias = "dataBase64")]
+        data_base64: String,
+        #[serde(default)]
+        hint: Option<String>,
+    },
+    Token {
+        provider: String,
+        #[serde(alias = "siteKey")]
+        site_key: String,
+        #[serde(alias = "pageUrl")]
+        page_url: String,
+    },
+}
+
+/// Async callback invoked when a plugin requests a CAPTCHA solution.
+///
+/// The solver must eventually resolve; the plugin host does not bound the wait
+/// (the core enforces challenge expiry).
+pub type CaptchaSolver = Arc<
+    dyn Fn(String, CaptchaChallenge) -> Pin<Box<dyn Future<Output = Result<String, String>> + Send>>
+        + Send
+        + Sync,
+>;
 
 /// Metadata declared by a TypeScript-authored plugin bundle.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -112,4 +145,46 @@ pub enum PluginError {
         kind: AccountErrorKind,
         message: String,
     },
+    #[error("captcha failed: {0}")]
+    Captcha(String),
+}
+
+#[cfg(test)]
+mod tests {
+    use super::CaptchaChallenge;
+
+    #[test]
+    fn captcha_challenge_deserializes_camel_case_and_serializes_snake_case() {
+        let token_js = r#"{"kind":"token","provider":"p","siteKey":"k","pageUrl":"u"}"#;
+        let token: CaptchaChallenge = serde_json::from_str(token_js).expect("parse token");
+        assert_eq!(
+            token,
+            CaptchaChallenge::Token {
+                provider: "p".to_owned(),
+                site_key: "k".to_owned(),
+                page_url: "u".to_owned(),
+            }
+        );
+        let token_wire = serde_json::to_string(&token).expect("serialize token");
+        assert!(token_wire.contains("\"site_key\":\"k\""), "{token_wire}");
+        assert!(token_wire.contains("\"page_url\":\"u\""), "{token_wire}");
+        assert!(!token_wire.contains("siteKey"), "{token_wire}");
+
+        let image_js = r#"{"kind":"image","mime":"image/png","dataBase64":"AAAA","hint":"word"}"#;
+        let image: CaptchaChallenge = serde_json::from_str(image_js).expect("parse image");
+        assert_eq!(
+            image,
+            CaptchaChallenge::Image {
+                mime: "image/png".to_owned(),
+                data_base64: "AAAA".to_owned(),
+                hint: Some("word".to_owned()),
+            }
+        );
+        let image_wire = serde_json::to_string(&image).expect("serialize image");
+        assert!(
+            image_wire.contains("\"data_base64\":\"AAAA\""),
+            "{image_wire}"
+        );
+        assert!(!image_wire.contains("dataBase64"), "{image_wire}");
+    }
 }

@@ -4,7 +4,7 @@ use std::collections::{HashMap, HashSet};
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 
-use fetchdeck_core::client::{CoreEvent, PackageSnapshot};
+use fetchdeck_core::client::{CaptchaChallenge, CaptchaRequest, CoreEvent, PackageSnapshot};
 use fetchdeck_core::engine::byte_map::ByteRangeSnapshot;
 use fetchdeck_core::linkgrabber::Availability;
 use fetchdeck_core::storage::{
@@ -60,6 +60,7 @@ pub struct ShellState {
     pub clipboard_monitor: bool,
     pub speed_limit: Option<u64>,
     pub remote: bool,
+    pub captchas: Vec<CaptchaRequest>,
 }
 
 impl ShellState {
@@ -92,6 +93,7 @@ impl ShellState {
             CoreEvent::LinkGrabberChanged
             | CoreEvent::DownloadsChanged
             | CoreEvent::AccountsChanged
+            | CoreEvent::CaptchaChanged
             | CoreEvent::Resync => Update::Refresh,
         }
     }
@@ -640,6 +642,39 @@ pub fn validate_add_account<'a>(
     Ok((hoster, username, password))
 }
 
+/// Returns the oldest pending `Image` CAPTCHA request (ties broken by `id`).
+#[must_use]
+pub fn next_image_captcha(captchas: &[CaptchaRequest]) -> Option<&CaptchaRequest> {
+    captchas
+        .iter()
+        .filter(|c| matches!(c.challenge, CaptchaChallenge::Image { .. }))
+        .min_by(|a, b| {
+            a.created_at
+                .cmp(&b.created_at)
+                .then_with(|| a.id.cmp(&b.id))
+        })
+}
+
+/// Counts pending `Token` CAPTCHA requests and returns the oldest one (ties broken by `id`).
+#[must_use]
+pub fn pending_token_captchas(captchas: &[CaptchaRequest]) -> (usize, Option<&CaptchaRequest>) {
+    let mut count = 0usize;
+    let mut oldest: Option<&CaptchaRequest> = None;
+    for req in captchas {
+        if !matches!(req.challenge, CaptchaChallenge::Token { .. }) {
+            continue;
+        }
+        count += 1;
+        let is_older = oldest.is_none_or(|cur| {
+            (req.created_at, req.id.as_str()) < (cur.created_at, cur.id.as_str())
+        });
+        if is_older {
+            oldest = Some(req);
+        }
+    }
+    (count, oldest)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -714,7 +749,47 @@ mod tests {
         assert_eq!(state.apply(&progress), Update::Rows);
         assert_eq!(state.apply(&CoreEvent::DownloadsChanged), Update::Refresh);
         assert_eq!(state.apply(&CoreEvent::LinkGrabberChanged), Update::Refresh);
+        assert_eq!(state.apply(&CoreEvent::CaptchaChanged), Update::Refresh);
         assert_eq!(state.apply(&CoreEvent::Resync), Update::Refresh);
+    }
+
+    #[test]
+    fn next_image_captcha_picks_oldest_image_skipping_tokens_and_breaks_ties_by_id() {
+        assert_eq!(next_image_captcha(&[]), None);
+
+        let token = |id: &str, created_at: i64| CaptchaRequest {
+            id: id.into(),
+            plugin: "p".into(),
+            challenge: CaptchaChallenge::Token {
+                provider: "turnstile".into(),
+                site_key: "k".into(),
+                page_url: "https://example.invalid".into(),
+            },
+            created_at,
+        };
+        let image = |id: &str, created_at: i64| CaptchaRequest {
+            id: id.into(),
+            plugin: "p".into(),
+            challenge: CaptchaChallenge::Image {
+                mime: "image/png".into(),
+                data_base64: "AAAA".into(),
+                hint: None,
+            },
+            created_at,
+        };
+
+        assert_eq!(next_image_captcha(&[token("t1", 1)]), None);
+
+        let list = vec![
+            token("t-oldest", 1),
+            image("img-later", 20),
+            image("img-b", 10),
+            image("img-a", 10),
+        ];
+        assert_eq!(
+            next_image_captcha(&list).map(|r| r.id.as_str()),
+            Some("img-a")
+        );
     }
 
     #[test]

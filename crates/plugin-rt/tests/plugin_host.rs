@@ -86,11 +86,17 @@ async fn loads_fixtures_and_routes_urls_by_kind_and_can_handle() {
     let ids: Vec<&str> = manifests.iter().map(|m| m.id.as_str()).collect();
     assert_eq!(
         ids,
-        ["test.account-hoster", "test.decrypter", "test.hoster"]
+        [
+            "test.account-hoster",
+            "test.captcha-hoster",
+            "test.decrypter",
+            "test.hoster",
+        ]
     );
     assert!(manifests[0].supports_accounts);
     assert!(!manifests[1].supports_accounts);
     assert!(!manifests[2].supports_accounts);
+    assert!(!manifests[3].supports_accounts);
 
     let hoster = host.find(&format!("{base}/file"), PluginKind::Hoster).await;
     assert_eq!(hoster.map(|m| m.id).as_deref(), Some("test.hoster"));

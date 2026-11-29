@@ -413,3 +413,146 @@ async fn connect_with_wrong_token_returns_remote_error() {
     server.abort();
     core.shutdown().await;
 }
+
+async fn spawn_captcha_file_server() -> (
+    SocketAddr,
+    Arc<std::sync::Mutex<Option<String>>>,
+    tokio::task::JoinHandle<()>,
+) {
+    use axum::extract::Query;
+
+    let seen_answer: Arc<std::sync::Mutex<Option<String>>> = Arc::new(std::sync::Mutex::new(None));
+    let seen_route = Arc::clone(&seen_answer);
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind file server");
+    let addr = listener.local_addr().expect("file addr");
+    let app = Router::new().route(
+        "/files/{name}",
+        get(
+            move |Query(params): Query<std::collections::HashMap<String, String>>| {
+                let seen_route = Arc::clone(&seen_route);
+                async move {
+                    *seen_route.lock().expect("lock seen") = params.get("answer").cloned();
+                    b"REMOTE-CAPTCHA-OK".to_vec()
+                }
+            },
+        ),
+    );
+    let handle = tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    (addr, seen_answer, handle)
+}
+
+#[tokio::test]
+async fn remote_captcha_lists_after_reconnect_and_completes_download() {
+    use fetchdeck_core::client::CaptchaChallenge;
+    use fetchdeck_plugin_rt::{HostConfig, QuickJsHost};
+
+    let (file_addr, seen_answer, file_server) = spawn_captcha_file_server().await;
+
+    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("../plugin-rt/tests/fixtures");
+    let host = Arc::new(
+        QuickJsHost::new(
+            fixtures,
+            HostConfig {
+                call_timeout: Duration::from_millis(300),
+                allow_private_network: true,
+                ..HostConfig::default()
+            },
+        )
+        .await,
+    );
+    let dl_dir = temp_dir("remote_captcha");
+    let store = QueueStore::open_in_memory().await.expect("store");
+    let local_core = CoreClient::new(store, Some(host)).await.expect("core");
+    let mut cfg = local_core.config().await;
+    cfg.default_download_dir = dl_dir.display().to_string();
+    local_core.update_config(cfg).await.expect("config");
+
+    let (base, api_server) = spawn_server(local_core.clone(), TEST_TOKEN).await;
+
+    // Client A starts the flow and observes CaptchaChanged over SSE.
+    let client_a = CoreClient::connect(base.clone(), TEST_TOKEN.to_owned())
+        .await
+        .expect("connect A");
+    let mut rx_a = client_a.subscribe();
+    tokio::time::timeout(Duration::from_secs(5), async {
+        loop {
+            if matches!(rx_a.recv().await, Ok(CoreEvent::Resync)) {
+                break;
+            }
+        }
+    })
+    .await
+    .expect("initial resync for A");
+
+    client_a
+        .add_links(&format!("http://{file_addr}/captcha/a.bin"))
+        .await
+        .expect("add_links");
+    client_a.confirm_all().await.expect("confirm_all");
+    client_a.start_all().await.expect("start_all");
+
+    tokio::time::timeout(Duration::from_secs(5), async {
+        loop {
+            if matches!(rx_a.recv().await, Ok(CoreEvent::CaptchaChanged)) {
+                break;
+            }
+        }
+    })
+    .await
+    .expect("timed out waiting for CaptchaChanged on client A");
+
+    // Fresh client B (simulating a reconnect) lists and solves the pending CAPTCHA.
+    let client_b = CoreClient::connect(base, TEST_TOKEN.to_owned())
+        .await
+        .expect("connect B");
+    let pending = client_b.captchas().await.expect("captchas from B");
+    assert_eq!(pending.len(), 1);
+    assert_eq!(pending[0].plugin, "test.captcha-hoster");
+    assert!(matches!(
+        pending[0].challenge,
+        CaptchaChallenge::Image { ref mime, .. } if mime == "image/png"
+    ));
+
+    client_b
+        .solve_captcha(&pending[0].id, Some("abc".to_owned()))
+        .await
+        .expect("solve from B");
+
+    tokio::time::timeout(Duration::from_secs(10), async {
+        loop {
+            if matches!(
+                rx_a.recv().await,
+                Ok(CoreEvent::ItemState {
+                    status: DownloadStatus::Completed,
+                    ..
+                })
+            ) {
+                break;
+            }
+        }
+    })
+    .await
+    .expect("timed out waiting for Completed on client A");
+
+    assert_eq!(
+        seen_answer.lock().expect("lock seen").as_deref(),
+        Some("abc")
+    );
+    assert_eq!(
+        client_b.captchas().await.expect("captchas empty"),
+        Vec::new()
+    );
+    let landed = std::fs::read(dl_dir.join("captcha.bin")).expect("read downloaded file");
+    assert_eq!(landed, b"REMOTE-CAPTCHA-OK");
+
+    client_a.shutdown().await;
+    client_b.shutdown().await;
+    api_server.abort();
+    file_server.abort();
+    local_core.shutdown().await;
+    let _ = std::fs::remove_dir_all(&dl_dir);
+}

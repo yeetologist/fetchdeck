@@ -3,8 +3,10 @@
 use std::fmt::Display;
 use std::future::Future;
 use std::path::PathBuf;
+use std::sync::Arc;
 
-use fetchdeck_core::client::{CoreClient, CoreError, CoreEvent};
+use base64::Engine;
+use fetchdeck_core::client::{CaptchaChallenge, CaptchaRequest, CoreClient, CoreError, CoreEvent};
 use fetchdeck_core::storage::AppConfig;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::checkbox::Checkbox;
@@ -17,8 +19,9 @@ use gpui_kit::component::tab::TabBar;
 use gpui_kit::component::table::{DataTable, TableState};
 use gpui_kit::component::{Disableable, WindowExt, h_flex, v_flex};
 use gpui_kit::{
-    AppContext, ClipboardItem, Context, Entity, ExternalPaths, InteractiveElement, IntoElement,
-    ParentElement, PathPromptOptions, Render, Styled, Window, div, px,
+    AppContext, ClipboardItem, Context, Entity, ExternalPaths, Image, ImageFormat,
+    InteractiveElement, IntoElement, ParentElement, PathPromptOptions, Render, Styled, Window, div,
+    img, px,
 };
 use tokio::runtime::Handle;
 use tokio::sync::broadcast::error::RecvError;
@@ -26,7 +29,8 @@ use tokio::sync::broadcast::error::RecvError;
 use crate::state::{
     ACCOUNTS_TAB, COLLISION_POLICIES, Group, LINKGRABBER_TAB, SPEED_PRESETS, SettingsForm,
     ShellState, TABS, Update, collision_label, custom_limit, download_groups, format_rate,
-    grabber_groups, is_container, limit_label, validate_add_account,
+    grabber_groups, is_container, limit_label, next_image_captcha, pending_token_captchas,
+    validate_add_account,
 };
 use crate::tables::{AccountAction, AccountTable, Kind, PackageAction, TreeTable};
 
@@ -44,6 +48,8 @@ pub struct Shell {
     selected_hoster: Option<String>,
     account_user: Entity<InputState>,
     account_pass: Entity<InputState>,
+    captcha_answer: Entity<InputState>,
+    open_captcha_id: Option<String>,
     links: Entity<TextareaState>,
     dir: Entity<InputState>,
     max_concurrent: Entity<InputState>,
@@ -89,6 +95,8 @@ impl Shell {
             selected_hoster: None,
             account_user: cx.new(|cx| InputState::new(window, cx)),
             account_pass,
+            captcha_answer: cx.new(|cx| InputState::new(window, cx)),
+            open_captcha_id: None,
             links: cx.new(|cx| TextareaState::new(window, cx).rows(10)),
             dir: cx.new(|cx| InputState::new(window, cx)),
             max_concurrent: cx.new(|cx| InputState::new(window, cx)),
@@ -186,10 +194,19 @@ impl Shell {
                 let staged = core.link_grabber().await?;
                 let accounts = core.accounts().await?;
                 let hosters = core.account_hosters().await?;
-                Ok::<_, CoreError>((downloads, staged, accounts, hosters, core.config().await))
+                let captchas = core.captchas().await?;
+                Ok::<_, CoreError>((
+                    downloads,
+                    staged,
+                    accounts,
+                    hosters,
+                    captchas,
+                    core.config().await,
+                ))
             },
-            |this, (downloads, staged, accounts, hosters, config), cx| {
+            |this, (downloads, staged, accounts, hosters, captchas, config), cx| {
                 this.state.load(&config);
+                this.state.captchas = captchas;
                 load_table(&this.downloads, download_groups(&downloads), cx);
                 load_table(&this.grabber, grabber_groups(&staged), cx);
                 this.accounts.update(cx, |table, cx| {
@@ -213,6 +230,120 @@ impl Shell {
                 this.account_hosters = hosters;
             },
         );
+    }
+
+    fn solve_captcha(&mut self, id: String, answer: Option<String>, cx: &mut Context<Self>) {
+        // Drop it locally now so `sync_captcha_dialog` neither reopens it nor closes another dialog.
+        self.state.captchas.retain(|c| c.id != id);
+        if self.open_captcha_id.as_deref() == Some(id.as_str()) {
+            self.open_captcha_id = None;
+        }
+        let core = self.core.clone();
+        self.call(
+            cx,
+            async move { core.solve_captcha(&id, answer).await },
+            |this, (), _| this.state.last_error = None,
+        );
+    }
+
+    fn sync_captcha_dialog(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let next = next_image_captcha(&self.state.captchas).cloned();
+        let next_id = next.as_ref().map(|req| req.id.clone());
+        if self.open_captcha_id == next_id {
+            return;
+        }
+        let had_open = self.open_captcha_id.is_some();
+        self.open_captcha_id = next_id;
+        let shell = cx.weak_entity();
+        window.defer(cx, move |window, cx| {
+            if had_open {
+                window.close_dialog(cx);
+            }
+            if let Some(request) = next {
+                shell
+                    .update(cx, |this, cx| {
+                        this.open_captcha_dialog(request, window, cx);
+                    })
+                    .ok();
+            }
+        });
+    }
+
+    fn open_captcha_dialog(
+        &self,
+        request: CaptchaRequest,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let CaptchaChallenge::Image {
+            mime,
+            data_base64,
+            hint,
+        } = request.challenge
+        else {
+            return;
+        };
+        let decoded = decode_captcha_image(&mime, &data_base64);
+        self.captcha_answer
+            .update(cx, |input, cx| input.set_value(String::new(), window, cx));
+        let (answer_input, shell) = (self.captcha_answer.clone(), cx.weak_entity());
+        let id = request.id;
+        let plugin = request.plugin;
+        window.open_dialog(cx, move |dialog, _, _| {
+            let mut body = v_flex().gap_3();
+            if let Some(image) = decoded.clone() {
+                body = body.child(img(image).max_w(px(360.)).max_h(px(160.)));
+            }
+            if let Some(hint_text) = hint.clone() {
+                body = body.child(Label::new(hint_text));
+            }
+            body = body.child(
+                v_flex()
+                    .gap_1()
+                    .child(Label::new("Answer"))
+                    .child(Input::new(&answer_input)),
+            );
+            let (skip_shell, skip_id) = (shell.clone(), id.clone());
+            let (submit_shell, submit_id, submit_input) =
+                (shell.clone(), id.clone(), answer_input.clone());
+            dialog
+                .title(format!("CAPTCHA ({plugin})"))
+                .w(px(420.))
+                // Submit / Skip only: a dismissed modal would strand the request until expiry.
+                .close_button(false)
+                .overlay_closable(false)
+                .keyboard(false)
+                .child(body)
+                .footer(
+                    h_flex()
+                        .gap_2()
+                        .justify_end()
+                        .child(Button::new("skip-captcha").label("Skip").on_click(
+                            move |_, window, cx| {
+                                window.close_dialog(cx);
+                                skip_shell
+                                    .update(cx, |this, cx| {
+                                        this.solve_captcha(skip_id.clone(), None, cx);
+                                    })
+                                    .ok();
+                            },
+                        ))
+                        .child(
+                            Button::new("submit-captcha")
+                                .primary()
+                                .label("Submit")
+                                .on_click(move |_, window, cx| {
+                                    let answer = submit_input.read(cx).value().to_string();
+                                    window.close_dialog(cx);
+                                    submit_shell
+                                        .update(cx, |this, cx| {
+                                            this.solve_captcha(submit_id.clone(), Some(answer), cx);
+                                        })
+                                        .ok();
+                                }),
+                        ),
+                )
+        });
     }
 
     pub fn account_action(&self, action: AccountAction, id: String, cx: &mut Context<Self>) {
@@ -852,22 +983,58 @@ impl Shell {
 
     fn status_bar(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let state = &self.state;
-        StatusBar::new()
+        let (token_count, oldest_token) = pending_token_captchas(&state.captchas);
+        let mut bar = StatusBar::new()
             .left(Label::new(format!(
                 "{} · {} active",
                 format_rate(state.speed),
                 state.active
             )))
-            .left(Label::new(state.last_error.clone().unwrap_or_default()))
-            .right(
-                Switch::new("clipboard-monitor")
-                    .label("Clipboard monitor")
-                    .checked(state.clipboard_monitor)
-                    .on_click(cx.listener(|this, checked: &bool, _, cx| {
-                        this.set_clipboard_monitor(*checked, cx);
-                    })),
-            )
+            .left(Label::new(state.last_error.clone().unwrap_or_default()));
+        if token_count > 0
+            && let Some(token) = oldest_token
+        {
+            let token_id = token.id.clone();
+            bar =
+                bar.left(
+                    h_flex()
+                        .gap_2()
+                        .items_center()
+                        .child(Label::new(format!(
+                            "{token_count} token CAPTCHA(s) waiting for an API client"
+                        )))
+                        .child(Button::new("skip-token-captcha").label("Skip").on_click(
+                            cx.listener(move |this, _, _, cx| {
+                                this.solve_captcha(token_id.clone(), None, cx);
+                            }),
+                        )),
+                );
+        }
+        bar.right(
+            Switch::new("clipboard-monitor")
+                .label("Clipboard monitor")
+                .checked(state.clipboard_monitor)
+                .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                    this.set_clipboard_monitor(*checked, cx);
+                })),
+        )
     }
+}
+
+fn decode_captcha_image(mime: &str, data_base64: &str) -> Option<Arc<Image>> {
+    let format = match mime.split(';').next()?.trim().to_ascii_lowercase().as_str() {
+        "image/png" => ImageFormat::Png,
+        "image/jpeg" | "image/jpg" => ImageFormat::Jpeg,
+        "image/gif" => ImageFormat::Gif,
+        "image/webp" => ImageFormat::Webp,
+        "image/bmp" => ImageFormat::Bmp,
+        // No SVG: plugin-supplied SVG can reference local files and is a parser-bomb vector.
+        _ => return None,
+    };
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(data_base64.trim())
+        .ok()?;
+    Some(Arc::new(Image::from_bytes(format, bytes)))
 }
 
 /// Swaps a table's rows, keeping the selection on a row that still exists.
@@ -884,7 +1051,8 @@ fn load_table(table: &Table, groups: Vec<Group>, cx: &mut Context<Shell>) {
 }
 
 impl Render for Shell {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.sync_captcha_dialog(window, cx);
         let body = match self.state.tab {
             0 => DataTable::new(&self.downloads).into_any_element(),
             LINKGRABBER_TAB => self.grabber_view(cx).into_any_element(),

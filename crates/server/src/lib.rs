@@ -15,7 +15,7 @@ use axum::response::sse::{Event, KeepAlive, Sse};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, post};
 use axum::{Json, Router};
-use fetchdeck_core::client::{CoreClient, CoreError, PackageSnapshot};
+use fetchdeck_core::client::{CaptchaRequest, CoreClient, CoreError, PackageSnapshot};
 use fetchdeck_core::linkgrabber::service::IngestReport;
 use fetchdeck_core::storage::{AccountView, AppConfig, StagedLinkRecord};
 use futures_util::Stream;
@@ -57,6 +57,11 @@ struct AddAccountRequest {
 #[derive(Deserialize)]
 struct SetAccountEnabledRequest {
     enabled: bool,
+}
+
+#[derive(Deserialize)]
+struct SolveCaptchaRequest {
+    answer: Option<String>,
 }
 
 enum ApiError {
@@ -174,6 +179,8 @@ pub fn router(core: CoreClient, token: String) -> Router {
         .route("/accounts/{id}", delete(remove_account))
         .route("/accounts/{id}/enabled", post(set_account_enabled))
         .route("/accounts/{id}/recheck", post(recheck_account))
+        .route("/captchas", get(list_captchas))
+        .route("/captchas/{id}", post(solve_captcha))
         .route("/events", get(events));
 
     Router::new()
@@ -345,6 +352,21 @@ async fn recheck_account(
     AxumPath(id): AxumPath<String>,
 ) -> Result<Json<AccountView>, ApiError> {
     Ok(Json(state.core.recheck_account(&id).await?))
+}
+
+async fn list_captchas(
+    State(state): State<AppState>,
+) -> Result<Json<Vec<CaptchaRequest>>, ApiError> {
+    Ok(Json(state.core.captchas().await?))
+}
+
+async fn solve_captcha(
+    State(state): State<AppState>,
+    AxumPath(id): AxumPath<String>,
+    Json(body): Json<SolveCaptchaRequest>,
+) -> Result<StatusCode, ApiError> {
+    state.core.solve_captcha(&id, body.answer).await?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 async fn events(

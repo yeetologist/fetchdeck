@@ -69,6 +69,8 @@ async fn every_route_rejects_missing_and_wrong_tokens() {
         (Method::DELETE, "/v1/accounts/acct-1"),
         (Method::POST, "/v1/accounts/acct-1/enabled"),
         (Method::POST, "/v1/accounts/acct-1/recheck"),
+        (Method::GET, "/v1/captchas"),
+        (Method::POST, "/v1/captchas/cap-1"),
         (Method::GET, "/v1/events"),
     ];
 

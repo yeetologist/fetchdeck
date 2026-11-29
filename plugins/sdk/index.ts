@@ -21,6 +21,20 @@ export interface HttpResponse {
   readonly text: string;
 }
 
+export type CaptchaChallenge =
+  | {
+      readonly kind: "image";
+      readonly mime: string;
+      readonly dataBase64: string;
+      readonly hint?: string;
+    }
+  | {
+      readonly kind: "token";
+      readonly provider: string;
+      readonly siteKey: string;
+      readonly pageUrl: string;
+    };
+
 export interface HostContext {
   readonly http: {
     fetch(url: string, options?: HttpRequestOptions): Promise<HttpResponse>;
@@ -30,6 +44,9 @@ export interface HostContext {
     info(message: string): void;
     warn(message: string): void;
     error(message: string): void;
+  };
+  readonly captcha: {
+    solve(challenge: CaptchaChallenge): Promise<string>;
   };
 }
 

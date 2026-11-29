@@ -10,7 +10,7 @@ use tokio::sync::{RwLock, broadcast, watch};
 use tokio::task::JoinHandle;
 use url::Url;
 
-use super::{CoreError, CoreEvent, EVENT_CAPACITY, PackageSnapshot};
+use super::{CaptchaRequest, CoreError, CoreEvent, EVENT_CAPACITY, PackageSnapshot};
 use crate::linkgrabber::service::IngestReport;
 use crate::storage::{AccountView, AppConfig, StagedLinkRecord};
 
@@ -255,6 +255,22 @@ impl RemoteCore {
             .await
             .map_err(|err| CoreError::Remote(err.to_string()))?;
         decode_json(check_response(resp).await?).await
+    }
+
+    pub(super) async fn captchas(&self) -> Result<Vec<CaptchaRequest>, CoreError> {
+        let resp = self.send_get(&["captchas"]).await?;
+        decode_json(resp).await
+    }
+
+    pub(super) async fn solve_captcha(
+        &self,
+        id: &str,
+        answer: Option<String>,
+    ) -> Result<(), CoreError> {
+        let body = serde_json::to_vec(&serde_json::json!({ "answer": answer }))
+            .map_err(|err| CoreError::Remote(err.to_string()))?;
+        let _ = self.send_json_post(&["captchas", id], body).await?;
+        Ok(())
     }
 
     async fn fetch_config(&self) -> Result<AppConfig, CoreError> {

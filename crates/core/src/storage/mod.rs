@@ -100,7 +100,11 @@ impl Default for ExtractionConfig {
     }
 }
 
-/// Persisted application configuration (ADR-007, ADR-014, ADR-015, ADR-019).
+const fn default_captcha_timeout() -> u64 {
+    300
+}
+
+/// Persisted application configuration (ADR-007, ADR-014, ADR-015, ADR-019, ADR-022).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AppConfig {
     pub default_download_dir: String,
@@ -113,6 +117,8 @@ pub struct AppConfig {
     pub dlc_key_service_url: Option<String>,
     #[serde(default)]
     pub api_bind: Option<std::net::SocketAddr>,
+    #[serde(default = "default_captcha_timeout")]
+    pub captcha_timeout_secs: u64,
 }
 
 impl Default for AppConfig {
@@ -127,6 +133,7 @@ impl Default for AppConfig {
             extraction: ExtractionConfig::default(),
             dlc_key_service_url: None,
             api_bind: None,
+            captcha_timeout_secs: default_captcha_timeout(),
         }
     }
 }

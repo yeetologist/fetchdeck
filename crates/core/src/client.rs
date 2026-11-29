@@ -8,12 +8,13 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Weak};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+pub use fetchdeck_plugin_rt::CaptchaChallenge;
 use fetchdeck_plugin_rt::{
     AccountErrorKind, Credentials, PluginError, PluginKind, QuickJsHost, ResolvedDownload, ytdlp,
 };
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
-use tokio::sync::{Mutex, Notify, RwLock, broadcast, mpsc, watch};
+use tokio::sync::{Mutex, Notify, RwLock, broadcast, mpsc, oneshot, watch};
 use url::Url;
 
 use self::remote::RemoteCore;
@@ -79,12 +80,22 @@ pub enum CoreEvent {
     LinkGrabberChanged,
     DownloadsChanged,
     AccountsChanged,
+    CaptchaChanged,
     Stats {
         speed: u64,
         active: usize,
     },
     /// Emitted by a remote client on (re)connect or server broadcast lag; never emitted locally.
     Resync,
+}
+
+/// Pending CAPTCHA challenge queued inside the core broker (ADR-022).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CaptchaRequest {
+    pub id: String,
+    pub plugin: String,
+    pub challenge: CaptchaChallenge,
+    pub created_at: i64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -105,6 +116,8 @@ enum Inner {
     Remote(Arc<RemoteCore>),
 }
 
+type PendingCaptcha = (CaptchaRequest, oneshot::Sender<Option<String>>);
+
 struct LocalCore {
     store: Mutex<QueueStore>,
     engine: HttpDownloadEngine,
@@ -120,6 +133,8 @@ struct LocalCore {
     clipboard: watch::Sender<bool>,
     /// Account ids that have completed an in-process login (ADR-021).
     logged_in_accounts: Mutex<HashSet<String>>,
+    /// Pending CAPTCHA requests waiting for a UI or API client answer (ADR-022).
+    captchas: std::sync::Mutex<HashMap<String, PendingCaptcha>>,
 }
 
 #[derive(Default)]
@@ -130,6 +145,7 @@ struct State {
 
 enum Finish {
     Done(DownloadOutcome),
+    Paused,
     Cancelled,
     Failed(String),
 }
@@ -184,7 +200,15 @@ impl CoreClient {
             live: std::sync::Mutex::new(HashMap::new()),
             clipboard,
             logged_in_accounts: Mutex::new(HashSet::new()),
+            captchas: std::sync::Mutex::new(HashMap::new()),
         });
+        if let Some(host) = &inner.plugins {
+            let weak = Arc::downgrade(&inner);
+            host.set_captcha_solver(Arc::new(move |plugin, challenge| {
+                let weak = weak.clone();
+                Box::pin(solve_via_broker(weak, plugin, challenge))
+            }));
+        }
         spawn_scheduler(Arc::downgrade(&inner), Arc::clone(&inner.wake));
         spawn_stats(Arc::downgrade(&inner));
         Ok(Self {
@@ -514,6 +538,42 @@ impl CoreClient {
         Ok(view)
     }
 
+    /// Lists pending CAPTCHA requests ordered by `created_at` then `id` (ADR-022).
+    pub async fn captchas(&self) -> Result<Vec<CaptchaRequest>, CoreError> {
+        let local = match &self.inner {
+            Inner::Remote(remote) => return remote.captchas().await,
+            Inner::Local(local) => local,
+        };
+        let mut list: Vec<CaptchaRequest> = local.captchas.lock().map_or_else(
+            |_| Vec::new(),
+            |map| map.values().map(|(req, _)| req.clone()).collect(),
+        );
+        list.sort_by(|a, b| {
+            a.created_at
+                .cmp(&b.created_at)
+                .then_with(|| a.id.cmp(&b.id))
+        });
+        Ok(list)
+    }
+
+    /// Submits an answer (`Some`) or skips (`None`) a pending CAPTCHA request.
+    pub async fn solve_captcha(&self, id: &str, answer: Option<String>) -> Result<(), CoreError> {
+        let local = match &self.inner {
+            Inner::Remote(remote) => return remote.solve_captcha(id, answer).await,
+            Inner::Local(local) => local,
+        };
+        let tx = local
+            .captchas
+            .lock()
+            .ok()
+            .and_then(|mut map| map.remove(id))
+            .map(|(_, tx)| tx)
+            .ok_or_else(|| CoreError::NotFound(format!("captcha {id} not found")))?;
+        let _ = tx.send(answer);
+        local.emit(CoreEvent::CaptchaChanged);
+        Ok(())
+    }
+
     /// Starts watching the OS clipboard (follows `clipboard_monitor_enabled`); new text is added as links.
     #[must_use]
     pub fn spawn_clipboard_monitor(&self) -> tokio::task::JoinHandle<()> {
@@ -553,6 +613,62 @@ impl CoreClient {
             }
             tokio::time::sleep(Duration::from_millis(50)).await;
         }
+    }
+}
+
+struct PendingCaptchaGuard {
+    core: Weak<LocalCore>,
+    id: String,
+}
+
+impl Drop for PendingCaptchaGuard {
+    fn drop(&mut self) {
+        if let Some(core) = self.core.upgrade() {
+            let removed = core
+                .captchas
+                .lock()
+                .ok()
+                .and_then(|mut map| map.remove(&self.id))
+                .is_some();
+            if removed {
+                core.emit(CoreEvent::CaptchaChanged);
+            }
+        }
+    }
+}
+
+async fn solve_via_broker(
+    weak: Weak<LocalCore>,
+    plugin: String,
+    challenge: CaptchaChallenge,
+) -> Result<String, String> {
+    let (rx, secs, _guard) = {
+        let Some(core) = weak.upgrade() else {
+            return Err("core shut down".to_owned());
+        };
+        let secs = core.config.read().await.captcha_timeout_secs;
+        let (tx, rx) = oneshot::channel();
+        let id = new_id();
+        let request = CaptchaRequest {
+            id: id.clone(),
+            plugin,
+            challenge,
+            created_at: now(),
+        };
+        if let Ok(mut map) = core.captchas.lock() {
+            map.insert(id.clone(), (request, tx));
+        } else {
+            return Err("captcha queue unavailable".to_owned());
+        }
+        core.emit(CoreEvent::CaptchaChanged);
+        let guard = PendingCaptchaGuard { core: weak, id };
+        (rx, secs, guard)
+    };
+    match tokio::time::timeout(Duration::from_secs(secs), rx).await {
+        Ok(Ok(Some(answer))) => Ok(answer),
+        Ok(Ok(None)) => Err("captcha skipped".to_owned()),
+        Ok(Err(_)) => Err("captcha cancelled".to_owned()),
+        Err(_) => Err("captcha expired".to_owned()),
     }
 }
 
@@ -818,6 +934,11 @@ impl LocalCore {
                     .await?;
                 return Ok(None);
             }
+            Finish::Paused => {
+                self.set_status(&item.id, DownloadStatus::Paused, None)
+                    .await?;
+                return Ok(None);
+            }
             Finish::Cancelled => return Ok(None),
             Finish::Failed(error) => {
                 self.set_status(&item.id, DownloadStatus::Failed, Some(&error))
@@ -848,9 +969,18 @@ impl LocalCore {
         folder: String,
         control: watch::Receiver<DownloadControl>,
     ) -> Finish {
-        let (url, filename, headers) = match self.resolve(item).await {
-            Ok(resolved) => resolved,
-            Err(error) => return Finish::Failed(error),
+        let mut wait_control = control.clone();
+        let (url, filename, headers) = tokio::select! {
+            resolved = self.resolve(item) => match resolved {
+                Ok(resolved) => resolved,
+                Err(error) => return Finish::Failed(error),
+            },
+            changed = wait_control.wait_for(|c| *c != DownloadControl::Run) => {
+                return match changed.map(|c| *c) {
+                    Ok(DownloadControl::Pause) => Finish::Paused,
+                    _ => Finish::Cancelled,
+                };
+            }
         };
         let config = self.config.read().await.clone();
         let mut request = DownloadRequest::new(url, folder);

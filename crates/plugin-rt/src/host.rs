@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex as StdMutex};
+use std::sync::{Arc, Mutex as StdMutex, RwLock as StdRwLock};
 use std::time::{Duration, Instant, SystemTime};
 
 use regex::Regex;
@@ -14,8 +14,8 @@ use serde::de::DeserializeOwned;
 use tokio::sync::{Mutex, RwLock};
 
 use crate::{
-    AccountErrorKind, AccountInfo, Credentials, OnlineCheckResult, PluginError, PluginKind,
-    PluginManifest, ResolvedDownload, net,
+    AccountErrorKind, AccountInfo, CaptchaChallenge, CaptchaSolver, Credentials, OnlineCheckResult,
+    PluginError, PluginKind, PluginManifest, ResolvedDownload, net,
 };
 
 const PLUGIN_GLOBAL: &str = "__fetchdeckPlugin";
@@ -23,6 +23,12 @@ const HOST_GLOBAL: &str = "__fetchdeckHost";
 const WATCH_INTERVAL: Duration = Duration::from_secs(2);
 const ACCOUNT_ERR_INVALID: &str = "[fetchdeck-account:invalid]";
 const ACCOUNT_ERR_QUOTA: &str = "[fetchdeck-account:quota]";
+const CAPTCHA_ERR: &str = "[fetchdeck-captcha]";
+const MAX_CAPTCHA_IMAGE_B64: usize = 1024 * 1024;
+const WATCHDOG_POLL: Duration = Duration::from_millis(100);
+
+type DeadlineSlot = Arc<StdMutex<Option<Instant>>>;
+type CaptchaSlot = Arc<StdRwLock<Option<CaptchaSolver>>>;
 
 /// Sandbox limits; the defaults are the production policy.
 #[derive(Debug, Clone)]
@@ -50,6 +56,8 @@ pub struct QuickJsHost {
     plugins: RwLock<Vec<Arc<Loaded>>>,
     /// Per-account HTTP clients (and cookie jars), kept in memory only (ADR-021).
     account_clients: RwLock<HashMap<String, Client>>,
+    /// Host-supplied async CAPTCHA solver, looked up at call time (ADR-022).
+    captcha: CaptchaSlot,
 }
 
 struct Loaded {
@@ -59,14 +67,14 @@ struct Loaded {
     manifest: PluginManifest,
     patterns: Vec<Regex>,
     client: Client,
-    /// `None` after a timeout / OOM: rebuilt from `source` on the next call.
+    /// `None` after a timeout / OOM / cancelled call: rebuilt from `source` on the next call.
     instance: Mutex<Option<Instance>>,
 }
 
 struct Instance {
     _runtime: AsyncRuntime,
     context: AsyncContext,
-    deadline: Arc<StdMutex<Option<Instant>>>,
+    deadline: DeadlineSlot,
 }
 
 enum CallArgs<'a> {
@@ -96,6 +104,11 @@ fn parse_account_error(message: &str) -> Option<(AccountErrorKind, String)> {
     None
 }
 
+fn parse_captcha_error(message: &str) -> Option<String> {
+    let (_, rest) = message.split_once(CAPTCHA_ERR)?;
+    Some(rest.lines().next().unwrap_or("").trim().to_owned())
+}
+
 fn caught<T>(ctx: &Ctx<'_>, result: rquickjs::Result<T>) -> Result<T, PluginError> {
     result.catch(ctx).map_err(|err| {
         let message = err.to_string();
@@ -108,6 +121,8 @@ fn caught<T>(ctx: &Ctx<'_>, result: rquickjs::Result<T>) -> Result<T, PluginErro
                 kind,
                 message: detail,
             }
+        } else if let Some(detail) = parse_captcha_error(&message) {
+            PluginError::Captcha(detail)
         } else {
             PluginError::Execution(message)
         }
@@ -120,28 +135,147 @@ fn stringify<'js>(ctx: &Ctx<'js>, value: Value<'js>) -> Result<String, PluginErr
         .map_err(|e| PluginError::Execution(e.to_string()))
 }
 
+fn deadline_expired(deadline: &StdMutex<Option<Instant>>) -> bool {
+    deadline
+        .lock()
+        .ok()
+        .and_then(|d| *d)
+        .is_some_and(|d| Instant::now() >= d)
+}
+
+async fn watchdog(deadline: &StdMutex<Option<Instant>>) {
+    loop {
+        let next = deadline.lock().ok().and_then(|d| *d);
+        match next {
+            Some(d) if Instant::now() >= d => return,
+            Some(d) => tokio::time::sleep_until(tokio::time::Instant::from_std(d)).await,
+            None => tokio::time::sleep(WATCHDOG_POLL).await,
+        }
+    }
+}
+
 /// Flattens the call deadline and rquickjs' scheduler error into one result.
 async fn bounded<T>(
-    timeout: Duration,
+    deadline: &StdMutex<Option<Instant>>,
     run: impl Future<Output = Result<Result<T, PluginError>, rquickjs::runtime::JobError>>,
 ) -> Result<T, PluginError> {
-    match tokio::time::timeout(timeout, run).await {
-        Err(_) => Err(PluginError::Timeout),
-        Ok(Err(job)) => Err(PluginError::Execution(job.to_string())),
-        Ok(Ok(result)) => result,
+    tokio::select! {
+        biased;
+        res = run => match res {
+            Err(_) if deadline_expired(deadline) => Err(PluginError::Timeout),
+            Err(job) => Err(PluginError::Execution(job.to_string())),
+            Ok(result) => result,
+        },
+        () = watchdog(deadline) => Err(PluginError::Timeout),
     }
+}
+
+fn validate_challenge(challenge: &CaptchaChallenge) -> Result<(), &'static str> {
+    match challenge {
+        CaptchaChallenge::Image {
+            mime, data_base64, ..
+        } => {
+            if !mime.starts_with("image/") {
+                return Err("image mime must start with image/");
+            }
+            if data_base64.is_empty() || data_base64.len() > MAX_CAPTCHA_IMAGE_B64 {
+                return Err("image dataBase64 must be non-empty and at most 1 MiB");
+            }
+            Ok(())
+        }
+        CaptchaChallenge::Token {
+            provider,
+            site_key,
+            page_url,
+        } => {
+            if provider.trim().is_empty()
+                || site_key.trim().is_empty()
+                || page_url.trim().is_empty()
+            {
+                return Err("token challenge fields must be non-empty");
+            }
+            Ok(())
+        }
+    }
+}
+
+fn captcha_object<'js>(
+    ctx: &Ctx<'js>,
+    id: &str,
+    deadline: DeadlineSlot,
+    captcha: CaptchaSlot,
+) -> rquickjs::Result<Object<'js>> {
+    let plugin_id = id.to_owned();
+    let solve = Function::new(
+        ctx.clone(),
+        Async(move |ctx: Ctx<'js>, challenge: Value<'js>| {
+            let plugin_id = plugin_id.clone();
+            let deadline = Arc::clone(&deadline);
+            let captcha = Arc::clone(&captcha);
+            let serialized = ctx
+                .json_stringify(challenge)
+                .map(|json| json.map(|s| s.to_string()));
+            async move {
+                let fail = |reason: &str| {
+                    Err(Exception::throw_message(
+                        &ctx,
+                        &format!("{CAPTCHA_ERR} {reason}"),
+                    ))
+                };
+                let parsed = match serialized {
+                    Ok(Some(Ok(json))) => {
+                        serde_json::from_str::<CaptchaChallenge>(&json).map_err(|e| e.to_string())
+                    }
+                    Ok(None) => Err("missing captcha challenge".to_owned()),
+                    Ok(Some(Err(e))) | Err(e) => Err(e.to_string()),
+                };
+                let challenge = match parsed {
+                    Ok(c) => c,
+                    Err(err) => return fail(&format!("invalid captcha challenge: {err}")),
+                };
+                if let Err(reason) = validate_challenge(&challenge) {
+                    return fail(reason);
+                }
+                let prev = deadline.lock().ok().and_then(|mut slot| slot.take());
+                let Some(prev) = prev else {
+                    return fail("a captcha is already pending");
+                };
+                let remaining = prev.saturating_duration_since(Instant::now());
+                let solver = captcha.read().ok().and_then(|slot| slot.clone());
+                let Some(solver) = solver else {
+                    if let Ok(mut slot) = deadline.lock() {
+                        *slot = Some(Instant::now() + remaining);
+                    }
+                    return fail("no captcha solver available");
+                };
+                let outcome = solver(plugin_id, challenge).await;
+                if let Ok(mut slot) = deadline.lock() {
+                    *slot = Some(Instant::now() + remaining);
+                }
+                match outcome {
+                    Ok(answer) => Ok(answer),
+                    Err(reason) => fail(&reason),
+                }
+            }
+        }),
+    )?;
+    let obj = Object::new(ctx.clone())?;
+    obj.set("solve", solve)?;
+    Ok(obj)
 }
 
 fn parse<T: DeserializeOwned>(json: &str) -> Result<T, PluginError> {
     serde_json::from_str(json).map_err(|e| PluginError::InvalidResult(e.to_string()))
 }
 
-/// Builds the `HostContext` object handed to plugin methods: `http.fetch` and `log.*` only.
+/// Builds the `HostContext` object handed to plugin methods: `http.fetch`, `log.*`, and `captcha.solve`.
 fn host_object<'js>(
     ctx: &Ctx<'js>,
     id: &str,
     client: Client,
     allow_private: bool,
+    deadline: DeadlineSlot,
+    captcha: CaptchaSlot,
 ) -> rquickjs::Result<Object<'js>> {
     let fetch = Function::new(
         ctx.clone(),
@@ -199,9 +333,11 @@ fn host_object<'js>(
         "error",
         Func::from(move |m: String| tracing::error!(plugin = %plugin, "{m}")),
     )?;
+    let captcha_obj = captcha_object(ctx, id, deadline, captcha)?;
     let host = Object::new(ctx.clone())?;
     host.set("http", http)?;
     host.set("log", log)?;
+    host.set("captcha", captcha_obj)?;
     Ok(host)
 }
 
@@ -212,6 +348,7 @@ impl Instance {
         source: &str,
         client: &Client,
         config: &HostConfig,
+        captcha: &CaptchaSlot,
     ) -> Result<(Self, String, bool), PluginError> {
         let exec = |e: rquickjs::Error| PluginError::Execution(e.to_string());
         let runtime = AsyncRuntime::new().map_err(exec)?;
@@ -229,6 +366,8 @@ impl Instance {
             .await;
         let context = AsyncContext::full(&runtime).await.map_err(exec)?;
         let allow_private = config.allow_private_network;
+        let dl_for_host = Arc::clone(&deadline);
+        let captcha_for_host = Arc::clone(captcha);
         let load = context.async_with(async |ctx| -> Result<(String, bool), PluginError> {
             let declared = caught(&ctx, Module::declare(ctx.clone(), name, source))?;
             let (module, promise) = caught(&ctx, declared.eval())?;
@@ -239,12 +378,22 @@ impl Instance {
                 .is_ok_and(|v| v.is_function());
             let manifest_json = stringify(&ctx, caught(&ctx, plugin.get("manifest"))?)?;
             let id = parse::<PluginManifest>(&manifest_json)?.id;
-            let host = caught(&ctx, host_object(&ctx, &id, client.clone(), allow_private))?;
+            let host = caught(
+                &ctx,
+                host_object(
+                    &ctx,
+                    &id,
+                    client.clone(),
+                    allow_private,
+                    dl_for_host,
+                    captcha_for_host,
+                ),
+            )?;
             caught(&ctx, ctx.globals().set(PLUGIN_GLOBAL, plugin))?;
             caught(&ctx, ctx.globals().set(HOST_GLOBAL, host))?;
             Ok((manifest_json, has_login))
         });
-        let (manifest, has_login) = bounded(config.call_timeout, load).await?;
+        let (manifest, has_login) = bounded(&deadline, load).await?;
         let instance = Self {
             _runtime: runtime,
             context,
@@ -268,6 +417,7 @@ impl Instance {
         args: CallArgs<'_>,
         allow_private: bool,
         timeout: Duration,
+        captcha: &CaptchaSlot,
     ) -> Result<String, PluginError> {
         let creds_json = match &args {
             CallArgs::AccountLogin { creds, .. } | CallArgs::AccountUrl { creds, .. } => {
@@ -278,6 +428,8 @@ impl Instance {
             CallArgs::UrlOnly(_) | CallArgs::HostUrl(_) => None,
         };
         self.arm(Some(Instant::now() + timeout));
+        let deadline = Arc::clone(&self.deadline);
+        let captcha = Arc::clone(captcha);
         let run = self
             .context
             .async_with(async |ctx| -> Result<String, PluginError> {
@@ -290,8 +442,10 @@ impl Instance {
                         caught(&ctx, function.call((This(plugin), host, url)))?
                     }
                     CallArgs::AccountLogin { client, .. } => {
-                        let host =
-                            caught(&ctx, host_object(&ctx, plugin_id, client, allow_private))?;
+                        let host = caught(
+                            &ctx,
+                            host_object(&ctx, plugin_id, client, allow_private, deadline, captcha),
+                        )?;
                         let json = creds_json.unwrap_or_default();
                         let account: Value = ctx.json_parse(json).map_err(|_| {
                             PluginError::Execution("failed to pass credentials".to_owned())
@@ -299,8 +453,10 @@ impl Instance {
                         caught(&ctx, function.call((This(plugin), host, account)))?
                     }
                     CallArgs::AccountUrl { client, url, .. } => {
-                        let host =
-                            caught(&ctx, host_object(&ctx, plugin_id, client, allow_private))?;
+                        let host = caught(
+                            &ctx,
+                            host_object(&ctx, plugin_id, client, allow_private, deadline, captcha),
+                        )?;
                         let json = creds_json.unwrap_or_default();
                         let account: Value = ctx.json_parse(json).map_err(|_| {
                             PluginError::Execution("failed to pass credentials".to_owned())
@@ -311,7 +467,7 @@ impl Instance {
                 let value: Value = caught(&ctx, returned.into_future().await)?;
                 stringify(&ctx, value)
             });
-        let result = bounded(timeout, run).await;
+        let result = bounded(&self.deadline, run).await;
         self.arm(None);
         result
     }
@@ -325,9 +481,17 @@ impl QuickJsHost {
             config,
             plugins: RwLock::new(Vec::new()),
             account_clients: RwLock::new(HashMap::new()),
+            captcha: Arc::new(StdRwLock::new(None)),
         };
         host.reload().await;
         host
+    }
+
+    /// Installs or replaces the async CAPTCHA solver used by `ctx.captcha.solve`.
+    pub fn set_captcha_solver(&self, solver: CaptchaSolver) {
+        if let Ok(mut slot) = self.captcha.write() {
+            *slot = Some(solver);
+        }
     }
 
     /// Polls the bundle directory every 2 s until the host is dropped.
@@ -379,7 +543,7 @@ impl QuickJsHost {
             .file_name()
             .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
         let (instance, manifest_json, has_login) =
-            Instance::new(&name, &source, &client, &self.config).await?;
+            Instance::new(&name, &source, &client, &self.config, &self.captcha).await?;
         let mut manifest: PluginManifest = parse(&manifest_json)?;
         manifest.supports_accounts = has_login;
         let patterns = manifest
@@ -455,33 +619,33 @@ impl QuickJsHost {
         args: CallArgs<'_>,
     ) -> Result<String, PluginError> {
         let mut slot = plugin.instance.lock().await;
-        if slot.is_none() {
+        let instance = if let Some(instance) = slot.take() {
+            instance
+        } else {
             let name = plugin.file.display().to_string();
-            *slot = Some(
-                Instance::new(&name, &plugin.source, &plugin.client, &self.config)
-                    .await?
-                    .0,
-            );
-        }
-        let result = match slot.as_ref() {
-            Some(instance) => {
-                instance
-                    .call(
-                        &plugin.manifest.id,
-                        method,
-                        args,
-                        self.config.allow_private_network,
-                        self.config.call_timeout,
-                    )
-                    .await
-            }
-            None => Err(PluginError::Execution(
-                "plugin instance unavailable".to_owned(),
-            )),
+            Instance::new(
+                &name,
+                &plugin.source,
+                &plugin.client,
+                &self.config,
+                &self.captcha,
+            )
+            .await?
+            .0
         };
+        let result = instance
+            .call(
+                &plugin.manifest.id,
+                method,
+                args,
+                self.config.allow_private_network,
+                self.config.call_timeout,
+                &self.captcha,
+            )
+            .await;
         // `QuickJS` state is unreliable after an interrupt or allocation failure.
-        if matches!(result, Err(PluginError::Timeout | PluginError::OutOfMemory)) {
-            *slot = None;
+        if !matches!(result, Err(PluginError::Timeout | PluginError::OutOfMemory)) {
+            *slot = Some(instance);
         }
         result
     }
