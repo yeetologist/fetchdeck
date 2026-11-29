@@ -16,6 +16,12 @@ fn replay_fixture(name: &str) -> PathBuf {
         .join(name)
 }
 
+fn plugin_replay(rel: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../plugins")
+        .join(rel)
+}
+
 async fn catalog_host(bundles: &[&str], replay: &Path) -> QuickJsHost {
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -66,5 +72,93 @@ async fn replay_serves_recorded_response_and_rejects_unrecorded_request() {
     assert!(
         matches!(miss, Err(PluginError::Execution(ref m)) if m.contains("no recorded response")),
         "{miss:?}"
+    );
+}
+
+#[tokio::test]
+async fn pixeldrain_online_and_resolve() {
+    let host = catalog_host(
+        &["pixeldrain", "pixeldrain-list"],
+        &plugin_replay("hosters/pixeldrain/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://pixeldrain.com/u/AAAAAAAA")
+        .await
+        .expect("check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-file.bin"));
+    assert_eq!(online.size_bytes, Some(4096));
+
+    let resolved = host
+        .resolve_download("https://pixeldra.in/u/AAAAAAAA")
+        .await
+        .expect("resolve_download");
+    assert_eq!(
+        resolved.url,
+        "https://pixeldrain.com/api/file/AAAAAAAA?download"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample-file.bin"));
+}
+
+#[tokio::test]
+async fn pixeldrain_offline_file() {
+    let host = catalog_host(
+        &["pixeldrain", "pixeldrain-list"],
+        &plugin_replay("hosters/pixeldrain/replay.json"),
+    )
+    .await;
+
+    let offline = host
+        .check_online("https://pixeldrain.com/u/MISSING1")
+        .await
+        .expect("offline check_online");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn pixeldrain_list_decrypt() {
+    let host = catalog_host(
+        &["pixeldrain", "pixeldrain-list"],
+        &plugin_replay("decrypters/pixeldrain-list/replay.json"),
+    )
+    .await;
+
+    let decrypted = host
+        .decrypt_links("https://pixeldrain.com/l/LIST0001")
+        .await
+        .expect("decrypt_links");
+    assert_eq!(decrypted.package_name.as_deref(), Some("Sample List"));
+    assert_eq!(decrypted.links.len(), 2);
+    assert_eq!(decrypted.links[0].url, "https://pixeldrain.com/u/AAAAAAAA");
+    assert_eq!(
+        decrypted.links[0].filename.as_deref(),
+        Some("sample-file.bin")
+    );
+    assert_eq!(decrypted.links[0].size_bytes, Some(4096));
+    assert_eq!(decrypted.links[1].url, "https://pixeldrain.com/u/BBBBBBBB");
+    assert_eq!(
+        decrypted.links[1].filename.as_deref(),
+        Some("second-file.txt")
+    );
+    assert_eq!(decrypted.links[1].size_bytes, Some(128));
+}
+
+#[tokio::test]
+async fn pixeldrain_challenge_is_blocked() {
+    let host = catalog_host(
+        &["pixeldrain", "pixeldrain-list"],
+        &plugin_replay("hosters/pixeldrain/replay.json"),
+    )
+    .await;
+
+    let err = host
+        .check_online("https://pixeldrain.com/u/BLOCKED1")
+        .await
+        .expect_err("challenge should fail");
+    assert!(
+        matches!(err, PluginError::Execution(ref m) if m.contains("blocked by bot protection")),
+        "{err:?}"
     );
 }

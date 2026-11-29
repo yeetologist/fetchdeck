@@ -1,0 +1,11 @@
+[
+  {
+    "method": "GET",
+    "url": "https://pixeldrain.com/api/list/LIST0001",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":true,\"id\":\"LIST0001\",\"title\":\"Sample List\",\"file_count\":2,\"files\":[{\"id\":\"AAAAAAAA\",\"name\":\"sample-file.bin\",\"size\":4096,\"availability\":\"\",\"abuse_type\":\"\"},{\"id\":\"BBBBBBBB\",\"name\":\"second-file.txt\",\"size\":128,\"availability\":\"\",\"abuse_type\":\"\"}]}"
+  }
+]

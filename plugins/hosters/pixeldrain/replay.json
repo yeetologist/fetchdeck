@@ -1,0 +1,29 @@
+[
+  {
+    "method": "GET",
+    "url": "https://pixeldrain.com/api/file/AAAAAAAA/info",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":true,\"id\":\"AAAAAAAA\",\"name\":\"sample-file.bin\",\"size\":4096,\"mime_type\":\"application/octet-stream\",\"availability\":\"\",\"abuse_type\":\"\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://pixeldrain.com/api/file/MISSING1/info",
+    "status": 404,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":false,\"value\":\"not_found\",\"message\":\"The entity you requested could not be found\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://pixeldrain.com/api/file/BLOCKED1/info",
+    "status": 403,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><title>Just a moment...</title><div class=\"cf-chl\"></div></html>"
+  }
+]
