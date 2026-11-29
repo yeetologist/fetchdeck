@@ -1,0 +1,13 @@
+[package]
+name = "fetchdeck-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+fetchdeck-core = { path = "../core" }
+serde_json.workspace = true
