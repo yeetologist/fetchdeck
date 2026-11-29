@@ -135,6 +135,7 @@ impl CoreClient {
         let known = recover(&store).await?;
         let limiter = BandwidthLimiter::new(config.speed_limit_bytes_per_sec);
         let engine = HttpDownloadEngine::new(limiter.clone())?;
+        // shortcut: no DLC key resolver is wired (`dlc_key_service_url` unused), so .dlc containers fail; add one with ADR-007.
         let mut grabber =
             LinkGrabberService::new(engine.clone(), config.default_download_dir.clone());
         if let Some(host) = &plugins {
@@ -233,7 +234,8 @@ impl CoreClient {
         }
     }
 
-    /// Requeues the package's paused and failed items and turns downloading on.
+    /// Requeues the package's paused and failed items and turns downloading on (globally, so other queued
+    /// packages may start too).
     pub async fn start(&self, package_id: &str) -> Result<(), CoreError> {
         self.inner
             .requeue(
@@ -264,6 +266,7 @@ impl CoreClient {
     }
 
     /// Forgets the package and its items; files on disk are kept.
+    // shortcut: removed URLs stay in the link grabber's duplicate set until restart; forget them there if users re-add removed links.
     pub async fn remove(&self, package_id: &str) -> Result<(), CoreError> {
         let core = &self.inner;
         let mut state = core.state.lock().await;
@@ -600,6 +603,7 @@ impl LocalCore {
             Finish::Done(DownloadOutcome::Skipped { existing_path }) => {
                 (existing_path, DownloadStatus::Skipped, item.final_size)
             }
+            // shortcut: byte maps are saved only on pause/shutdown, so a crash restarts the file; add periodic checkpoints if large downloads crash often.
             Finish::Done(DownloadOutcome::Paused { snapshot, .. }) => {
                 self.store
                     .lock()
@@ -719,6 +723,7 @@ impl LocalCore {
     }
 
     /// Once every item of the package is done, extracts each archive set it contains.
+    // shortcut: `smart_subfolder = false` and `delete_archives_after_extract` are not honoured yet; wire them into `extract_set` when Settings exposes them.
     async fn maybe_extract(&self, package_id: &str) {
         let config = self.config.read().await.clone();
         if !config.extraction.auto_extract_enabled {
