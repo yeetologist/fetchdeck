@@ -1,8 +1,11 @@
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use fetchdeck_plugin_rt::{HostConfig, OnlineState, PluginError, QuickJsHost, RecordedResponse};
+use fetchdeck_plugin_rt::{
+    CaptchaChallenge, HostConfig, OnlineState, PluginError, QuickJsHost, RecordedResponse,
+};
 
 static TEMP_SEQ: AtomicU64 = AtomicU64::new(0);
 
@@ -841,4 +844,133 @@ async fn yetishare_folder_decrypt() {
     assert_eq!(decrypted.links[1].url, "https://1cloudfile.com/BBBBBBBB");
     assert_eq!(decrypted.links[1].filename.as_deref(), Some("readme.txt"));
     assert_eq!(decrypted.links[1].size_bytes, Some(256));
+}
+
+#[tokio::test]
+async fn xfilesharing_two_step_countdown_and_code_captcha() {
+    let host = catalog_host(
+        &["xfilesharing", "xfilesharing-folder"],
+        &plugin_replay("hosters/xfilesharing/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://katfile.com/aaaaaaaaaaaa")
+        .await
+        .expect("xfs check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-archive.zip"));
+    assert_eq!(online.size_bytes, Some(10 * 1024 * 1024));
+
+    // Also verifies alias normalization (katfile.co -> katfile.com).
+    let resolved = host
+        .resolve_download("https://katfile.co/aaaaaaaaaaaa/sample-archive.zip.html")
+        .await
+        .expect("xfs two-step resolve_download");
+    assert_eq!(
+        resolved.url,
+        "https://cdn1.example.invalid/d/aaaaaaaaaaaa/sample-archive.zip"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample-archive.zip"));
+}
+
+#[tokio::test]
+async fn xfilesharing_recaptcha_posts_token() {
+    let host = catalog_host(
+        &["xfilesharing", "xfilesharing-folder"],
+        &plugin_replay("hosters/xfilesharing/replay.json"),
+    )
+    .await;
+
+    let seen: Arc<Mutex<Option<(String, CaptchaChallenge)>>> = Arc::new(Mutex::new(None));
+    let seen_cb = Arc::clone(&seen);
+    host.set_captcha_solver(Arc::new(move |plugin_id, challenge| {
+        let seen_cb = Arc::clone(&seen_cb);
+        Box::pin(async move {
+            *seen_cb.lock().expect("lock seen") = Some((plugin_id, challenge));
+            Ok("tok-xfs-recaptcha".to_owned())
+        })
+    }));
+
+    let resolved = host
+        .resolve_download("https://file.al/bbbbbbbbbbbb")
+        .await
+        .expect("xfs recaptcha resolve_download");
+    assert_eq!(
+        resolved.url,
+        "https://cdn2.example.invalid/d/bbbbbbbbbbbb/recaptcha-sample.bin"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("recaptcha-sample.bin"));
+
+    let (plugin_id, challenge) = seen
+        .lock()
+        .expect("lock seen")
+        .take()
+        .expect("recaptcha solver was called");
+    assert_eq!(plugin_id, "xfilesharing");
+    assert!(
+        matches!(
+            challenge,
+            CaptchaChallenge::Token {
+                ref provider,
+                ref site_key,
+                ref page_url,
+            } if provider == "recaptcha"
+                && site_key == "6LcSampleSiteKey0001"
+                && page_url == "https://file.al/bbbbbbbbbbbb"
+        ),
+        "{challenge:?}"
+    );
+}
+
+#[tokio::test]
+async fn xfilesharing_offline() {
+    let host = catalog_host(
+        &["xfilesharing", "xfilesharing-folder"],
+        &plugin_replay("hosters/xfilesharing/replay.json"),
+    )
+    .await;
+
+    let offline = host
+        .check_online("https://katfile.com/missing00001")
+        .await
+        .expect("xfs offline check_online");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn xfilesharing_premium_only() {
+    let host = catalog_host(
+        &["xfilesharing", "xfilesharing-folder"],
+        &plugin_replay("hosters/xfilesharing/replay.json"),
+    )
+    .await;
+
+    let err = host
+        .resolve_download("https://katfile.com/prem00000001")
+        .await
+        .expect_err("xfs premium-only should fail");
+    assert!(
+        matches!(err, PluginError::Execution(ref m) if m.contains("premium only")),
+        "{err:?}"
+    );
+}
+
+#[tokio::test]
+async fn xfilesharing_folder_decrypt_paginated() {
+    let host = catalog_host(
+        &["xfilesharing", "xfilesharing-folder"],
+        &plugin_replay("decrypters/xfilesharing-folder/replay.json"),
+    )
+    .await;
+
+    let decrypted = host
+        .decrypt_links("https://katfile.com/users/sample/101/Sample_Folder")
+        .await
+        .expect("xfs folder decrypt");
+    assert_eq!(decrypted.package_name.as_deref(), Some("Sample XFS Folder"));
+    assert_eq!(decrypted.links.len(), 3);
+    assert_eq!(decrypted.links[0].url, "https://katfile.com/aaaaaaaaaaaa");
+    assert_eq!(decrypted.links[1].url, "https://katfile.com/bbbbbbbbbbbb");
+    assert_eq!(decrypted.links[2].url, "https://katfile.com/cccccccccccc");
 }

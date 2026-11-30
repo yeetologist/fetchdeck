@@ -617,7 +617,12 @@ fn host_object<'js>(
                             #[cfg(feature = "replay")]
                             let replayed = replay.read().ok().and_then(|slot| {
                                 slot.as_deref().map(|entries| {
-                                    net::replay_fetch(entries, options.method(), &url)
+                                    net::replay_fetch(
+                                        entries,
+                                        options.method(),
+                                        &url,
+                                        options.body(),
+                                    )
                                 })
                             });
                             #[cfg(feature = "replay")]

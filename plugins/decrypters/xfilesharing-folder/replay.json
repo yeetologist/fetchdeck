@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://katfile.com/users/sample/101/Sample_Folder",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><head><title>Sample XFS Folder - KatFile</title></head><body><h2>Sample XFS Folder</h2><ul><li><a href=\"https://katfile.com/aaaaaaaaaaaa/first-file.zip.html\">first-file.zip</a></li><li><a href=\"/bbbbbbbbbbbb/second-file.bin\">second-file.bin</a></li><li><a href=\"https://katfile.com/?op=login\">Login</a></li></ul><div class=\"paging\"><a href=\"/users/sample/101/Sample_Folder?page=2\">2</a></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://katfile.com/users/sample/101/Sample_Folder?page=2",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><head><title>Sample XFS Folder - KatFile</title></head><body><h2>Sample XFS Folder</h2><ul><li><a href=\"https://katfile.com/bbbbbbbbbbbb\">second-file.bin</a></li><li><a href=\"https://katfile.com/cccccccccccc.html\">third-file.txt</a></li></ul></body></html>"
+  }
+]

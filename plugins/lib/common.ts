@@ -1,3 +1,5 @@
+import type { HostContext } from "../sdk/index.ts";
+
 const ENTITY_MAP: Readonly<Record<string, string>> = {
   amp: "&",
   lt: "<",
@@ -106,4 +108,71 @@ export function encodePathSegments(path: string): string {
     .split("/")
     .map((segment) => encodeURIComponent(segment))
     .join("/");
+}
+
+export interface SiteEntry {
+  readonly host: string;
+  readonly aliases?: readonly string[];
+}
+
+export function escapeRegexHost(host: string): string {
+  return host.replace(/\./g, "\\.");
+}
+
+export function buildSiteMap<T extends SiteEntry>(sites: readonly T[]): Map<string, T> {
+  const map = new Map<string, T>();
+  for (const site of sites) {
+    map.set(site.host.toLowerCase(), site);
+    if (site.aliases) {
+      for (const alias of site.aliases) {
+        const lower = alias.toLowerCase();
+        if (!map.has(lower)) {
+          map.set(lower, site);
+        }
+      }
+    }
+  }
+  return map;
+}
+
+export function hostAlternation(sites: readonly SiteEntry[]): string {
+  const seen = new Set<string>();
+  const hosts: string[] = [];
+  for (const site of sites) {
+    const primary = site.host.toLowerCase();
+    if (!seen.has(primary)) {
+      seen.add(primary);
+      hosts.push(escapeRegexHost(site.host));
+    }
+    if (site.aliases) {
+      for (const alias of site.aliases) {
+        const lower = alias.toLowerCase();
+        if (!seen.has(lower)) {
+          seen.add(lower);
+          hosts.push(escapeRegexHost(alias));
+        }
+      }
+    }
+  }
+  return hosts.join("|");
+}
+
+export function collectFormFields(ctx: HostContext, formHtml: string): Map<string, string> {
+  const fields = new Map<string, string>();
+  for (const input of ctx.html.select(formHtml, "input[name]")) {
+    const name = input.attrs.name?.trim();
+    if (!name) {
+      continue;
+    }
+    fields.set(name, input.attrs.value ?? "");
+  }
+  return fields;
+}
+
+export function encodeFormBody(fields: ReadonlyMap<string, string>): string {
+  const parts: string[] = [];
+  for (const [key, value] of fields) {
+    parts.push(`${encodeURIComponent(key)}=${encodeURIComponent(value)}`);
+  }
+  return parts.join("&");
 }

@@ -176,6 +176,8 @@ pub struct RecordedResponse {
     #[serde(default = "default_get")]
     pub method: String,
     pub url: String,
+    #[serde(default, alias = "bodyContains")]
+    pub body_contains: Vec<String>,
     pub status: u16,
     #[serde(default, alias = "finalUrl")]
     pub final_url: Option<String>,

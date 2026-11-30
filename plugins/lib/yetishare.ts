@@ -11,15 +11,18 @@ import {
   isChallenge,
 } from "../sdk/index.ts";
 import {
+  buildSiteMap,
+  collectFormFields,
   decodeHtmlEntities,
+  encodeFormBody,
+  hostAlternation,
   parseHumanSize,
   parseJsonObject,
   resolveRelativeUrl,
+  type SiteEntry,
 } from "./common.ts";
 
-export interface YetiShareSite {
-  readonly host: string;
-  readonly aliases?: readonly string[];
+export interface YetiShareSite extends SiteEntry {
   readonly name?: string;
 }
 
@@ -122,36 +125,6 @@ interface ParsedFolderUrl {
 interface FolderTask {
   readonly pageType: "folder" | "nonaccountshared";
   readonly nodeId: string;
-}
-
-function escapeRegexHost(host: string): string {
-  return host.replace(/\./g, "\\.");
-}
-
-function buildSiteMap(sites: readonly YetiShareSite[]): Map<string, YetiShareSite> {
-  const map = new Map<string, YetiShareSite>();
-  for (const site of sites) {
-    map.set(site.host.toLowerCase(), site);
-    if (site.aliases) {
-      for (const alias of site.aliases) {
-        map.set(alias.toLowerCase(), site);
-      }
-    }
-  }
-  return map;
-}
-
-function hostAlternation(sites: readonly YetiShareSite[]): string {
-  const hosts: string[] = [];
-  for (const site of sites) {
-    hosts.push(escapeRegexHost(site.host));
-    if (site.aliases) {
-      for (const alias of site.aliases) {
-        hosts.push(escapeRegexHost(alias));
-      }
-    }
-  }
-  return hosts.join("|");
 }
 
 export function buildFileUrlPatterns(sites: readonly YetiShareSite[]): readonly string[] {
@@ -392,14 +365,7 @@ function findContinueForm(
     const action =
       resolveRelativeUrl(pageUrl, decodeHtmlEntities(actionAttr || continueLink || pageUrl)) ??
       pageUrl;
-    const fields = new Map<string, string>();
-    for (const input of ctx.html.select(form.html, "input[name]")) {
-      const name = input.attrs.name?.trim();
-      if (!name) {
-        continue;
-      }
-      fields.set(name, input.attrs.value ?? "");
-    }
+    const fields = collectFormFields(ctx, form.html);
     if (!fields.has("submitted")) {
       fields.set("submitted", "1");
     }
@@ -409,14 +375,6 @@ function findContinueForm(
     return { action, fields, hasRecaptcha };
   }
   return null;
-}
-
-function encodeFormBody(fields: ReadonlyMap<string, string>): string {
-  const parts: string[] = [];
-  for (const [key, value] of fields) {
-    parts.push(`${encodeURIComponent(key)}=${encodeURIComponent(value)}`);
-  }
-  return parts.join("&");
 }
 
 async function fetchPage(

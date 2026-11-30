@@ -24,6 +24,10 @@ impl FetchOptions {
     pub(crate) fn method(&self) -> &str {
         self.method.as_deref().unwrap_or("GET")
     }
+
+    pub(crate) fn body(&self) -> Option<&str> {
+        self.body.as_deref()
+    }
 }
 
 #[derive(Debug, Serialize)]
@@ -40,8 +44,15 @@ pub(crate) fn replay_fetch(
     entries: &[crate::RecordedResponse],
     method: &str,
     url: &str,
+    body: Option<&str>,
 ) -> Result<FetchResponse, String> {
-    let Some(entry) = entries.iter().find(|e| e.method == method && e.url == url) else {
+    let Some(entry) = entries.iter().find(|e| {
+        e.method == method
+            && e.url == url
+            && e.body_contains
+                .iter()
+                .all(|needle| body.is_some_and(|b| b.contains(needle.as_str())))
+    }) else {
         return Err(format!("no recorded response for {method} {url}"));
     };
     Ok(FetchResponse {

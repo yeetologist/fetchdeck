@@ -1,0 +1,68 @@
+[
+  {
+    "method": "GET",
+    "url": "https://katfile.com/aaaaaaaaaaaa",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><head><title>Download sample-archive.zip - KatFile</title></head><body><h2>sample-archive.zip</h2><p>Size: 10.00 MB</p><form method=\"POST\" action=\"\"><input type=\"hidden\" name=\"op\" value=\"download1\"/><input type=\"hidden\" name=\"id\" value=\"aaaaaaaaaaaa\"/><input type=\"hidden\" name=\"fname\" value=\"sample-archive.zip\"/><input type=\"submit\" name=\"method_free\" value=\"Free Download\"/><input type=\"submit\" name=\"method_premium\" value=\"Premium Download\"/></form></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://katfile.com/aaaaaaaaaaaa",
+    "bodyContains": ["op=download1", "method_free=Free%20Download"],
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><head><title>sample-archive.zip</title></head><body><span id=\"countdown\">Wait <span class=\"seconds\">1</span> seconds</span><form method=\"POST\" action=\"https://katfile.com/aaaaaaaaaaaa\"><input type=\"hidden\" name=\"op\" value=\"download2\"/><input type=\"hidden\" name=\"id\" value=\"aaaaaaaaaaaa\"/><input type=\"hidden\" name=\"rand\" value=\"randtok1\"/><div class=\"captcha\"><span style=\"position:absolute;padding-left:45px;padding-top:3px;\">&#49;</span><span style=\"position:absolute;padding-left:15px;padding-top:2px;\">&#56;</span><span style=\"position:absolute;padding-left:30px;padding-top:4px;\">&#50;</span><span style=\"position:absolute;padding-left:5px;padding-top:1px;\">&#53;</span></div><input type=\"text\" name=\"code\" value=\"\"/></form></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://katfile.com/aaaaaaaaaaaa",
+    "bodyContains": ["op=download2", "code=5821"],
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><head><title>sample-archive.zip</title></head><body><div id=\"direct_link\"><a href=\"https://cdn1.example.invalid/d/aaaaaaaaaaaa/sample-archive.zip\">Click here to download</a></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://file.al/bbbbbbbbbbbb",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><head><title>Download recaptcha-sample.bin - File.al</title></head><body><h2>recaptcha-sample.bin (2.00 MB)</h2><form method=\"POST\" action=\"\"><input type=\"hidden\" name=\"op\" value=\"download2\"/><input type=\"hidden\" name=\"id\" value=\"bbbbbbbbbbbb\"/><input type=\"hidden\" name=\"fname\" value=\"recaptcha-sample.bin\"/><div class=\"g-recaptcha\" data-sitekey=\"6LcSampleSiteKey0001\"></div></form></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://file.al/bbbbbbbbbbbb",
+    "bodyContains": ["op=download2", "g-recaptcha-response=tok-xfs-recaptcha"],
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><head><title>recaptcha-sample.bin</title></head><body><a class=\"download-btn\" href=\"https://cdn2.example.invalid/d/bbbbbbbbbbbb/recaptcha-sample.bin\">Download</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://katfile.com/missing00001",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><head><title>File Not Found</title></head><body><p>File Not Found</p></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://katfile.com/prem00000001",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><head><title>premium-file.zip</title></head><body><div class=\"err\">This file is only available for premium users. Upgrade your account to download.</div></body></html>"
+  }
+]
