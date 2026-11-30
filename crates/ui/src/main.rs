@@ -23,6 +23,17 @@ use crate::shell::{ConfirmSelected, CopySelectedUrls, PasteLinks, RemoveSelected
 
 /// Key context gpui-component's `DataTable` sets on its focused element.
 const TABLE_CONTEXT: &str = "DataTable";
+// `KeyBinding::new` parses without an OS, so the `secondary-` modifier is rejected there.
+const COPY_KEY: &str = if cfg!(target_os = "macos") {
+    "cmd-c"
+} else {
+    "ctrl-c"
+};
+const PASTE_KEY: &str = if cfg!(target_os = "macos") {
+    "cmd-v"
+} else {
+    "ctrl-v"
+};
 const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(3);
 const USAGE: &str = "Usage: fetchdeck [--connect <url> [--token <token>]]";
 
@@ -160,8 +171,8 @@ fn run(mode: LaunchMode) -> Result<(), BoxError> {
             cx.bind_keys([
                 KeyBinding::new("delete", RemoveSelected, Some(TABLE_CONTEXT)),
                 KeyBinding::new("enter", ConfirmSelected, Some(TABLE_CONTEXT)),
-                KeyBinding::new("secondary-c", CopySelectedUrls, Some(TABLE_CONTEXT)),
-                KeyBinding::new("secondary-v", PasteLinks, Some(TABLE_CONTEXT)),
+                KeyBinding::new(COPY_KEY, CopySelectedUrls, Some(TABLE_CONTEXT)),
+                KeyBinding::new(PASTE_KEY, PasteLinks, Some(TABLE_CONTEXT)),
             ]);
             let (closing_core, closing_rt) = (core.clone(), handle.clone());
             cx.on_window_closed(move |cx, _| {
