@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://video.eyny.com/watch?v=SampleVid01",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Sample Clip - Free Videos & Sex Movies - XXX Tube - EYNY</title></head><body><video><source src='https://cdn.example.invalid/v/sample.mp4' type='video/mp4' /></video></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://video.eyny.com/watch?v=Missing01",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><div class=\"alert_error\">找不到影片</div></body></html>"
+  }
+]

@@ -1,0 +1,22 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.porn.com/videos/sample-clip-123456",
+    "status": 200,
+    "finalUrl": "https://www.porn.com/videos/sample-clip-123456",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Sample Video - PORN.COM</title></head><body><h1>Sample Video</h1><script>var cfg = {\"streams\":[{\"name\":\"360p\",\"url\":\"https://cdn.example.invalid/360.mp4\"},{\"name\":\"720p\",\"url\":\"https://cdn.example.invalid/720.mp4\"}]};</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.porn.com/videos/missing-999999",
+    "status": 404,
+    "finalUrl": "https://www.porn.com/videos/missing-999999",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><div id=\"error\"><h2>404</h2></div></body></html>"
+  }
+]

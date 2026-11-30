@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.docdroid.net/api/document/AbC1234",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"data\":{\"filename\":\"sample-report.pdf\",\"allow_download\":true,\"links\":[{\"rel\":\"download\",\"uri\":\"https://www.docdroid.net/file/download/AbC1234/sample-report.pdf\"}]}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.docdroid.net/api/document/Missing01",
+    "status": 404,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"message\":\"Oops... Document not found\"}"
+  }
+]

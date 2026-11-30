@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.imagevenue.com/ME123456",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>ImageVenue.com - sample-photo.jpg</title></head><body><a data-toggle=\"full\"><img id=\"main-image\" src=\"https://cdn-images.example.invalid/a/b/c/ME123456.jpg\" alt=\"sample-photo.jpg\" /></a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.imagevenue.com/ME000000",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>404 Not Found</title></head><body>This image does not exist on this server</body></html>"
+  }
+]

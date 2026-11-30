@@ -1,0 +1,12 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.imagevenue.com/GA100001",
+    "status": 200,
+    "finalUrl": "https://www.imagevenue.com/GA100001",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>ImageVenue.com - Sample Gallery</title></head><body><div data-duid=\"ME111111\"><span class=\"filename\" title=\"one.jpg\">one</span><span class=\"size\">420 KB</span><span class=\"extension\">jpg</span></div><div data-duid=\"ME222222\"><span class=\"filename\" title=\"two.png\">two</span><span class=\"size\">1.2 MB</span><span class=\"extension\">png</span></div></body></html>"
+  }
+]

@@ -1,0 +1,74 @@
+[
+  {
+    "method": "POST",
+    "url": "https://1fichier.com/check_links.pl",
+    "bodyContains": ["samplefile01"],
+    "status": 200,
+    "headers": {
+      "content-type": "text/plain"
+    },
+    "text": "samplefile01;sample-archive.zip;1048576\n"
+  },
+  {
+    "method": "POST",
+    "url": "https://1fichier.com/check_links.pl",
+    "bodyContains": ["missing00001"],
+    "status": 200,
+    "headers": {
+      "content-type": "text/plain"
+    },
+    "text": "missing00001;;;NOT FOUND\n"
+  },
+  {
+    "method": "GET",
+    "url": "https://1fichier.com/?samplefile01&lg=en",
+    "status": 200,
+    "finalUrl": "https://1fichier.com/?samplefile01&lg=en",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><table class=\"premium\"><tr><td class=\"normal\">sample-archive.zip</td></tr></table><form method=\"post\" action=\"/?samplefile01&amp;lg=en\"><input type=\"hidden\" name=\"adz\" value=\"tok01\" /><input type=\"submit\" value=\"Access to download\" /></form></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://1fichier.com/?samplefile01&lg=en",
+    "bodyContains": ["adz=tok01", "did=1"],
+    "status": 200,
+    "finalUrl": "https://1fichier.com/?samplefile01&lg=en",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><a href=\"https://a-1.example.invalid/c1234567890\">Click here to download the file</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://1fichier.com/?waitfile0001&lg=en",
+    "status": 200,
+    "finalUrl": "https://1fichier.com/?waitfile0001&lg=en",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><table class=\"premium\"><tr><td class=\"normal\">countdown-file.bin</td></tr></table><script>var ct = 1;</script><form method=\"post\" action=\"/?waitfile0001&amp;lg=en\"><input type=\"hidden\" name=\"adz\" value=\"tok02\" /></form></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://1fichier.com/?waitfile0001&lg=en",
+    "bodyContains": ["adz=tok02", "did=1"],
+    "status": 200,
+    "finalUrl": "https://1fichier.com/?waitfile0001&lg=en",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><a href=\"https://a-2.example.invalid/c9876543210\">Start your download</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://1fichier.com/?limitfile001&lg=en",
+    "status": 200,
+    "finalUrl": "https://1fichier.com/?limitfile001&lg=en",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><div class=\"ct_warn\">You must wait 15 minutes between downloads.</div></body></html>"
+  }
+]

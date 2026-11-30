@@ -1,0 +1,32 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.sendspace.com/file/abc123",
+    "status": 200,
+    "finalUrl": "https://www.sendspace.com/file/abc123",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Download sample-doc.pdf from Sendspace.com - send big files the easy way</title></head><body><h2 class=\"bgray\"><b>sample-doc.pdf</b></h2><div><b>File Size:</b> 2.5 MB</div><a id=\"download_button\" href=\"https://fs01n1.example.invalid/dl/aaa/bbb/ccc/sample-doc.pdf\">Download</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.sendspace.com/file/wait01",
+    "status": 200,
+    "finalUrl": "https://www.sendspace.com/file/wait01",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Download timed-pack.zip from Sendspace.com - send big files the easy way</title></head><body><h2 class=\"bgray\"><b>timed-pack.zip</b></h2><div><b>File Size:</b> 5 MB</div><script>var countdown = 1;</script><a id=\"download_button\" href=\"https://fs02n1.example.invalid/dl/ddd/eee/fff/timed-pack.zip\">Download</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.sendspace.com/file/missing1",
+    "status": 200,
+    "finalUrl": "https://www.sendspace.com/file/missing1",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><div class=\"msg error\">Sorry, the file you requested is not available.</div></body></html>"
+  }
+]

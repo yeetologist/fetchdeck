@@ -1,0 +1,22 @@
+[
+  {
+    "method": "GET",
+    "url": "https://vimm.net/vault/1234",
+    "status": 200,
+    "finalUrl": "https://vimm.net/vault/1234",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><script>var media = [{\"ID\":\"5678\",\"GoodTitle\":\"U2FtcGxlIEdhbWUgKFVTQSk=\",\"Zipped\":\"2048\"}];</script><form action=\"//dl2.vimm.net/download/\"><input type=\"hidden\" name=\"mediaId\" value=\"5678\" /></form></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://vimm.net/vault/9999",
+    "status": 404,
+    "finalUrl": "https://vimm.net/vault/9999",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>404 Not Found</body></html>"
+  }
+]

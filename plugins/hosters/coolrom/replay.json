@@ -1,0 +1,31 @@
+[
+  {
+    "method": "GET",
+    "url": "https://coolrom.com/roms/gba/12345/Sample_Rom.php",
+    "status": 200,
+    "finalUrl": "https://coolrom.com/roms/gba/12345/Sample_Rom.php",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><b>File Name:</b> Sample Rom (USA).7z<br><b>File Size:</b> 3.5 MB<br></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://coolrom.com/dlpop.php?id=12345",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><form action=\"https://dl.example.invalid/dl/12345/Sample_Rom.7z\" method=\"post\"></form></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://coolrom.com/roms/gba/99999/Missing.php",
+    "status": 200,
+    "finalUrl": "https://coolrom.com/removed.php",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>Removed</body></html>"
+  }
+]

@@ -1,0 +1,19 @@
+[
+  {
+    "method": "HEAD",
+    "url": "https://ipfs.io/ipfs/QmYwAPJzv5CZsnA625s3Xf2nemtYgPpHdWEz79ojWnPbdG/sample.bin",
+    "status": 200,
+    "headers": {
+      "content-type": "application/octet-stream",
+      "content-length": "8192"
+    },
+    "text": ""
+  },
+  {
+    "method": "HEAD",
+    "url": "https://ipfs.io/ipfs/QmMissingC1D1111111111111111111111111111111111",
+    "status": 404,
+    "headers": {},
+    "text": ""
+  }
+]

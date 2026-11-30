@@ -1,0 +1,12 @@
+[
+  {
+    "method": "GET",
+    "url": "https://imgbox.com/g/Gal001",
+    "status": 200,
+    "finalUrl": "https://imgbox.com/g/Gal001",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><h1>Sample Set - 2 images</h1><a href=\"/ImgOne01\"><img alt=\"ImgOne01\" src=\"https://thumbs2.example.invalid/1.jpg\" /></a><a href=\"/ImgTwo02\"><img alt=\"ImgTwo02\" src=\"https://thumbs2.example.invalid/2.jpg\" /></a></body></html>"
+  }
+]

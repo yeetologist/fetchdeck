@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://huaban.com/pins/123456",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><div data-content-id=\"123456\"></div><script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{\"pin\":{\"file\":{\"key\":\"samplekey001\",\"type\":\"image/png\"}}}}}</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://huaban.com/pins/999999",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>Not Found</body></html>"
+  }
+]

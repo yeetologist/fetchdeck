@@ -1,0 +1,22 @@
+[
+  {
+    "method": "GET",
+    "url": "https://hypnotube.com/video/sample-clip-12345.html",
+    "status": 200,
+    "finalUrl": "https://hypnotube.com/video/sample-clip-12345.html",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><meta property=\"og:title\" content=\"Sample Clip\" /></head><body><video><source src=\"https://cdn.example.invalid/v/480.mp4\" type=\"video/mp4\" sizes=\"480\" /><source src=\"https://cdn.example.invalid/v/720.mp4\" type=\"video/mp4\" sizes=\"720\" /></video></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://hypnotube.com/video/missing-99999.html",
+    "status": 404,
+    "finalUrl": "https://hypnotube.com/video/missing-99999.html",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>404 Not Found</body></html>"
+  }
+]

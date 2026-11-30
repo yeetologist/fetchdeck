@@ -1,0 +1,22 @@
+[
+  {
+    "method": "GET",
+    "url": "https://imgbox.com/AbCd1234",
+    "status": 200,
+    "finalUrl": "https://imgbox.com/AbCd1234",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><div class=\"image-container\"><img src=\"https://images2.example.invalid/11/22/AbCd1234_o.png\" title=\"sample-art.png\" /></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://imgbox.com/Missing01",
+    "status": 200,
+    "finalUrl": "https://imgbox.com/Missing01",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><p>The image in question does not exist</p></body></html>"
+  }
+]

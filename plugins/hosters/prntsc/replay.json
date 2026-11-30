@@ -1,0 +1,22 @@
+[
+  {
+    "method": "GET",
+    "url": "https://prnt.sc/abc123",
+    "status": 200,
+    "finalUrl": "https://prnt.sc/abc123",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><meta name=\"twitter:image:src\" content=\"https://img.example.invalid/image/sample-shot.png\" /></head><body></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://prnt.sc/gone001",
+    "status": 200,
+    "finalUrl": "https://prnt.sc/gone001",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><meta name=\"twitter:image:src\" content=\"https://st.prntscr.com/2023/img/0_173a7b_211be8ff.png\" /></head><body></body></html>"
+  }
+]

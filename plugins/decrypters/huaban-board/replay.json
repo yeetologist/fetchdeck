@@ -1,0 +1,11 @@
+[
+  {
+    "method": "GET",
+    "url": "https://huaban.com/boards/777001",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Sample Board</title></head><body><script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{\"serversideBoard\":{\"title\":\"Sample Board\",\"pin_count\":2},\"serverSidePins\":[{\"pin_id\":10001},{\"pin_id\":10002}]}}}</script></body></html>"
+  }
+]

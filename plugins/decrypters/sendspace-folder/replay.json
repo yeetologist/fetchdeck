@@ -1,0 +1,12 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.sendspace.com/folder/fld001",
+    "status": 200,
+    "finalUrl": "https://www.sendspace.com/folder/fld001",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><h1 class=\"droid\">Sample Folder</h1><table><tr><td><a href=\"https://www.sendspace.com/file/aaa111\">first-file.zip</a></td><td>1.5 MB</td></tr><tr><td><a href=\"https://www.sendspace.com/file/bbb222\">second-file.txt</a></td><td>512 KB</td></tr></table></body></html>"
+  }
+]
