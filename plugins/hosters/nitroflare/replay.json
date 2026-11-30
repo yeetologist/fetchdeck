@@ -1,0 +1,73 @@
+[
+  {
+    "method": "GET",
+    "url": "https://nitroflare.com/api/v2/getFileInfo?files=SAMPLEFILE123",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"result\":{\"files\":{\"SAMPLEFILE123\":{\"status\":\"online\",\"name\":\"sample-archive.zip\",\"size\":1048576,\"premiumOnly\":false,\"password\":null}}}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://nitroflare.com/api/v2/getFileInfo?files=MISSINGFILE99",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"result\":{\"files\":[]}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://nitroflare.com/view/SAMPLEFILE123",
+    "status": 200,
+    "finalUrl": "https://nitroflare.com/view/SAMPLEFILE123",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><b>File Name:</b><span title=\"sample-archive.zip\">sample-archive.zip</span></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://nitroflare.com/ajax/setCookie.php",
+    "bodyContains": ["fileId=SAMPLEFILE123"],
+    "status": 200,
+    "headers": {
+      "content-type": "text/plain"
+    },
+    "text": "1"
+  },
+  {
+    "method": "POST",
+    "url": "https://nitroflare.com/view/SAMPLEFILE123",
+    "bodyContains": ["goToFreePage="],
+    "status": 200,
+    "finalUrl": "https://nitroflare.com/view/SAMPLEFILE123/free",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><div id=\"CountDownTimer\" data-timer=\"1\"></div><div class=\"h-captcha\" data-sitekey=\"sample-hcaptcha-key\"></div></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://nitroflare.com/ajax/freeDownload.php",
+    "bodyContains": ["method=startTimer&fileId=SAMPLEFILE123"],
+    "status": 200,
+    "headers": {
+      "content-type": "text/plain"
+    },
+    "text": "1"
+  },
+  {
+    "method": "POST",
+    "url": "https://nitroflare.com/ajax/freeDownload.php",
+    "bodyContains": [
+      "method=fetchDownload&g-recaptcha-response=SOLVED_TOKEN&h-captcha-response=SOLVED_TOKEN"
+    ],
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<a href=\"https://dl1.example.invalid/d/SAMPLEFILE123/sample-archive.zip\">Click here to download</a>"
+  }
+]

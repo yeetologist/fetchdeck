@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.pornlib.com/player_config_json/?vid=12345&aid=0&domain_id=0&embed=0&ref=null&check_speed=0",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"title\":\"Sample Clip\",\"files\":{\"hq\":\"https://cdn.example.invalid/videos/12345_hq.mp4\",\"lq\":\"https://cdn.example.invalid/videos/12345_lq.mp4\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.pornlib.com/player_config_json/?vid=99999&aid=0&domain_id=0&embed=0&ref=null&check_speed=0",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "[]"
+  }
+]

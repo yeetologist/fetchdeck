@@ -1,0 +1,21 @@
+[
+  {
+    "method": "GET",
+    "url": "https://zaycev.net/artist/5001",
+    "status": 200,
+    "finalUrl": "https://zaycev.net/artist/5001",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><div itemtype=\"https://schema.org/MusicGroup\"><meta content=\"Sample Artist\"></div><a href=\"/pages/100/10001.shtml\" class=\"track-link\">Track 1</a><a href=\"/pages/100/10002.shtml\" class=\"track-link\">Track 2</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://zaycev.net/artist/99999",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

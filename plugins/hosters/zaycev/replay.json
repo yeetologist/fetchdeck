@@ -1,0 +1,39 @@
+[
+  {
+    "method": "GET",
+    "url": "https://zaycev.net/pages/100/10001.shtml",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><img alt=\"Sample Artist - Sample Track\" placeholder=\"/track.svg\"><meta content=\"5.0 MB\" itemProp=\"contentSize\"></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://zaycev.net/api/external/track/filezmeta/",
+    "bodyContains": ["\"10001\""],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"tracks\":[{\"download\":\"dl-token-10001\"}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://zaycev.net/api/external/track/download/dl-token-10001",
+    "status": 200,
+    "headers": {
+      "content-type": "text/plain"
+    },
+    "text": "https://cdn.example.invalid/audio/10001.mp3"
+  },
+  {
+    "method": "GET",
+    "url": "https://zaycev.net/pages/100/99999.shtml",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

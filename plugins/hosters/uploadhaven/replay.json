@@ -1,0 +1,33 @@
+[
+  {
+    "method": "GET",
+    "url": "https://uploadhaven.com/download/0123456789abcdef0123456789abcdef",
+    "status": 200,
+    "finalUrl": "https://uploadhaven.com/download/0123456789abcdef0123456789abcdef",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><div>File: sample-release.zip<br>Size: 42.5 MB</div><script>var seconds = 1;</script><form id=\"form-download\" action=\"https://uploadhaven.com/download/0123456789abcdef0123456789abcdef\" method=\"POST\"><input type=\"hidden\" name=\"_token\" value=\"tok123\"><input type=\"hidden\" name=\"key\" value=\"key456\"><input type=\"hidden\" name=\"type\" value=\"free\"></form></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://uploadhaven.com/download/0123456789abcdef0123456789abcdef",
+    "bodyContains": ["_token=tok123&key=key456&type=free"],
+    "status": 200,
+    "finalUrl": "https://uploadhaven.com/download/0123456789abcdef0123456789abcdef",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><script>$(\"#downloadFile\").attr(\"src\", \"https://dl1.example.invalid/get/sample-release.zip?key=abc123\");</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://uploadhaven.com/download/ffffffffffffffffffffffffffffffff",
+    "status": 404,
+    "finalUrl": "https://uploadhaven.com/download/ffffffffffffffffffffffffffffffff",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

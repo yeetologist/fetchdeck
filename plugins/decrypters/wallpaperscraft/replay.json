@@ -1,0 +1,21 @@
+[
+  {
+    "method": "GET",
+    "url": "https://wallpaperscraft.com/wallpaper/mountain_lake_12345",
+    "status": 200,
+    "finalUrl": "https://wallpaperscraft.com/wallpaper/mountain_lake_12345",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><h1 class=\"gui-h2 gui-heading\">Download Mountain Lake</h1><img class=\"wallpaper__image\" src=\"https://images.example.invalid/image/single/mountain_lake_12345_1280x720.jpg\"><div>Original Resolution: <a href=\"/download/mountain_lake_12345/3840x2160\">3840x2160</a></div><a href=\"/download/mountain_lake_12345/1920x1080\">1920x1080</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://wallpaperscraft.com/wallpaper/missing_99999",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

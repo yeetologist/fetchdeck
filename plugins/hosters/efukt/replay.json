@@ -1,0 +1,31 @@
+[
+  {
+    "method": "GET",
+    "url": "https://efukt.com/12345_Sample_Video.html",
+    "status": 200,
+    "finalUrl": "https://efukt.com/12345_Sample_Video.html",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><h1 class=\"title\">Sample Video</h1><video><source src=\"https://cdn.example.invalid/videos/12345.mp4\" type=\"video/mp4\"></video></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://efukt.com/view.gif.php?id=67890",
+    "status": 200,
+    "finalUrl": "https://efukt.com/view.gif.php?id=67890",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><h1 class=\"title\">Sample Animation</h1><a href=\"https://cdn.example.invalid/gifs/67890.gif\" class=\"image_anchor anchored_item\">gif</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://efukt.com/99999_Missing.html",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

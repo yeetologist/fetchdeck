@@ -16,5 +16,14 @@
       "content-type": "text/html"
     },
     "text": "Not Found"
+  },
+  {
+    "method": "GET",
+    "url": "https://safebooru.org/index.php?page=post&s=list&tags=nature",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><span id=\"p20001\"></span><span id=\"p20002\"></span></body></html>"
   }
 ]

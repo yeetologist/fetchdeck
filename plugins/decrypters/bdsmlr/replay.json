@@ -1,0 +1,22 @@
+[
+  {
+    "method": "POST",
+    "url": "https://api-prod.bdsmlr.com/v2/api/get-post-detail",
+    "bodyContains": ["10001"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"post\":{\"id\":10001,\"blogName\":\"sampleblog\",\"mediaRepresentation\":{\"items\":[{\"original\":{\"url\":\"https://cdn.example.invalid/uploads/photos/2026/01/img1.jpg\"}}]}}}"
+  },
+  {
+    "method": "POST",
+    "url": "https://api-prod.bdsmlr.com/v2/api/get-post-detail",
+    "bodyContains": ["99999"],
+    "status": 404,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":\"not found\"}"
+  }
+]

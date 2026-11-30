@@ -1,0 +1,31 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.novelcool.com/chapter/Sample-Chapter-1/10001/",
+    "status": 200,
+    "finalUrl": "https://www.novelcool.com/chapter/Sample-Chapter-1/10001/",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><a href=\"/novel/Sample-Series.html\"><span class=\"ifont-arrow-left ifont-white ifont-small\"></span>Sample Series</a><select><option value=\"https://www.novelcool.com/chapter/Sample-Chapter-1/10001-1.html\">1/2</option><option value=\"https://www.novelcool.com/chapter/Sample-Chapter-1/10001-2.html\">2/2</option></select></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.novelcool.com/novel/Sample-Series.html",
+    "status": 200,
+    "finalUrl": "https://www.novelcool.com/novel/Sample-Series.html",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><script>var BOOK_NAME = \"Sample Series\"; var BOOK_COVER = \"https://img.example.invalid/cover.jpg\";</script><a href=\"/chapter/Sample-Chapter-1/10001/\">Ch 1</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.novelcool.com/novel/Missing-Series.html",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

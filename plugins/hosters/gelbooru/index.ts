@@ -6,8 +6,8 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const URL_PATTERN =
-  "^https?://(?:www\\.)?gelbooru\\.com/index\\.php\\?page=post&s=view&id=(\\d+)(?:&.*)?$";
+const HOSTS = "(?:gelbooru\\.com|safebooru\\.org|tbib\\.org|booru\\.org|xbooru\\.com)";
+const URL_PATTERN = `^https?://(?:[a-z0-9\\-]+\\.)?${HOSTS}/index\\.php\\?page=post&s=view&id=(\\d+)(?:&.*)?$`;
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 interface GelbooruInfo {

@@ -16,5 +16,23 @@
       "content-type": "text/html"
     },
     "text": "Not Found"
+  },
+  {
+    "method": "GET",
+    "url": "https://safebooru.org/index.php?page=post&s=view&id=20001",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><img id=\"image\" src=\"https://safebooru.example.invalid/images/20/sample.jpg\"></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://xbooru.com/index.php?page=post&s=view&id=30001",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><img id=\"image\" src=\"https://img.example.invalid/images/30/sample.png\"></body></html>"
   }
 ]

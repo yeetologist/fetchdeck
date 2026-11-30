@@ -1,0 +1,21 @@
+[
+  {
+    "method": "GET",
+    "url": "https://comics.8muses.com/comics/picture/Sample-Comic/Issue-1/1",
+    "status": 200,
+    "finalUrl": "https://comics.8muses.com/comics/picture/Sample-Comic/Issue-1/1",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><input id=\"imageHost\" value=\"https://cdn.example.invalid\"><input id=\"imageName\" value=\"sample01.jpg\"></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://comics.8muses.com/comics/picture/Missing-Comic/Issue-9/1",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

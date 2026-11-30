@@ -71,6 +71,16 @@
   },
   {
     "method": "GET",
+    "url": "https://tmblr.co/SAMPLE01",
+    "status": 302,
+    "finalUrl": "https://tmblr.co/SAMPLE01",
+    "headers": {
+      "location": "https://sample.tumblr.com/post/123456789"
+    },
+    "text": ""
+  },
+  {
+    "method": "GET",
     "url": "https://bit.ly/MISSING1",
     "status": 404,
     "headers": {

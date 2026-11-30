@@ -1,4 +1,4 @@
-import { decodeHtmlEntities } from "../../lib/common.ts";
+import { decodeHtmlEntities, splitOriginAndPath } from "../../lib/common.ts";
 import {
   blockedError,
   type DecryptedLink,
@@ -6,11 +6,11 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const URL_PATTERN =
-  "^https?://(?:www\\.)?gelbooru\\.com/index\\.php\\?page=post&s=list&tags=([A-Za-z0-9_\\-%+]+)(?:&.*)?$";
+const HOSTS = "(?:gelbooru\\.com|safebooru\\.org|tbib\\.org|booru\\.org|xbooru\\.com)";
+const URL_PATTERN = `^https?://(?:[a-z0-9\\-]+\\.)?${HOSTS}/index\\.php\\?page=post&s=list&tags=([A-Za-z0-9_\\-%+]+)(?:&.*)?$`;
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const MAX_PAGES = 20;
-const PAGE_SIZE = 42;
+const PAGE_SIZE = 20;
 
 function extractPostIds(html: string): string[] {
   const ids: string[] = [];
@@ -52,6 +52,7 @@ export default defineDecrypterPlugin({
     }
     const tags = decodeHtmlEntities(decodeURIComponent(match[1])).trim();
     const baseUrl = url.replace(/&pid=\d+/gi, "");
+    const origin = splitOriginAndPath(url)?.origin ?? "https://gelbooru.com";
 
     const seen = new Set<string>();
     const links: DecryptedLink[] = [];
@@ -65,7 +66,11 @@ export default defineDecrypterPlugin({
       if (isChallenge(resp)) {
         throw blockedError();
       }
-      if (resp.status === 404 || resp.status === 410) {
+      if (
+        resp.status === 404 ||
+        resp.status === 410 ||
+        />\s*Nobody here but us chickens|Check your blacklist/i.test(resp.text)
+      ) {
         if (page === 0) {
           throw new Error("gelbooru tag list not found");
         }
@@ -86,7 +91,7 @@ export default defineDecrypterPlugin({
         }
         seen.add(id);
         links.push({
-          url: `https://gelbooru.com/index.php?page=post&s=view&id=${id}`,
+          url: `${origin}/index.php?page=post&s=view&id=${id}`,
         });
         added += 1;
         offset += 1;

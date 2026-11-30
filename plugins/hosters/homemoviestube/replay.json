@@ -1,0 +1,21 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.homemoviestube.com/videos/12345/sample-home-clip.html",
+    "status": 200,
+    "finalUrl": "https://www.homemoviestube.com/videos/12345/sample-home-clip.html",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Sample Home Clip - homemoviestube.com</title></head><body><video><source src=\"https://cdn.example.invalid/videos/12345.mp4\" type=\"video/mp4\"></video></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.homemoviestube.com/videos/99999/missing.html",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

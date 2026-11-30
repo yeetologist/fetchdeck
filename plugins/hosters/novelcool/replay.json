@@ -1,0 +1,21 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.novelcool.com/chapter/Sample-Chapter-1/10001-1.html",
+    "status": 200,
+    "finalUrl": "https://www.novelcool.com/chapter/Sample-Chapter-1/10001-1.html",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><a href=\"/novel/Sample-Series.html\"><span class=\"ifont-arrow-left ifont-white ifont-small\"></span>Sample Series</a><img id=\"manga_picid_1\" src=\"https://img.example.invalid/pages/10001_1.webp\"></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.novelcool.com/chapter/Missing-Chapter-9/99999-1.html",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]
