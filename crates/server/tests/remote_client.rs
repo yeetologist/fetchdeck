@@ -676,6 +676,28 @@ async fn remote_properties_and_confirm_links_round_trip() {
     assert_eq!(downloads[0].items[0].filename, "renamed2.mp4");
     assert_eq!(downloads[0].items[0].auto_extract, Some(true));
 
+    // Confirm remaining link as a second package, then reorder over HTTP.
+    let second_ids = remote.confirm_all().await.expect("confirm second");
+    assert_eq!(second_ids.len(), 1);
+    let pkgs: Vec<String> = remote
+        .downloads()
+        .await
+        .expect("two pkgs")
+        .into_iter()
+        .map(|p| p.package.id)
+        .collect();
+    assert_eq!(pkgs.len(), 2);
+    let reversed = vec![pkgs[1].clone(), pkgs[0].clone()];
+    remote.reorder_packages(&reversed).await.expect("reorder");
+    let after: Vec<String> = remote
+        .downloads()
+        .await
+        .expect("reordered")
+        .into_iter()
+        .map(|p| p.package.id)
+        .collect();
+    assert_eq!(after, reversed);
+
     remote.shutdown().await;
     server.abort();
     file_server.abort();

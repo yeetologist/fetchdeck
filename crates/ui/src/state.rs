@@ -192,19 +192,113 @@ pub enum Row {
     Item(usize, usize),
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SortDir {
+    Asc,
+    Desc,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SortSpec {
+    pub col: usize,
+    pub dir: SortDir,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum RowKey {
+    Package(String),
+    Item(String),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MoveTarget {
+    Up,
+    Down,
+    Home,
+    End,
+    PageUp(usize),
+    PageDown(usize),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Reorder {
+    Up,
+    Down,
+    Top,
+    Bottom,
+}
+
 /// Packages flattened into table rows; a collapsed package hides its files.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct Tree {
     pub groups: Vec<Group>,
     pub rows: Vec<Row>,
+    is_downloads: bool,
+    base_groups: Vec<Group>,
+    sort: Option<SortSpec>,
     collapsed: HashSet<String>,
     index: HashMap<String, (usize, usize)>,
+    selected: HashSet<RowKey>,
+    anchor: Option<RowKey>,
+    lead: Option<RowKey>,
+}
+
+impl Default for Tree {
+    fn default() -> Self {
+        Self::new(true)
+    }
 }
 
 impl Tree {
-    /// Replaces the data, keeps collapse state by package key and clamps `selected`.
+    #[must_use]
+    pub fn new(is_downloads: bool) -> Self {
+        Self {
+            groups: Vec::new(),
+            rows: Vec::new(),
+            is_downloads,
+            base_groups: Vec::new(),
+            sort: None,
+            collapsed: HashSet::new(),
+            index: HashMap::new(),
+            selected: HashSet::new(),
+            anchor: None,
+            lead: None,
+        }
+    }
+
+    #[must_use]
+    pub const fn sort_spec(&self) -> Option<SortSpec> {
+        self.sort
+    }
+
+    /// Replaces the data, keeps collapse/sort/selection state by stable key, and returns lead row.
     pub fn set_groups(&mut self, groups: Vec<Group>, selected: Option<usize>) -> Option<usize> {
-        self.groups = groups;
+        self.base_groups = groups;
+        self.apply_sort_and_rebuild();
+        self.prune_selection();
+        if let Some(lead) = self.lead_row() {
+            return Some(lead);
+        }
+        let last = self.rows.len().checked_sub(1)?;
+        selected.map(|s| s.min(last))
+    }
+
+    pub fn set_sort(&mut self, sort: Option<SortSpec>) -> Option<usize> {
+        self.sort = sort;
+        self.apply_sort_and_rebuild();
+        self.prune_selection();
+        self.lead_row()
+    }
+
+    pub fn clear_sort(&mut self) -> Option<usize> {
+        self.set_sort(None)
+    }
+
+    fn apply_sort_and_rebuild(&mut self) {
+        self.groups.clone_from(&self.base_groups);
+        if let Some(spec) = self.sort {
+            sort_groups(&mut self.groups, spec, self.is_downloads);
+        }
         self.collapsed
             .retain(|key| self.groups.iter().any(|g| &g.key == key));
         self.index = self
@@ -220,8 +314,6 @@ impl Tree {
             })
             .collect();
         self.rebuild();
-        let last = self.rows.len().checked_sub(1)?;
-        selected.map(|s| s.min(last))
     }
 
     fn rebuild(&mut self) {
@@ -235,6 +327,305 @@ impl Tree {
         }
     }
 
+    fn prune_selection(&mut self) {
+        let visible: HashSet<RowKey> = (0..self.rows.len())
+            .filter_map(|r| self.row_key(r))
+            .collect();
+        self.selected.retain(|k| visible.contains(k));
+        if self.anchor.as_ref().is_some_and(|k| !visible.contains(k)) {
+            self.anchor = None;
+        }
+        if self.lead.as_ref().is_some_and(|k| !visible.contains(k)) {
+            self.lead = None;
+        }
+    }
+
+    #[must_use]
+    pub fn row_key(&self, row: usize) -> Option<RowKey> {
+        match self.rows.get(row)? {
+            Row::Package(g) => Some(RowKey::Package(self.groups[*g].key.clone())),
+            Row::Item(g, i) => Some(RowKey::Item(self.groups[*g].items[*i].id.clone())),
+        }
+    }
+
+    #[must_use]
+    pub fn row_of_key(&self, key: &RowKey) -> Option<usize> {
+        (0..self.rows.len()).find(|&r| self.row_key(r).as_ref() == Some(key))
+    }
+
+    #[must_use]
+    pub fn is_row_selected(&self, row: usize) -> bool {
+        self.row_key(row)
+            .is_some_and(|key| self.selected.contains(&key))
+    }
+
+    #[must_use]
+    pub fn lead_row(&self) -> Option<usize> {
+        self.lead.as_ref().and_then(|k| self.row_of_key(k))
+    }
+
+    #[must_use]
+    pub fn selected_rows(&self) -> Vec<usize> {
+        (0..self.rows.len())
+            .filter(|&r| self.is_row_selected(r))
+            .collect()
+    }
+
+    pub fn select_only(&mut self, row: usize) {
+        self.selected.clear();
+        if let Some(key) = self.row_key(row) {
+            self.selected.insert(key.clone());
+            self.anchor = Some(key.clone());
+            self.lead = Some(key);
+        } else {
+            self.anchor = None;
+            self.lead = None;
+        }
+    }
+
+    pub fn clear_selection(&mut self) {
+        self.selected.clear();
+        self.anchor = None;
+        self.lead = None;
+    }
+
+    pub fn select_range_to(&mut self, target_row: usize) -> Option<usize> {
+        if self.rows.is_empty() {
+            return None;
+        }
+        let target = target_row.min(self.rows.len() - 1);
+        let anchor_row = self
+            .anchor
+            .as_ref()
+            .and_then(|k| self.row_of_key(k))
+            .or_else(|| self.lead_row())
+            .unwrap_or(0);
+        if self.anchor.is_none() {
+            self.anchor = self.row_key(anchor_row);
+        }
+        let (lo, hi) = if anchor_row <= target {
+            (anchor_row, target)
+        } else {
+            (target, anchor_row)
+        };
+        self.selected.clear();
+        for r in lo..=hi {
+            if let Some(key) = self.row_key(r) {
+                self.selected.insert(key);
+            }
+        }
+        self.lead = self.row_key(target);
+        Some(target)
+    }
+
+    pub fn toggle_row(&mut self, row: usize) -> bool {
+        let Some(key) = self.row_key(row) else {
+            return false;
+        };
+        let now_selected = if self.selected.remove(&key) {
+            false
+        } else {
+            self.selected.insert(key.clone());
+            true
+        };
+        self.anchor = Some(key.clone());
+        self.lead = Some(key);
+        now_selected
+    }
+
+    pub fn move_lead(&mut self, delta: isize) -> Option<usize> {
+        let last = self.rows.len().checked_sub(1)?;
+        let current = self.lead_row().unwrap_or(0);
+        let next = current.saturating_add_signed(delta).min(last);
+        self.lead = self.row_key(next);
+        Some(next)
+    }
+
+    pub fn toggle_lead(&mut self) -> Option<(usize, bool)> {
+        let row = self.lead_row()?;
+        let now_selected = self.toggle_row(row);
+        Some((row, now_selected))
+    }
+
+    pub fn select_all(&mut self) -> Option<usize> {
+        let last = self.rows.len().checked_sub(1)?;
+        self.selected.clear();
+        for r in 0..self.rows.len() {
+            if let Some(key) = self.row_key(r) {
+                self.selected.insert(key);
+            }
+        }
+        self.anchor = self.row_key(0);
+        let lead = self.lead_row().unwrap_or(last);
+        self.lead = self.row_key(lead);
+        Some(lead)
+    }
+
+    pub fn step_range(&mut self, target: MoveTarget) -> Option<usize> {
+        let last = self.rows.len().checked_sub(1)?;
+        let current = self.lead_row().unwrap_or(0);
+        let next = match target {
+            MoveTarget::Up => current.saturating_sub(1),
+            MoveTarget::Down => (current + 1).min(last),
+            MoveTarget::Home => 0,
+            MoveTarget::End => last,
+            MoveTarget::PageUp(n) => current.saturating_sub(n.max(1)),
+            MoveTarget::PageDown(n) => current.saturating_add(n.max(1)).min(last),
+        };
+        self.select_range_to(next)
+    }
+
+    /// `Left` arrow: collapses an expanded package, or jumps from an item to its parent package.
+    pub fn collapse_or_parent(&mut self) -> Option<usize> {
+        let row = self.lead_row()?;
+        match self.rows.get(row).copied()? {
+            Row::Package(g) => {
+                if self.is_expanded(g) {
+                    let key = self.groups[g].key.clone();
+                    self.collapsed.insert(key.clone());
+                    self.rebuild();
+                    let pkg_row = self.row_of_key(&RowKey::Package(key))?;
+                    self.select_only(pkg_row);
+                    Some(pkg_row)
+                } else {
+                    Some(row)
+                }
+            }
+            Row::Item(g, _) => {
+                let pkg_row = self.rows.iter().position(|r| *r == Row::Package(g))?;
+                self.select_only(pkg_row);
+                Some(pkg_row)
+            }
+        }
+    }
+
+    /// `Right` arrow: expands a collapsed package.
+    pub fn expand_selected(&mut self) -> Option<usize> {
+        let row = self.lead_row()?;
+        if let Some(Row::Package(g)) = self.rows.get(row).copied()
+            && !self.is_expanded(g)
+        {
+            let key = self.groups[g].key.clone();
+            self.collapsed.remove(&key);
+            self.rebuild();
+            return self.row_of_key(&RowKey::Package(key));
+        }
+        Some(row)
+    }
+
+    #[must_use]
+    pub fn selected_ids(&self) -> Vec<String> {
+        let mut out = Vec::new();
+        for row in self.selected_rows() {
+            for id in self.ids_at(row) {
+                if !out.contains(&id) {
+                    out.push(id);
+                }
+            }
+        }
+        out
+    }
+
+    #[must_use]
+    pub fn selected_urls(&self) -> Vec<String> {
+        let mut out = Vec::new();
+        for row in self.selected_rows() {
+            for url in self.urls_at(row) {
+                if !out.contains(&url) {
+                    out.push(url);
+                }
+            }
+        }
+        out
+    }
+
+    #[must_use]
+    pub fn selected_package_keys(&self) -> Vec<String> {
+        let mut out = Vec::new();
+        for row in self.selected_rows() {
+            if let Some(group) = self.group_of(row)
+                && !out.contains(&group.key)
+            {
+                out.push(group.key.clone());
+            }
+        }
+        out
+    }
+
+    /// Splits selected rows into `(full_package_keys, individual_item_ids)` for removal.
+    #[must_use]
+    pub fn selected_remove_split(&self) -> (Vec<String>, Vec<String>) {
+        let mut full_packages = Vec::new();
+        let mut item_ids = Vec::new();
+        for row in self.selected_rows() {
+            if let Some(Row::Package(g)) = self.rows.get(row) {
+                let key = &self.groups[*g].key;
+                if !full_packages.contains(key) {
+                    full_packages.push(key.clone());
+                }
+            }
+        }
+        for row in self.selected_rows() {
+            if let Some(Row::Item(g, i)) = self.rows.get(row) {
+                let pkg_key = &self.groups[*g].key;
+                let item_id = &self.groups[*g].items[*i].id;
+                if !full_packages.contains(pkg_key) && !item_ids.contains(item_id) {
+                    item_ids.push(item_id.clone());
+                }
+            }
+        }
+        (full_packages, item_ids)
+    }
+
+    /// Computes a new `base_groups` package-key order moving selected packages in `dir`.
+    #[must_use]
+    pub fn reordered_package_keys(&self, dir: Reorder) -> Option<Vec<String>> {
+        let mut keys: Vec<String> = self.base_groups.iter().map(|g| g.key.clone()).collect();
+        if keys.len() < 2 {
+            return None;
+        }
+        let mut picked: HashSet<String> = self.selected_package_keys().into_iter().collect();
+        if picked.is_empty()
+            && let Some(row) = self.lead_row()
+            && let Some(group) = self.group_of(row)
+        {
+            picked.insert(group.key.clone());
+        }
+        if picked.is_empty() {
+            return None;
+        }
+        let original = keys.clone();
+        match dir {
+            Reorder::Up => {
+                for i in 1..keys.len() {
+                    if picked.contains(&keys[i]) && !picked.contains(&keys[i - 1]) {
+                        keys.swap(i - 1, i);
+                    }
+                }
+            }
+            Reorder::Down => {
+                for i in (0..keys.len() - 1).rev() {
+                    if picked.contains(&keys[i]) && !picked.contains(&keys[i + 1]) {
+                        keys.swap(i, i + 1);
+                    }
+                }
+            }
+            Reorder::Top => {
+                let (mut top, rest): (Vec<_>, Vec<_>) =
+                    keys.into_iter().partition(|k| picked.contains(k));
+                top.extend(rest);
+                keys = top;
+            }
+            Reorder::Bottom => {
+                let (bot, mut rest): (Vec<_>, Vec<_>) =
+                    keys.into_iter().partition(|k| picked.contains(k));
+                rest.extend(bot);
+                keys = rest;
+            }
+        }
+        (keys != original).then_some(keys)
+    }
+
     pub fn is_expanded(&self, group: usize) -> bool {
         self.groups
             .get(group)
@@ -245,10 +636,29 @@ impl Tree {
     pub fn toggle(&mut self, group: usize, selected: Option<usize>) -> Option<usize> {
         let key = self.groups.get(group)?.key.clone();
         let before = selected.and_then(|s| self.rows.get(s).copied());
-        if !self.collapsed.remove(&key) {
-            self.collapsed.insert(key);
+        let collapsing = !self.collapsed.remove(&key);
+        if collapsing {
+            self.collapsed.insert(key.clone());
         }
         self.rebuild();
+        if collapsing {
+            let hidden: HashSet<RowKey> = self.groups[group]
+                .items
+                .iter()
+                .map(|i| RowKey::Item(i.id.clone()))
+                .collect();
+            let had_hidden = self.selected.iter().any(|k| hidden.contains(k));
+            self.selected.retain(|k| !hidden.contains(k));
+            if had_hidden {
+                self.selected.insert(RowKey::Package(key.clone()));
+            }
+            if self.lead.as_ref().is_some_and(|k| hidden.contains(k)) {
+                self.lead = Some(RowKey::Package(key.clone()));
+            }
+            if self.anchor.as_ref().is_some_and(|k| hidden.contains(k)) {
+                self.anchor = Some(RowKey::Package(key));
+            }
+        }
         let target = match before? {
             Row::Item(g, _) if g == group && !self.is_expanded(group) => Row::Package(g),
             row => row,
@@ -441,12 +851,153 @@ impl Tree {
             .flat_map(|g| g.items.iter().map(|i| i.id.clone()))
             .collect()
     }
+}
 
-    /// Visible item ids in the package containing `row`.
-    #[must_use]
-    pub fn group_item_ids(&self, row: usize) -> Vec<String> {
-        self.group_of(row)
-            .map_or_default(|g| g.items.iter().map(|i| i.id.clone()).collect())
+fn sort_groups(groups: &mut [Group], spec: SortSpec, is_downloads: bool) {
+    let apply_dir = |ord: std::cmp::Ordering| match spec.dir {
+        SortDir::Asc => ord,
+        SortDir::Desc => ord.reverse(),
+    };
+    for group in groups.iter_mut() {
+        group.items.sort_by(|a, b| {
+            apply_dir(cmp_item(a, b, spec.col, is_downloads))
+                .then_with(|| {
+                    a.name
+                        .to_ascii_lowercase()
+                        .cmp(&b.name.to_ascii_lowercase())
+                })
+                .then_with(|| a.id.cmp(&b.id))
+        });
+    }
+    groups.sort_by(|a, b| {
+        apply_dir(cmp_group(a, b, spec.col, is_downloads))
+            .then_with(|| {
+                a.name
+                    .to_ascii_lowercase()
+                    .cmp(&b.name.to_ascii_lowercase())
+            })
+            .then_with(|| a.key.cmp(&b.key))
+    });
+}
+
+fn availability_rank(a: Availability) -> u8 {
+    match a {
+        Availability::Online => 2,
+        Availability::Unknown => 1,
+        Availability::Offline { .. } => 0,
+    }
+}
+
+fn cmp_item(a: &ItemRow, b: &ItemRow, col: usize, is_downloads: bool) -> std::cmp::Ordering {
+    if is_downloads {
+        match col {
+            0 => a
+                .name
+                .to_ascii_lowercase()
+                .cmp(&b.name.to_ascii_lowercase()),
+            1 => a
+                .host
+                .to_ascii_lowercase()
+                .cmp(&b.host.to_ascii_lowercase()),
+            2 => a.size.unwrap_or(0).cmp(&b.size.unwrap_or(0)),
+            PROGRESS_COL => a
+                .progress()
+                .unwrap_or(-1.0)
+                .total_cmp(&b.progress().unwrap_or(-1.0))
+                .then_with(|| a.done.cmp(&b.done)),
+            4 => a.speed.cmp(&b.speed),
+            5 => a
+                .status
+                .map_or("", DownloadStatus::as_str)
+                .cmp(b.status.map_or("", DownloadStatus::as_str)),
+            _ => std::cmp::Ordering::Equal,
+        }
+    } else {
+        match col {
+            0 => a
+                .name
+                .to_ascii_lowercase()
+                .cmp(&b.name.to_ascii_lowercase()),
+            1 => a
+                .host
+                .to_ascii_lowercase()
+                .cmp(&b.host.to_ascii_lowercase()),
+            2 => a.size.unwrap_or(0).cmp(&b.size.unwrap_or(0)),
+            3 => availability_rank(a.online).cmp(&availability_rank(b.online)),
+            4 => a
+                .folder
+                .to_ascii_lowercase()
+                .cmp(&b.folder.to_ascii_lowercase()),
+            _ => std::cmp::Ordering::Equal,
+        }
+    }
+}
+
+fn cmp_group(a: &Group, b: &Group, col: usize, is_downloads: bool) -> std::cmp::Ordering {
+    if is_downloads {
+        match col {
+            0 => a
+                .name
+                .to_ascii_lowercase()
+                .cmp(&b.name.to_ascii_lowercase()),
+            1 => a.items.len().cmp(&b.items.len()),
+            2 => a.size().unwrap_or(0).cmp(&b.size().unwrap_or(0)),
+            PROGRESS_COL => a
+                .progress()
+                .unwrap_or(-1.0)
+                .total_cmp(&b.progress().unwrap_or(-1.0))
+                .then_with(|| {
+                    let da: u64 = a.items.iter().map(|i| i.done).sum();
+                    let db: u64 = b.items.iter().map(|i| i.done).sum();
+                    da.cmp(&db)
+                }),
+            4 => {
+                let sa: u64 = a.items.iter().map(|i| i.speed).sum();
+                let sb: u64 = b.items.iter().map(|i| i.speed).sum();
+                sa.cmp(&sb)
+            }
+            5 => {
+                let sa = a
+                    .items
+                    .first()
+                    .and_then(|i| i.status)
+                    .map_or("", DownloadStatus::as_str);
+                let sb = b
+                    .items
+                    .first()
+                    .and_then(|i| i.status)
+                    .map_or("", DownloadStatus::as_str);
+                sa.cmp(sb)
+            }
+            _ => std::cmp::Ordering::Equal,
+        }
+    } else {
+        match col {
+            0 => a
+                .name
+                .to_ascii_lowercase()
+                .cmp(&b.name.to_ascii_lowercase()),
+            1 => a.items.len().cmp(&b.items.len()),
+            2 => a.size().unwrap_or(0).cmp(&b.size().unwrap_or(0)),
+            3 => {
+                let oa = a
+                    .items
+                    .iter()
+                    .filter(|i| i.online == Availability::Online)
+                    .count();
+                let ob = b
+                    .items
+                    .iter()
+                    .filter(|i| i.online == Availability::Online)
+                    .count();
+                oa.cmp(&ob)
+            }
+            4 => a
+                .folder
+                .to_ascii_lowercase()
+                .cmp(&b.folder.to_ascii_lowercase()),
+            _ => std::cmp::Ordering::Equal,
+        }
     }
 }
 
@@ -1601,7 +2152,120 @@ mod tests {
         assert!(item_form.is_file);
         assert_eq!(item_form.filename, "a.mp4");
         assert_eq!(tree.all_item_ids(), ["i1", "i2"]);
-        assert_eq!(tree.group_item_ids(1), ["i1", "i2"]);
+    }
+
+    #[test]
+    fn tree_sorting_sorts_packages_and_items_and_restores_default() {
+        let mut tree = Tree::new(false);
+        let mk_item = |id: &str, name: &str, size: u64, online: Availability| ItemRow {
+            id: id.into(),
+            name: name.into(),
+            size: Some(size),
+            online,
+            ..ItemRow::default()
+        };
+        let groups = vec![
+            Group {
+                key: "zeta".into(),
+                name: "Zeta".into(),
+                items: vec![
+                    mk_item("z2", "b.mp4", 10, Availability::Online),
+                    mk_item(
+                        "z1",
+                        "a.mp4",
+                        50,
+                        Availability::Offline { status: Some(404) },
+                    ),
+                ],
+                ..Group::default()
+            },
+            Group {
+                key: "alpha".into(),
+                name: "Alpha".into(),
+                items: vec![mk_item("a1", "c.mp4", 100, Availability::Online)],
+                ..Group::default()
+            },
+        ];
+        tree.set_groups(groups.clone(), None);
+        assert_eq!(tree.groups[0].key, "zeta");
+
+        // Sort by Name ascending: Alpha before Zeta, and inside Zeta a.mp4 before b.mp4.
+        tree.set_sort(Some(SortSpec {
+            col: 0,
+            dir: SortDir::Asc,
+        }));
+        assert_eq!(tree.groups[0].key, "alpha");
+        assert_eq!(tree.groups[1].key, "zeta");
+        assert_eq!(tree.groups[1].items[0].name, "a.mp4");
+
+        // Sort by Size descending: Alpha (100) before Zeta (60), inside Zeta a.mp4 (50) before b.mp4 (10).
+        tree.set_sort(Some(SortSpec {
+            col: 2,
+            dir: SortDir::Desc,
+        }));
+        assert_eq!(tree.groups[0].key, "alpha");
+        assert_eq!(tree.groups[1].items[0].size, Some(50));
+
+        // Sort persists across refreshes.
+        tree.set_groups(groups, None);
+        assert_eq!(tree.groups[0].key, "alpha");
+
+        // Clearing sort restores original order.
+        tree.clear_sort();
+        assert_eq!(tree.groups[0].key, "zeta");
+        assert_eq!(tree.groups[0].items[0].name, "b.mp4");
+    }
+
+    #[test]
+    fn tree_multi_selection_arrows_and_package_reorder() {
+        let mut tree = sample();
+        // Rows: 0=Pkg(p1), 1=Item(a), 2=Item(b), 3=Pkg(p2), 4=Item(c)
+        tree.select_only(1);
+        assert_eq!(tree.selected_rows(), [1]);
+        assert_eq!(tree.selected_ids(), ["a"]);
+
+        // Shift+Down extends contiguous selection to row 2.
+        assert_eq!(tree.step_range(MoveTarget::Down), Some(2));
+        assert_eq!(tree.selected_rows(), [1, 2]);
+        assert_eq!(tree.selected_ids(), ["a", "b"]);
+
+        // Ctrl+Down moves lead to row 4 without clearing [1, 2]; Space adds row 4.
+        assert_eq!(tree.move_lead(2), Some(4));
+        assert_eq!(tree.lead_row(), Some(4));
+        assert_eq!(tree.selected_rows(), [1, 2]);
+        assert_eq!(tree.toggle_lead(), Some((4, true)));
+        assert_eq!(tree.selected_rows(), [1, 2, 4]);
+        assert_eq!(
+            tree.selected_remove_split(),
+            (
+                Vec::<String>::new(),
+                vec!["a".into(), "b".into(), "c".into()]
+            )
+        );
+
+        // Left arrow on item c jumps to parent package p2; Left again collapses p2; Right expands it.
+        assert_eq!(tree.collapse_or_parent(), Some(3));
+        assert_eq!(tree.selected_rows(), [3]);
+        assert_eq!(tree.collapse_or_parent(), Some(3));
+        assert!(!tree.is_expanded(1));
+        assert_eq!(tree.expand_selected(), Some(3));
+        assert!(tree.is_expanded(1));
+
+        // Alt+Up on p2 moves p2 ahead of p1; Alt+Up again is None (already at top).
+        assert_eq!(
+            tree.reordered_package_keys(Reorder::Up),
+            Some(vec!["p2".into(), "p1".into()])
+        );
+        tree.select_only(0);
+        assert_eq!(tree.reordered_package_keys(Reorder::Up), None);
+        assert_eq!(
+            tree.reordered_package_keys(Reorder::Bottom),
+            Some(vec!["p2".into(), "p1".into()])
+        );
+
+        // Ctrl+A selects every visible row.
+        tree.select_all();
+        assert_eq!(tree.selected_rows(), [0, 1, 2, 3, 4]);
     }
 
     #[test]

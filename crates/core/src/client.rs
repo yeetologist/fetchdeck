@@ -455,6 +455,24 @@ impl CoreClient {
         Ok(())
     }
 
+    /// Persists a new `sort_order` for download packages.
+    pub async fn reorder_packages(&self, package_ids: &[String]) -> Result<(), CoreError> {
+        if package_ids.is_empty() {
+            return Ok(());
+        }
+        let core = match &self.inner {
+            Inner::Remote(remote) => return remote.reorder_packages(package_ids).await,
+            Inner::Local(local) => local,
+        };
+        core.store
+            .lock()
+            .await
+            .reorder_packages(package_ids)
+            .await?;
+        core.emit(CoreEvent::DownloadsChanged);
+        Ok(())
+    }
+
     /// Forgets the package and its items; files on disk are kept.
     pub async fn remove(&self, package_id: &str) -> Result<(), CoreError> {
         let core = match &self.inner {

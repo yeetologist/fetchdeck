@@ -397,6 +397,38 @@ impl QueueStore {
         Ok(out)
     }
 
+    /// Updates `sort_order` on `download_packages` according to `ordered_ids`, keeping unlisted
+    /// packages at the end in their existing order.
+    pub async fn reorder_packages(&self, ordered_ids: &[String]) -> Result<(), StorageError> {
+        let existing: Vec<String> = self
+            .list_packages()
+            .await?
+            .into_iter()
+            .map(|p| p.id)
+            .collect();
+        let mut final_order: Vec<String> = Vec::with_capacity(existing.len());
+        for id in ordered_ids {
+            if existing.contains(id) && !final_order.contains(id) {
+                final_order.push(id.clone());
+            }
+        }
+        for id in existing {
+            if !final_order.contains(&id) {
+                final_order.push(id);
+            }
+        }
+        for (idx, id) in final_order.into_iter().enumerate() {
+            let order = i64::try_from(idx).unwrap_or(i64::MAX);
+            self.conn
+                .execute(
+                    "UPDATE download_packages SET sort_order = ?1 WHERE id = ?2",
+                    params_from_iter([Value::Integer(order), Value::Text(id)]),
+                )
+                .await?;
+        }
+        Ok(())
+    }
+
     /// Deletes a package and cascades removal of all its child `download_items`.
     pub async fn delete_package(&self, package_id: &str) -> Result<(), StorageError> {
         self.conn

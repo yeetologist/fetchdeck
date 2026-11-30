@@ -6,15 +6,18 @@ use fetchdeck_core::storage::AccountView;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::menu::{PopupMenu, PopupMenuItem};
 use gpui_kit::component::progress::Progress;
-use gpui_kit::component::table::{Column, TableDelegate, TableState};
+use gpui_kit::component::table::{Column, ColumnSort, TableDelegate, TableState};
+use gpui_kit::component::theme::ActiveTheme;
 use gpui_kit::component::{Sizable, h_flex};
 use gpui_kit::{
-    App, Context, IntoElement, ParentElement, SharedString, Styled, WeakEntity, Window, div, px,
+    App, ClickEvent, Context, Div, Focusable, InteractiveElement, IntoElement, ParentElement,
+    SharedString, Stateful, StatefulInteractiveElement, Styled, WeakEntity, Window, div, px,
 };
 
 use crate::shell::Shell;
 use crate::state::{
-    ACCOUNT_COLUMNS, DOWNLOAD_COLUMNS, GRABBER_COLUMNS, PROGRESS_COL, Row, Tree, account_cell,
+    ACCOUNT_COLUMNS, DOWNLOAD_COLUMNS, GRABBER_COLUMNS, PROGRESS_COL, Row, SortDir, SortSpec, Tree,
+    account_cell,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -41,8 +44,12 @@ pub enum RowAction {
 /// What a row action works on, captured when the menu opens so a refresh cannot shift it.
 #[derive(Debug, Clone)]
 pub struct Target {
-    /// Package id (Downloads) or package name (`LinkGrabber`).
-    pub package: String,
+    /// Package ids (Downloads) or package names (`LinkGrabber`) across affected rows.
+    pub packages: Vec<String>,
+    /// Full packages to remove (Downloads).
+    pub remove_packages: Vec<String>,
+    /// Individual items to remove (Downloads, excluding items in `remove_packages`).
+    pub remove_items: Vec<String>,
     pub ids: Vec<String>,
     pub urls: Vec<String>,
     /// Item row: the file; package row: its folder.
@@ -52,6 +59,7 @@ pub struct Target {
 
 pub struct TreeTable {
     pub tree: Tree,
+    pub suppress_select_sync: bool,
     kind: Kind,
     remote: bool,
     shell: WeakEntity<Shell>,
@@ -60,7 +68,8 @@ pub struct TreeTable {
 impl TreeTable {
     pub fn new(kind: Kind, remote: bool, shell: WeakEntity<Shell>) -> Self {
         Self {
-            tree: Tree::default(),
+            tree: Tree::new(kind == Kind::Downloads),
+            suppress_select_sync: false,
             kind,
             remote,
             shell,
@@ -77,12 +86,42 @@ impl TreeTable {
             Some(item) => Some(Path::new(&item.folder).join(&item.name)),
             None => group.items.first().map(|i| PathBuf::from(&i.folder)),
         };
+        let ids = self.tree.ids_at(row);
+        let (remove_packages, remove_items) = if item.is_some() {
+            (Vec::new(), ids.clone())
+        } else {
+            (vec![group.key.clone()], Vec::new())
+        };
         Some(Target {
-            package: group.key.clone(),
-            ids: self.tree.ids_at(row),
+            packages: vec![group.key.clone()],
+            remove_packages,
+            remove_items,
+            ids,
             urls: self.tree.urls_at(row),
             path,
             item: item.is_some(),
+        })
+    }
+
+    /// Multi-row target covering all selected rows (falling back to lead row).
+    pub fn target_for_selection(&self) -> Option<Target> {
+        let rows = self.tree.selected_rows();
+        if rows.len() <= 1 {
+            let row = rows.first().copied().or_else(|| self.tree.lead_row())?;
+            return self.target(row);
+        }
+        let (remove_packages, remove_items) = self.tree.selected_remove_split();
+        let lead = self.tree.lead_row().unwrap_or(rows[0]);
+        let path = self.target(lead).and_then(|t| t.path);
+        let item = matches!(self.tree.rows.get(lead), Some(Row::Item(..)));
+        Some(Target {
+            packages: self.tree.selected_package_keys(),
+            remove_packages,
+            remove_items,
+            ids: self.tree.selected_ids(),
+            urls: self.tree.selected_urls(),
+            path,
+            item,
         })
     }
 
@@ -143,7 +182,109 @@ impl TableDelegate for TreeTable {
             PROGRESS_COL if self.kind == Kind::Downloads => 180.,
             _ => 110.,
         };
-        Column::new(name, name).width(px(width))
+        let sort = match self.tree.sort_spec() {
+            Some(spec) if spec.col == col_ix => match spec.dir {
+                SortDir::Asc => ColumnSort::Ascending,
+                SortDir::Desc => ColumnSort::Descending,
+            },
+            _ => ColumnSort::Default,
+        };
+        Column::new(name, name).width(px(width)).sort(sort)
+    }
+
+    fn perform_sort(
+        &mut self,
+        col_ix: usize,
+        sort: ColumnSort,
+        _: &mut Window,
+        cx: &mut Context<TableState<Self>>,
+    ) {
+        let spec = match sort {
+            ColumnSort::Ascending => Some(SortSpec {
+                col: col_ix,
+                dir: SortDir::Asc,
+            }),
+            ColumnSort::Descending => Some(SortSpec {
+                col: col_ix,
+                dir: SortDir::Desc,
+            }),
+            ColumnSort::Default => None,
+        };
+        let lead = self.tree.set_sort(spec);
+        let shell = self.shell.clone();
+        let table = cx.weak_entity();
+        cx.defer(move |cx| {
+            table
+                .update(cx, |table, cx| sync_table_lead(table, lead, cx))
+                .ok();
+            shell.update(cx, |_, cx| cx.notify()).ok();
+        });
+    }
+
+    fn render_th(
+        &mut self,
+        col_ix: usize,
+        _: &mut Window,
+        cx: &mut Context<TableState<Self>>,
+    ) -> impl IntoElement {
+        let name = self.columns()[col_ix];
+        let shell = self.shell.clone();
+        div()
+            .id(("th-sort", col_ix))
+            .w_full()
+            .cursor_pointer()
+            .on_click(cx.listener(move |table, _, _, cx| {
+                let next = next_sort(table.delegate().tree.sort_spec(), col_ix);
+                let lead = table.delegate_mut().tree.set_sort(next);
+                table.refresh(cx);
+                sync_table_lead(table, lead, cx);
+                shell.update(cx, |_, cx| cx.notify()).ok();
+            }))
+            .child(name)
+    }
+
+    fn render_tr(
+        &mut self,
+        row_ix: usize,
+        _: &mut Window,
+        cx: &mut Context<TableState<Self>>,
+    ) -> Stateful<Div> {
+        let mut tr = div().id(("row", row_ix));
+        if row_ix >= self.tree.rows.len() {
+            return tr;
+        }
+        let is_selected = self.tree.is_row_selected(row_ix);
+        let is_lead = self.tree.lead_row() == Some(row_ix);
+        if is_selected {
+            let bg = if cx.theme().list.active_highlight {
+                cx.theme().tokens.table_active
+            } else {
+                cx.theme().tokens.accent
+            };
+            tr = tr.bg(bg);
+        } else if is_lead {
+            tr = tr.border_1().border_color(cx.theme().selection);
+        }
+        let shell = self.shell.clone();
+        tr.on_click(cx.listener(move |table, e: &ClickEvent, window, cx| {
+            let mods = e.modifiers();
+            let toggle = if cfg!(target_os = "macos") {
+                mods.platform
+            } else {
+                mods.control
+            };
+            if mods.shift {
+                let lead = table.delegate_mut().tree.select_range_to(row_ix);
+                table.focus_handle(cx).focus(window, cx);
+                sync_table_lead(table, lead, cx);
+                shell.update(cx, |_, cx| cx.notify()).ok();
+            } else if toggle {
+                table.delegate_mut().tree.toggle_row(row_ix);
+                table.focus_handle(cx).focus(window, cx);
+                sync_table_lead(table, Some(row_ix), cx);
+                shell.update(cx, |_, cx| cx.notify()).ok();
+            }
+        }))
     }
 
     fn render_td(
@@ -173,14 +314,8 @@ impl TableDelegate for TreeTable {
                                 // The row's own click would select it; only collapse here.
                                 cx.stop_propagation();
                                 let selected = table.selected_row();
-                                match table.delegate_mut().tree.toggle(group, selected) {
-                                    Some(ix) if Some(ix) != selected => {
-                                        table.set_selected_row(ix, cx);
-                                    }
-                                    Some(_) => {}
-                                    None => table.clear_selection(cx),
-                                }
-                                cx.notify();
+                                let lead = table.delegate_mut().tree.toggle(group, selected);
+                                sync_table_lead(table, lead, cx);
                             })),
                     )
                     .child(text)
@@ -215,7 +350,12 @@ impl TableDelegate for TreeTable {
         _: &mut Window,
         _: &mut Context<TableState<Self>>,
     ) -> PopupMenu {
-        let Some(target) = self.target(row_ix) else {
+        let target = if self.tree.is_row_selected(row_ix) && self.tree.selected_rows().len() > 1 {
+            self.target_for_selection()
+        } else {
+            self.target(row_ix)
+        };
+        let Some(target) = target else {
             return menu;
         };
         self.actions()
@@ -229,6 +369,44 @@ impl TableDelegate for TreeTable {
                 }))
             })
     }
+}
+
+fn next_sort(current: Option<SortSpec>, col_ix: usize) -> Option<SortSpec> {
+    match current {
+        Some(spec) if spec.col == col_ix => match spec.dir {
+            SortDir::Desc => Some(SortSpec {
+                col: col_ix,
+                dir: SortDir::Asc,
+            }),
+            SortDir::Asc => None,
+        },
+        _ => Some(SortSpec {
+            col: col_ix,
+            dir: SortDir::Desc,
+        }),
+    }
+}
+
+/// Syncs `TableState`'s single-row highlight and scroll position with `Tree`'s lead row without
+/// clobbering multi-row selection via `TableEvent::SelectRow`.
+pub fn sync_table_lead(
+    table: &mut TableState<TreeTable>,
+    lead: Option<usize>,
+    cx: &mut Context<TableState<TreeTable>>,
+) {
+    table.delegate_mut().suppress_select_sync = true;
+    match lead {
+        Some(ix) if table.delegate().tree.is_row_selected(ix) => {
+            table.set_selected_row(ix, cx);
+        }
+        Some(ix) => {
+            table.clear_selection(cx);
+            table.scroll_to_row(ix, cx);
+        }
+        None => table.clear_selection(cx),
+    }
+    table.delegate_mut().suppress_select_sync = false;
+    cx.notify();
 }
 
 #[derive(Debug, Clone, Copy)]

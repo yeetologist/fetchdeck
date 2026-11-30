@@ -216,6 +216,13 @@ impl RemoteCore {
         Ok(())
     }
 
+    pub(super) async fn reorder_packages(&self, package_ids: &[String]) -> Result<(), CoreError> {
+        let body = serde_json::to_vec(&serde_json::json!({ "packages": package_ids }))
+            .map_err(|err| CoreError::Remote(err.to_string()))?;
+        let _ = self.send_json_post(&["downloads", "reorder"], body).await?;
+        Ok(())
+    }
+
     pub(super) async fn remove_items(&self, ids: &[String]) -> Result<(), CoreError> {
         self.post_ids(&["downloads", "remove"], ids).await
     }

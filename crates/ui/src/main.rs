@@ -19,7 +19,12 @@ use gpui_kit::{
 use tokio::runtime::{Handle, Runtime};
 use url::Url;
 
-use crate::shell::{ConfirmSelected, CopySelectedUrls, PasteLinks, RemoveSelected, Shell};
+use crate::shell::{
+    ConfirmSelected, CopySelectedUrls, CursorDown, CursorUp, MovePackagesBottom, MovePackagesDown,
+    MovePackagesTop, MovePackagesUp, PasteLinks, RemoveSelected, SelectAllRows, Shell,
+    ShiftSelectDown, ShiftSelectFirst, ShiftSelectLast, ShiftSelectPageDown, ShiftSelectPageUp,
+    ShiftSelectUp, ToggleSelected, TreeCollapseOrParent, TreeExpand,
+};
 
 /// Key context gpui-component's `DataTable` sets on its focused element.
 const TABLE_CONTEXT: &str = "DataTable";
@@ -33,6 +38,11 @@ const PASTE_KEY: &str = if cfg!(target_os = "macos") {
     "cmd-v"
 } else {
     "ctrl-v"
+};
+const SELECT_ALL_KEY: &str = if cfg!(target_os = "macos") {
+    "cmd-a"
+} else {
+    "ctrl-a"
 };
 const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(3);
 const USAGE: &str = "Usage: fetchdeck [--connect <url> [--token <token>]]";
@@ -209,13 +219,29 @@ fn main() -> ExitCode {
     ExitCode::SUCCESS
 }
 
-/// Table-context keys only, so text inputs keep their own Delete/Enter/copy/paste.
-fn key_bindings() -> [KeyBinding; 4] {
+/// Table-context keys only, so text inputs keep their own Delete/Enter/copy/paste/arrow keys.
+fn key_bindings() -> [KeyBinding; 20] {
     [
         KeyBinding::new("delete", RemoveSelected, Some(TABLE_CONTEXT)),
         KeyBinding::new("enter", ConfirmSelected, Some(TABLE_CONTEXT)),
         KeyBinding::new(COPY_KEY, CopySelectedUrls, Some(TABLE_CONTEXT)),
         KeyBinding::new(PASTE_KEY, PasteLinks, Some(TABLE_CONTEXT)),
+        KeyBinding::new(SELECT_ALL_KEY, SelectAllRows, Some(TABLE_CONTEXT)),
+        KeyBinding::new("shift-up", ShiftSelectUp, Some(TABLE_CONTEXT)),
+        KeyBinding::new("shift-down", ShiftSelectDown, Some(TABLE_CONTEXT)),
+        KeyBinding::new("shift-home", ShiftSelectFirst, Some(TABLE_CONTEXT)),
+        KeyBinding::new("shift-end", ShiftSelectLast, Some(TABLE_CONTEXT)),
+        KeyBinding::new("shift-pageup", ShiftSelectPageUp, Some(TABLE_CONTEXT)),
+        KeyBinding::new("shift-pagedown", ShiftSelectPageDown, Some(TABLE_CONTEXT)),
+        KeyBinding::new("ctrl-up", CursorUp, Some(TABLE_CONTEXT)),
+        KeyBinding::new("ctrl-down", CursorDown, Some(TABLE_CONTEXT)),
+        KeyBinding::new("space", ToggleSelected, Some(TABLE_CONTEXT)),
+        KeyBinding::new("left", TreeCollapseOrParent, Some(TABLE_CONTEXT)),
+        KeyBinding::new("right", TreeExpand, Some(TABLE_CONTEXT)),
+        KeyBinding::new("alt-up", MovePackagesUp, Some(TABLE_CONTEXT)),
+        KeyBinding::new("alt-down", MovePackagesDown, Some(TABLE_CONTEXT)),
+        KeyBinding::new("alt-home", MovePackagesTop, Some(TABLE_CONTEXT)),
+        KeyBinding::new("alt-end", MovePackagesBottom, Some(TABLE_CONTEXT)),
     ]
 }
 
@@ -226,7 +252,7 @@ mod tests {
     #[test]
     fn key_bindings_parse() {
         // KeyBinding::new panics on a keystroke gpui cannot parse, which used to crash startup.
-        assert_eq!(key_bindings().len(), 4);
+        assert_eq!(key_bindings().len(), 20);
     }
 
     #[test]

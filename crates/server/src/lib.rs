@@ -74,6 +74,11 @@ struct IdsRequest {
 }
 
 #[derive(Deserialize)]
+struct PackagesRequest {
+    packages: Vec<String>,
+}
+
+#[derive(Deserialize)]
 struct AddAccountRequest {
     hoster: String,
     username: String,
@@ -194,6 +199,7 @@ pub fn router(core: CoreClient, token: String) -> Router {
         .route("/downloads/pause", post(pause_all))
         .route("/downloads/remove", post(remove_items))
         .route("/downloads/remove-finished", post(remove_finished))
+        .route("/downloads/reorder", post(reorder_packages))
         .route("/linkgrabber", get(list_linkgrabber))
         .route("/linkgrabber/confirm", post(confirm_packages))
         .route("/linkgrabber/properties", post(update_staged_properties))
@@ -364,6 +370,14 @@ async fn remove_items(
     Json(body): Json<IdsRequest>,
 ) -> Result<StatusCode, ApiError> {
     state.core.remove_items(&body.ids).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn reorder_packages(
+    State(state): State<AppState>,
+    Json(body): Json<PackagesRequest>,
+) -> Result<StatusCode, ApiError> {
+    state.core.reorder_packages(&body.packages).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 

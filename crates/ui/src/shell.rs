@@ -31,12 +31,14 @@ use tokio::sync::broadcast::error::RecvError;
 
 use crate::state::{
     ACCOUNTS_TAB, AUTO_EXTRACT_CHOICES, COLLISION_POLICIES, GrabberViews, Group, LINKGRABBER_TAB,
-    PropertiesForm, PropertiesTarget, SPEED_PRESETS, SettingsForm, ShellState, TABS, Update,
-    auto_extract_label, collision_label, custom_limit, download_groups, file_type_label,
-    format_rate, grabber_groups, is_container, limit_label, next_image_captcha,
+    MoveTarget, PropertiesForm, PropertiesTarget, Reorder, SPEED_PRESETS, SettingsForm, ShellState,
+    TABS, Update, auto_extract_label, collision_label, custom_limit, download_groups,
+    file_type_label, format_rate, grabber_groups, is_container, limit_label, next_image_captcha,
     pending_token_captchas, validate_add_account,
 };
-use crate::tables::{AccountAction, AccountTable, Kind, RowAction, Target, TreeTable};
+use crate::tables::{
+    AccountAction, AccountTable, Kind, RowAction, Target, TreeTable, sync_table_lead,
+};
 
 gpui_kit::actions!(
     fetchdeck,
@@ -44,9 +46,27 @@ gpui_kit::actions!(
         RemoveSelected,
         ConfirmSelected,
         CopySelectedUrls,
-        PasteLinks
+        PasteLinks,
+        SelectAllRows,
+        ShiftSelectUp,
+        ShiftSelectDown,
+        ShiftSelectFirst,
+        ShiftSelectLast,
+        ShiftSelectPageUp,
+        ShiftSelectPageDown,
+        CursorUp,
+        CursorDown,
+        ToggleSelected,
+        TreeCollapseOrParent,
+        TreeExpand,
+        MovePackagesUp,
+        MovePackagesDown,
+        MovePackagesTop,
+        MovePackagesBottom
     ]
 );
+
+const PAGE_STEP: usize = 10;
 
 type Table = Entity<TableState<TreeTable>>;
 type AccountsTable = Entity<TableState<AccountTable>>;
@@ -99,7 +119,11 @@ impl Shell {
         let me = cx.weak_entity();
         let table = |kind, window: &mut Window, cx: &mut Context<Self>| {
             let delegate = TreeTable::new(kind, remote, me.clone());
-            cx.new(|cx| TableState::new(delegate, window, cx))
+            cx.new(|cx| {
+                TableState::new(delegate, window, cx)
+                    .col_selectable(false)
+                    .select_on_modifier_click(false)
+            })
         };
         let initial_form = SettingsForm::from_config(config).with_remote(remote);
         let accounts = {
@@ -117,30 +141,12 @@ impl Shell {
         let prop_filename = cx.new(|cx| InputState::new(window, cx));
         let prop_folder = cx.new(|cx| InputState::new(window, cx));
         let prop_password = cx.new(|cx| InputState::new(window, cx));
-        let mut subscriptions = Vec::new();
-        for tbl in [&downloads, &grabber] {
-            subscriptions.push(cx.subscribe_in(
-                tbl,
-                window,
-                |this, _, event: &TableEvent, window, cx| {
-                    if matches!(event, TableEvent::SelectRow(_) | TableEvent::ClearSelection) {
-                        this.sync_properties_if_needed(window, cx);
-                        cx.notify();
-                    }
-                },
-            ));
-        }
-        for input in [&prop_package, &prop_filename, &prop_folder, &prop_password] {
-            subscriptions.push(cx.subscribe_in(
-                input,
-                window,
-                |this, _, event: &InputEvent, window, cx| {
-                    if matches!(event, InputEvent::PressEnter { .. }) {
-                        this.save_properties(window, cx);
-                    }
-                },
-            ));
-        }
+        let subscriptions = Self::subscribe_controls(
+            [&downloads, &grabber],
+            [&prop_package, &prop_filename, &prop_folder, &prop_password],
+            window,
+            cx,
+        );
         let mut shell = Self {
             downloads,
             grabber,
@@ -183,6 +189,52 @@ impl Shell {
         shell.refresh(cx);
         shell.check_app_release(cx);
         shell
+    }
+
+    fn subscribe_controls(
+        tables: [&Table; 2],
+        inputs: [&Entity<InputState>; 4],
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Vec<Subscription> {
+        let mut subs = Vec::new();
+        for tbl in tables {
+            subs.push(cx.subscribe_in(
+                tbl,
+                window,
+                |this, table, event: &TableEvent, window, cx| match event {
+                    TableEvent::SelectRow(ix) => {
+                        table.update(cx, |table, _| {
+                            if !table.delegate().suppress_select_sync {
+                                table.delegate_mut().tree.select_only(*ix);
+                            }
+                        });
+                        this.sync_properties_if_needed(window, cx);
+                        cx.notify();
+                    }
+                    TableEvent::ClearSelection => {
+                        table.update(cx, |table, _| {
+                            if !table.delegate().suppress_select_sync {
+                                table.delegate_mut().tree.clear_selection();
+                            }
+                        });
+                        this.sync_properties_if_needed(window, cx);
+                        cx.notify();
+                    }
+                    _ => {}
+                },
+            ));
+        }
+        for input in inputs {
+            subs.push(
+                cx.subscribe_in(input, window, |this, _, event: &InputEvent, window, cx| {
+                    if matches!(event, InputEvent::PressEnter { .. }) {
+                        this.save_properties(window, cx);
+                    }
+                }),
+            );
+        }
+        subs
     }
 
     /// Runs `fut` on the tokio runtime (it owns the reactor), then `done` on the UI thread.
@@ -573,7 +625,9 @@ impl Shell {
 
     pub fn row_action(&mut self, action: RowAction, target: Target, cx: &mut Context<Self>) {
         let Target {
-            package,
+            packages,
+            remove_packages,
+            remove_items,
             ids,
             urls,
             path,
@@ -594,10 +648,27 @@ impl Shell {
             cx,
             async move {
                 match action {
-                    RowAction::Start => core.start(&package).await,
-                    RowAction::Pause => core.pause(&package).await,
-                    RowAction::Remove if item => core.remove_items(&ids).await,
-                    RowAction::Remove => core.remove(&package).await,
+                    RowAction::Start => {
+                        for id in &packages {
+                            core.start(id).await?;
+                        }
+                        Ok(())
+                    }
+                    RowAction::Pause => {
+                        for id in &packages {
+                            core.pause(id).await?;
+                        }
+                        Ok(())
+                    }
+                    RowAction::Remove => {
+                        for id in &remove_packages {
+                            core.remove(id).await?;
+                        }
+                        if !remove_items.is_empty() {
+                            core.remove_items(&remove_items).await?;
+                        }
+                        Ok(())
+                    }
                     RowAction::RemoveFinished => core.remove_finished().await,
                     RowAction::Confirm => core.confirm_links(&ids).await.map(|_| ()),
                     RowAction::ConfirmAndStart => {
@@ -623,18 +694,150 @@ impl Shell {
         );
     }
 
-    /// The selected Downloads / `LinkGrabber` row on the current tab; true for `LinkGrabber`.
-    fn selected_target(&self, cx: &Context<Self>) -> Option<(bool, Target)> {
-        let table = match self.state.tab {
-            0 => &self.downloads,
-            LINKGRABBER_TAB => &self.grabber,
-            _ => return None,
+    fn active_tree_table(&self) -> Option<Table> {
+        match self.state.tab {
+            0 => Some(self.downloads.clone()),
+            LINKGRABBER_TAB => Some(self.grabber.clone()),
+            _ => None,
         }
-        .read(cx);
-        let target = table
-            .selected_row()
-            .and_then(|row| table.delegate().target(row))?;
+    }
+
+    /// Selected Downloads / `LinkGrabber` rows on the current tab; true for `LinkGrabber`.
+    fn selected_target(&self, cx: &Context<Self>) -> Option<(bool, Target)> {
+        let table = self.active_tree_table()?;
+        let target = table.read(cx).delegate().target_for_selection()?;
         Some((self.state.tab == LINKGRABBER_TAB, target))
+    }
+
+    fn update_active_tree(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+        op: impl FnOnce(&mut crate::state::Tree) -> Option<usize>,
+    ) {
+        let Some(table) = self.active_tree_table() else {
+            return;
+        };
+        table.update(cx, |table, cx| {
+            let lead = op(&mut table.delegate_mut().tree);
+            sync_table_lead(table, lead, cx);
+        });
+        self.sync_properties_if_needed(window, cx);
+        cx.notify();
+    }
+
+    fn reorder_downloads(&mut self, dir: Reorder, cx: &mut Context<Self>) {
+        if self.state.tab != 0 {
+            return;
+        }
+        let next = self.downloads.update(cx, |table, cx| {
+            let order = table.delegate().tree.reordered_package_keys(dir)?;
+            if table.delegate().tree.sort_spec().is_some() {
+                let lead = table.delegate_mut().tree.clear_sort();
+                table.refresh(cx);
+                sync_table_lead(table, lead, cx);
+            }
+            Some(order)
+        });
+        if let Some(order) = next {
+            let core = self.core.clone();
+            self.call(
+                cx,
+                async move { core.reorder_packages(&order).await },
+                |_, (), _| {},
+            );
+        }
+    }
+
+    fn on_select_all(&mut self, _: &SelectAllRows, window: &mut Window, cx: &mut Context<Self>) {
+        self.update_active_tree(window, cx, crate::state::Tree::select_all);
+    }
+
+    fn on_shift_up(&mut self, _: &ShiftSelectUp, window: &mut Window, cx: &mut Context<Self>) {
+        self.update_active_tree(window, cx, |t| t.step_range(MoveTarget::Up));
+    }
+
+    fn on_shift_down(&mut self, _: &ShiftSelectDown, window: &mut Window, cx: &mut Context<Self>) {
+        self.update_active_tree(window, cx, |t| t.step_range(MoveTarget::Down));
+    }
+
+    fn on_shift_first(
+        &mut self,
+        _: &ShiftSelectFirst,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.update_active_tree(window, cx, |t| t.step_range(MoveTarget::Home));
+    }
+
+    fn on_shift_last(&mut self, _: &ShiftSelectLast, window: &mut Window, cx: &mut Context<Self>) {
+        self.update_active_tree(window, cx, |t| t.step_range(MoveTarget::End));
+    }
+
+    fn on_shift_page_up(
+        &mut self,
+        _: &ShiftSelectPageUp,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.update_active_tree(window, cx, |t| t.step_range(MoveTarget::PageUp(PAGE_STEP)));
+    }
+
+    fn on_shift_page_down(
+        &mut self,
+        _: &ShiftSelectPageDown,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.update_active_tree(window, cx, |t| {
+            t.step_range(MoveTarget::PageDown(PAGE_STEP))
+        });
+    }
+
+    fn on_cursor_up(&mut self, _: &CursorUp, window: &mut Window, cx: &mut Context<Self>) {
+        self.update_active_tree(window, cx, |t| t.move_lead(-1));
+    }
+
+    fn on_cursor_down(&mut self, _: &CursorDown, window: &mut Window, cx: &mut Context<Self>) {
+        self.update_active_tree(window, cx, |t| t.move_lead(1));
+    }
+
+    fn on_toggle_selected(
+        &mut self,
+        _: &ToggleSelected,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.update_active_tree(window, cx, |t| t.toggle_lead().map(|(ix, _)| ix));
+    }
+
+    fn on_tree_collapse(
+        &mut self,
+        _: &TreeCollapseOrParent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.update_active_tree(window, cx, crate::state::Tree::collapse_or_parent);
+    }
+
+    fn on_tree_expand(&mut self, _: &TreeExpand, window: &mut Window, cx: &mut Context<Self>) {
+        self.update_active_tree(window, cx, crate::state::Tree::expand_selected);
+    }
+
+    fn on_move_up(&mut self, _: &MovePackagesUp, _: &mut Window, cx: &mut Context<Self>) {
+        self.reorder_downloads(Reorder::Up, cx);
+    }
+
+    fn on_move_down(&mut self, _: &MovePackagesDown, _: &mut Window, cx: &mut Context<Self>) {
+        self.reorder_downloads(Reorder::Down, cx);
+    }
+
+    fn on_move_top(&mut self, _: &MovePackagesTop, _: &mut Window, cx: &mut Context<Self>) {
+        self.reorder_downloads(Reorder::Top, cx);
+    }
+
+    fn on_move_bottom(&mut self, _: &MovePackagesBottom, _: &mut Window, cx: &mut Context<Self>) {
+        self.reorder_downloads(Reorder::Bottom, cx);
     }
 
     fn on_remove_key(&mut self, _: &RemoveSelected, _: &mut Window, cx: &mut Context<Self>) {
@@ -774,15 +977,21 @@ impl Shell {
         match self.state.tab {
             0 => {
                 let table = self.downloads.read(cx);
-                table
-                    .selected_row()
-                    .and_then(|row| table.delegate().tree.download_target(row))
+                let row = table
+                    .delegate()
+                    .tree
+                    .lead_row()
+                    .or_else(|| table.selected_row())?;
+                table.delegate().tree.download_target(row)
             }
             LINKGRABBER_TAB => {
                 let table = self.grabber.read(cx);
-                table
-                    .selected_row()
-                    .and_then(|row| table.delegate().tree.grabber_target(row))
+                let row = table
+                    .delegate()
+                    .tree
+                    .lead_row()
+                    .or_else(|| table.selected_row())?;
+                table.delegate().tree.grabber_target(row)
             }
             _ => None,
         }
@@ -926,9 +1135,13 @@ impl Shell {
 
     fn confirm_selected(&mut self, cx: &mut Context<Self>) {
         let grabber = self.grabber.read(cx);
-        let ids = grabber
-            .selected_row()
-            .map_or_default(|row| grabber.delegate().tree.group_item_ids(row));
+        let tree = &grabber.delegate().tree;
+        let mut ids = tree.selected_ids();
+        if ids.is_empty()
+            && let Some(row) = tree.lead_row().or_else(|| grabber.selected_row())
+        {
+            ids = tree.ids_at(row);
+        }
         if ids.is_empty() {
             self.state.last_error = Some("Select a LinkGrabber row first".to_owned());
             cx.notify();
@@ -1737,16 +1950,12 @@ fn decode_captcha_image(mime: &str, data_base64: &str) -> Option<Arc<Image>> {
     Some(Arc::new(Image::from_bytes(format, bytes)))
 }
 
-/// Swaps a table's rows, keeping the selection on a row that still exists.
+/// Swaps a table's rows, keeping the selection on rows that still exist.
 fn load_table(table: &Table, groups: Vec<Group>, cx: &mut Context<Shell>) {
     table.update(cx, |table, cx| {
         let selected = table.selected_row();
-        match table.delegate_mut().tree.set_groups(groups, selected) {
-            Some(ix) if Some(ix) != selected => table.set_selected_row(ix, cx),
-            None if selected.is_some() => table.clear_selection(cx),
-            _ => {}
-        }
-        cx.notify();
+        let lead = table.delegate_mut().tree.set_groups(groups, selected);
+        sync_table_lead(table, lead, cx);
     });
 }
 
@@ -1766,6 +1975,22 @@ impl Render for Shell {
             .on_action(cx.listener(Self::on_confirm_key))
             .on_action(cx.listener(Self::on_copy_key))
             .on_action(cx.listener(Self::on_paste_key))
+            .on_action(cx.listener(Self::on_select_all))
+            .on_action(cx.listener(Self::on_shift_up))
+            .on_action(cx.listener(Self::on_shift_down))
+            .on_action(cx.listener(Self::on_shift_first))
+            .on_action(cx.listener(Self::on_shift_last))
+            .on_action(cx.listener(Self::on_shift_page_up))
+            .on_action(cx.listener(Self::on_shift_page_down))
+            .on_action(cx.listener(Self::on_cursor_up))
+            .on_action(cx.listener(Self::on_cursor_down))
+            .on_action(cx.listener(Self::on_toggle_selected))
+            .on_action(cx.listener(Self::on_tree_collapse))
+            .on_action(cx.listener(Self::on_tree_expand))
+            .on_action(cx.listener(Self::on_move_up))
+            .on_action(cx.listener(Self::on_move_down))
+            .on_action(cx.listener(Self::on_move_top))
+            .on_action(cx.listener(Self::on_move_bottom))
             .on_drop(cx.listener(|this, paths: &ExternalPaths, _, cx| {
                 this.add_containers(paths.paths().to_vec(), cx);
             }))

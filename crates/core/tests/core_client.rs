@@ -724,3 +724,40 @@ async fn item_auto_extract_override_suppresses_or_forces_extraction() {
     .await;
     assert!(out.join("hello.txt").exists() || out.join("b/hello.txt").exists());
 }
+
+#[tokio::test]
+async fn reorder_packages_persists_sort_order() {
+    let base = file_server(HashMap::from([
+        ("/f/one.bin".to_owned(), body(32, 1)),
+        ("/f/two.bin".to_owned(), body(32, 2)),
+        ("/f/three.bin".to_owned(), body(32, 3)),
+    ]))
+    .await;
+    let dir = temp_dir("reorder");
+    let core = open_core(&dir.join("q.db"), &dir.join("out"), None).await;
+    core.add_links(&format!(
+        "{base}/f/one.bin\n{base}/f/two.bin\n{base}/f/three.bin"
+    ))
+    .await
+    .expect("add");
+    core.confirm_all().await.expect("confirm");
+    let before: Vec<String> = core
+        .downloads()
+        .await
+        .expect("downloads")
+        .into_iter()
+        .map(|p| p.package.id)
+        .collect();
+    assert_eq!(before.len(), 3);
+
+    let desired = vec![before[2].clone(), before[0].clone(), before[1].clone()];
+    core.reorder_packages(&desired).await.expect("reorder");
+    let after: Vec<String> = core
+        .downloads()
+        .await
+        .expect("downloads after")
+        .into_iter()
+        .map(|p| p.package.id)
+        .collect();
+    assert_eq!(after, desired);
+}
