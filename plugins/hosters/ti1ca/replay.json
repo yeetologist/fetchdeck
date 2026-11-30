@@ -1,0 +1,14 @@
+[
+  {
+    "method": "GET",
+    "url": "https://ti1ca.com/1234-sample-file.zip.html",
+    "status": 200,
+    "text": "<html><body><span class=\"size\">2,5 <span title=\"2621440 octets\">2,5 Mo</span></span><p><a href=\"https://ti1ca.com/get/1234/abcd/sample-file.zip\" title=\"Téléchargez sample-file.zip\">Télécharger le fichier</a></p></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://ti1ca.com/9999-missing.zip.html",
+    "status": 200,
+    "text": "<html><body><p>Le fichier n'existe pas ou n'existe plus.</p></body></html>"
+  }
+]

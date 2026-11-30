@@ -1,0 +1,14 @@
+[
+  {
+    "method": "GET",
+    "url": "https://api.scw.iliad.fr/freetransfert/v2/transfers/AB12CD",
+    "status": 200,
+    "text": "{\"files\":[{\"path\":\"sample-file.zip\",\"size\":2621440}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.scw.iliad.fr/freetransfert/v2/files?transferKey=AB12CD&path=sample-file.zip",
+    "status": 200,
+    "text": "{\"url\":\"https://dl1.example.invalid/freetransfert/AB12CD/sample-file.zip\"}"
+  }
+]

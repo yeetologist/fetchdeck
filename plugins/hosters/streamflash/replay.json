@@ -1,0 +1,14 @@
+[
+  {
+    "method": "GET",
+    "url": "https://streamflash.sx/watch.php?v=A1B2C3D4E5",
+    "status": 200,
+    "text": "<html><head><meta property=\"og:title\" content=\"Sample Video 42 · Streamflash\"></head><body><div class=\"player\"><video id=\"player\" controls><source src=\"/stream.php?v=A1B2C3D4E5&owner_unlock=1\" type=\"video/mp4\"></video></div><h1>Sample Video 42</h1></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://streamflash.sx/watch.php?v=DEAD000000",
+    "status": 404,
+    "text": "<html><head><title>Video unavailable · Streamflash</title></head><body><h1>Video unavailable</h1><p>This video may have been removed or the link is invalid.</p></body></html>"
+  }
+]

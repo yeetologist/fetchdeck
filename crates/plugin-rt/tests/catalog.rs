@@ -8207,3 +8207,97 @@ async fn photos_google_file_resolve_and_offline() {
         "expected google cdn download link"
     );
 }
+
+#[tokio::test]
+async fn ti1ca_resolve_and_offline() {
+    let host = catalog_host(&["ti1ca"], &plugin_replay("hosters/ti1ca/replay.json")).await;
+
+    let online = host
+        .check_online("https://ti1ca.com/1234-sample-file.zip.html")
+        .await
+        .expect("ti1ca check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample file.zip"));
+    assert_eq!(online.size_bytes, Some(2_621_440));
+
+    let resolved = host
+        .resolve_download("https://ti1ca.com/1234-sample-file.zip.html")
+        .await
+        .expect("ti1ca resolve");
+    assert_eq!(
+        resolved.url,
+        "https://ti1ca.com/get/1234/abcd/sample-file.zip"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample file.zip"));
+    assert_eq!(
+        resolved.headers.get("Referer"),
+        Some(&"https://ti1ca.com/1234-sample-file.zip.html".to_owned())
+    );
+
+    let offline = host
+        .check_online("https://ti1ca.com/9999-missing.zip.html")
+        .await
+        .expect("ti1ca offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn transfert_free_decrypts_single_file() {
+    let host = catalog_host(
+        &["transfert-free"],
+        &plugin_replay("decrypters/transfert-free/replay.json"),
+    )
+    .await;
+
+    let decrypted = host
+        .decrypt_links("https://transfert.free.fr/AB12CD")
+        .await
+        .expect("transfert-free decrypt");
+    assert_eq!(decrypted.package_name, None);
+    assert_eq!(decrypted.links.len(), 1);
+    assert_eq!(
+        decrypted.links[0].url,
+        "https://dl1.example.invalid/freetransfert/AB12CD/sample-file.zip"
+    );
+    assert_eq!(
+        decrypted.links[0].filename.as_deref(),
+        Some("sample-file.zip")
+    );
+    assert_eq!(decrypted.links[0].size_bytes, Some(2_621_440));
+}
+
+#[tokio::test]
+async fn streamflash_resolves_video_source() {
+    let host = catalog_host(
+        &["streamflash"],
+        &plugin_replay("hosters/streamflash/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://streamflash.sx/watch.php?v=A1B2C3D4E5")
+        .await
+        .expect("streamflash check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("Sample Video 42.mp4"));
+
+    let resolved = host
+        .resolve_download("https://streamflash.sx/embed.php?v=A1B2C3D4E5")
+        .await
+        .expect("streamflash resolve");
+    assert_eq!(
+        resolved.url,
+        "https://streamflash.sx/stream.php?v=A1B2C3D4E5&owner_unlock=1"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("Sample Video 42.mp4"));
+    assert_eq!(
+        resolved.headers.get("Referer"),
+        Some(&"https://streamflash.sx/watch.php?v=A1B2C3D4E5".to_owned())
+    );
+
+    let offline = host
+        .check_online("https://streamflash.sx/watch.php?v=DEAD000000")
+        .await
+        .expect("streamflash offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
