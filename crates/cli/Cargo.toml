@@ -11,6 +11,7 @@ workspace = true
 [dependencies]
 dirs = "7.0.0"
 fetchdeck-core = { path = "../core" }
+fetchdeck-plugin-rt = { path = "../plugin-rt" }
 reqwest.workspace = true
 serde_json.workspace = true
 tokio.workspace = true

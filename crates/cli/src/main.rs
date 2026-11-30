@@ -1,15 +1,18 @@
 use std::env;
 use std::fs;
+use std::io::BufRead;
 use std::path::Path;
 use std::process::ExitCode;
 
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use fetchdeck_core::client::{CoreClient, CoreError, CoreEvent};
 use fetchdeck_core::container::{ContainerKind, ccf, detect_kind_by_extension, rsdf};
 use fetchdeck_core::extract::detect::group_archive_sets;
-use fetchdeck_core::storage::{DownloadStatus, QueueStore};
+use fetchdeck_core::storage::{AccountView, DownloadStatus, QueueStore};
 use fetchdeck_core::updater::{PluginChannel, update_plugins};
+use fetchdeck_plugin_rt::{HostConfig, QuickJsHost};
 use tokio::sync::broadcast::error::RecvError;
 
 fn main() -> ExitCode {
@@ -18,12 +21,16 @@ fn main() -> ExitCode {
         [cmd, path] if cmd == "decode-container" => run_decode(Path::new(path)),
         [cmd, rest @ ..] if cmd == "get" && !rest.is_empty() => run_get(rest),
         [cmd, sub] if cmd == "plugins" && sub == "update" => run_plugins_update(),
+        [cmd, rest @ ..] if cmd == "accounts" && !rest.is_empty() => run_accounts(rest),
         _ => {
             eprintln!("Usage: fetchdeck-cli decode-container <path.ccf|path.rsdf>");
             eprintln!(
                 "       fetchdeck-cli get [--dir <folder>] [--dlc-key-service <url>] <url|container>..."
             );
             eprintln!("       fetchdeck-cli plugins update");
+            eprintln!(
+                "       fetchdeck-cli accounts list|add <hoster> <username>|remove <id>|enable <id>|disable <id>|recheck <id>"
+            );
             ExitCode::from(2)
         }
     }
@@ -109,6 +116,89 @@ fn run_plugins_update() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+/// Local account management on the same data dir; `add` reads the password from stdin (ADR-030).
+// shortcut: opens the database directly (startup recovery included), so run it while the app and daemon are stopped; add `--connect` if users need it live.
+fn run_accounts(args: &[String]) -> ExitCode {
+    let result = tokio::runtime::Runtime::new()
+        .map_err(|err| err.to_string())
+        .and_then(|runtime| runtime.block_on(accounts(args)));
+    match result {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(err) => {
+            eprintln!("error: {err}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+async fn accounts(args: &[String]) -> Result<(), String> {
+    let data = data_dir();
+    let plugin_dir = data.join("plugins");
+    tokio::fs::create_dir_all(&plugin_dir)
+        .await
+        .map_err(|err| err.to_string())?;
+    let store = QueueStore::open_local(&data.join("fetchdeck.db"))
+        .await
+        .map_err(|err| err.to_string())?;
+    let host = Arc::new(QuickJsHost::new(plugin_dir, HostConfig::default()).await);
+    let core = CoreClient::new(store, Some(host))
+        .await
+        .map_err(|err| err.to_string())?;
+    let err = |e: CoreError| e.to_string();
+    match args {
+        [sub] if sub == "list" => {
+            for account in core.accounts().await.map_err(err)? {
+                println!("{}", account_line(&account));
+            }
+        }
+        [sub, hoster, username] if sub == "add" => {
+            let mut password = String::new();
+            std::io::stdin()
+                .lock()
+                .read_line(&mut password)
+                .map_err(|e| e.to_string())?;
+            let password = password.trim_end_matches(['\r', '\n']);
+            if password.is_empty() {
+                return Err("expected the password on the first line of stdin".to_owned());
+            }
+            let account = core
+                .add_account(hoster, username, password)
+                .await
+                .map_err(err)?;
+            println!("{}", account_line(&account));
+        }
+        [sub, id] if sub == "remove" => core.remove_account(id).await.map_err(err)?,
+        [sub, id] if sub == "enable" || sub == "disable" => core
+            .set_account_enabled(id, sub == "enable")
+            .await
+            .map_err(err)?,
+        [sub, id] if sub == "recheck" => {
+            println!(
+                "{}",
+                account_line(&core.recheck_account(id).await.map_err(err)?)
+            );
+        }
+        _ => return Err(format!("unknown accounts command: {}", args.join(" "))),
+    }
+    Ok(())
+}
+
+fn account_line(a: &AccountView) -> String {
+    let opt = |v: Option<String>| v.unwrap_or_else(|| "-".to_owned());
+    format!(
+        "{} {} {} {} {} premium={} expires={} traffic={} error={}",
+        a.id,
+        a.hoster,
+        a.username,
+        if a.enabled { "enabled" } else { "disabled" },
+        a.status.as_str(),
+        opt(a.premium.map(|p| p.to_string())),
+        opt(a.expires_at.map(|t| t.to_string())),
+        opt(a.traffic_left_bytes.map(|t| t.to_string())),
+        opt(a.last_error.clone()),
+    )
 }
 
 fn parse_get_args(args: &[String]) -> Result<(PathBuf, Option<String>, &[String]), String> {

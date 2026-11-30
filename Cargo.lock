@@ -2160,6 +2160,7 @@ dependencies = [
  "aes 0.8.4",
  "dirs 7.0.0",
  "fetchdeck-core",
+ "fetchdeck-plugin-rt",
  "hex",
  "reqwest",
  "serde_json",
