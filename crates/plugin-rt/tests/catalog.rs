@@ -5694,3 +5694,208 @@ async fn megagames_cdn_link_direct_link_and_offline() {
         .expect("megagames offline");
     assert_eq!(offline.state, OnlineState::Offline);
 }
+
+#[tokio::test]
+async fn filetransfer_package_resolve_and_offline() {
+    let host = catalog_host(
+        &["filetransfer"],
+        &plugin_replay("hosters/filetransfer/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://filetransfer.io/data-package/SAMPLE1234")
+        .await
+        .expect("filetransfer check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-pack.zip"));
+    assert_eq!(online.size_bytes, Some(2_621_440));
+
+    let resolved = host
+        .resolve_download("https://filetransfer.io/data-package/SAMPLE1234")
+        .await
+        .expect("filetransfer resolve");
+    assert_eq!(
+        resolved.url,
+        "https://filetransfer.io/data-package/SAMPLE1234/download"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample-pack.zip"));
+
+    let offline = host
+        .check_online("https://filetransfer.io/data-package/MISSING999")
+        .await
+        .expect("filetransfer offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn mixupload_track_resolve_and_offline() {
+    let host = catalog_host(
+        &["mixupload"],
+        &plugin_replay("hosters/mixupload/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://mixupload.org/track/sample-track-987654")
+        .await
+        .expect("mixupload check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(
+        online.filename.as_deref(),
+        Some("Sample Artist - Sample Track.mp3")
+    );
+    assert_eq!(online.size_bytes, Some(4_194_304));
+
+    let resolved = host
+        .resolve_download("https://mixupload.org/track/sample-track-987654")
+        .await
+        .expect("mixupload resolve");
+    assert_eq!(
+        resolved.url,
+        "https://mixupload.org/player/play/987654/0/track.mp3"
+    );
+    assert_eq!(
+        resolved.filename.as_deref(),
+        Some("Sample Artist - Sample Track.mp3")
+    );
+
+    let offline = host
+        .check_online("https://mixupload.org/track/missing-111111")
+        .await
+        .expect("mixupload offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn cloudup_file_resolve_and_offline() {
+    let host = catalog_host(&["cloudup"], &plugin_replay("hosters/cloudup/replay.json")).await;
+
+    let online = host
+        .check_online("https://cloudup.com/iAbCdEf1234")
+        .await
+        .expect("cloudup check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample.bin"));
+    assert_eq!(online.size_bytes, Some(2048));
+
+    let resolved = host
+        .resolve_download("https://cloudup.com/iAbCdEf1234")
+        .await
+        .expect("cloudup resolve");
+    assert_eq!(
+        resolved.url,
+        "https://cloudup.com/files/iAbCdEf1234/download"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample.bin"));
+
+    let offline = host
+        .check_online("https://cloudup.com/iMissing123")
+        .await
+        .expect("cloudup offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn four_sync_file_resolve_and_offline() {
+    let host = catalog_host(&["4sync"], &plugin_replay("hosters/4sync/replay.json")).await;
+
+    let online = host
+        .check_online("https://www.4sync.com/file/AbCd_123")
+        .await
+        .expect("4sync check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample file.bin"));
+    assert_eq!(online.size_bytes, Some(1_572_864));
+
+    let resolved = host
+        .resolve_download("https://www.4sync.com/file/AbCd_123")
+        .await
+        .expect("4sync resolve");
+    assert_eq!(
+        resolved.url,
+        "https://dl1.4sync.com/download/AbCd_123/sample_file.bin"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample file.bin"));
+
+    let offline = host
+        .check_online("https://www.4sync.com/file/Missing_9")
+        .await
+        .expect("4sync offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn cloudfam_package_resolve_and_offline() {
+    let host = catalog_host(
+        &["cloudfam"],
+        &plugin_replay("hosters/cloudfam/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://cloudfam.io/abcd1234efgh")
+        .await
+        .expect("cloudfam check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample.bin"));
+    assert_eq!(online.size_bytes, Some(3_670_016));
+
+    let resolved = host
+        .resolve_download("https://cloudfam.io/abcd1234efgh")
+        .await
+        .expect("cloudfam resolve");
+    assert_eq!(
+        resolved.url,
+        "https://cloudfam.io/download_handler.php?slug=abcd1234efgh"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample.bin"));
+
+    let offline = host
+        .check_online("https://cloudfam.io/missing1234")
+        .await
+        .expect("cloudfam offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn ebiblioteca_collection_single_and_offline() {
+    let host = catalog_host(
+        &["ebiblioteca"],
+        &plugin_replay("decrypters/ebiblioteca/replay.json"),
+    )
+    .await;
+
+    let collection = host
+        .decrypt_links("https://ebiblioteca.org/lecturas/?/v/123")
+        .await
+        .expect("ebiblioteca collection");
+    assert_eq!(collection.package_name.as_deref(), Some("Sample Book"));
+    let urls: Vec<&str> = collection
+        .links
+        .iter()
+        .map(|link| link.url.as_str())
+        .collect();
+    assert_eq!(
+        urls,
+        vec![
+            "https://dl.example.invalid/one.pdf",
+            "https://dl.example.invalid/two.pdf",
+        ]
+    );
+
+    let single = host
+        .decrypt_links("https://ebiblioteca.org/descargar.php?x=99&cual=zzz")
+        .await
+        .expect("ebiblioteca single");
+    assert_eq!(single.links.len(), 1);
+    assert_eq!(single.links[0].url, "https://dl.example.invalid/single.pdf");
+
+    let offline = host
+        .decrypt_links("https://ebiblioteca.org/lecturas/?/v/999")
+        .await;
+    assert!(
+        offline.is_err(),
+        "deleted ebiblioteca collection must error"
+    );
+}

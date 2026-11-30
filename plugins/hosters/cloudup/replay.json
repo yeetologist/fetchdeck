@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://cloudup.com/iAbCdEf1234",
+    "status": 200,
+    "text": "<html><body><script>var data = JSON.parse(decodeURIComponent('sample')); var mydb_socket_id = 'sock123'; var csrfToken = 'csrf123';</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://cloudup.com/files/iAbCdEf1234?mydb=1",
+    "status": 200,
+    "text": "{\"type\":\"file\",\"filename\":\"sample.bin\",\"size\":2048,\"removed\":false}"
+  },
+  {
+    "method": "GET",
+    "url": "https://cloudup.com/iMissing123",
+    "status": 404,
+    "text": "Not Found"
+  }
+]

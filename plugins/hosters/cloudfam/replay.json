@@ -1,0 +1,26 @@
+[
+  {
+    "method": "GET",
+    "url": "https://cloudfam.io/abcd1234efgh",
+    "status": 200,
+    "text": "<html><head><title>sample-package</title></head><body><a title=\"sample.bin\">file</a><p>File size</p><p>3.5 MB</p><a href=\"/redirection1.php?slug=abcd1234efgh\">Get download</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://cloudfam.io/redirection1.php?slug=abcd1234efgh",
+    "status": 200,
+    "text": "<html><body><script>var next = \"/abcd1234efgh?step=2&token=xyz\";</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://cloudfam.io/abcd1234efgh?step=2&token=xyz",
+    "status": 200,
+    "text": "<html><body><a title=\"sample.bin\">file</a><p>File size</p><p>3.5 MB</p><a href=\"/download_handler.php?slug=abcd1234efgh\">Download</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://cloudfam.io/missing1234",
+    "status": 404,
+    "text": "Not Found"
+  }
+]

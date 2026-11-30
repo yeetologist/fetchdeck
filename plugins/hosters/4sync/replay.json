@@ -1,0 +1,14 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.4sync.com/file/AbCd_123",
+    "status": 200,
+    "text": "<html><body><span id=\"fileNameTextSpan\">sample file.bin</span><a title=\"Size: 1.5 MB\">size</a><a href=\"https://dl1.4sync.com/download/AbCd_123/sample_file.bin\">Download now</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.4sync.com/file/Missing_9",
+    "status": 200,
+    "text": "<html><body>>4Sync - Page not found<</body></html>"
+  }
+]

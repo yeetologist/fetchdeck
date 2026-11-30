@@ -1,0 +1,32 @@
+[
+  {
+    "method": "GET",
+    "url": "https://ebiblioteca.org/lecturas/?/v/123",
+    "status": 200,
+    "text": "<html><body><h3><strong>Sample Book</strong></h3><a onclick=\"openUnload(12, 34)\">Item one</a><a onclick=\"openUnload(56, 78)\">Item two</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://ebiblioteca.org/descargar.php?x=12&cual=34&sec=0",
+    "status": 200,
+    "text": "<html><body><script>function Descargar() { window.location = 'https://dl.example.invalid/one.pdf' }</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://ebiblioteca.org/descargar.php?x=56&cual=78&sec=0",
+    "status": 200,
+    "text": "<html><body><script>function Descargar() { window.location = 'https://dl.example.invalid/two.pdf' }</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://ebiblioteca.org/descargar.php?x=99&cual=zzz",
+    "status": 200,
+    "text": "<html><body><script>function Descargar() { window.location = 'https://dl.example.invalid/single.pdf' }</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://ebiblioteca.org/lecturas/?/v/999",
+    "status": 200,
+    "text": "<html><body>ERROR - No se pudo encontrar informacion sobre este libro</body></html>"
+  }
+]

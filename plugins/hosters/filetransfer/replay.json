@@ -1,0 +1,14 @@
+[
+  {
+    "method": "GET",
+    "url": "https://filetransfer.io/data-package/SAMPLE1234",
+    "status": 200,
+    "text": "<html><head><title>sample-pack - FileTransfer.io</title></head><body><p>Size: <span class=\"size\">2.5MB</span></p><div data-bytes=\"2621440\"></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://filetransfer.io/data-package/MISSING999",
+    "status": 404,
+    "text": "<html><head><title>Data package deleted - FileTransfer.io</title></head><body>Not found</body></html>"
+  }
+]

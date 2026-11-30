@@ -1,0 +1,14 @@
+[
+  {
+    "method": "GET",
+    "url": "https://mixupload.org/player/getTrackInfo/987654",
+    "status": 200,
+    "text": "{\"artist\":\"Sample Artist\",\"title\":\"Sample Track\",\"sizebyte\":\"4194304\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://mixupload.org/player/getTrackInfo/111111",
+    "status": 200,
+    "text": "[]"
+  }
+]
