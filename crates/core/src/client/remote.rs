@@ -167,6 +167,26 @@ impl RemoteCore {
         Ok(())
     }
 
+    pub(super) async fn remove_items(&self, ids: &[String]) -> Result<(), CoreError> {
+        self.post_ids(&["downloads", "remove"], ids).await
+    }
+
+    pub(super) async fn remove_finished(&self) -> Result<(), CoreError> {
+        self.send_empty_post(&["downloads", "remove-finished"])
+            .await
+    }
+
+    pub(super) async fn remove_staged(&self, ids: &[String]) -> Result<(), CoreError> {
+        self.post_ids(&["linkgrabber", "remove"], ids).await
+    }
+
+    async fn post_ids(&self, segments: &[&str], ids: &[String]) -> Result<(), CoreError> {
+        let body = serde_json::to_vec(&serde_json::json!({ "ids": ids }))
+            .map_err(|err| CoreError::Remote(err.to_string()))?;
+        self.send_json_post(segments, body).await?;
+        Ok(())
+    }
+
     // shortcut: returns the last cached config on transport failure; upgrade by making config() fallible when a caller needs it.
     pub(super) async fn config(&self) -> AppConfig {
         match self.fetch_config().await {

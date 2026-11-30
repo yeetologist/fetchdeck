@@ -13,12 +13,16 @@ use std::time::Duration;
 use fetchdeck_core::client::CoreClient;
 use fetchdeck_core::storage::QueueStore;
 use fetchdeck_plugin_rt::{HostConfig, QuickJsHost};
-use gpui_kit::{AppContext, Bounds, TitlebarOptions, WindowBounds, WindowOptions, px, size};
+use gpui_kit::{
+    AppContext, Bounds, KeyBinding, TitlebarOptions, WindowBounds, WindowOptions, px, size,
+};
 use tokio::runtime::{Handle, Runtime};
 use url::Url;
 
-use crate::shell::Shell;
+use crate::shell::{ConfirmSelected, CopySelectedUrls, PasteLinks, RemoveSelected, Shell};
 
+/// Key context gpui-component's `DataTable` sets on its focused element.
+const TABLE_CONTEXT: &str = "DataTable";
 const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(3);
 const USAGE: &str = "Usage: fetchdeck [--connect <url> [--token <token>]]";
 
@@ -152,6 +156,13 @@ fn run(mode: LaunchMode) -> Result<(), BoxError> {
         .with_assets(gpui_kit::assets::Assets)
         .run(move |cx| {
             gpui_kit::init(cx);
+            // Table context only, so text inputs keep their own Delete/Enter/copy/paste.
+            cx.bind_keys([
+                KeyBinding::new("delete", RemoveSelected, Some(TABLE_CONTEXT)),
+                KeyBinding::new("enter", ConfirmSelected, Some(TABLE_CONTEXT)),
+                KeyBinding::new("secondary-c", CopySelectedUrls, Some(TABLE_CONTEXT)),
+                KeyBinding::new("secondary-v", PasteLinks, Some(TABLE_CONTEXT)),
+            ]);
             let (closing_core, closing_rt) = (core.clone(), handle.clone());
             cx.on_window_closed(move |cx, _| {
                 shutdown(&closing_rt, &closing_core);

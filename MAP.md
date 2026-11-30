@@ -169,6 +169,14 @@ Runs on branch `wave-8-accounts` (worktree `../rust-accounts`) next to Wave 6, e
 
 ---
 
+## UI units
+
+| Unit ID | State | Contract | Test gates |
+| --- | --- | --- | --- |
+| `ui-01-grabber-menu-keys` | `done (2026-11-30)`: 338/338 workspace tests (+5). Row menus: LinkGrabber gets Add to downloads / Add and start / Copy URL(s) / Remove / Clear LinkGrabber; Downloads adds Copy URL(s), Open download folder (local only), item-level Remove and Remove finished. Keys in the `DataTable` context only: Delete removes, Enter confirms (LinkGrabber), `secondary-c` copies URLs, `secondary-v` adds clipboard links. | `CoreClient::{remove_staged, remove_items, remove_finished}` (local + remote); `POST /v1/linkgrabber/remove`, `/v1/downloads/remove` (`{ "ids": [...] }`), `/v1/downloads/remove-finished`. Empty packages are dropped, files kept, URLs forgotten so they can be re-added. | `core_client.rs` remove tests, `remote_client.rs` remote remove test, `Tree::{ids_at, urls_at}` unit test. |
+
+---
+
 ## Open Questions & Flagged Blockers
 1. **ADR-006 (Hybrid Bridge vs Clean-Room Core):** Confirm JNI `rust-anything bridge` only for standalone leaf units vs clean-room `fetchdeck-core` modules + golden test vectors for `org.appwork`-coupled units.
 2. **ADR-007 (DLC Key Service):** Confirm pluggable `DlcKeyResolver` trait with user-configured endpoint (no hardcoded JDownloader service/app-ID).

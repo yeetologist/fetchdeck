@@ -401,21 +401,65 @@ impl CoreClient {
             let items = store.list_items_by_package(package_id).await?;
             let mut urls = Vec::with_capacity(items.len());
             for item in items {
-                if let Some(control) = state.active.remove(&item.id) {
-                    control.send_replace(DownloadControl::Cancel);
-                }
-                if let Ok(mut live) = core.live.lock() {
-                    live.remove(&item.id);
-                }
+                core.cancel(&mut state, &item.id);
                 urls.push(item.url);
             }
             store.delete_package(package_id).await?;
             urls
         };
-        if !urls.is_empty() {
-            core.grabber.lock().await.forget_urls(&urls);
-        }
+        core.forget_urls(&urls).await;
         core.emit(CoreEvent::DownloadsChanged);
+        Ok(())
+    }
+
+    /// Forgets single download items; packages left empty are dropped. Files on disk are kept.
+    pub async fn remove_items(&self, ids: &[String]) -> Result<(), CoreError> {
+        match &self.inner {
+            Inner::Remote(remote) => remote.remove_items(ids).await,
+            Inner::Local(local) => local.remove_items(ids).await,
+        }
+    }
+
+    /// Removes every `Completed` item (failed and paused items stay).
+    pub async fn remove_finished(&self) -> Result<(), CoreError> {
+        let local = match &self.inner {
+            Inner::Remote(remote) => return remote.remove_finished().await,
+            Inner::Local(local) => local,
+        };
+        let ids: Vec<String> = self
+            .downloads()
+            .await?
+            .into_iter()
+            .flat_map(|snapshot| snapshot.items)
+            .filter(|item| item.status == DownloadStatus::Completed)
+            .map(|item| item.id)
+            .collect();
+        local.remove_items(&ids).await
+    }
+
+    /// Drops staged `LinkGrabber` links; their URLs can be added again afterwards.
+    pub async fn remove_staged(&self, ids: &[String]) -> Result<(), CoreError> {
+        if ids.is_empty() {
+            return Ok(());
+        }
+        let core = match &self.inner {
+            Inner::Remote(remote) => return remote.remove_staged(ids).await,
+            Inner::Local(local) => local,
+        };
+        let urls: Vec<String> = {
+            let store = core.store.lock().await;
+            let urls = store
+                .list_staged_links()
+                .await?
+                .into_iter()
+                .filter(|record| ids.contains(&record.id))
+                .map(|record| record.link.url)
+                .collect();
+            store.delete_staged_links(ids).await?;
+            urls
+        };
+        core.forget_urls(&urls).await;
+        core.emit(CoreEvent::LinkGrabberChanged);
         Ok(())
     }
 
@@ -832,6 +876,54 @@ impl LocalCore {
     fn emit(&self, event: CoreEvent) {
         // No subscribers is fine.
         let _ = self.events.send(event);
+    }
+
+    /// Stops an active transfer and drops its live progress; the caller holds `state`.
+    fn cancel(&self, state: &mut State, item_id: &str) {
+        if let Some(control) = state.active.remove(item_id) {
+            control.send_replace(DownloadControl::Cancel);
+        }
+        if let Ok(mut live) = self.live.lock() {
+            live.remove(item_id);
+        }
+    }
+
+    async fn forget_urls(&self, urls: &[String]) {
+        if !urls.is_empty() {
+            self.grabber.lock().await.forget_urls(urls);
+        }
+    }
+
+    async fn remove_items(&self, ids: &[String]) -> Result<(), CoreError> {
+        if ids.is_empty() {
+            return Ok(());
+        }
+        let urls = {
+            let mut state = self.state.lock().await;
+            let store = self.store.lock().await;
+            let mut urls = Vec::with_capacity(ids.len());
+            let mut packages: Vec<String> = Vec::new();
+            for id in ids {
+                let Some(item) = store.get_item(id).await? else {
+                    continue;
+                };
+                self.cancel(&mut state, id);
+                store.delete_item(id).await?;
+                if !packages.contains(&item.package_id) {
+                    packages.push(item.package_id);
+                }
+                urls.push(item.url);
+            }
+            for package_id in packages {
+                if store.list_items_by_package(&package_id).await?.is_empty() {
+                    store.delete_package(&package_id).await?;
+                }
+            }
+            urls
+        };
+        self.forget_urls(&urls).await;
+        self.emit(CoreEvent::DownloadsChanged);
+        Ok(())
     }
 
     async fn set_status(

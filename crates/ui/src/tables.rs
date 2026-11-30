@@ -1,5 +1,7 @@
 //! Table delegates over the [`Tree`] view-model: chevron toggle, progress bars, row menu.
 
+use std::path::{Path, PathBuf};
+
 use fetchdeck_core::storage::AccountView;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::menu::{PopupMenu, PopupMenuItem};
@@ -21,25 +23,92 @@ pub enum Kind {
     Grabber,
 }
 
-#[derive(Debug, Clone, Copy)]
-pub enum PackageAction {
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RowAction {
     Start,
     Pause,
+    /// Downloads: the package, or the one item.
     Remove,
+    RemoveFinished,
+    OpenFolder,
+    CopyUrls,
+    Confirm,
+    ConfirmAndStart,
+    RemoveStaged,
+    ClearGrabber,
+}
+
+/// What a row action works on, captured when the menu opens so a refresh cannot shift it.
+#[derive(Debug, Clone)]
+pub struct Target {
+    /// Package id (Downloads) or package name (`LinkGrabber`).
+    pub package: String,
+    pub ids: Vec<String>,
+    pub urls: Vec<String>,
+    /// Item row: the file; package row: its folder.
+    pub path: Option<PathBuf>,
+    pub item: bool,
 }
 
 pub struct TreeTable {
     pub tree: Tree,
     kind: Kind,
+    remote: bool,
     shell: WeakEntity<Shell>,
 }
 
 impl TreeTable {
-    pub fn new(kind: Kind, shell: WeakEntity<Shell>) -> Self {
+    pub fn new(kind: Kind, remote: bool, shell: WeakEntity<Shell>) -> Self {
         Self {
             tree: Tree::default(),
             kind,
+            remote,
             shell,
+        }
+    }
+
+    pub fn target(&self, row: usize) -> Option<Target> {
+        let group = self.tree.group_of(row)?;
+        let item = match self.tree.rows.get(row)? {
+            Row::Item(g, i) => self.tree.groups.get(*g)?.items.get(*i),
+            Row::Package(_) => None,
+        };
+        let path = match item {
+            Some(item) => Some(Path::new(&item.folder).join(&item.name)),
+            None => group.items.first().map(|i| PathBuf::from(&i.folder)),
+        };
+        Some(Target {
+            package: group.key.clone(),
+            ids: self.tree.ids_at(row),
+            urls: self.tree.urls_at(row),
+            path,
+            item: item.is_some(),
+        })
+    }
+
+    fn actions(&self) -> Vec<(&'static str, RowAction)> {
+        match self.kind {
+            Kind::Grabber => vec![
+                ("Add to downloads", RowAction::Confirm),
+                ("Add and start", RowAction::ConfirmAndStart),
+                ("Copy URL(s)", RowAction::CopyUrls),
+                ("Remove", RowAction::RemoveStaged),
+                ("Clear LinkGrabber", RowAction::ClearGrabber),
+            ],
+            Kind::Downloads => {
+                let mut actions = vec![
+                    ("Start", RowAction::Start),
+                    ("Pause", RowAction::Pause),
+                    ("Copy URL(s)", RowAction::CopyUrls),
+                ];
+                // The folder lives on the server's disk when connected remotely.
+                if !self.remote {
+                    actions.push(("Open download folder", RowAction::OpenFolder));
+                }
+                actions.push(("Remove", RowAction::Remove));
+                actions.push(("Remove finished", RowAction::RemoveFinished));
+                actions
+            }
         }
     }
 
@@ -146,27 +215,19 @@ impl TableDelegate for TreeTable {
         _: &mut Window,
         _: &mut Context<TableState<Self>>,
     ) -> PopupMenu {
-        let Some(group) = self
-            .tree
-            .group_of(row_ix)
-            .filter(|_| self.kind == Kind::Downloads)
-        else {
+        let Some(target) = self.target(row_ix) else {
             return menu;
         };
-        [
-            ("Start", PackageAction::Start),
-            ("Pause", PackageAction::Pause),
-            ("Remove", PackageAction::Remove),
-        ]
-        .into_iter()
-        .fold(menu, |menu, (label, action)| {
-            let (shell, id) = (self.shell.clone(), group.key.clone());
-            menu.item(PopupMenuItem::new(label).on_click(move |_, _, cx| {
-                shell
-                    .update(cx, |shell, cx| shell.package_action(action, id.clone(), cx))
-                    .ok();
-            }))
-        })
+        self.actions()
+            .into_iter()
+            .fold(menu, |menu, (label, action)| {
+                let (shell, target) = (self.shell.clone(), target.clone());
+                menu.item(PopupMenuItem::new(label).on_click(move |_, _, cx| {
+                    shell
+                        .update(cx, |shell, cx| shell.row_action(action, target.clone(), cx))
+                        .ok();
+                }))
+            })
     }
 }
 

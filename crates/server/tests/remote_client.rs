@@ -556,3 +556,56 @@ async fn remote_captcha_lists_after_reconnect_and_completes_download() {
     local_core.shutdown().await;
     let _ = std::fs::remove_dir_all(&dl_dir);
 }
+
+#[tokio::test]
+async fn remote_remove_staged_items_and_finished() {
+    let core = make_core().await;
+    let (base, server) = spawn_server(core.clone(), TEST_TOKEN).await;
+    let (file_url, file_server) = spawn_payload_server(vec![7u8; 64]).await;
+    let remote = CoreClient::connect(base, TEST_TOKEN.to_owned())
+        .await
+        .expect("connect");
+
+    remote
+        .add_links(&format!("{file_url}?a\n{file_url}?b\n{file_url}?c"))
+        .await
+        .expect("add");
+    let staged = remote.link_grabber().await.expect("staged");
+    assert_eq!(staged.len(), 3);
+    remote
+        .remove_staged(std::slice::from_ref(&staged[0].id))
+        .await
+        .expect("remove staged");
+    assert_eq!(remote.link_grabber().await.expect("staged").len(), 2);
+
+    remote.confirm_all().await.expect("confirm");
+    let items: Vec<String> = remote
+        .downloads()
+        .await
+        .expect("downloads")
+        .into_iter()
+        .flat_map(|p| p.items)
+        .map(|i| i.id)
+        .collect();
+    assert_eq!(items.len(), 2);
+    remote
+        .remove_items(std::slice::from_ref(&items[0]))
+        .await
+        .expect("remove item");
+    // Nothing completed yet, so the queued item stays.
+    remote.remove_finished().await.expect("remove finished");
+    let left: Vec<String> = core
+        .downloads()
+        .await
+        .expect("downloads")
+        .into_iter()
+        .flat_map(|p| p.items)
+        .map(|i| i.id)
+        .collect();
+    assert_eq!(left, [items[1].clone()]);
+
+    remote.shutdown().await;
+    server.abort();
+    file_server.abort();
+    core.shutdown().await;
+}

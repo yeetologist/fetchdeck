@@ -121,6 +121,7 @@ pub struct ItemRow {
     pub status: Option<DownloadStatus>,
     pub online: Availability,
     pub folder: String,
+    pub url: String,
 }
 
 impl ItemRow {
@@ -245,6 +246,23 @@ impl Tree {
         }
     }
 
+    /// The row's files: all of a package, or the one item.
+    fn items_at(&self, row: usize) -> &[ItemRow] {
+        match self.rows.get(row) {
+            Some(Row::Package(g)) => &self.groups[*g].items,
+            Some(Row::Item(g, i)) => std::slice::from_ref(&self.groups[*g].items[*i]),
+            None => &[],
+        }
+    }
+
+    pub fn ids_at(&self, row: usize) -> Vec<String> {
+        self.items_at(row).iter().map(|i| i.id.clone()).collect()
+    }
+
+    pub fn urls_at(&self, row: usize) -> Vec<String> {
+        self.items_at(row).iter().map(|i| i.url.clone()).collect()
+    }
+
     /// Patches one file from a live event; false when nothing changed (unknown id).
     pub fn apply(&mut self, event: &CoreEvent) -> bool {
         let (id, update): (&str, &dyn Fn(&mut ItemRow)) = match event {
@@ -367,6 +385,8 @@ pub fn download_groups(packages: &[PackageSnapshot]) -> Vec<Group> {
                     size: i.final_size,
                     done: i.byte_map.as_ref().map_or(0, marked_bytes),
                     status: Some(i.status),
+                    folder: p.package.download_folder.clone(),
+                    url: i.url.clone(),
                     ..ItemRow::default()
                 })
                 .collect(),
@@ -385,6 +405,7 @@ pub fn grabber_groups(staged: &[StagedLinkRecord]) -> Vec<Group> {
             size: record.link.file_size,
             online: record.link.availability,
             folder: record.download_folder.clone(),
+            url: record.link.url.clone(),
             ..ItemRow::default()
         };
         match groups.iter_mut().find(|g| g.key == record.package_name) {
@@ -719,6 +740,69 @@ mod tests {
             None,
         );
         tree
+    }
+
+    #[test]
+    fn row_ids_and_urls_cover_package_or_item() {
+        use fetchdeck_core::linkgrabber::GrabbedLink;
+        use fetchdeck_core::storage::{DownloadItemRecord, DownloadPackageRecord};
+
+        let download = |id: &str| DownloadItemRecord {
+            id: id.into(),
+            package_id: "p1".into(),
+            url: format!("https://h.example/{id}"),
+            host: "h.example".into(),
+            filename: format!("{id}.bin"),
+            final_size: None,
+            status: DownloadStatus::Queued,
+            priority: 0,
+            enabled: true,
+            auto_extract: None,
+            checksum_spec: None,
+            byte_map: None,
+            retries: 0,
+            last_error: None,
+            created_at: 0,
+            updated_at: 0,
+        };
+        let packages = [PackageSnapshot {
+            package: DownloadPackageRecord {
+                id: "p1".into(),
+                name: "pkg".into(),
+                download_folder: "/dl".into(),
+                comment: None,
+                created_at: 0,
+                sort_order: 0,
+                passwords: Vec::new(),
+            },
+            items: vec![download("a"), download("b")],
+        }];
+        let mut tree = Tree::default();
+        tree.set_groups(download_groups(&packages), None);
+        assert_eq!(tree.ids_at(0), ["a", "b"]);
+        assert_eq!(
+            tree.urls_at(0),
+            ["https://h.example/a", "https://h.example/b"]
+        );
+        assert_eq!(tree.ids_at(2), ["b"]);
+        assert_eq!(tree.urls_at(2), ["https://h.example/b"]);
+        assert_eq!(tree.groups[0].items[0].folder, "/dl");
+        assert_eq!(tree.ids_at(9), Vec::<String>::new());
+
+        let staged = [StagedLinkRecord {
+            id: "s1".into(),
+            package_name: "pkg".into(),
+            download_folder: "/dl".into(),
+            link: GrabbedLink::new(
+                "https://h.example/x".into(),
+                "h.example".into(),
+                "x.bin".into(),
+            ),
+            created_at: 0,
+        }];
+        tree.set_groups(grabber_groups(&staged), None);
+        assert_eq!(tree.ids_at(1), ["s1"]);
+        assert_eq!(tree.urls_at(0), ["https://h.example/x"]);
     }
 
     #[test]

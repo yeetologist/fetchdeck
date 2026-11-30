@@ -34,7 +34,17 @@ use crate::state::{
     grabber_groups, is_container, limit_label, next_image_captcha, pending_token_captchas,
     validate_add_account,
 };
-use crate::tables::{AccountAction, AccountTable, Kind, PackageAction, TreeTable};
+use crate::tables::{AccountAction, AccountTable, Kind, RowAction, Target, TreeTable};
+
+gpui_kit::actions!(
+    fetchdeck,
+    [
+        RemoveSelected,
+        ConfirmSelected,
+        CopySelectedUrls,
+        PasteLinks
+    ]
+);
 
 type Table = Entity<TableState<TreeTable>>;
 type AccountsTable = Entity<TableState<AccountTable>>;
@@ -76,7 +86,7 @@ impl Shell {
     ) -> Self {
         let me = cx.weak_entity();
         let table = |kind, window: &mut Window, cx: &mut Context<Self>| {
-            let delegate = TreeTable::new(kind, me.clone());
+            let delegate = TreeTable::new(kind, remote, me.clone());
             cx.new(|cx| TableState::new(delegate, window, cx))
         };
         let initial_form = SettingsForm::from_config(config).with_remote(remote);
@@ -507,19 +517,99 @@ impl Shell {
         });
     }
 
-    pub fn package_action(&self, action: PackageAction, id: String, cx: &mut Context<Self>) {
+    pub fn row_action(&mut self, action: RowAction, target: Target, cx: &mut Context<Self>) {
+        let Target {
+            package,
+            ids,
+            urls,
+            path,
+            item,
+        } = target;
+        match (action, path) {
+            (RowAction::CopyUrls, _) => {
+                cx.write_to_clipboard(ClipboardItem::new_string(urls.join("\n")));
+                return;
+            }
+            (RowAction::OpenFolder, Some(path)) if item => return cx.reveal_path(&path),
+            (RowAction::OpenFolder, Some(path)) => return cx.open_with_system(&path),
+            (RowAction::OpenFolder, None) => return,
+            _ => {}
+        }
         let core = self.core.clone();
         self.call(
             cx,
             async move {
                 match action {
-                    PackageAction::Start => core.start(&id).await,
-                    PackageAction::Pause => core.pause(&id).await,
-                    PackageAction::Remove => core.remove(&id).await,
+                    RowAction::Start => core.start(&package).await,
+                    RowAction::Pause => core.pause(&package).await,
+                    RowAction::Remove if item => core.remove_items(&ids).await,
+                    RowAction::Remove => core.remove(&package).await,
+                    RowAction::RemoveFinished => core.remove_finished().await,
+                    RowAction::Confirm => core.confirm(&[package]).await.map(|_| ()),
+                    RowAction::ConfirmAndStart => {
+                        for id in core.confirm(&[package]).await? {
+                            core.start(&id).await?;
+                        }
+                        Ok(())
+                    }
+                    RowAction::RemoveStaged => core.remove_staged(&ids).await,
+                    RowAction::ClearGrabber => {
+                        let all: Vec<String> = core
+                            .link_grabber()
+                            .await?
+                            .into_iter()
+                            .map(|r| r.id)
+                            .collect();
+                        core.remove_staged(&all).await
+                    }
+                    RowAction::CopyUrls | RowAction::OpenFolder => Ok(()),
                 }
             },
             |_, (), _| {},
         );
+    }
+
+    /// The selected Downloads / `LinkGrabber` row on the current tab; true for `LinkGrabber`.
+    fn selected_target(&self, cx: &Context<Self>) -> Option<(bool, Target)> {
+        let table = match self.state.tab {
+            0 => &self.downloads,
+            LINKGRABBER_TAB => &self.grabber,
+            _ => return None,
+        }
+        .read(cx);
+        let target = table
+            .selected_row()
+            .and_then(|row| table.delegate().target(row))?;
+        Some((self.state.tab == LINKGRABBER_TAB, target))
+    }
+
+    fn on_remove_key(&mut self, _: &RemoveSelected, _: &mut Window, cx: &mut Context<Self>) {
+        if let Some((grabber, target)) = self.selected_target(cx) {
+            let action = if grabber {
+                RowAction::RemoveStaged
+            } else {
+                RowAction::Remove
+            };
+            self.row_action(action, target, cx);
+        }
+    }
+
+    fn on_confirm_key(&mut self, _: &ConfirmSelected, _: &mut Window, cx: &mut Context<Self>) {
+        if self.state.tab == LINKGRABBER_TAB {
+            self.confirm_selected(cx);
+        }
+    }
+
+    fn on_copy_key(&mut self, _: &CopySelectedUrls, _: &mut Window, cx: &mut Context<Self>) {
+        if let Some((_, target)) = self.selected_target(cx) {
+            self.row_action(RowAction::CopyUrls, target, cx);
+        }
+    }
+
+    fn on_paste_key(&mut self, _: &PasteLinks, _: &mut Window, cx: &mut Context<Self>) {
+        if let Some(text) = cx.read_from_clipboard().and_then(|item| item.text()) {
+            self.add_links(text, cx);
+        }
     }
 
     fn open_add_links(&self, window: &mut Window, cx: &mut Context<Self>) {
@@ -1142,6 +1232,10 @@ impl Render for Shell {
         };
         v_flex()
             .size_full()
+            .on_action(cx.listener(Self::on_remove_key))
+            .on_action(cx.listener(Self::on_confirm_key))
+            .on_action(cx.listener(Self::on_copy_key))
+            .on_action(cx.listener(Self::on_paste_key))
             .on_drop(cx.listener(|this, paths: &ExternalPaths, _, cx| {
                 this.add_containers(paths.paths().to_vec(), cx);
             }))

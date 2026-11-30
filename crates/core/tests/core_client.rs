@@ -434,3 +434,100 @@ async fn decrypter_plugin_expands_links_before_staging() {
     urls.sort();
     assert_eq!(urls, [format!("{base}/f/x.bin"), format!("{base}/f/y.bin")]);
 }
+
+#[tokio::test]
+async fn remove_staged_drops_links_and_allows_readding() {
+    let base = file_server(HashMap::from([
+        ("/f/one.bin".to_owned(), body(100, 1)),
+        ("/f/two.bin".to_owned(), body(100, 2)),
+    ]))
+    .await;
+    let dir = temp_dir("unstage");
+    let core = open_core(&dir.join("q.db"), &dir.join("out"), None).await;
+    core.add_links(&format!("{base}/f/one.bin\n{base}/f/two.bin"))
+        .await
+        .expect("add");
+    let staged = core.link_grabber().await.expect("staged");
+    let one = staged
+        .iter()
+        .find(|r| r.link.url.ends_with("one.bin"))
+        .expect("one staged");
+    core.remove_staged(&[]).await.expect("empty is a no-op");
+    core.remove_staged(std::slice::from_ref(&one.id))
+        .await
+        .expect("remove staged");
+    let left = core.link_grabber().await.expect("staged");
+    assert_eq!(left.len(), 1);
+    assert!(left[0].link.url.ends_with("two.bin"));
+
+    let readded = core
+        .add_links(&format!("{base}/f/one.bin"))
+        .await
+        .expect("re-add");
+    assert_eq!(readded.duplicates_skipped, 0);
+    assert_eq!(core.link_grabber().await.expect("staged").len(), 2);
+}
+
+#[tokio::test]
+async fn remove_items_drops_items_then_empty_package() {
+    let base = file_server(HashMap::new()).await;
+    let dir = temp_dir("rmitems");
+    let core = open_core(&dir.join("q.db"), &dir.join("out"), None).await;
+    core.add_links(&format!(
+        "{base}/f/movie.part1.rar\n{base}/f/movie.part2.rar"
+    ))
+    .await
+    .expect("add");
+    core.confirm_all().await.expect("confirm");
+    let snapshot = core.downloads().await.expect("downloads");
+    let package = snapshot
+        .iter()
+        .find(|p| p.items.len() == 2)
+        .expect("one package with both parts");
+    let (first, second) = (package.items[0].clone(), package.items[1].clone());
+
+    core.remove_items(std::slice::from_ref(&first.id))
+        .await
+        .expect("remove one");
+    let snapshot = core.downloads().await.expect("downloads");
+    assert_eq!(snapshot.len(), 1, "package kept while it has items");
+    assert_eq!(snapshot[0].items.len(), 1);
+    assert_eq!(snapshot[0].items[0].id, second.id);
+
+    core.remove_items(&[second.id, "missing".to_owned()])
+        .await
+        .expect("remove last");
+    assert!(core.downloads().await.expect("downloads").is_empty());
+    let readded = core.add_links(&first.url).await.expect("re-add");
+    assert_eq!(readded.duplicates_skipped, 0);
+}
+
+#[tokio::test]
+async fn remove_finished_only_drops_completed_items() {
+    let base = file_server(HashMap::from([("/f/ok.bin".to_owned(), body(1000, 1))])).await;
+    let dir = temp_dir("rmfinished");
+    let core = open_core(&dir.join("q.db"), &dir.join("out"), None).await;
+    let mut events = core.subscribe();
+    core.add_links(&format!("{base}/f/ok.bin\n{base}/f/gone.bin"))
+        .await
+        .expect("add");
+    core.confirm_all().await.expect("confirm");
+    core.start_all().await.expect("start");
+    let (mut failed, mut completed) = (false, false);
+    while !failed || !completed {
+        match wait_for(&mut events, |e| matches!(e, CoreEvent::ItemState { .. })).await {
+            CoreEvent::ItemState {
+                status: DownloadStatus::Failed,
+                ..
+            } => failed = true,
+            CoreEvent::ItemState {
+                status: DownloadStatus::Completed,
+                ..
+            } => completed = true,
+            _ => {}
+        }
+    }
+    core.remove_finished().await.expect("remove finished");
+    assert_eq!(statuses(&core).await, [DownloadStatus::Failed]);
+    assert!(dir.join("out/ok.bin").exists(), "files stay on disk");
+}

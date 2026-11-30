@@ -49,6 +49,11 @@ struct ConfirmRequest {
 }
 
 #[derive(Deserialize)]
+struct IdsRequest {
+    ids: Vec<String>,
+}
+
+#[derive(Deserialize)]
 struct AddAccountRequest {
     hoster: String,
     username: String,
@@ -167,8 +172,11 @@ pub fn router(core: CoreClient, token: String) -> Router {
         .route("/downloads", get(list_downloads))
         .route("/downloads/start", post(start_all))
         .route("/downloads/pause", post(pause_all))
+        .route("/downloads/remove", post(remove_items))
+        .route("/downloads/remove-finished", post(remove_finished))
         .route("/linkgrabber", get(list_linkgrabber))
         .route("/linkgrabber/confirm", post(confirm_packages))
+        .route("/linkgrabber/remove", post(remove_staged))
         .route("/links", post(add_links))
         .route("/containers", post(add_container))
         .route("/packages/{id}/start", post(start_package))
@@ -295,6 +303,27 @@ async fn remove_package(
     AxumPath(id): AxumPath<String>,
 ) -> Result<StatusCode, ApiError> {
     state.core.remove(&id).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn remove_items(
+    State(state): State<AppState>,
+    Json(body): Json<IdsRequest>,
+) -> Result<StatusCode, ApiError> {
+    state.core.remove_items(&body.ids).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn remove_finished(State(state): State<AppState>) -> Result<StatusCode, ApiError> {
+    state.core.remove_finished().await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn remove_staged(
+    State(state): State<AppState>,
+    Json(body): Json<IdsRequest>,
+) -> Result<StatusCode, ApiError> {
+    state.core.remove_staged(&body.ids).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
