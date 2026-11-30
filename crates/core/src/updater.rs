@@ -116,8 +116,8 @@ fn valid_file_name(name: &str) -> bool {
     })
 }
 
-async fn fetch(http: &reqwest::Client, url: Url, cap: usize) -> Result<Vec<u8>, UpdateError> {
-    let mut response = http.get(url).send().await?.error_for_status()?;
+async fn fetch(request: reqwest::RequestBuilder, cap: usize) -> Result<Vec<u8>, UpdateError> {
+    let mut response = request.send().await?.error_for_status()?;
     let mut body = Vec::new();
     while let Some(chunk) = response.chunk().await? {
         if body.len() + chunk.len() > cap {
@@ -158,8 +158,8 @@ async fn fetch_verified_index(
 ) -> Result<Index, UpdateError> {
     let mut sig_url = channel.index_url.clone();
     sig_url.set_path(&format!("{}.sig", channel.index_url.path()));
-    let bytes = fetch(http, channel.index_url.clone(), MAX_INDEX_BYTES).await?;
-    let sig_text = fetch(http, sig_url, 1024).await?;
+    let bytes = fetch(http.get(channel.index_url.clone()), MAX_INDEX_BYTES).await?;
+    let sig_text = fetch(http.get(sig_url), 1024).await?;
     let sig = BASE64_STANDARD
         .decode(sig_text.trim_ascii())
         .map_err(|_| reject("signature is not base64"))?;
@@ -210,7 +210,11 @@ pub async fn update_plugins(
         if existing.as_deref().map(sha256_hex).as_ref() == Some(&entry.sha256) {
             continue;
         }
-        let bundle = fetch(http, channel.index_url.join(&entry.file)?, MAX_BUNDLE_BYTES).await?;
+        let bundle = fetch(
+            http.get(channel.index_url.join(&entry.file)?),
+            MAX_BUNDLE_BYTES,
+        )
+        .await?;
         if bundle.len() as u64 != entry.size || sha256_hex(&bundle) != entry.sha256 {
             return Err(reject(format!("{} does not match the index", entry.file)));
         }
@@ -241,9 +245,80 @@ pub async fn update_plugins(
     Ok(report)
 }
 
+/// GitHub API endpoint of the app release channel (ADR-029).
+pub const PRODUCTION_RELEASES_URL: &str =
+    "https://api.github.com/repos/yeetologist/fetchdeck/releases/latest";
+const MAX_RELEASE_BYTES: usize = 256 << 10;
+
+/// A published app release newer than this build.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AppRelease {
+    pub version: String,
+    /// Release page to open in the browser.
+    pub url: String,
+}
+
+#[derive(Deserialize)]
+struct LatestRelease {
+    tag_name: String,
+    html_url: String,
+}
+
+/// `major.minor.patch` as numbers; any other shape is `None`.
+fn parse_version(v: &str) -> Option<(u64, u64, u64)> {
+    let mut parts = v.split('.').map(|p| p.parse::<u64>().ok());
+    let version = (parts.next()??, parts.next()??, parts.next()??);
+    parts.next().is_none().then_some(version)
+}
+
+fn is_newer(candidate: &str, current: &str) -> bool {
+    matches!((parse_version(candidate), parse_version(current)), (Some(a), Some(b)) if a > b)
+}
+
+/// Checks the release channel; `Some` only when its latest release is newer than this build.
+pub async fn latest_release(
+    http: &reqwest::Client,
+    api_url: &Url,
+) -> Result<Option<AppRelease>, UpdateError> {
+    let request = http
+        .get(api_url.clone())
+        .header(
+            reqwest::header::USER_AGENT,
+            concat!("fetchdeck/", env!("CARGO_PKG_VERSION")),
+        )
+        .header(reqwest::header::ACCEPT, "application/vnd.github+json");
+    let body = match fetch(request, MAX_RELEASE_BYTES).await {
+        Ok(body) => body,
+        // No release published yet.
+        Err(UpdateError::Http(err)) if err.status() == Some(reqwest::StatusCode::NOT_FOUND) => {
+            return Ok(None);
+        }
+        Err(err) => return Err(err),
+    };
+    let release: LatestRelease = serde_json::from_slice(&body)?;
+    let version = release.tag_name.trim_start_matches('v');
+    Ok(
+        is_newer(version, env!("CARGO_PKG_VERSION")).then(|| AppRelease {
+            version: version.to_owned(),
+            url: release.html_url,
+        }),
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn release_versions_compare_numerically() {
+        assert!(is_newer("0.1.1", "0.1.0"));
+        assert!(is_newer("0.10.0", "0.9.9"));
+        assert!(!is_newer("0.1.0", "0.1.0"));
+        assert!(!is_newer("0.0.9", "0.1.0"));
+        assert!(!is_newer("garbage", "0.1.0"));
+        assert!(!is_newer("1.0.0-rc.1", "0.1.0"));
+        assert!(!is_newer("1.0", "0.1.0"));
+    }
 
     #[test]
     fn production_key_matches_published_base64() {

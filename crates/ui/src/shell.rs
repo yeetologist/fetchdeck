@@ -1,5 +1,6 @@
 //! Main window: toolbar, Downloads / `LinkGrabber` tables, Settings form, status bar.
 
+use std::convert::Infallible;
 use std::fmt::Display;
 use std::future::Future;
 use std::path::PathBuf;
@@ -8,6 +9,7 @@ use std::sync::Arc;
 use base64::Engine;
 use fetchdeck_core::client::{CaptchaChallenge, CaptchaRequest, CoreClient, CoreError, CoreEvent};
 use fetchdeck_core::storage::AppConfig;
+use fetchdeck_core::updater::{PRODUCTION_RELEASES_URL, latest_release};
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::input::{Input, InputState, Textarea, TextareaState};
@@ -117,6 +119,7 @@ impl Shell {
         shell.fill_form(initial_form, window, cx);
         shell.listen(cx);
         shell.refresh(cx);
+        shell.check_app_release(cx);
         shell
     }
 
@@ -748,6 +751,31 @@ impl Shell {
         );
     }
 
+    /// Checks once for a newer app release; any failure is only logged.
+    fn check_app_release(&self, cx: &mut Context<Self>) {
+        self.call(
+            cx,
+            async move {
+                let found = match url::Url::parse(PRODUCTION_RELEASES_URL) {
+                    Ok(url) => latest_release(&reqwest::Client::new(), &url).await,
+                    Err(err) => Err(err.into()),
+                };
+                Ok::<_, Infallible>(found.unwrap_or_else(|err| {
+                    tracing::debug!(%err, "app release check failed");
+                    None
+                }))
+            },
+            |this, release, _| {
+                if let Some(release) = release {
+                    // shortcut: shares the status-bar message slot like `check_plugin_updates`.
+                    this.state.last_error =
+                        Some(format!("FetchDeck {} is available", release.version));
+                    this.state.release = Some(release);
+                }
+            },
+        );
+    }
+
     fn set_clipboard_monitor(&self, enabled: bool, cx: &mut Context<Self>) {
         let core = self.core.clone();
         self.call(
@@ -1036,6 +1064,14 @@ impl Shell {
                 state.active
             )))
             .left(Label::new(state.last_error.clone().unwrap_or_default()));
+        if let Some(release) = &state.release {
+            let url = release.url.clone();
+            bar = bar.left(
+                Button::new("open-release")
+                    .label("Open release page")
+                    .on_click(move |_, _, cx| cx.open_url(&url)),
+            );
+        }
         if token_count > 0
             && let Some(token) = oldest_token
         {

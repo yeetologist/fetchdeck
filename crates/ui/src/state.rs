@@ -10,6 +10,7 @@ use fetchdeck_core::linkgrabber::Availability;
 use fetchdeck_core::storage::{
     AccountView, AppConfig, CollisionPolicy, DownloadStatus, StagedLinkRecord,
 };
+use fetchdeck_core::updater::AppRelease;
 
 pub const TABS: [&str; 4] = ["Downloads", "LinkGrabber", "Accounts", "Settings"];
 pub const LINKGRABBER_TAB: usize = 1;
@@ -62,6 +63,8 @@ pub struct ShellState {
     pub speed_limit: Option<u64>,
     pub remote: bool,
     pub captchas: Vec<CaptchaRequest>,
+    /// Newer app release found at startup (ADR-029).
+    pub release: Option<AppRelease>,
 }
 
 impl ShellState {

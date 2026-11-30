@@ -2257,6 +2257,7 @@ dependencies = [
  "fetchdeck-plugin-rt",
  "fetchdeck-server",
  "gpui-kit",
+ "reqwest",
  "tokio",
  "tracing",
  "url",
