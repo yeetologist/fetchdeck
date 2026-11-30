@@ -13,6 +13,7 @@ use url::Url;
 use super::{CaptchaRequest, CoreError, CoreEvent, EVENT_CAPACITY, PackageSnapshot};
 use crate::linkgrabber::service::IngestReport;
 use crate::storage::{AccountView, AppConfig, StagedLinkRecord};
+use crate::updater::UpdateReport;
 
 const INITIAL_BACKOFF: Duration = Duration::from_secs(1);
 const MAX_BACKOFF: Duration = Duration::from_secs(30);
@@ -271,6 +272,16 @@ impl RemoteCore {
             .map_err(|err| CoreError::Remote(err.to_string()))?;
         let _ = self.send_json_post(&["captchas", id], body).await?;
         Ok(())
+    }
+
+    pub(super) async fn update_plugins(&self) -> Result<UpdateReport, CoreError> {
+        let resp = self
+            .http
+            .post(self.endpoint(&["plugins", "update"])?)
+            .send()
+            .await
+            .map_err(|err| CoreError::Remote(err.to_string()))?;
+        decode_json(check_response(resp).await?).await
     }
 
     async fn fetch_config(&self) -> Result<AppConfig, CoreError> {

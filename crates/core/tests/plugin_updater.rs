@@ -192,3 +192,42 @@ async fn core_client_updates_and_reloads_its_host() {
     assert_eq!(report.installed, ["test-hoster.js"]);
     assert_eq!(host.list().await.len(), 1);
 }
+
+#[tokio::test]
+async fn switching_auto_update_on_runs_the_updater_now() {
+    let ch = MockChannel::new().await;
+    ch.publish(1, &[("a.js", "A", 1)]);
+    let dir = temp_dir("toggle");
+    std::fs::create_dir_all(dir.join("plugins")).expect("dir");
+    let host = Arc::new(QuickJsHost::new(dir.join("plugins"), HostConfig::default()).await);
+    let store = QueueStore::open_local(&dir.join("q.db"))
+        .await
+        .expect("store");
+    let core = CoreClient::new(store, Some(host)).await.expect("core");
+    core.set_plugin_channel(ch.channel.clone());
+    let mut config = core.config().await;
+    config.plugin_auto_update = false;
+    core.update_config(config.clone()).await.expect("off");
+    let updater = core.spawn_plugin_updater();
+    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+    assert!(
+        read(&dir.join("plugins"), "a.js").is_none(),
+        "off skips startup run"
+    );
+
+    config.plugin_auto_update = true;
+    core.update_config(config).await.expect("on");
+    let mut installed = false;
+    for _ in 0..100 {
+        if read(&dir.join("plugins"), "a.js").is_some() {
+            installed = true;
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    updater.abort();
+    assert!(
+        installed,
+        "toggle-on must update without waiting for the 6 h tick"
+    );
+}

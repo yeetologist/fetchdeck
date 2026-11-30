@@ -143,6 +143,10 @@ struct LocalCore {
     /// Pending CAPTCHA requests waiting for a UI or API client answer (ADR-022).
     captchas: std::sync::Mutex<HashMap<String, PendingCaptcha>>,
     plugin_channel: std::sync::Mutex<PluginChannel>,
+    /// Follows `plugin_auto_update`; notifies only on a real change.
+    plugin_auto: watch::Sender<bool>,
+    /// Held for a whole update run so the timer and "Check now" never write the dir together.
+    plugin_update_lock: Mutex<()>,
 }
 
 #[derive(Default)]
@@ -195,6 +199,7 @@ impl CoreClient {
         grabber.seed_known_urls(known);
         let (events, _) = broadcast::channel(EVENT_CAPACITY);
         let (clipboard, _) = watch::channel(config.clipboard_monitor_enabled);
+        let (plugin_auto, _) = watch::channel(config.plugin_auto_update);
         let inner = Arc::new(LocalCore {
             store: Mutex::new(store),
             engine,
@@ -210,6 +215,8 @@ impl CoreClient {
             logged_in_accounts: Mutex::new(HashSet::new()),
             captchas: std::sync::Mutex::new(HashMap::new()),
             plugin_channel: std::sync::Mutex::new(PluginChannel::production()?),
+            plugin_auto,
+            plugin_update_lock: Mutex::new(()),
         });
         if let Some(host) = &inner.plugins {
             let weak = Arc::downgrade(&inner);
@@ -416,6 +423,9 @@ impl CoreClient {
         core.limiter.set_limit(config.speed_limit_bytes_per_sec);
         core.clipboard
             .send_replace(config.clipboard_monitor_enabled);
+        let auto = config.plugin_auto_update;
+        core.plugin_auto
+            .send_if_modified(|v| std::mem::replace(v, auto) != auto);
         {
             let mut grabber = core.grabber.lock().await;
             grabber.set_default_download_dir(config.default_download_dir.clone());
@@ -619,13 +629,10 @@ impl CoreClient {
     /// Updates the plugin host's directory from the signed channel, then reloads it (ADR-029).
     pub async fn update_plugins(&self) -> Result<UpdateReport, CoreError> {
         let core = match &self.inner {
-            Inner::Remote(_) => {
-                return Err(CoreError::Remote(
-                    "plugin updates on a remote core are not supported yet".to_owned(),
-                ));
-            }
+            Inner::Remote(remote) => return remote.update_plugins().await,
             Inner::Local(local) => local,
         };
+        let _running = core.plugin_update_lock.lock().await;
         let host = core
             .plugins
             .as_ref()
@@ -641,16 +648,24 @@ impl CoreClient {
         Ok(report)
     }
 
-    /// Updates plugins now and every 6 hours while `plugin_auto_update` is on.
+    /// Updates plugins now, every 6 hours, and when `plugin_auto_update` is switched on, while it is
+    /// on. A remote core updates on its own daemon, so this is a no-op there.
     #[must_use]
     pub fn spawn_plugin_updater(&self) -> tokio::task::JoinHandle<()> {
+        let Inner::Local(local) = &self.inner else {
+            return tokio::spawn(async {});
+        };
+        let mut auto = local.plugin_auto.subscribe();
         let client = self.clone();
         tokio::spawn(async move {
             let mut tick = tokio::time::interval(PLUGIN_UPDATE_INTERVAL);
             tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
             loop {
-                tick.tick().await;
-                if !client.config().await.plugin_auto_update {
+                tokio::select! {
+                    _ = tick.tick() => {}
+                    changed = auto.changed() => if changed.is_err() { return },
+                }
+                if !*auto.borrow_and_update() {
                     continue;
                 }
                 match client.update_plugins().await {

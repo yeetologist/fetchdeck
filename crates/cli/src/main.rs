@@ -9,6 +9,7 @@ use fetchdeck_core::client::{CoreClient, CoreError, CoreEvent};
 use fetchdeck_core::container::{ContainerKind, ccf, detect_kind_by_extension, rsdf};
 use fetchdeck_core::extract::detect::group_archive_sets;
 use fetchdeck_core::storage::{DownloadStatus, QueueStore};
+use fetchdeck_core::updater::{PluginChannel, update_plugins};
 use tokio::sync::broadcast::error::RecvError;
 
 fn main() -> ExitCode {
@@ -16,11 +17,13 @@ fn main() -> ExitCode {
     match args.as_slice() {
         [cmd, path] if cmd == "decode-container" => run_decode(Path::new(path)),
         [cmd, rest @ ..] if cmd == "get" && !rest.is_empty() => run_get(rest),
+        [cmd, sub] if cmd == "plugins" && sub == "update" => run_plugins_update(),
         _ => {
             eprintln!("Usage: fetchdeck-cli decode-container <path.ccf|path.rsdf>");
             eprintln!(
                 "       fetchdeck-cli get [--dir <folder>] [--dlc-key-service <url>] <url|container>..."
             );
+            eprintln!("       fetchdeck-cli plugins update");
             ExitCode::from(2)
         }
     }
@@ -57,6 +60,52 @@ fn run_decode(path: &Path) -> ExitCode {
         },
         Err(err) => {
             eprintln!("Container decode error: {err}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+/// Same data dir as the app and `fetchdeckd`.
+fn data_dir() -> PathBuf {
+    env::var_os("FETCHDECK_DATA_DIR")
+        .map(PathBuf::from)
+        .or_else(|| dirs::data_local_dir().map(|d| d.join("FetchDeck")))
+        .unwrap_or_else(|| PathBuf::from("FetchDeck"))
+}
+
+/// Updates `<data>/plugins` from the signed channel once (ADR-029).
+fn run_plugins_update() -> ExitCode {
+    let result = tokio::runtime::Runtime::new()
+        .map_err(|err| err.to_string())
+        .and_then(|runtime| {
+            runtime.block_on(async {
+                let channel = PluginChannel::production().map_err(|err| err.to_string())?;
+                update_plugins(
+                    &reqwest::Client::new(),
+                    &channel,
+                    &data_dir().join("plugins"),
+                )
+                .await
+                .map_err(|err| err.to_string())
+            })
+        });
+    match result {
+        Ok(report) => {
+            println!("{}", report.summary());
+            for (label, names) in [
+                ("installed", &report.installed),
+                ("updated", &report.updated),
+                ("removed", &report.removed),
+                ("skipped", &report.skipped),
+            ] {
+                for name in names {
+                    println!("{label:<9} {name}");
+                }
+            }
+            ExitCode::SUCCESS
+        }
+        Err(err) => {
+            eprintln!("error: {err}");
             ExitCode::FAILURE
         }
     }

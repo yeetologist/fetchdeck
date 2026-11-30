@@ -18,6 +18,7 @@ use axum::{Json, Router};
 use fetchdeck_core::client::{CaptchaRequest, CoreClient, CoreError, PackageSnapshot};
 use fetchdeck_core::linkgrabber::service::IngestReport;
 use fetchdeck_core::storage::{AccountView, AppConfig, StagedLinkRecord};
+use fetchdeck_core::updater::UpdateReport;
 use futures_util::Stream;
 use serde::{Deserialize, Serialize};
 use subtle::ConstantTimeEq;
@@ -181,6 +182,7 @@ pub fn router(core: CoreClient, token: String) -> Router {
         .route("/accounts/{id}/recheck", post(recheck_account))
         .route("/captchas", get(list_captchas))
         .route("/captchas/{id}", post(solve_captcha))
+        .route("/plugins/update", post(update_plugins))
         .route("/events", get(events));
 
     Router::new()
@@ -352,6 +354,10 @@ async fn recheck_account(
     AxumPath(id): AxumPath<String>,
 ) -> Result<Json<AccountView>, ApiError> {
     Ok(Json(state.core.recheck_account(&id).await?))
+}
+
+async fn update_plugins(State(state): State<AppState>) -> Result<Json<UpdateReport>, ApiError> {
+    Ok(Json(state.core.update_plugins().await?))
 }
 
 async fn list_captchas(

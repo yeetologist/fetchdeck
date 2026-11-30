@@ -58,6 +58,7 @@ pub struct ShellState {
     pub active: usize,
     pub last_error: Option<String>,
     pub clipboard_monitor: bool,
+    pub plugin_auto_update: bool,
     pub speed_limit: Option<u64>,
     pub remote: bool,
     pub captchas: Vec<CaptchaRequest>,
@@ -100,6 +101,7 @@ impl ShellState {
 
     pub fn load(&mut self, config: &AppConfig) {
         self.clipboard_monitor = config.clipboard_monitor_enabled;
+        self.plugin_auto_update = config.plugin_auto_update;
         self.speed_limit = config.speed_limit_bytes_per_sec;
     }
 }

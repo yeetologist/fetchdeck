@@ -723,6 +723,31 @@ impl Shell {
         );
     }
 
+    fn set_plugin_auto_update(&self, enabled: bool, cx: &mut Context<Self>) {
+        let core = self.core.clone();
+        self.call(
+            cx,
+            async move {
+                let mut config = core.config().await;
+                config.plugin_auto_update = enabled;
+                core.update_config(config).await
+            },
+            move |this, (), _| this.state.plugin_auto_update = enabled,
+        );
+    }
+
+    fn check_plugin_updates(&self, cx: &mut Context<Self>) {
+        let core = self.core.clone();
+        self.call(
+            cx,
+            async move { core.update_plugins().await },
+            |this, report, _| {
+                // shortcut: success shares the status-bar message slot with errors; upgrade if a separate notice area is added.
+                this.state.last_error = Some(format!("Plugins: {}", report.summary()));
+            },
+        );
+    }
+
     fn set_clipboard_monitor(&self, enabled: bool, cx: &mut Context<Self>) {
         let core = self.core.clone();
         self.call(
@@ -860,6 +885,25 @@ impl Shell {
             .child(div().flex_1().child(DataTable::new(&self.grabber)))
     }
 
+    fn plugin_section(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        h_flex()
+            .gap_2()
+            .items_center()
+            .child(
+                Switch::new("plugin-auto-update")
+                    .label("Update plugins automatically")
+                    .checked(self.state.plugin_auto_update)
+                    .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                        this.set_plugin_auto_update(*checked, cx);
+                    })),
+            )
+            .child(
+                Button::new("check-plugins")
+                    .label("Check for plugin updates now")
+                    .on_click(cx.listener(|this, _, _, cx| this.check_plugin_updates(cx))),
+            )
+    }
+
     fn api_settings_section(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let mut section = v_flex()
             .gap_2()
@@ -965,7 +1009,8 @@ impl Shell {
                     .child(Label::new("Archive passwords (one per line)"))
                     .child(Textarea::new(&self.passwords)),
             )
-            .child(field("DLC key service URL (optional)", &self.dlc_url));
+            .child(field("DLC key service URL (optional)", &self.dlc_url))
+            .child(self.plugin_section(cx));
         if self.form.show_api_settings() {
             view = view.child(self.api_settings_section(cx));
         }

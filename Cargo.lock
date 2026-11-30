@@ -2158,8 +2158,10 @@ name = "fetchdeck-cli"
 version = "0.1.0"
 dependencies = [
  "aes 0.8.4",
+ "dirs 7.0.0",
  "fetchdeck-core",
  "hex",
+ "reqwest",
  "serde_json",
  "sevenz-rust2",
  "tokio",
@@ -2228,7 +2230,9 @@ name = "fetchdeck-server"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "base64 0.22.1",
  "dirs 7.0.0",
+ "ed25519-dalek",
  "fetchdeck-core",
  "fetchdeck-plugin-rt",
  "futures-util",
@@ -2237,6 +2241,7 @@ dependencies = [
  "reqwest",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
  "subtle",
  "tokio",
  "tracing",

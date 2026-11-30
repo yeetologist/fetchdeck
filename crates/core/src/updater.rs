@@ -65,6 +65,20 @@ pub struct UpdateReport {
     pub skipped: Vec<String>,
 }
 
+impl UpdateReport {
+    /// One-line counts, e.g. "3 installed, 1 updated, 0 removed, 0 skipped".
+    #[must_use]
+    pub fn summary(&self) -> String {
+        format!(
+            "{} installed, {} updated, {} removed, {} skipped",
+            self.installed.len(),
+            self.updated.len(),
+            self.removed.len(),
+            self.skipped.len()
+        )
+    }
+}
+
 #[derive(Deserialize)]
 struct Index {
     schema: u32,

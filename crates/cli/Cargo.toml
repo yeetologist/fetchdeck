@@ -9,7 +9,9 @@ repository.workspace = true
 workspace = true
 
 [dependencies]
+dirs = "7.0.0"
 fetchdeck-core = { path = "../core" }
+reqwest.workspace = true
 serde_json.workspace = true
 tokio.workspace = true
 
