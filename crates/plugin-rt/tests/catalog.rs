@@ -5647,3 +5647,50 @@ async fn stackstorage_hoster_share_and_offline() {
         .expect_err("offline stackstorage share should fail");
     assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
 }
+
+#[tokio::test]
+async fn megagames_cdn_link_direct_link_and_offline() {
+    let host = catalog_host(
+        &["megagames"],
+        &plugin_replay("hosters/megagames/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://megagames.com/trainers/sample-trainer-v1-0")
+        .await
+        .expect("megagames check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("Sample.Trainer.v1.0.zip"));
+    assert_eq!(online.size_bytes, Some(2_621_440));
+
+    let resolved = host
+        .resolve_download("https://megagames.com/trainers/sample-trainer-v1-0")
+        .await
+        .expect("megagames resolve");
+    assert_eq!(
+        resolved.url,
+        "https://cdn.example.invalid/files/Sample.Trainer.v1.0.zip"
+    );
+    assert_eq!(
+        resolved.filename.as_deref(),
+        Some("Sample.Trainer.v1.0.zip")
+    );
+    assert_eq!(
+        resolved.headers.get("Referer").map(String::as_str),
+        Some("https://megagames.com/trainers/sample-trainer-v1-0")
+    );
+
+    let direct = host
+        .resolve_download("https://megagames.com/mods/sample-mod")
+        .await
+        .expect("megagames direct resolve");
+    assert_eq!(direct.url, "https://megagames.com/get/123456/0");
+    assert_eq!(direct.filename.as_deref(), Some("Sample.Mod.v2.rar"));
+
+    let offline = host
+        .check_online("https://megagames.com/trainers/missing-trainer")
+        .await
+        .expect("megagames offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}

@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://megagames.com/trainers/sample-trainer-v1-0",
+    "status": 200,
+    "text": "<html><body><section><div class=\"single-trainer-line\"><a href=\"https://cdn.example.invalid/files/Sample.Trainer.v1.0.zip\" title=\"Download Sample.Trainer.v1.0.zip now\" target=\"_blank\">Sample.Trainer.v1.0.zip</a></div></section><dl class=\"file-info\"><dt>File size</dt><dd>2.50 MB</dd></dl></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://megagames.com/mods/sample-mod",
+    "status": 200,
+    "text": "<html><body><section><div class=\"single-trainer-line\"><a href=\"#direct\" title=\"Download Sample.Mod.v2.rar now\" direct=\"get/123456/0\">Sample.Mod.v2.rar</a></div></section></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://megagames.com/trainers/missing-trainer",
+    "status": 404,
+    "text": "<html><body><h1>Not Found</h1></body></html>"
+  }
+]
