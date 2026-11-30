@@ -1,0 +1,29 @@
+[
+  {
+    "method": "GET",
+    "url": "https://webapi.ctfile.com/getdir.php?path=dir&d=1001-3003&folder_id=undefined&fk=&token=0&ref=&url=https%3A%2F%2Fctfile.com%2Fdir%2F1001-3003&passcode=",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"code\":200,\"file\":{\"folder_name\":\"Sample Folder\",\"url\":\"/getdir_files.php?uid=1001&fid=3003\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://webapi.ctfile.com/getdir_files.php?uid=1001&fid=3003&iDisplayLength=100&iDisplayStart=0",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"iTotalRecords\":2,\"aaData\":[[\"<input value=\\\"f2002\\\">\",\"<a href=\\\"#\\\">sample-one.zip</a>\",\"4.0 MB\"],[\"<input value=\\\"f2003\\\">\",\"<a href=\\\"#\\\">sample-two.txt</a>\",\"128 KB\"]]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://webapi.ctfile.com/getdir.php?path=dir&d=1001-9999&folder_id=undefined&fk=&token=0&ref=&url=https%3A%2F%2Fctfile.com%2Fdir%2F1001-9999&passcode=",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"code\":404,\"message\":\"Folder not found\"}"
+  }
+]

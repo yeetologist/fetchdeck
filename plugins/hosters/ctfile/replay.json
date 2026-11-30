@@ -1,0 +1,29 @@
+[
+  {
+    "method": "GET",
+    "url": "https://webapi.ctfile.com/getfile.php?path=f&f=1001-2002-abcdef&ref=&passcode=",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"code\":200,\"file\":{\"file_name\":\"sample-pack.zip\",\"file_size\":\"10 MB\",\"userid\":1001,\"file_id\":2002,\"file_chk\":\"chk123\",\"wait_seconds\":1,\"start_time\":1700000000,\"verifycode\":\"\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://webapi.ctfile.com/get_file_url.php?uid=1001&fid=2002&folder_id=0&share_id=&file_chk=chk123&start_time=1700000000&wait_seconds=1&mb=0&app=0&acheck=1&verifycode=",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"code\":200,\"downurl\":\"https://dl1.example.invalid/down/sample-pack.zip\",\"file_name\":\"sample-pack.zip\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://webapi.ctfile.com/getfile.php?f=1001-9999&ref=&passcode=",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"code\":404,\"message\":\"File not found\"}"
+  }
+]

@@ -1,0 +1,22 @@
+[
+  {
+    "method": "GET",
+    "url": "https://transfiles.ru/sample01",
+    "status": 200,
+    "finalUrl": "https://transfiles.ru/sample01",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><div>The total size: <span>12.5 MB</span></div><script>var DIP = 'https://dl1.example.invalid'; var UP_URL = '987654';</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://transfiles.ru/missing99",
+    "status": 200,
+    "finalUrl": "https://transfiles.ru/missing99",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><div class=\"files_deleted\">Deleted</div></body></html>"
+  }
+]

@@ -1,0 +1,22 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.trannytube.tv/movies/12345/sample-clip",
+    "status": 200,
+    "finalUrl": "https://www.trannytube.tv/movies/12345/sample-clip",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Sample Clip at Tranny Tube TV</title></head><body><script>player({ 'file': 'https://cdn.example.invalid/video1/f/sample.mp4' });</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.trannytube.tv/movies/99999/missing-clip",
+    "status": 404,
+    "finalUrl": "https://www.trannytube.tv/movies/99999/missing-clip",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

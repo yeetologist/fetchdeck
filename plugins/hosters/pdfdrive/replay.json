@@ -1,0 +1,32 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.pdfdrive.com/sample-handbook-e123456.html",
+    "status": 200,
+    "finalUrl": "https://www.pdfdrive.com/sample-handbook-e123456.html",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><div class=\"ebook-main\"><span class=\"info-green\">180 Pages</span><span class=\"info-green\">5.5 MB</span><a href=\"/download?id=123456&session=abcdef0123456789\">Download</a></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.pdfdrive.com/ebook/broken?id=123456&session=abcdef0123456789",
+    "status": 200,
+    "finalUrl": "https://www.pdfdrive.com/ebook/broken?id=123456&session=abcdef0123456789",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<a href=\"/download.pdf?id=123456&h=abc123&u=cache&ext=pdf\">Download PDF</a>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.pdfdrive.com/missing-book-e999999.html",
+    "status": 200,
+    "finalUrl": "https://www.pdfdrive.com/missing-book-e999999.html",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "no file."
+  }
+]

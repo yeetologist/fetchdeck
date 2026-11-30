@@ -1,0 +1,22 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.emuparadise.me/Sample_System/Sample_Game/12345",
+    "status": 200,
+    "finalUrl": "https://www.emuparadise.me/Sample_System/Sample_Game/12345",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><script type=\"application/ld+json\">{\"name\":\"Sample Game\"}</script><a href=\"/Sample_System/Sample_Game/12345-download-1\" title=\"Download Sample Game Disc 1 ISO for Sample System\">Download Disc 1 (320M)</a><a href=\"/Sample_System/Sample_Game/12345-download-2\" title=\"Download Sample Game Disc 2 ISO for Sample System\">Download Disc 2 (310M)</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.emuparadise.me/Sample_System/Missing_Game/99999",
+    "status": 404,
+    "finalUrl": "https://www.emuparadise.me/Sample_System/Missing_Game/99999",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

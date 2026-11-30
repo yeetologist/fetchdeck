@@ -1,0 +1,32 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.filehorse.com/download-sample-app/",
+    "status": 200,
+    "finalUrl": "https://www.filehorse.com/download-sample-app/",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Sample App 1.0</title></head><body><span id=\"btn_file_size\">(18.5 MB)</span></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.filehorse.com/download-sample-app/download/",
+    "status": 200,
+    "finalUrl": "https://www.filehorse.com/download-sample-app/download/",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><meta http-equiv=\"refresh\" content=\"3; url=https://dl1.example.invalid/files/sample-app-1.0.exe\"></head><body>Downloading...</body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.filehorse.com/download-missing-app/",
+    "status": 404,
+    "finalUrl": "https://www.filehorse.com/download-missing-app/",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><h1>404 Error - Page Not Found</h1></body></html>"
+  }
+]

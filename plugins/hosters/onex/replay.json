@@ -1,0 +1,22 @@
+[
+  {
+    "method": "GET",
+    "url": "https://1x.com/photo/123456",
+    "status": 200,
+    "finalUrl": "https://1x.com/photo/123456",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Mountain Sunrise</title></head><body><img id=\"img-123456\" src=\"https://cdn.example.invalid/images/user/sample-123456.jpg\"></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://1x.com/photo/999999",
+    "status": 200,
+    "finalUrl": "https://1x.com/photo/999999",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><div>We cannot find that photo</div></body></html>"
+  }
+]

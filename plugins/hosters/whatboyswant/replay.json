@@ -1,0 +1,22 @@
+[
+  {
+    "method": "GET",
+    "url": "https://whatboyswant.com/babes/sample-set/12345",
+    "status": 200,
+    "finalUrl": "https://whatboyswant.com/babes/sample-set/12345",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Sample Photo - WhatBoysWant</title></head><body><img class=\"img-fluid\" src=\"/media/photos/12345.jpg\"></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://whatboyswant.com/babes/missing/99999",
+    "status": 404,
+    "finalUrl": "https://whatboyswant.com/error404",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

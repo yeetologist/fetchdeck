@@ -1,0 +1,22 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.emuparadise.me/Sample_System/Sample_Game/12345-download",
+    "status": 200,
+    "finalUrl": "https://www.emuparadise.me/Sample_System/Sample_Game/12345-download",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><a href=\"/roms/get-download.php?gid=12345&token=abc\">Download Sample Game.zip</a><font size=\"-1\"> - File Size: 14.2M</font></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.emuparadise.me/Sample_System/Missing_Game/99999-download",
+    "status": 404,
+    "finalUrl": "https://www.emuparadise.me/Sample_System/Missing_Game/99999-download",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><p>Unforunately this file has been removed</p></body></html>"
+  }
+]

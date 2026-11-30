@@ -1,0 +1,22 @@
+[
+  {
+    "method": "GET",
+    "url": "https://bdsmstreak.com/video/10001/sample-video",
+    "status": 200,
+    "finalUrl": "https://bdsmstreak.com/video/10001/sample-video",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><meta property=\"og:title\" content=\"Sample Video\"></head><body><script>var src = \"https://cdn.example.invalid/media/sample.mp4?tok=abc\";</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://bdsmstreak.com/video/99999/missing",
+    "status": 404,
+    "finalUrl": "https://bdsmstreak.com/video/99999/missing",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>This video doesn't exist</body></html>"
+  }
+]

@@ -1,0 +1,38 @@
+[
+  {
+    "method": "GET",
+    "url": "https://api.fex.net/api/v1/anonymous/upload-token",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"token\":\"anon-tok-123\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.fex.net/api/v2/file/share/children/abc1234?page=1&sort_by=name&per_page=500&is_desc=1",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"children\":[{\"id\":5001,\"name\":\"sample-doc.pdf\",\"is_dir\":false,\"size\":262144},{\"id\":5002,\"name\":\"nested\",\"is_dir\":true}],\"pagination\":{\"pages\":1}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.fex.net/api/v2/file/share/children/abc1234/5002?page=1&sort_by=name&per_page=500&is_desc=1",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"children\":[{\"id\":5003,\"name\":\"nested-file.bin\",\"is_dir\":false,\"size\":1024}],\"pagination\":{\"pages\":1}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.fex.net/api/v2/file/share/children/missing9?page=1&sort_by=name&per_page=500&is_desc=1",
+    "status": 404,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"code\":2414,\"status\":404}"
+  }
+]

@@ -1,0 +1,22 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.imagepond.net/i/abc123",
+    "status": 200,
+    "finalUrl": "https://www.imagepond.net/i/abc123",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><meta property=\"og:title\" content=\"sample-photo.jpg\"></head><body><span>1920×1080</span><span>450 KB</span><a href=\"/i/abc123/download\">Download</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.imagepond.net/i/missing99",
+    "status": 404,
+    "finalUrl": "https://www.imagepond.net/i/missing99",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

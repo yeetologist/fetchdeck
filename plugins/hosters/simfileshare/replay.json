@@ -1,0 +1,22 @@
+[
+  {
+    "method": "GET",
+    "url": "https://simfileshare.net/download/123456/",
+    "status": 200,
+    "finalUrl": "https://simfileshare.net/download/123456/",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><h3>sample-mod.package (2.5 MB)</h3></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://simfil.es/999999/",
+    "status": 404,
+    "finalUrl": "https://simfileshare.net/download/999999/",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>We couldn't find that file.</body></html>"
+  }
+]

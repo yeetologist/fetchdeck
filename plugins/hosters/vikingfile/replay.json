@@ -1,0 +1,42 @@
+[
+  {
+    "method": "POST",
+    "url": "https://vikingfile.com/api/check-file",
+    "bodyContains": ["hash[]=AbCdEf1234"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "[{\"exist\":true,\"name\":\"sample-archive.7z\",\"size\":2097152}]"
+  },
+  {
+    "method": "POST",
+    "url": "https://vikingfile.com/api/check-file",
+    "bodyContains": ["hash[]=Missing000"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "[{\"exist\":false}]"
+  },
+  {
+    "method": "GET",
+    "url": "https://vikingfile.com/f/AbCdEf1234",
+    "status": 200,
+    "finalUrl": "https://vikingfile.com/f/AbCdEf1234",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><h1 id=\"filename\">sample-archive.7z</h1><span id=\"size\">2 MB</span><script>turnstile.render('#cf', { sitekey: '0x4AAAAAABsamplekey' });</script></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://vikingfile.com/f/AbCdEf1234",
+    "bodyContains": ["cf-turnstile-response=SOLVED_TS_TOKEN"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"link\":\"https://cdn.example.invalid/dl/AbCdEf1234/sample-archive.7z\"}"
+  }
+]

@@ -44,6 +44,7 @@ export const YETISHARE_SITES: readonly YetiShareSite[] = [
     host: "mediafile.cc",
     aliases: ["mediafiles.cc", "mediafile.cloud", "mediafiles.club"],
   },
+  { host: "megaup.net" },
   { host: "rapidshare.io" },
   { host: "rapidstone.com" },
   { host: "sqzfile.com" },
