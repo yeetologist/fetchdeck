@@ -8,6 +8,7 @@ use turso::{Builder, Connection, Database, Row, Value, params_from_iter};
 
 use crate::checksum::ChecksumSpec;
 use crate::engine::byte_map::ByteRangeSnapshot;
+use crate::hosterrules::HosterRule;
 use crate::linkgrabber::GrabbedLink;
 pub use accounts::{AccountStatus, AccountView};
 
@@ -149,6 +150,9 @@ pub struct AppConfig {
     /// Folder to watch; `None` uses `<data dir>/folderwatch`.
     #[serde(default)]
     pub folder_watch_dir: Option<String>,
+    /// Per-domain chunk and parallel-download limits (ADR-032).
+    #[serde(default)]
+    pub hoster_rules: Vec<HosterRule>,
 }
 
 impl Default for AppConfig {
@@ -171,6 +175,7 @@ impl Default for AppConfig {
             clicknload_enabled: true,
             folder_watch_enabled: false,
             folder_watch_dir: None,
+            hoster_rules: Vec::new(),
         }
     }
 }

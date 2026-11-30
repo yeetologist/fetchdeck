@@ -95,6 +95,7 @@ pub struct Shell {
     max_concurrent: Entity<InputState>,
     max_chunks: Entity<InputState>,
     passwords: Entity<TextareaState>,
+    hoster_rules: Entity<TextareaState>,
     dlc_url: Entity<InputState>,
     watch_folder: Entity<InputState>,
     api_bind: Entity<InputState>,
@@ -179,6 +180,7 @@ impl Shell {
             max_concurrent: cx.new(|cx| InputState::new(window, cx)),
             max_chunks: cx.new(|cx| InputState::new(window, cx)),
             passwords: cx.new(|cx| TextareaState::new(window, cx).rows(4)),
+            hoster_rules: cx.new(|cx| TextareaState::new(window, cx).rows(4)),
             dlc_url: cx.new(|cx| InputState::new(window, cx)),
             watch_folder: cx.new(|cx| InputState::new(window, cx)),
             api_bind: cx.new(|cx| InputState::new(window, cx)),
@@ -1257,6 +1259,9 @@ impl Shell {
         self.passwords.update(cx, |input, cx| {
             input.set_value(form.passwords.clone(), window, cx);
         });
+        self.hoster_rules.update(cx, |input, cx| {
+            input.set_value(form.hoster_rules.clone(), window, cx);
+        });
         self.form = form;
     }
 
@@ -1266,6 +1271,7 @@ impl Shell {
         form.max_concurrent = self.max_concurrent.read(cx).value().to_string();
         form.max_chunks = self.max_chunks.read(cx).value().to_string();
         form.passwords = self.passwords.read(cx).value().to_string();
+        form.hoster_rules = self.hoster_rules.read(cx).value().to_string();
         form.dlc_key_service_url = self.dlc_url.read(cx).value().to_string();
         form.folder_watch_dir = self.watch_folder.read(cx).value().to_string();
         form.api_bind = self.api_bind.read(cx).value().to_string();
@@ -1949,6 +1955,16 @@ impl Shell {
             )
     }
 
+    fn hoster_rules_section(&self) -> impl IntoElement {
+        v_flex()
+            .gap_1()
+            .child(Label::new(
+                "Hoster rules (one per line: domain chunks=N parallel=N)",
+            ))
+            // shortcut: rules are edited as text, upgrade to a table editor if users ask
+            .child(Textarea::new(&self.hoster_rules))
+    }
+
     fn settings_view(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let entity = cx.entity();
         let current = self.form.collision;
@@ -2028,6 +2044,7 @@ impl Shell {
                     .child(Textarea::new(&self.passwords)),
             )
             .child(field("DLC key service URL (optional)", &self.dlc_url))
+            .child(self.hoster_rules_section())
             .child(self.clicknload_toggle(cx))
             .child(self.folder_watch_section(cx))
             .child(self.plugin_section(cx));
@@ -2035,8 +2052,8 @@ impl Shell {
             view = view.child(self.api_settings_section(cx));
         }
         view.child(Label::new(
-            "Max chunks and the existing-file rule apply to downloads started after saving; \
-             the folder applies to links added after saving.",
+            "Max chunks, hoster rules and the existing-file rule apply to downloads started after \
+             saving; the folder applies to links added after saving.",
         ))
         .child(
             Button::new("save-settings")

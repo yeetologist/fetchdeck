@@ -8,6 +8,7 @@ use fetchdeck_core::client::{
     CaptchaChallenge, CaptchaRequest, CoreEvent, PackageSnapshot, PropertiesUpdate,
 };
 use fetchdeck_core::engine::byte_map::ByteRangeSnapshot;
+use fetchdeck_core::hosterrules::{format_hoster_rules, parse_hoster_rules};
 use fetchdeck_core::linkgrabber::Availability;
 use fetchdeck_core::linkgrabber::naming::FileType;
 use fetchdeck_core::storage::{
@@ -1516,6 +1517,7 @@ pub struct SettingsForm {
     pub clicknload_enabled: bool,
     pub folder_watch_enabled: bool,
     pub folder_watch_dir: String,
+    pub hoster_rules: String,
     pub api_enabled: bool,
     pub api_bind: String,
     mode: ConnectionMode,
@@ -1535,6 +1537,7 @@ impl SettingsForm {
             clicknload_enabled: config.clicknload_enabled,
             folder_watch_enabled: config.folder_watch_enabled,
             folder_watch_dir: config.folder_watch_dir.clone().unwrap_or_default(),
+            hoster_rules: format_hoster_rules(&config.hoster_rules),
             api_enabled: config.api_bind.is_some(),
             api_bind: config
                 .api_bind
@@ -1593,6 +1596,8 @@ impl SettingsForm {
         } else {
             Some(watch_dir.to_owned())
         };
+        fresh.hoster_rules =
+            parse_hoster_rules(&self.hoster_rules).map_err(|e| format!("Hoster rules: {e}"))?;
         if matches!(self.mode, ConnectionMode::Local) {
             fresh.api_bind = if self.api_enabled {
                 let raw = self.api_bind.trim();
@@ -2086,6 +2091,8 @@ mod tests {
         form.clicknload_enabled = false;
         form.folder_watch_enabled = true;
         form.folder_watch_dir = " D:/Watch ".into();
+        form.hoster_rules =
+            "example.com chunks=1 parallel=2\n# comment\nfiles.example.com parallel=1".into();
         let merged = form.merge(fresh.clone()).expect("valid form");
         assert_eq!(merged.default_download_dir, "D:/Media");
         assert_eq!(merged.max_concurrent_downloads, 3);
@@ -2097,6 +2104,10 @@ mod tests {
         assert!(!merged.clicknload_enabled);
         assert!(merged.folder_watch_enabled);
         assert_eq!(merged.folder_watch_dir.as_deref(), Some("D:/Watch"));
+        assert_eq!(
+            SettingsForm::from_config(&merged).hoster_rules,
+            "example.com chunks=1 parallel=2\nfiles.example.com parallel=1"
+        );
         assert!(!merged.extraction.smart_subfolder);
         assert_eq!(SettingsForm::from_config(&merged).passwords, "one\ntwo");
         assert!(!SettingsForm::from_config(&merged).clicknload_enabled);
@@ -2114,6 +2125,13 @@ mod tests {
             }
             assert!(bad.merge(fresh.clone()).is_err(), "{field}={value:?}");
         }
+
+        let mut bad = SettingsForm::from_config(&fresh);
+        bad.hoster_rules = "example.com chunks=0".into();
+        assert_eq!(
+            bad.merge(fresh.clone()).expect_err("bad rule"),
+            "Hoster rules: line 1: chunks must be a number ≥ 1"
+        );
     }
 
     #[test]

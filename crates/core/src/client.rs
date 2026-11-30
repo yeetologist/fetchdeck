@@ -31,6 +31,7 @@ use crate::engine::throttle::BandwidthLimiter;
 use crate::extract::detect::group_archive_sets;
 use crate::extract::unpack::{ExtractReport, extract_set_with_subfolder};
 use crate::folderwatch::{FolderWatchConfig, spawn as spawn_folder_watch_task};
+use crate::hosterrules::{parallel_limit_reached, rule_for};
 use crate::linkgrabber::service::{
     IngestReport, LinkGrabberError, LinkGrabberService, is_html, spawn_clipboard_watcher,
 };
@@ -177,7 +178,13 @@ struct LocalCore {
 #[derive(Default)]
 struct State {
     running: bool,
-    active: HashMap<String, watch::Sender<DownloadControl>>,
+    active: HashMap<String, ActiveItem>,
+}
+
+/// A running download: its control channel plus the URL host the hoster rules match on.
+struct ActiveItem {
+    control: watch::Sender<DownloadControl>,
+    host: String,
 }
 
 enum Finish {
@@ -417,8 +424,8 @@ impl CoreClient {
         };
         let mut state = local.state.lock().await;
         state.running = false;
-        for control in state.active.values() {
-            control.send_replace(DownloadControl::Pause);
+        for item in state.active.values() {
+            item.control.send_replace(DownloadControl::Pause);
         }
     }
 
@@ -451,8 +458,8 @@ impl CoreClient {
             .list_items_by_package(package_id)
             .await?;
         for item in items {
-            if let Some(control) = state.active.get(&item.id) {
-                control.send_replace(DownloadControl::Pause);
+            if let Some(item) = state.active.get(&item.id) {
+                item.control.send_replace(DownloadControl::Pause);
             } else if item.status == DownloadStatus::Queued {
                 core.set_status(&item.id, DownloadStatus::Paused, None)
                     .await?;
@@ -1026,8 +1033,8 @@ impl LocalCore {
 
     /// Stops an active transfer and drops its live progress; the caller holds `state`.
     fn cancel(&self, state: &mut State, item_id: &str) {
-        if let Some(control) = state.active.remove(item_id) {
-            control.send_replace(DownloadControl::Cancel);
+        if let Some(item) = state.active.remove(item_id) {
+            item.control.send_replace(DownloadControl::Cancel);
         }
         if let Ok(mut live) = self.live.lock() {
             live.remove(item_id);
@@ -1326,7 +1333,8 @@ impl LocalCore {
 
     async fn schedule(self: &Arc<Self>) -> Result<(), StorageError> {
         let mut state = self.state.lock().await;
-        let max = self.config.read().await.max_concurrent_downloads.max(1);
+        let config = self.config.read().await.clone();
+        let max = config.max_concurrent_downloads.max(1);
         if !state.running || state.active.len() >= max {
             return Ok(());
         }
@@ -1342,8 +1350,23 @@ impl LocalCore {
                 {
                     continue;
                 }
+                // A host at its `parallel=` limit is skipped; other hosts may still start.
+                let active_hosts: Vec<&str> = state
+                    .active
+                    .values()
+                    .map(|active| active.host.as_str())
+                    .collect();
+                if parallel_limit_reached(&config.hoster_rules, &item.host, &active_hosts) {
+                    continue;
+                }
                 let (control, rx) = watch::channel(DownloadControl::Run);
-                state.active.insert(item.id.clone(), control);
+                state.active.insert(
+                    item.id.clone(),
+                    ActiveItem {
+                        control,
+                        host: item.host.clone(),
+                    },
+                );
                 let folder = package.download_folder.clone();
                 tokio::spawn(Arc::clone(self).run_item(item, folder, rx));
             }
@@ -1463,7 +1486,10 @@ impl LocalCore {
         let mut request = DownloadRequest::new(url, folder);
         request.filename = filename
             .or_else(|| (item.filename != FALLBACK_FILENAME).then(|| item.filename.clone()));
-        request.max_chunks = config.max_chunks_per_download.max(1);
+        request.max_chunks = rule_for(&config.hoster_rules, &item.host)
+            .and_then(|rule| rule.max_chunks)
+            .unwrap_or(config.max_chunks_per_download)
+            .max(1);
         request.collision_policy = config.collision_policy;
         request.checksum.clone_from(&item.checksum_spec);
         request.resume_snapshot.clone_from(&item.byte_map);
