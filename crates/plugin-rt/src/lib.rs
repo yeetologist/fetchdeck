@@ -10,10 +10,12 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 mod host;
+mod jseval;
 mod net;
 pub mod ytdlp;
 
 pub use host::{HostConfig, QuickJsHost};
+pub use jseval::eval_key_function;
 
 /// Host plugin API level; raised whenever `HostContext` gains a feature (ADR-029).
 pub const HOST_API: u32 = 2;

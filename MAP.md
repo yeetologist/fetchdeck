@@ -199,7 +199,7 @@ Runs on branch `wave-10-features` (worktree `../rust-features`) next to Waves 6 
 
 | Unit ID | State | Contract | Test gates |
 | --- | --- | --- | --- |
-| `f-01-clicknload` | `todo` | `127.0.0.1:9666` listener (on by default): `/jdcheck.js`, `/crossdomain.xml`, `/flash/add`, `/flash/addcrypted2` (`jk` in QuickJS, 1 s, AES-128-CBC). Links go to the LinkGrabber. | Mock submissions: plain, crypted, bad key, busy port. |
+| `f-01-clicknload` | `done (2026-11-30)`: 460/460 workspace tests (+10: 4 `jseval`, 6 `tests/clicknload.rs`). `fetchdeck_plugin_rt::eval_key_function` runs `f()` in a bare QuickJS context (16 MiB, 1 s, no host objects). `fetchdeck_server::clicknload` (axum) serves `/jdcheck.js`, `/crossdomain.xml`, `/flash/`, `/flash/add`, `/flash/addcrypted2`; bad input gives 400 `failed`. Started by the UI (local and `--connect`) and `fetchdeckd` when `AppConfig.clicknload_enabled` (default on); a busy port only logs. Settings checkbox. `shortcut:` package name and passwords are ignored; the toggle applies after restart. | `127.0.0.1:9666` listener (on by default): `/jdcheck.js`, `/crossdomain.xml`, `/flash/add`, `/flash/addcrypted2` (`jk` in QuickJS, 1 s, AES-128-CBC). Links go to the LinkGrabber. | Mock submissions: plain, crypted, bad key, busy port. |
 | `f-02-folderwatch` | `todo` | Off by default, `<data>/folderwatch`; `.txt` link lists and containers, processed files move to `added/`. | Temp folder: txt, container, bad file. |
 | `f-03-hoster-rules` | `todo` | Per-domain `chunks=` / `parallel=` limits, one rule per line. | Parser + scheduler honours limits. |
 | `f-04-scheduler` | `todo` | `HH:MM [days] start\|pause\|speed=<n>`, one entry per line. | Injected clock fires each action once. |

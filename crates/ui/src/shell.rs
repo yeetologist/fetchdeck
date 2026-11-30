@@ -1915,6 +1915,16 @@ impl Shell {
         section
     }
 
+    fn clicknload_toggle(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        Checkbox::new("clicknload")
+            .label("Click'n'Load listener (127.0.0.1:9666, applies after restart)")
+            .checked(self.form.clicknload_enabled)
+            .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                this.form.clicknload_enabled = *checked;
+                cx.notify();
+            }))
+    }
+
     fn settings_view(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let entity = cx.entity();
         let current = self.form.collision;
@@ -1994,6 +2004,7 @@ impl Shell {
                     .child(Textarea::new(&self.passwords)),
             )
             .child(field("DLC key service URL (optional)", &self.dlc_url))
+            .child(self.clicknload_toggle(cx))
             .child(self.plugin_section(cx));
         if self.form.show_api_settings() {
             view = view.child(self.api_settings_section(cx));

@@ -85,6 +85,9 @@ async fn open_core(data: &Path) -> Result<CoreClient, BoxError> {
 async fn run(args: Args) -> Result<(), BoxError> {
     let data = args.data_dir.unwrap_or_else(default_data_dir);
     let core = open_core(&data).await?;
+    if core.config().await.clicknload_enabled {
+        tokio::spawn(fetchdeck_server::spawn_clicknload(core.clone()));
+    }
     let (token, token_path) = load_or_create_token(&data)?;
     eprintln!(
         "fetchdeckd listening on {} (token file: {})",

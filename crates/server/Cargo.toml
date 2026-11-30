@@ -13,7 +13,10 @@ name = "fetchdeckd"
 path = "src/main.rs"
 
 [dependencies]
+aes.workspace = true
 axum = "0.8.9"
+base64.workspace = true
+cbc.workspace = true
 dirs = "7.0.0"
 fetchdeck-core = { path = "../core" }
 fetchdeck-plugin-rt = { path = "../plugin-rt" }
@@ -27,7 +30,6 @@ tokio = { workspace = true, features = ["signal"] }
 tracing.workspace = true
 
 [dev-dependencies]
-base64.workspace = true
 ed25519-dalek.workspace = true
 reqwest.workspace = true
 sha2.workspace = true

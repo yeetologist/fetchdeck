@@ -176,6 +176,10 @@ fn run(mode: LaunchMode) -> Result<(), BoxError> {
         }
     };
     let config = rt.block_on(core.config());
+    if config.clicknload_enabled {
+        // shortcut: Click'n'Load toggle applies after restart, upgrade by following a config watch channel like the clipboard toggle
+        rt.spawn(fetchdeck_server::spawn_clicknload(core.clone()));
+    }
     let handle = rt.handle().clone();
     gpui_kit::application()
         .with_assets(gpui_kit::assets::Assets)

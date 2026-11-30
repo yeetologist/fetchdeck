@@ -114,6 +114,7 @@ fn default_hidden_columns() -> Vec<String> {
 
 /// Persisted application configuration (ADR-007, ADR-014, ADR-015, ADR-019, ADR-022).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[allow(clippy::struct_excessive_bools)]
 pub struct AppConfig {
     pub default_download_dir: String,
     pub max_concurrent_downloads: usize,
@@ -139,6 +140,9 @@ pub struct AppConfig {
     /// Column names hidden in the `LinkGrabber` table.
     #[serde(default = "default_hidden_columns")]
     pub hidden_grabber_columns: Vec<String>,
+    /// Click'n'Load listener on `127.0.0.1:9666` (ADR-032).
+    #[serde(default = "default_true")]
+    pub clicknload_enabled: bool,
 }
 
 impl Default for AppConfig {
@@ -158,6 +162,7 @@ impl Default for AppConfig {
             subfolder_by_package: false,
             hidden_download_columns: default_hidden_columns(),
             hidden_grabber_columns: default_hidden_columns(),
+            clicknload_enabled: true,
         }
     }
 }

@@ -2230,8 +2230,10 @@ dependencies = [
 name = "fetchdeck-server"
 version = "0.1.0"
 dependencies = [
+ "aes 0.8.4",
  "axum",
  "base64 0.22.1",
+ "cbc 0.1.2",
  "dirs 7.0.0",
  "ed25519-dalek",
  "fetchdeck-core",

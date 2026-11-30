@@ -1,5 +1,9 @@
 //! HTTP JSON + SSE remote API server for `FetchDeck` (ADR-018, ADR-019).
 
+pub mod clicknload;
+
+pub use clicknload::spawn_clicknload;
+
 use std::convert::Infallible;
 use std::fs::OpenOptions;
 use std::io::{self, Write};

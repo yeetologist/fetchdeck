@@ -1503,6 +1503,7 @@ enum ConnectionMode {
 
 /// Settings fields as typed; only [`SettingsForm::merge`] turns them into config.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[allow(clippy::struct_excessive_bools)]
 pub struct SettingsForm {
     pub download_dir: String,
     pub subfolder_by_package: bool,
@@ -1512,6 +1513,7 @@ pub struct SettingsForm {
     pub auto_extract: bool,
     pub passwords: String,
     pub dlc_key_service_url: String,
+    pub clicknload_enabled: bool,
     pub api_enabled: bool,
     pub api_bind: String,
     mode: ConnectionMode,
@@ -1528,6 +1530,7 @@ impl SettingsForm {
             auto_extract: config.extraction.auto_extract_enabled,
             passwords: config.extraction.passwords.join("\n"),
             dlc_key_service_url: config.dlc_key_service_url.clone().unwrap_or_default(),
+            clicknload_enabled: config.clicknload_enabled,
             api_enabled: config.api_bind.is_some(),
             api_bind: config
                 .api_bind
@@ -1578,6 +1581,7 @@ impl SettingsForm {
             .collect();
         fresh.dlc_key_service_url =
             parse_optional_http_url(&self.dlc_key_service_url, "DLC key service URL")?;
+        fresh.clicknload_enabled = self.clicknload_enabled;
         if matches!(self.mode, ConnectionMode::Local) {
             fresh.api_bind = if self.api_enabled {
                 let raw = self.api_bind.trim();
@@ -2068,6 +2072,7 @@ mod tests {
         form.collision = CollisionPolicy::Skip;
         form.auto_extract = false;
         form.passwords = "one\n\n two \n".into();
+        form.clicknload_enabled = false;
         let merged = form.merge(fresh.clone()).expect("valid form");
         assert_eq!(merged.default_download_dir, "D:/Media");
         assert_eq!(merged.max_concurrent_downloads, 3);
@@ -2076,8 +2081,10 @@ mod tests {
         assert_eq!(merged.extraction.passwords, ["one", "two"]);
         assert_eq!(merged.speed_limit_bytes_per_sec, Some(1024));
         assert!(!merged.clipboard_monitor_enabled);
+        assert!(!merged.clicknload_enabled);
         assert!(!merged.extraction.smart_subfolder);
         assert_eq!(SettingsForm::from_config(&merged).passwords, "one\ntwo");
+        assert!(!SettingsForm::from_config(&merged).clicknload_enabled);
 
         for (field, value) in [("chunks", "0"), ("chunks", "x"), ("dir", "  ")] {
             let mut bad = SettingsForm::from_config(&fresh);
