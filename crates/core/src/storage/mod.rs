@@ -126,6 +126,9 @@ pub struct AppConfig {
     /// Silent signed plugin-channel updates (ADR-029).
     #[serde(default = "default_true")]
     pub plugin_auto_update: bool,
+    /// Append `<fd:packagename>` to the default download folder for new staged packages.
+    #[serde(default)]
+    pub subfolder_by_package: bool,
 }
 
 impl Default for AppConfig {
@@ -142,6 +145,7 @@ impl Default for AppConfig {
             api_bind: None,
             captcha_timeout_secs: default_captcha_timeout(),
             plugin_auto_update: true,
+            subfolder_by_package: false,
         }
     }
 }

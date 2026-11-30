@@ -10,11 +10,40 @@ use crate::linkgrabber::filter::{
 use crate::linkgrabber::naming::{FilenameNormalizer, ParsedFilename};
 use crate::linkgrabber::{GrabbedLink, GrabbedPackage};
 
-static JD_VAR_RE: LazyLock<Regex> = LazyLock::new(|| {
+/// Template placeholder expanded to a sanitized package name in download folder paths.
+pub const PACKAGE_NAME_VAR: &str = "<fd:packagename>";
+
+static VAR_RE: LazyLock<Regex> = LazyLock::new(|| {
     // INFALLIBLE: static regex literal verified at compile/test time.
-    Regex::new(r"(?i)<jd:([a-z0-9_.-]+)(?::([a-z0-9_.-]+))?\s*/?\s*>")
+    Regex::new(r"(?i)<(?:fd|jd):([a-z0-9_.-]+)(?::([a-z0-9_.-]+))?\s*/?\s*>")
         .unwrap_or_else(|_| unreachable!())
 });
+
+static PACKAGE_NAME_VAR_RE: LazyLock<Regex> = LazyLock::new(|| {
+    // INFALLIBLE: static regex literal verified at compile/test time.
+    Regex::new(r"(?i)<(?:fd:)?packagename\s*/?\s*>").unwrap_or_else(|_| unreachable!())
+});
+
+/// Returns `true` when `template` contains `<fd:packagename>` or `<packagename>`.
+#[must_use]
+pub fn contains_package_name_var(template: &str) -> bool {
+    PACKAGE_NAME_VAR_RE.is_match(template)
+}
+
+/// Expands `<fd:packagename>` (and `<packagename>`) in `template` using a filesystem-safe
+/// package name. Paths without a placeholder are returned unchanged.
+#[must_use]
+pub fn resolve_download_folder(template: &str, package_name: &str) -> String {
+    if !contains_package_name_var(template) {
+        return template.to_owned();
+    }
+    let cleaned = FilenameNormalizer::clean_filename(package_name);
+    let safe = match cleaned.trim() {
+        "" | "." | ".." => "package",
+        other => other,
+    };
+    PACKAGE_NAME_VAR_RE.replace_all(template, safe).into_owned()
+}
 
 /// Serializable Packagizer rule.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -49,10 +78,10 @@ pub struct RuleEvalContext<'a> {
     pub source_captures: Vec<String>,
 }
 
-/// Expands `<jd:*>` Packagizer variables.
+/// Expands `<fd:*>` Packagizer variables.
 #[must_use]
 pub fn expand_variables(template: &str, ctx: &RuleEvalContext<'_>) -> String {
-    JD_VAR_RE
+    VAR_RE
         .replace_all(template, |caps: &regex::Captures<'_>| {
             let var_name = caps.get(1).map_or("", |m| m.as_str()).to_ascii_lowercase();
             let modifier = caps.get(2).map(|m| m.as_str());

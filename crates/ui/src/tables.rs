@@ -2,18 +2,21 @@
 
 use std::path::{Path, PathBuf};
 
+use fetchdeck_core::linkgrabber::Availability;
 use fetchdeck_core::storage::AccountView;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::menu::{PopupMenu, PopupMenuItem};
 use gpui_kit::component::progress::Progress;
 use gpui_kit::component::table::{Column, ColumnSort, TableDelegate, TableState};
 use gpui_kit::component::theme::ActiveTheme;
-use gpui_kit::component::{Sizable, h_flex};
+use gpui_kit::component::{Icon, IconName, Sizable, h_flex};
 use gpui_kit::{
-    App, ClickEvent, Context, Div, Focusable, InteractiveElement, IntoElement, ParentElement,
-    SharedString, Stateful, StatefulInteractiveElement, Styled, WeakEntity, Window, div, px,
+    AnyElement, App, ClickEvent, Context, Div, Focusable, Hsla, InteractiveElement, IntoElement,
+    ParentElement, SharedString, Stateful, StatefulInteractiveElement, Styled, WeakEntity, Window,
+    div, px, rgb,
 };
 
+use crate::favicons::{FaviconMap, host_icon};
 use crate::shell::Shell;
 use crate::state::{
     ACCOUNT_COLUMNS, DOWNLOAD_COLUMNS, GRABBER_COLUMNS, PROGRESS_COL, Row, SortDir, SortSpec, Tree,
@@ -62,16 +65,18 @@ pub struct TreeTable {
     pub suppress_select_sync: bool,
     kind: Kind,
     remote: bool,
+    favicons: FaviconMap,
     shell: WeakEntity<Shell>,
 }
 
 impl TreeTable {
-    pub fn new(kind: Kind, remote: bool, shell: WeakEntity<Shell>) -> Self {
+    pub fn new(kind: Kind, remote: bool, favicons: FaviconMap, shell: WeakEntity<Shell>) -> Self {
         Self {
             tree: Tree::new(kind == Kind::Downloads),
             suppress_select_sync: false,
             kind,
             remote,
+            favicons,
             shell,
         }
     }
@@ -322,6 +327,30 @@ impl TableDelegate for TreeTable {
                     .into_any_element()
             }
             (0, Some(Row::Item(..))) => div().pl_6().child(text).into_any_element(),
+            (1, Some(Row::Package(g))) => {
+                let hosts = self.tree.groups[*g].unique_hosts();
+                if hosts.is_empty() {
+                    text.into_any_element()
+                } else {
+                    let mut row = h_flex().gap_1().items_center();
+                    for host in hosts.iter().take(4) {
+                        row = row.child(host_icon(host, &self.favicons));
+                    }
+                    if hosts.len() > 4 {
+                        row = row.child(format!("+{}", hosts.len() - 4));
+                    }
+                    row.into_any_element()
+                }
+            }
+            (1, Some(Row::Item(g, i))) => {
+                let host = &self.tree.groups[*g].items[*i].host;
+                h_flex()
+                    .gap_1()
+                    .items_center()
+                    .child(host_icon(host, &self.favicons))
+                    .child(host.clone())
+                    .into_any_element()
+            }
             (PROGRESS_COL, Some(_)) if self.kind == Kind::Downloads => {
                 let value = self.tree.progress(row_ix).map_or(0., |p| p * 100.);
                 h_flex()
@@ -334,6 +363,9 @@ impl TableDelegate for TreeTable {
                     )
                     .child(text)
                     .into_any_element()
+            }
+            (3, Some(row)) if self.kind == Kind::Grabber => {
+                render_availability_cell(&self.tree, row, cx.theme().muted_foreground)
             }
             _ => text.into_any_element(),
         }
@@ -500,5 +532,53 @@ impl TableDelegate for AccountTable {
                     .ok();
             }))
         })
+    }
+}
+
+fn render_availability_cell(tree: &Tree, row: &Row, muted: Hsla) -> AnyElement {
+    match *row {
+        Row::Package(g) => {
+            let (online, offline, total) = tree.groups[g].availability_counts();
+            if total == 0 {
+                return String::new().into_any_element();
+            }
+            let (icon, color) = if online == total {
+                (IconName::Check, rgb(0x0022_c55e).into())
+            } else if offline == total {
+                (IconName::CircleX, rgb(0x00ef_4444).into())
+            } else {
+                (IconName::CircleAlert, muted)
+            };
+            h_flex()
+                .gap_1()
+                .items_center()
+                .child(Icon::new(icon).size_4().text_color(color))
+                .child(format!("{online}/{total} online"))
+                .into_any_element()
+        }
+        Row::Item(g, i) => match tree.groups[g].items[i].online {
+            Availability::Online => Icon::new(IconName::Check)
+                .size_4()
+                .text_color(rgb(0x0022_c55e))
+                .into_any_element(),
+            Availability::Offline { status: Some(code) } => h_flex()
+                .gap_1()
+                .items_center()
+                .child(
+                    Icon::new(IconName::CircleX)
+                        .size_4()
+                        .text_color(rgb(0x00ef_4444)),
+                )
+                .child(code.to_string())
+                .into_any_element(),
+            Availability::Offline { status: None } => Icon::new(IconName::CircleX)
+                .size_4()
+                .text_color(rgb(0x00ef_4444))
+                .into_any_element(),
+            Availability::Unknown => Icon::new(IconName::CircleAlert)
+                .size_4()
+                .text_color(muted)
+                .into_any_element(),
+        },
     }
 }

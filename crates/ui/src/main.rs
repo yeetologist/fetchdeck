@@ -1,5 +1,6 @@
 //! `FetchDeck` desktop app (GPUI shell over the in-process or remote core).
 
+mod favicons;
 mod shell;
 mod state;
 mod tables;
@@ -138,7 +139,7 @@ fn shutdown(rt: &Handle, core: &CoreClient) {
 
 fn run(mode: LaunchMode) -> Result<(), BoxError> {
     let rt = Runtime::new()?;
-    let (core, remote, token_path) = match mode {
+    let (core, remote, token_path, favicon_dir) = match mode {
         LaunchMode::Local => {
             let data = data_dir();
             let core = rt.block_on(open_core(&data))?;
@@ -163,12 +164,13 @@ fn run(mode: LaunchMode) -> Result<(), BoxError> {
                     }
                 }
             }
-            (core, false, Some(data.join("api-token")))
+            let favicons = Some(data.join("favicons"));
+            (core, false, Some(data.join("api-token")), favicons)
         }
         LaunchMode::Remote { url, token } => {
             let core = rt.block_on(CoreClient::connect(url, token))?;
             drop(core.spawn_clipboard_monitor());
-            (core, true, None)
+            (core, true, None, Some(data_dir().join("favicons")))
         }
     };
     let config = rt.block_on(core.config());
@@ -194,7 +196,18 @@ fn run(mode: LaunchMode) -> Result<(), BoxError> {
                 ..WindowOptions::default()
             };
             if let Err(e) = gpui_kit::open_window(options, cx, |window, cx| {
-                cx.new(|cx| Shell::new(core, handle, &config, remote, token_path, window, cx))
+                cx.new(|cx| {
+                    Shell::new(
+                        core,
+                        handle,
+                        &config,
+                        remote,
+                        token_path,
+                        favicon_dir,
+                        window,
+                        cx,
+                    )
+                })
             }) {
                 tracing::error!("cannot open window: {e}");
                 cx.quit();

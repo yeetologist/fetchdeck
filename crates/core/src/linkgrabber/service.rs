@@ -21,7 +21,9 @@ use crate::engine::http::{DownloadError, HttpDownloadEngine};
 use crate::linkgrabber::extract::{ExtractedLink, extract_urls};
 use crate::linkgrabber::filter::{FilterContext, FilterDecision, LinkFilterEngine};
 use crate::linkgrabber::naming::ParsedFilename;
-use crate::linkgrabber::rules::{PackageRuleEngine, group_into_packages};
+use crate::linkgrabber::rules::{
+    PACKAGE_NAME_VAR, PackageRuleEngine, contains_package_name_var, group_into_packages,
+};
 use crate::linkgrabber::{
     Availability, CoveredDomains, GrabbedLink, GrabbedPackage, domain_covers,
 };
@@ -59,6 +61,7 @@ pub struct LinkGrabberService {
     filter: LinkFilterEngine,
     rules: PackageRuleEngine,
     default_download_dir: String,
+    subfolder_by_package: bool,
     max_concurrent_checks: usize,
     dlc_resolver: Option<Arc<dyn DlcKeyResolver + Send + Sync>>,
     dlc_key_service_url: Option<String>,
@@ -75,6 +78,7 @@ impl LinkGrabberService {
             filter: LinkFilterEngine::default(),
             rules: PackageRuleEngine::default(),
             default_download_dir: default_download_dir.into(),
+            subfolder_by_package: false,
             max_concurrent_checks: DEFAULT_MAX_CONCURRENT_CHECKS,
             dlc_resolver: None,
             dlc_key_service_url: None,
@@ -105,6 +109,11 @@ impl LinkGrabberService {
     /// Folder given to new packages (follows `AppConfig.default_download_dir`).
     pub fn set_default_download_dir(&mut self, dir: impl Into<String>) {
         self.default_download_dir = dir.into();
+    }
+
+    /// When enabled, new packages inherit `<default_download_dir>/<fd:packagename>` as a template.
+    pub const fn set_subfolder_by_package(&mut self, enabled: bool) {
+        self.subfolder_by_package = enabled;
     }
 
     /// Configures or clears the remote HTTP/S DLC key service URL (ADR-007).
@@ -288,7 +297,17 @@ impl LinkGrabberService {
             }
         }
 
-        let packages = group_into_packages(accepted, &self.default_download_dir, &self.rules);
+        let effective_default = if self.subfolder_by_package
+            && !contains_package_name_var(&self.default_download_dir)
+        {
+            Path::new(&self.default_download_dir)
+                .join(PACKAGE_NAME_VAR)
+                .display()
+                .to_string()
+        } else {
+            self.default_download_dir.clone()
+        };
+        let packages = group_into_packages(accepted, &effective_default, &self.rules);
         IngestReport {
             packages,
             filtered_out,

@@ -8,6 +8,7 @@ use std::sync::Arc;
 
 use base64::Engine;
 use fetchdeck_core::client::{CaptchaChallenge, CaptchaRequest, CoreClient, CoreError, CoreEvent};
+use fetchdeck_core::linkgrabber::naming::FileType;
 use fetchdeck_core::storage::{AppConfig, StagedLinkRecord};
 use fetchdeck_core::updater::{PRODUCTION_RELEASES_URL, latest_release};
 use gpui_kit::component::button::{Button, ButtonVariants};
@@ -20,7 +21,7 @@ use gpui_kit::component::switch::Switch;
 use gpui_kit::component::tab::TabBar;
 use gpui_kit::component::table::{DataTable, TableEvent, TableState};
 use gpui_kit::component::theme::ActiveTheme;
-use gpui_kit::component::{Disableable, Sizable, WindowExt, h_flex, v_flex};
+use gpui_kit::component::{Disableable, Icon, IconName, Sizable, WindowExt, h_flex, v_flex};
 use gpui_kit::{
     AppContext, ClipboardItem, Context, Entity, ExternalPaths, Image, ImageFormat,
     InteractiveElement, IntoElement, ParentElement, PathPromptOptions, Render, Styled,
@@ -28,6 +29,10 @@ use gpui_kit::{
 };
 use tokio::runtime::Handle;
 use tokio::sync::broadcast::error::RecvError;
+
+use crate::favicons::{
+    FaviconEntry, FaviconMap, fetch_favicon, host_icon, new_favicon_map, normalize_host,
+};
 
 use crate::state::{
     ACCOUNTS_TAB, AUTO_EXTRACT_CHOICES, COLLISION_POLICIES, GrabberViews, Group, LINKGRABBER_TAB,
@@ -100,6 +105,9 @@ pub struct Shell {
     prop_form: Option<PropertiesForm>,
     show_properties: bool,
     show_views: bool,
+    favicons: FaviconMap,
+    favicon_dir: Option<PathBuf>,
+    favicon_http: reqwest::Client,
     _subscriptions: Vec<Subscription>,
     token_path: Option<PathBuf>,
     /// Settings choices without an input entity; only loaded at start and after Save.
@@ -107,18 +115,21 @@ pub struct Shell {
 }
 
 impl Shell {
+    #[allow(clippy::too_many_arguments)]
     pub fn new(
         core: CoreClient,
         rt: Handle,
         config: &AppConfig,
         remote: bool,
         token_path: Option<PathBuf>,
+        favicon_dir: Option<PathBuf>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
         let me = cx.weak_entity();
+        let favicons = new_favicon_map();
         let table = |kind, window: &mut Window, cx: &mut Context<Self>| {
-            let delegate = TreeTable::new(kind, remote, me.clone());
+            let delegate = TreeTable::new(kind, remote, Arc::clone(&favicons), me.clone());
             cx.new(|cx| {
                 TableState::new(delegate, window, cx)
                     .col_selectable(false)
@@ -173,6 +184,9 @@ impl Shell {
             prop_form: None,
             show_properties: true,
             show_views: true,
+            favicons,
+            favicon_dir,
+            favicon_http: reqwest::Client::new(),
             _subscriptions: subscriptions,
             token_path,
             form: initial_form.clone(),
@@ -324,6 +338,12 @@ impl Shell {
             |this, (downloads, staged, accounts, hosters, captchas, config), cx| {
                 this.state.load(&config);
                 this.state.captchas = captchas;
+                let hosts: Vec<String> = downloads
+                    .iter()
+                    .flat_map(|p| p.items.iter().map(|i| i.host.clone()))
+                    .chain(staged.iter().map(|r| r.link.host.clone()))
+                    .collect();
+                this.ensure_favicons(hosts, cx);
                 this.staged = staged;
                 this.state.views.prune(&this.staged);
                 load_table(&this.downloads, download_groups(&downloads), cx);
@@ -349,6 +369,43 @@ impl Shell {
                 this.account_hosters = hosters;
             },
         );
+    }
+
+    fn ensure_favicons(&self, hosts: impl IntoIterator<Item = String>, cx: &mut Context<Self>) {
+        let mut to_fetch = Vec::new();
+        if let Ok(mut map) = self.favicons.write() {
+            for raw in hosts {
+                if let Some(norm) = normalize_host(&raw)
+                    && !map.contains_key(&norm)
+                {
+                    map.insert(norm.clone(), FaviconEntry::Loading);
+                    to_fetch.push(norm);
+                }
+            }
+        }
+        for host in to_fetch {
+            let client = self.favicon_http.clone();
+            let cache_dir = self.favicon_dir.clone();
+            let map = Arc::clone(&self.favicons);
+            let fetch_host = host.clone();
+            let task = self.rt.spawn(async move {
+                fetch_favicon(&client, cache_dir.as_deref(), &fetch_host).await
+            });
+            cx.spawn(async move |this, cx| {
+                let image = task.await.ok().flatten();
+                let entry = image.map_or(FaviconEntry::Missing, FaviconEntry::Loaded);
+                if let Ok(mut guard) = map.write() {
+                    guard.insert(host, entry);
+                }
+                this.update(cx, |this, cx| {
+                    this.downloads.update(cx, |_, cx| cx.notify());
+                    this.grabber.update(cx, |_, cx| cx.notify());
+                    cx.notify();
+                })
+                .ok();
+            })
+            .detach();
+        }
     }
 
     fn solve_captcha(&mut self, id: String, answer: Option<String>, cx: &mut Context<Self>) {
@@ -1185,15 +1242,14 @@ impl Shell {
     }
 
     fn read_form(&self, cx: &Context<Self>) -> SettingsForm {
-        SettingsForm {
-            download_dir: self.dir.read(cx).value().to_string(),
-            max_concurrent: self.max_concurrent.read(cx).value().to_string(),
-            max_chunks: self.max_chunks.read(cx).value().to_string(),
-            passwords: self.passwords.read(cx).value().to_string(),
-            dlc_key_service_url: self.dlc_url.read(cx).value().to_string(),
-            api_bind: self.api_bind.read(cx).value().to_string(),
-            ..self.form.clone()
-        }
+        let mut form = self.form.clone();
+        form.download_dir = self.dir.read(cx).value().to_string();
+        form.max_concurrent = self.max_concurrent.read(cx).value().to_string();
+        form.max_chunks = self.max_chunks.read(cx).value().to_string();
+        form.passwords = self.passwords.read(cx).value().to_string();
+        form.dlc_key_service_url = self.dlc_url.read(cx).value().to_string();
+        form.api_bind = self.api_bind.read(cx).value().to_string();
+        form
     }
 
     /// Merges the form onto a fresh config so toolbar changes and hidden fields survive.
@@ -1540,8 +1596,52 @@ impl Shell {
 
     fn views_sidebar(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let types = GrabberViews::file_type_counts(&self.staged);
-        let hosters = GrabberViews::hoster_counts(&self.staged);
-        let mut panel = v_flex()
+        let mut type_section = v_flex().gap_1().child(
+            Checkbox::new("views-file-types")
+                .label("File Types")
+                .checked(self.state.views.file_types_enabled)
+                .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                    this.state.views.file_types_enabled = *checked;
+                    this.reload_grabber(cx);
+                    cx.notify();
+                })),
+        );
+        if self.state.views.file_types_enabled {
+            for (ix, (ft, count)) in types.into_iter().enumerate() {
+                let visible = self.state.views.is_type_visible(ft);
+                type_section = type_section.child(
+                    h_flex()
+                        .pl_4()
+                        .justify_between()
+                        .items_center()
+                        .gap_2()
+                        .child(
+                            h_flex()
+                                .gap_1()
+                                .items_center()
+                                .child(
+                                    Icon::new(file_type_icon(ft))
+                                        .size_4()
+                                        .text_color(cx.theme().muted_foreground),
+                                )
+                                .child(
+                                    Checkbox::new(("views-ft", ix))
+                                        .label(file_type_label(ft))
+                                        .checked(visible)
+                                        .on_click(cx.listener(
+                                            move |this, checked: &bool, _, cx| {
+                                                this.state.views.set_type_visible(ft, *checked);
+                                                this.reload_grabber(cx);
+                                                cx.notify();
+                                            },
+                                        )),
+                                ),
+                        )
+                        .child(Label::new(count.to_string())),
+                );
+            }
+        }
+        v_flex()
             .w(px(230.))
             .h_full()
             .gap_3()
@@ -1563,40 +1663,13 @@ impl Shell {
                                 cx.notify();
                             })),
                     ),
-            );
-        let mut type_section = v_flex().gap_1().child(
-            Checkbox::new("views-file-types")
-                .label("File Types")
-                .checked(self.state.views.file_types_enabled)
-                .on_click(cx.listener(|this, checked: &bool, _, cx| {
-                    this.state.views.file_types_enabled = *checked;
-                    this.reload_grabber(cx);
-                    cx.notify();
-                })),
-        );
-        if self.state.views.file_types_enabled {
-            for (ix, (ft, count)) in types.into_iter().enumerate() {
-                let visible = self.state.views.is_type_visible(ft);
-                type_section = type_section.child(
-                    h_flex()
-                        .pl_4()
-                        .justify_between()
-                        .items_center()
-                        .gap_2()
-                        .child(
-                            Checkbox::new(("views-ft", ix))
-                                .label(file_type_label(ft))
-                                .checked(visible)
-                                .on_click(cx.listener(move |this, checked: &bool, _, cx| {
-                                    this.state.views.set_type_visible(ft, *checked);
-                                    this.reload_grabber(cx);
-                                    cx.notify();
-                                })),
-                        )
-                        .child(Label::new(count.to_string())),
-                );
-            }
-        }
+            )
+            .child(type_section)
+            .child(self.views_hoster_section(cx))
+    }
+
+    fn views_hoster_section(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let hosters = GrabberViews::hoster_counts(&self.staged);
         let mut host_section = v_flex().gap_1().child(
             Checkbox::new("views-hosters")
                 .label("Hoster")
@@ -1618,21 +1691,30 @@ impl Shell {
                         .items_center()
                         .gap_2()
                         .child(
-                            Checkbox::new(("views-host", ix))
-                                .label(host)
-                                .checked(visible)
-                                .on_click(cx.listener(move |this, checked: &bool, _, cx| {
-                                    this.state.views.set_hoster_visible(&host_click, *checked);
-                                    this.reload_grabber(cx);
-                                    cx.notify();
-                                })),
+                            h_flex()
+                                .gap_1()
+                                .items_center()
+                                .child(host_icon(&host, &self.favicons))
+                                .child(
+                                    Checkbox::new(("views-host", ix))
+                                        .label(host)
+                                        .checked(visible)
+                                        .on_click(cx.listener(
+                                            move |this, checked: &bool, _, cx| {
+                                                this.state
+                                                    .views
+                                                    .set_hoster_visible(&host_click, *checked);
+                                                this.reload_grabber(cx);
+                                                cx.notify();
+                                            },
+                                        )),
+                                ),
                         )
                         .child(Label::new(count.to_string())),
                 );
             }
         }
-        panel = panel.child(type_section).child(host_section);
-        panel
+        host_section
     }
 
     fn downloads_view(&self, cx: &mut Context<Self>) -> impl IntoElement {
@@ -1846,6 +1928,15 @@ impl Shell {
                     .child(Label::new("Download folder"))
                     .child(dir_row),
             )
+            .child(
+                Checkbox::new("subfolder-by-package")
+                    .label("Create subfolder by package name (<fd:packagename>)")
+                    .checked(self.form.subfolder_by_package)
+                    .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                        this.form.subfolder_by_package = *checked;
+                        cx.notify();
+                    })),
+            )
             .child(field("Max concurrent downloads", &self.max_concurrent))
             .child(field("Max chunks per download", &self.max_chunks))
             .child(
@@ -1931,6 +2022,20 @@ impl Shell {
                     this.set_clipboard_monitor(*checked, cx);
                 })),
         )
+    }
+}
+
+const fn file_type_icon(ft: FileType) -> IconName {
+    match ft {
+        FileType::Video => IconName::Play,
+        FileType::Audio => IconName::Mic,
+        FileType::Archive => IconName::Inbox,
+        FileType::Image => IconName::Frame,
+        FileType::Document => IconName::FileText,
+        FileType::Executable => IconName::SquareTerminal,
+        FileType::Subtitle => IconName::BookOpen,
+        FileType::Hash => IconName::Asterisk,
+        FileType::Unknown => IconName::File,
     }
 }
 

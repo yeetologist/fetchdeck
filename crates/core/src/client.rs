@@ -214,6 +214,7 @@ impl CoreClient {
         let engine = HttpDownloadEngine::new(limiter.clone())?;
         let mut grabber =
             LinkGrabberService::new(engine.clone(), config.default_download_dir.clone());
+        grabber.set_subfolder_by_package(config.subfolder_by_package);
         grabber.set_dlc_key_service_url(config.dlc_key_service_url.clone());
         if let Some(host) = &plugins {
             grabber = grabber.with_plugins(Arc::clone(host));
@@ -571,6 +572,7 @@ impl CoreClient {
         {
             let mut grabber = core.grabber.lock().await;
             grabber.set_default_download_dir(config.default_download_dir.clone());
+            grabber.set_subfolder_by_package(config.subfolder_by_package);
             grabber.set_dlc_key_service_url(config.dlc_key_service_url.clone());
         }
         *core.config.write().await = config;
@@ -1083,12 +1085,14 @@ impl LocalCore {
                     passwords.push(pw.clone());
                 }
             }
+            let resolved_folder =
+                crate::linkgrabber::rules::resolve_download_folder(&folder, &name);
             let package_id = new_id();
             store
                 .upsert_package(&DownloadPackageRecord {
                     id: package_id.clone(),
                     name,
-                    download_folder: folder,
+                    download_folder: resolved_folder,
                     comment: None,
                     created_at: now(),
                     sort_order: base_order.saturating_add(offset),
@@ -1189,7 +1193,11 @@ impl LocalCore {
                         DownloadStatus::Running | DownloadStatus::Extracting
                     )
             };
-            if clean.download_folder != package.download_folder && items.iter().any(is_active) {
+            let resolved_folder = crate::linkgrabber::rules::resolve_download_folder(
+                &clean.download_folder,
+                &clean.package_name,
+            );
+            if resolved_folder != package.download_folder && items.iter().any(is_active) {
                 return Err(CoreError::InvalidInput(
                     "cannot change folder while package is active".to_owned(),
                 ));
@@ -1206,7 +1214,7 @@ impl LocalCore {
             }
             // shortcut: completed files on disk are not moved or renamed when metadata is edited; upgrade if post-download file management is added.
             package.name = clean.package_name;
-            package.download_folder = clean.download_folder;
+            package.download_folder = resolved_folder;
             package.passwords = clean.passwords;
             store.upsert_package(&package).await?;
             let ts = now();

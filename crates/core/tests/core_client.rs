@@ -761,3 +761,76 @@ async fn reorder_packages_persists_sort_order() {
         .collect();
     assert_eq!(after, desired);
 }
+
+#[tokio::test]
+async fn subfolder_by_package_keeps_template_in_grabber_and_expands_on_confirm() {
+    use fetchdeck_core::client::PropertiesUpdate;
+    use fetchdeck_core::linkgrabber::rules::{PACKAGE_NAME_VAR, resolve_download_folder};
+
+    assert_eq!(
+        resolve_download_folder("/dl/<fd:packagename>", "My:Bad/Pkg"),
+        "/dl/My_Bad_Pkg"
+    );
+    assert_eq!(
+        resolve_download_folder("/dl/<packagename>", "Clean"),
+        "/dl/Clean"
+    );
+    assert_eq!(resolve_download_folder("/dl/fixed", "Clean"), "/dl/fixed");
+
+    let base = file_server(HashMap::from([("/f/clip.mp4".to_owned(), body(32, 1))])).await;
+    let dir = temp_dir("subfolder");
+    let out = dir.join("out");
+    let core = open_core(&dir.join("q.db"), &out, None).await;
+    let mut cfg = core.config().await;
+    cfg.subfolder_by_package = true;
+    core.update_config(cfg).await.expect("enable subfolder");
+
+    core.add_links(&format!("{base}/f/clip.mp4"))
+        .await
+        .expect("add");
+    let staged = core.link_grabber().await.expect("staged");
+    assert_eq!(staged.len(), 1);
+    assert!(staged[0].download_folder.contains(PACKAGE_NAME_VAR));
+
+    // Renaming package in LinkGrabber keeps the live template, which expands to the new name on confirm.
+    core.update_staged_properties(
+        &staged[0].package_name,
+        None,
+        PropertiesUpdate {
+            package_name: "RenamedAlbum".into(),
+            download_folder: staged[0].download_folder.clone(),
+            filename: None,
+            passwords: vec![],
+            auto_extract: None,
+        },
+    )
+    .await
+    .expect("rename staged");
+    core.confirm_all().await.expect("confirm");
+
+    let dl = core.downloads().await.expect("downloads");
+    assert_eq!(
+        dl[0].package.download_folder,
+        out.join("RenamedAlbum").display().to_string()
+    );
+
+    // Explicit <fd:packagename> in Downloads properties also expands immediately.
+    core.update_download_properties(
+        &dl[0].package.id,
+        None,
+        PropertiesUpdate {
+            package_name: "FinalAlbum".into(),
+            download_folder: out.join(PACKAGE_NAME_VAR).display().to_string(),
+            filename: None,
+            passwords: vec![],
+            auto_extract: None,
+        },
+    )
+    .await
+    .expect("update dl");
+    let dl = core.downloads().await.expect("downloads after");
+    assert_eq!(
+        dl[0].package.download_folder,
+        out.join("FinalAlbum").display().to_string()
+    );
+}

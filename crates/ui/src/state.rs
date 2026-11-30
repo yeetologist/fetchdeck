@@ -162,6 +162,32 @@ impl Group {
             None
         }
     }
+
+    #[must_use]
+    pub fn unique_hosts(&self) -> Vec<String> {
+        let mut out = Vec::new();
+        for item in &self.items {
+            if !item.host.is_empty() && !out.contains(&item.host) {
+                out.push(item.host.clone());
+            }
+        }
+        out
+    }
+
+    /// `(online, offline, total)` availability counts across this package's items.
+    #[must_use]
+    pub fn availability_counts(&self) -> (usize, usize, usize) {
+        let mut online = 0usize;
+        let mut offline = 0usize;
+        for item in &self.items {
+            match item.online {
+                Availability::Online => online += 1,
+                Availability::Offline { .. } => offline += 1,
+                Availability::Unknown => {}
+            }
+        }
+        (online, offline, self.items.len())
+    }
     fn size(&self) -> Option<u64> {
         self.items.iter().map(|i| i.size).sum()
     }
@@ -767,15 +793,26 @@ impl Tree {
                     0 => group.name.clone(),
                     1 => format!("{} links", group.items.len()),
                     2 => group.size().map_or_else(String::new, format_bytes),
-                    4 => group
-                        .items
-                        .first()
-                        .map_or_else(String::new, |i| i.folder.clone()),
+                    3 => {
+                        let (online, _, total) = group.availability_counts();
+                        if total == 0 {
+                            String::new()
+                        } else {
+                            format!("{online}/{total} online")
+                        }
+                    }
+                    4 => group.items.first().map_or_else(String::new, |i| {
+                        fetchdeck_core::linkgrabber::rules::resolve_download_folder(
+                            &i.folder,
+                            &group.name,
+                        )
+                    }),
                     _ => String::new(),
                 }
             }
             Some(Row::Item(g, i)) => {
-                let item = &self.groups[*g].items[*i];
+                let group = &self.groups[*g];
+                let item = &group.items[*i];
                 match col {
                     0 => item.name.clone(),
                     1 => item.host.clone(),
@@ -786,7 +823,10 @@ impl Tree {
                         Availability::Offline { status: None } => "offline".to_owned(),
                         Availability::Unknown => "unknown".to_owned(),
                     },
-                    4 => item.folder.clone(),
+                    4 => fetchdeck_core::linkgrabber::rules::resolve_download_folder(
+                        &item.folder,
+                        &group.name,
+                    ),
                     _ => String::new(),
                 }
             }
@@ -1323,10 +1363,17 @@ fn speed_label(speed: u64) -> String {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ConnectionMode {
+    Local,
+    Remote,
+}
+
 /// Settings fields as typed; only [`SettingsForm::merge`] turns them into config.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SettingsForm {
     pub download_dir: String,
+    pub subfolder_by_package: bool,
     pub max_concurrent: String,
     pub max_chunks: String,
     pub collision: CollisionPolicy,
@@ -1335,13 +1382,14 @@ pub struct SettingsForm {
     pub dlc_key_service_url: String,
     pub api_enabled: bool,
     pub api_bind: String,
-    pub remote: bool,
+    mode: ConnectionMode,
 }
 
 impl SettingsForm {
     pub fn from_config(config: &AppConfig) -> Self {
         Self {
             download_dir: config.default_download_dir.clone(),
+            subfolder_by_package: config.subfolder_by_package,
             max_concurrent: config.max_concurrent_downloads.to_string(),
             max_chunks: config.max_chunks_per_download.to_string(),
             collision: config.collision_policy,
@@ -1352,24 +1400,28 @@ impl SettingsForm {
             api_bind: config
                 .api_bind
                 .map_or_else(|| DEFAULT_API_BIND.to_owned(), |addr| addr.to_string()),
-            remote: false,
+            mode: ConnectionMode::Local,
         }
     }
 
     #[must_use]
     pub const fn with_remote(mut self, remote: bool) -> Self {
-        self.remote = remote;
+        self.mode = if remote {
+            ConnectionMode::Remote
+        } else {
+            ConnectionMode::Local
+        };
         self
     }
 
     #[must_use]
     pub const fn can_browse_download_dir(&self) -> bool {
-        !self.remote
+        matches!(self.mode, ConnectionMode::Local)
     }
 
     #[must_use]
     pub const fn show_api_settings(&self) -> bool {
-        !self.remote
+        matches!(self.mode, ConnectionMode::Local)
     }
 
     /// Validates and writes the form fields onto `fresh`, leaving every other field as the core has it.
@@ -1379,6 +1431,7 @@ impl SettingsForm {
             return Err("Download folder must not be empty".to_owned());
         }
         dir.clone_into(&mut fresh.default_download_dir);
+        fresh.subfolder_by_package = self.subfolder_by_package;
         fresh.max_concurrent_downloads =
             positive(&self.max_concurrent, "Max concurrent downloads")?;
         fresh.max_chunks_per_download = positive(&self.max_chunks, "Max chunks per download")?;
@@ -1393,7 +1446,7 @@ impl SettingsForm {
             .collect();
         fresh.dlc_key_service_url =
             parse_optional_http_url(&self.dlc_key_service_url, "DLC key service URL")?;
-        if !self.remote {
+        if matches!(self.mode, ConnectionMode::Local) {
             fresh.api_bind = if self.api_enabled {
                 let raw = self.api_bind.trim();
                 let addr = raw.parse::<SocketAddr>().map_err(|_| {
@@ -2266,6 +2319,56 @@ mod tests {
         // Ctrl+A selects every visible row.
         tree.select_all();
         assert_eq!(tree.selected_rows(), [0, 1, 2, 3, 4]);
+    }
+
+    #[test]
+    fn group_hosts_availability_and_resolved_folder_preview() {
+        let mut tree = Tree::new(false);
+        let pkg = Group {
+            key: "Album".into(),
+            name: "Album".into(),
+            folder: "/dl/<fd:packagename>".into(),
+            items: vec![
+                ItemRow {
+                    id: "1".into(),
+                    name: "a.mp4".into(),
+                    host: "bunkr.cr".into(),
+                    online: Availability::Online,
+                    folder: "/dl/<fd:packagename>".into(),
+                    ..ItemRow::default()
+                },
+                ItemRow {
+                    id: "2".into(),
+                    name: "b.mp4".into(),
+                    host: "gofile.io".into(),
+                    online: Availability::Offline { status: Some(404) },
+                    folder: "/dl/<fd:packagename>".into(),
+                    ..ItemRow::default()
+                },
+                ItemRow {
+                    id: "3".into(),
+                    name: "c.mp4".into(),
+                    host: "bunkr.cr".into(),
+                    online: Availability::Online,
+                    folder: "/dl/<fd:packagename>".into(),
+                    ..ItemRow::default()
+                },
+            ],
+            ..Group::default()
+        };
+        assert_eq!(pkg.unique_hosts(), ["bunkr.cr", "gofile.io"]);
+        assert_eq!(pkg.availability_counts(), (2, 1, 3));
+
+        tree.set_groups(vec![pkg], None);
+        assert_eq!(tree.grabber_cell(0, 3), "2/3 online");
+        assert_eq!(tree.grabber_cell(0, 4), "/dl/Album");
+        assert_eq!(tree.grabber_cell(1, 4), "/dl/Album");
+
+        let mut form = SettingsForm::from_config(&AppConfig::default());
+        assert!(!form.subfolder_by_package);
+        form.subfolder_by_package = true;
+        let merged = form.merge(AppConfig::default()).expect("merge");
+        assert!(merged.subfolder_by_package);
     }
 
     #[test]
