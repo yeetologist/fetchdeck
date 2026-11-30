@@ -1,0 +1,99 @@
+[
+  {
+    "method": "GET",
+    "url": "https://uploadhaven.com/account/login",
+    "status": 200,
+    "finalUrl": "https://uploadhaven.com/account/login",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><form action=\"https://uploadhaven.com/account/login\" method=\"POST\"><input type=\"hidden\" name=\"_token\" value=\"logintok123\"><input type=\"email\" name=\"email\" value=\"\"><input type=\"password\" name=\"password\" value=\"\"></form></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://uploadhaven.com/account/login",
+    "bodyContains": ["password=sample-pass"],
+    "status": 200,
+    "finalUrl": "https://uploadhaven.com/account",
+    "headers": {
+      "content-type": "text/html",
+      "set-cookie": "uh_session=FAKESESSION01; Path=/; HttpOnly"
+    },
+    "text": "<html><body><a href=\"/account/logout\">Logout</a><span class=\"uh-badge-pro\">Premium</span><div class=\"uh-detail-label\">Next Billing Cycle</div><span class=\"uh-detail-value\">Jan 01, 2027</span></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://uploadhaven.com/account/login",
+    "bodyContains": ["password=freepass000"],
+    "status": 200,
+    "finalUrl": "https://uploadhaven.com/account",
+    "headers": {
+      "content-type": "text/html",
+      "set-cookie": "uh_session=FAKESESSION02; Path=/; HttpOnly"
+    },
+    "text": "<html><body><a href=\"/account/logout\">Logout</a><span class=\"uh-badge-free\">Free</span></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://uploadhaven.com/account/login",
+    "bodyContains": ["password=BADPASS0000"],
+    "status": 200,
+    "finalUrl": "https://uploadhaven.com/account/login",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><div class=\"alert\">These credentials do not match our records.</div><form action=\"https://uploadhaven.com/account/login\" method=\"POST\"><input type=\"hidden\" name=\"_token\" value=\"logintok124\"><input type=\"email\" name=\"email\" value=\"\"><input type=\"password\" name=\"password\" value=\"\"></form></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://uploadhaven.com/download/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "status": 200,
+    "finalUrl": "https://uploadhaven.com/download/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><div>File: sample-release.zip<br>Size: 42.5 MB</div><script>var seconds = 900;</script><form id=\"form-download\" action=\"https://uploadhaven.com/download/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\" method=\"POST\"><input type=\"hidden\" name=\"_token\" value=\"tok123\"><input type=\"hidden\" name=\"key\" value=\"key456\"><input type=\"hidden\" name=\"type\" value=\"premium\"></form></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://uploadhaven.com/download/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "bodyContains": ["type=premium"],
+    "status": 200,
+    "finalUrl": "https://uploadhaven.com/download/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><script>$(\"#downloadFile\").attr(\"src\", \"https://dl1.example.invalid/get/sample-release.zip?key=premium123\");</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://uploadhaven.com/download/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "status": 200,
+    "finalUrl": "https://uploadhaven.com/account/login",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><form action=\"https://uploadhaven.com/account/login\" method=\"POST\"><input type=\"email\" name=\"email\" value=\"\"><input type=\"password\" name=\"password\" value=\"\"></form></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://uploadhaven.com/download/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "status": 200,
+    "finalUrl": "https://uploadhaven.com/download/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><div>File: sample-release.zip<br>Size: 42.5 MB</div><script>var seconds = 1;</script><form id=\"form-download\" action=\"https://uploadhaven.com/download/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\" method=\"POST\"><input type=\"hidden\" name=\"_token\" value=\"tok123\"><input type=\"hidden\" name=\"key\" value=\"key456\"><input type=\"hidden\" name=\"type\" value=\"free\"></form></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://uploadhaven.com/download/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "bodyContains": ["type=free"],
+    "status": 200,
+    "finalUrl": "https://uploadhaven.com/download/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><script>$(\"#downloadFile\").attr(\"src\", \"https://dl1.example.invalid/get/sample-release.zip?key=free123\");</script></body></html>"
+  }
+]

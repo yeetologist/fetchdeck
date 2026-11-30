@@ -1,11 +1,14 @@
 import {
   collectFormFields,
+  cookieHeader,
   decodeHtmlEntities,
   encodeFormBody,
   parseHumanSize,
   resolveRelativeUrl,
 } from "../../lib/common.ts";
+import { loginOrInvalid } from "../../lib/multihost.ts";
 import {
+  accountError,
   blockedError,
   defineHosterPlugin,
   type HostContext,
@@ -14,6 +17,8 @@ import {
 
 const URL_PATTERN = "^https?://(?:www\\.)?filestore\\.to/\\?d=([A-Za-z0-9]+)(?:&.*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
+const LOGIN_PAGE = "https://filestore.to/login";
+const ACCOUNT_PAGE = "https://filestore.to/konto";
 const MAX_WAIT_SECS = 600;
 
 const OFFLINE_RE =
@@ -56,6 +61,7 @@ async function submitForm(
   ctx: HostContext,
   baseUrl: string,
   form: { action: string; fields: Map<string, string> },
+  session?: string,
 ): Promise<{ html: string; finalUrl: string }> {
   const target = form.action
     ? resolveRelativeUrl(baseUrl, decodeHtmlEntities(form.action))
@@ -63,12 +69,16 @@ async function submitForm(
   if (!target) {
     throw new Error("invalid filestore form action");
   }
+  const headers: Record<string, string> = {
+    "Content-Type": "application/x-www-form-urlencoded",
+    Referer: baseUrl,
+  };
+  if (session !== undefined) {
+    headers.Cookie = session;
+  }
   const resp = await ctx.http.fetch(target, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/x-www-form-urlencoded",
-      Referer: baseUrl,
-    },
+    headers,
     body: encodeFormBody(form.fields),
   });
   if (isChallenge(resp)) {
@@ -90,13 +100,92 @@ export default defineHosterPlugin({
   manifest: {
     id: "filestore",
     name: "Filestore.to",
-    version: "0.1.0",
+    version: "0.1.1",
     kind: "hoster",
     urlPatterns: [URL_PATTERN],
   },
 
   canHandle(url: string): boolean {
     return URL_RE.test(url);
+  },
+
+  // Website form (e-mail + password); the session cookies are kept for Premium accounts only.
+  login(ctx, account) {
+    return loginOrInvalid(async () => {
+      const page = await ctx.http.fetch(LOGIN_PAGE);
+      if (isChallenge(page)) {
+        throw blockedError();
+      }
+      if (page.status < 200 || page.status >= 300) {
+        throw new Error(`filestore.to login page returned HTTP ${page.status}`);
+      }
+      const form = ctx.html
+        .select(page.text, "form")
+        .find((element) => /name=["']Email["']/i.test(element.html));
+      const rawAction = form?.attrs.action?.trim();
+      const action = rawAction
+        ? resolveRelativeUrl(page.finalUrl || LOGIN_PAGE, decodeHtmlEntities(rawAction))
+        : undefined;
+      if (!form || !action) {
+        throw new Error("filestore.to login form not found");
+      }
+      const fields = collectFormFields(ctx, form.html);
+      fields.set("Email", account.username);
+      fields.set("Password", account.password);
+      const resp = await ctx.http.fetch(action, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          Referer: LOGIN_PAGE,
+        },
+        body: encodeFormBody(fields),
+      });
+      if (isChallenge(resp)) {
+        throw blockedError();
+      }
+      if (resp.status < 200 || resp.status >= 300) {
+        throw new Error(`filestore.to login returned HTTP ${resp.status}`);
+      }
+      const session = cookieHeader(resp.headers);
+      const accountResp = await ctx.http.fetch(
+        ACCOUNT_PAGE,
+        session === undefined ? {} : { headers: { Cookie: session } },
+      );
+      if (isChallenge(accountResp)) {
+        throw blockedError();
+      }
+      if (accountResp.status < 200 || accountResp.status >= 300) {
+        throw new Error(`filestore.to account page returned HTTP ${accountResp.status}`);
+      }
+      if (!/logout/i.test(accountResp.text)) {
+        // The login form coming back on the account page is a definite refusal.
+        if (/name=["']Password["']/i.test(accountResp.text)) {
+          throw accountError("invalid", "filestore.to rejected the login");
+        }
+        throw new Error("filestore.to login landed on an unknown page");
+      }
+      // A Premium account shows its end date here; there is no such block for free accounts.
+      const premiumRaw =
+        /Premium-Status\s*<\/small>\s*<div[^>]*class=["'][^"']*text-success[^"']*["'][^>]*>\s*([^<]+?)\s*Uhr/i.exec(
+          accountResp.text,
+        )?.[1];
+      const date =
+        /(\d{2})\.(\d{2})\.(\d{4})(?:\s*-\s*(\d{2}):(\d{2}))?/.exec(premiumRaw ?? "") ?? undefined;
+      return {
+        valid: true,
+        premium: premiumRaw !== undefined,
+        expiresAt: date
+          ? Date.UTC(
+              Number.parseInt(date[3], 10),
+              Number.parseInt(date[2], 10) - 1,
+              Number.parseInt(date[1], 10),
+              Number.parseInt(date[4] ?? "0", 10),
+              Number.parseInt(date[5] ?? "0", 10),
+            )
+          : undefined,
+        session: premiumRaw === undefined ? undefined : session,
+      };
+    });
   },
 
   async checkOnline(ctx, url) {
@@ -124,14 +213,18 @@ export default defineHosterPlugin({
     };
   },
 
-  async resolveDownload(ctx, url) {
+  async resolveDownload(ctx, url, account) {
     const match = URL_RE.exec(url);
     if (!match) {
       throw new Error("invalid filestore.to url");
     }
+    const session = account?.session;
     const fid = match[1];
     const pageUrl = `https://filestore.to/?d=${fid}`;
-    const resp = await ctx.http.fetch(pageUrl);
+    const resp = await ctx.http.fetch(
+      pageUrl,
+      session === undefined ? {} : { headers: { Cookie: session } },
+    );
     if (isChallenge(resp)) {
       throw blockedError();
     }
@@ -152,22 +245,23 @@ export default defineHosterPlugin({
 
     const form1 = findFormWithButton(ctx, html, />\s*Download\s*<\/button>/i);
     if (form1) {
-      const next = await submitForm(ctx, currentUrl, form1);
+      const next = await submitForm(ctx, currentUrl, form1, session);
       html = next.html;
       currentUrl = next.finalUrl;
     }
 
     const form2 = findFormWithButton(ctx, html, />\s*Download starten\s*<\/button>/i);
     if (form2) {
+      // A Premium account skips the countdown.
       const waitStr = /data-wait=["'](\d+)["']/i.exec(html)?.[1];
       const waitSecs = waitStr ? Number.parseInt(waitStr, 10) : 10;
-      if (Number.isFinite(waitSecs) && waitSecs > 0) {
+      if (session === undefined && Number.isFinite(waitSecs) && waitSecs > 0) {
         if (waitSecs > MAX_WAIT_SECS) {
           throw new Error("filestore.to wait time too long");
         }
         await ctx.wait(waitSecs);
       }
-      const next = await submitForm(ctx, currentUrl, form2);
+      const next = await submitForm(ctx, currentUrl, form2, session);
       html = next.html;
       currentUrl = next.finalUrl;
     }

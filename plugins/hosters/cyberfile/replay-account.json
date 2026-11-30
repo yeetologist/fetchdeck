@@ -1,0 +1,94 @@
+[
+  {
+    "method": "GET",
+    "url": "https://cyberfile.me/login",
+    "status": 200,
+    "finalUrl": "https://cyberfile.me/login",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><body><form id=\"form_login\" action=\"/ajax/_account_login.ajax.php\" method=\"POST\"><input type=\"hidden\" name=\"submitme\" value=\"1\"><input name=\"loginUsername\" value=\"\"><input type=\"password\" name=\"loginPassword\" value=\"\"></form></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://cyberfile.me/login",
+    "status": 200,
+    "finalUrl": "https://cyberfile.me/login",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><body><form id=\"form_login\" action=\"/ajax/_account_login.ajax.php\" method=\"POST\"><input name=\"loginUsername\" value=\"\"><input type=\"password\" name=\"loginPassword\" value=\"\"><div class=\"g-recaptcha\" data-sitekey=\"0xFAKERECAPTCHA\"></div></form></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://cyberfile.me/ajax/_account_login.ajax.php",
+    "bodyContains": ["loginPassword=sample-pass"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "set-cookie": "PHPSESSID=FAKESESSION01; Path=/; HttpOnly"
+    },
+    "text": "{\"login_status\":\"success\",\"user_id\":1}"
+  },
+  {
+    "method": "POST",
+    "url": "https://cyberfile.me/ajax/_account_login.ajax.php",
+    "bodyContains": ["loginPassword=freepass000"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "set-cookie": "PHPSESSID=FAKESESSION02; Path=/; HttpOnly"
+    },
+    "text": "{\"login_status\":\"success\",\"user_id\":2}"
+  },
+  {
+    "method": "POST",
+    "url": "https://cyberfile.me/ajax/_account_login.ajax.php",
+    "bodyContains": ["loginPassword=BADPASS0000"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"login_status\":\"invalid\",\"error\":\"Your username and password are invalid\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://cyberfile.me/upgrade",
+    "status": 200,
+    "finalUrl": "https://cyberfile.me/upgrade",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><body><table><tr><td><strong>Account Type</strong></td><td>Premium</td></tr><tr><td>Reverts To Free Account:</td><td>01/01/2027 00:00:00</td></tr></table></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://cyberfile.me/upgrade",
+    "status": 200,
+    "finalUrl": "https://cyberfile.me/upgrade",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><body><table><tr><td><strong>Account Type</strong></td><td>Free</td></tr></table></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://cyberfile.me/AAAAAAAA",
+    "status": 200,
+    "finalUrl": "https://cyberfile.me/AAAAAAAA",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><head><title>sample-file.bin - CyberFile</title></head><body><div class=\"image-name-title\">sample-file.bin</div><button type=\"button\" onClick=\"openUrl('https://cdn.example.invalid/AAAAAAAA/sample-file.bin?download_token=tok123456'); return false;\">Download</button></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://cyberfile.me/AAAAAAAA",
+    "status": 200,
+    "finalUrl": "https://cyberfile.me/login",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><body><form id=\"form_login\" action=\"/ajax/_account_login.ajax.php\" method=\"POST\"><input name=\"loginUsername\" value=\"\"><input type=\"password\" name=\"loginPassword\" value=\"\"></form></body></html>"
+  }
+]

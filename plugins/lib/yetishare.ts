@@ -276,7 +276,11 @@ function isDirectDownloadUrl(url: string): boolean {
   return /[?&]download_token=/i.test(url);
 }
 
-function extractDownloadUrl(baseUrl: string, html: string, internalId?: string): string | null {
+export function extractDownloadUrl(
+  baseUrl: string,
+  html: string,
+  internalId?: string,
+): string | null {
   const openUrlMatch =
     /openUrl\(\s*['"]((?:https?:)?\/\/[^'"]*download_token=[^'"]+)['"]\s*\)/i.exec(html);
   const raw =

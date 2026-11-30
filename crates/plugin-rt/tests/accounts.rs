@@ -74,6 +74,14 @@ fn only_url(entries: Vec<RecordedResponse>, marker: &str) -> Vec<RecordedRespons
         .collect()
 }
 
+/// Keeps the replay entries whose recorded POST body holds `marker`.
+fn only_body(entries: Vec<RecordedResponse>, marker: &str) -> Vec<RecordedResponse> {
+    entries
+        .into_iter()
+        .filter(|e| e.body_contains.iter().any(|b| b.contains(marker)))
+        .collect()
+}
+
 fn creds(password: &str) -> Credentials {
     Credentials {
         username: "sample-user".to_owned(),
@@ -956,4 +964,365 @@ async fn nitroflare_free_account_uses_free_path() {
         .resolve_download_with("nitroflare", NITROFLARE_URL, "acc-1", &creds("FREEKEY0000"))
         .await;
     assert!(matches!(err, Err(PluginError::Captcha(_))), "{err:?}");
+}
+
+// ── uploadhaven: website form login, a Premium account skips the countdown ───────────────
+
+const UPLOADHAVEN_URL: &str = "https://uploadhaven.com/download/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+
+#[tokio::test]
+async fn uploadhaven_login_reports_premium() {
+    let mut entries = only_url(account_replay("uploadhaven"), "/account/login")
+        .into_iter()
+        .filter(|e| e.method == "GET")
+        .collect::<Vec<_>>();
+    entries.extend(only_body(
+        account_replay("uploadhaven"),
+        "password=sample-pass",
+    ));
+    let host = hoster_host("uploadhaven", entries).await;
+    let info = host
+        .login("uploadhaven", "acc-1", &creds("sample-pass"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(true));
+    assert_eq!(info.expires_at, Some(1_798_761_600_000));
+    assert_eq!(info.session.as_deref(), Some("uh_session=FAKESESSION01"));
+}
+
+#[tokio::test]
+async fn uploadhaven_premium_resolves_direct() {
+    // The replayed page carries a 900 s countdown: only the Premium path can skip it.
+    let mut entries = only(account_replay("uploadhaven"), "value=\"premium\"");
+    entries.extend(only_body(account_replay("uploadhaven"), "type=premium"));
+    let host = hoster_host("uploadhaven", entries).await;
+    let resolved = host
+        .resolve_download_with(
+            "uploadhaven",
+            UPLOADHAVEN_URL,
+            "acc-1",
+            &creds_with("sample-pass", "uh_session=FAKESESSION01"),
+        )
+        .await
+        .expect("resolve");
+    assert_eq!(
+        resolved.url,
+        "https://dl1.example.invalid/get/sample-release.zip?key=premium123"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample-release.zip"));
+}
+
+#[tokio::test]
+async fn uploadhaven_bad_credentials_are_invalid() {
+    let mut entries = only_url(account_replay("uploadhaven"), "/account/login")
+        .into_iter()
+        .filter(|e| e.method == "GET")
+        .collect::<Vec<_>>();
+    entries.extend(only_body(
+        account_replay("uploadhaven"),
+        "password=BADPASS0000",
+    ));
+    entries.extend(account_replay("uploadhaven").into_iter().filter(|e| {
+        e.method == "GET"
+            && e.final_url
+                .as_deref()
+                .is_some_and(|u| u.ends_with("/account/login"))
+            && e.url.contains("/download/")
+    }));
+    let host = hoster_host("uploadhaven", entries).await;
+    let info = host
+        .login("uploadhaven", "acc-1", &creds("BADPASS0000"))
+        .await
+        .expect("login");
+    assert!(!info.valid);
+    // A stored session the site no longer honours is `invalid`, so the core logs in once more.
+    assert_eq!(
+        resolve_kind(
+            &host,
+            "uploadhaven",
+            UPLOADHAVEN_URL,
+            &creds_with("sample-pass", "STALESESSION01")
+        )
+        .await,
+        AccountErrorKind::Invalid
+    );
+}
+
+#[tokio::test]
+async fn uploadhaven_free_account_uses_free_path() {
+    let mut entries = only_url(account_replay("uploadhaven"), "/account/login")
+        .into_iter()
+        .filter(|e| e.method == "GET")
+        .collect::<Vec<_>>();
+    entries.extend(only_body(
+        account_replay("uploadhaven"),
+        "password=freepass000",
+    ));
+    entries.extend(only(account_replay("uploadhaven"), "value=\"free\""));
+    entries.extend(only_body(account_replay("uploadhaven"), "type=free"));
+    let host = hoster_host("uploadhaven", entries).await;
+
+    let info = host
+        .login("uploadhaven", "acc-1", &creds("freepass000"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(false));
+    assert_eq!(info.session, None);
+
+    // No session: the free path still runs its countdown, then submits the free form.
+    let resolved = host
+        .resolve_download_with(
+            "uploadhaven",
+            UPLOADHAVEN_URL,
+            "acc-1",
+            &creds("freepass000"),
+        )
+        .await
+        .expect("resolve");
+    assert_eq!(
+        resolved.url,
+        "https://dl1.example.invalid/get/sample-release.zip?key=free123"
+    );
+}
+
+// ── filestore.to: website form login, a Premium account skips the countdown ──────────────
+
+const FILESTORE_URL: &str = "https://filestore.to/?d=AAAAAAAA";
+
+#[tokio::test]
+async fn filestore_login_reports_premium() {
+    let mut entries = only_url(account_replay("filestore"), "/login")
+        .into_iter()
+        .filter(|e| e.method == "GET")
+        .collect::<Vec<_>>();
+    entries.extend(only_body(
+        account_replay("filestore"),
+        "Password=sample-pass",
+    ));
+    entries.extend(only(account_replay("filestore"), "text-success"));
+    let host = hoster_host("filestore", entries).await;
+    let info = host
+        .login("filestore", "acc-1", &creds("sample-pass"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(true));
+    assert_eq!(info.expires_at, Some(1_798_761_600_000));
+    assert_eq!(info.session.as_deref(), Some("PHPSESSID=FAKESESSION01"));
+}
+
+#[tokio::test]
+async fn filestore_premium_resolves_direct() {
+    // The replayed second page demands a 900 s wait: only the Premium path can skip it.
+    let host = hoster_host(
+        "filestore",
+        only_url(account_replay("filestore"), "d=AAAAAAAA"),
+    )
+    .await;
+    let resolved = host
+        .resolve_download_with(
+            "filestore",
+            FILESTORE_URL,
+            "acc-1",
+            &creds_with("sample-pass", "PHPSESSID=FAKESESSION01"),
+        )
+        .await
+        .expect("resolve");
+    assert_eq!(
+        resolved.url,
+        "https://dl1.example.invalid/premium/AAAAAAAA/sample-pack.zip"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample-pack.zip"));
+}
+
+#[tokio::test]
+async fn filestore_bad_credentials_are_invalid() {
+    let mut entries = only_url(account_replay("filestore"), "/login")
+        .into_iter()
+        .filter(|e| e.method == "GET")
+        .collect::<Vec<_>>();
+    entries.extend(only_body(
+        account_replay("filestore"),
+        "Password=BADPASS0000",
+    ));
+    entries.extend(account_replay("filestore").into_iter().filter(|e| {
+        e.url.ends_with("/konto")
+            && e.final_url
+                .as_deref()
+                .is_some_and(|u| u.ends_with("/login"))
+    }));
+    let host = hoster_host("filestore", entries).await;
+    let info = host
+        .login("filestore", "acc-1", &creds("BADPASS0000"))
+        .await
+        .expect("login");
+    assert!(!info.valid);
+}
+
+#[tokio::test]
+async fn filestore_free_account_uses_free_path() {
+    let mut entries = only_url(account_replay("filestore"), "/login")
+        .into_iter()
+        .filter(|e| e.method == "GET")
+        .collect::<Vec<_>>();
+    entries.extend(only_body(
+        account_replay("filestore"),
+        "Password=freepass000",
+    ));
+    entries.extend(only(account_replay("filestore"), "Kein Premium"));
+    entries.extend(free_replay("filestore"));
+    let host = hoster_host("filestore", entries).await;
+
+    let info = host
+        .login("filestore", "acc-1", &creds("freepass000"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(false));
+    assert_eq!(info.session, None);
+
+    // No session: the free path still runs its countdown.
+    let resolved = host
+        .resolve_download_with(
+            "filestore",
+            "https://filestore.to/?d=SAMPLE1234",
+            "acc-1",
+            &creds("freepass000"),
+        )
+        .await
+        .expect("resolve");
+    assert_eq!(
+        resolved.url,
+        "https://dl1.example.invalid/free/SAMPLE1234/sample-pack.zip"
+    );
+}
+
+// ── cyberfile: website form login, a Premium account gets the tokenised link ─────────────
+
+const CYBERFILE_URL: &str = "https://cyberfile.me/AAAAAAAA";
+const CYBERFILE_DL: &str =
+    "https://cdn.example.invalid/AAAAAAAA/sample-file.bin?download_token=tok123456";
+
+#[tokio::test]
+async fn cyberfile_login_reports_premium() {
+    let mut entries = only_url(account_replay("cyberfile"), "/login")
+        .into_iter()
+        .filter(|e| e.method == "GET" && !e.text.contains("g-recaptcha"))
+        .collect::<Vec<_>>();
+    entries.extend(only_body(
+        account_replay("cyberfile"),
+        "loginPassword=sample-pass",
+    ));
+    entries.extend(only(account_replay("cyberfile"), ">Premium<"));
+    let host = hoster_host("cyberfile", entries).await;
+    let info = host
+        .login("cyberfile", "acc-1", &creds("sample-pass"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(true));
+    assert_eq!(info.expires_at, Some(1_798_761_600_000));
+    assert_eq!(info.session.as_deref(), Some("PHPSESSID=FAKESESSION01"));
+}
+
+#[tokio::test]
+async fn cyberfile_premium_resolves_direct() {
+    let host = hoster_host(
+        "cyberfile",
+        only(account_replay("cyberfile"), "download_token"),
+    )
+    .await;
+    let resolved = host
+        .resolve_download_with(
+            "cyberfile",
+            CYBERFILE_URL,
+            "acc-1",
+            &creds_with("sample-pass", "PHPSESSID=FAKESESSION01"),
+        )
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, CYBERFILE_DL);
+    assert_eq!(resolved.filename, None);
+}
+
+#[tokio::test]
+async fn cyberfile_bad_credentials_are_invalid() {
+    let mut entries = only_url(account_replay("cyberfile"), "/login")
+        .into_iter()
+        .filter(|e| e.method == "GET" && !e.text.contains("g-recaptcha"))
+        .collect::<Vec<_>>();
+    entries.extend(only_body(
+        account_replay("cyberfile"),
+        "loginPassword=BADPASS0000",
+    ));
+    entries.extend(account_replay("cyberfile").into_iter().filter(|e| {
+        e.method == "GET"
+            && e.url.ends_with("/AAAAAAAA")
+            && e.final_url
+                .as_deref()
+                .is_some_and(|u| u.ends_with("/login"))
+    }));
+    let host = hoster_host("cyberfile", entries).await;
+    let info = host
+        .login("cyberfile", "acc-1", &creds("BADPASS0000"))
+        .await
+        .expect("login");
+    assert!(!info.valid);
+    // A stored session the site no longer honours is `invalid`, so the core logs in once more.
+    assert_eq!(
+        resolve_kind(
+            &host,
+            "cyberfile",
+            CYBERFILE_URL,
+            &creds_with("sample-pass", "STALESESSION01")
+        )
+        .await,
+        AccountErrorKind::Invalid
+    );
+
+    // A login captcha is not a credential problem: it must surface as a plain error.
+    let captcha_host = hoster_host(
+        "cyberfile",
+        only(account_replay("cyberfile"), "g-recaptcha")
+            .into_iter()
+            .collect(),
+    )
+    .await;
+    let captcha = captcha_host
+        .login("cyberfile", "acc-1", &creds("sample-pass"))
+        .await;
+    assert!(captcha.is_err(), "{captcha:?}");
+}
+
+#[tokio::test]
+async fn cyberfile_free_account_uses_free_path() {
+    let mut entries = only_url(account_replay("cyberfile"), "/login")
+        .into_iter()
+        .filter(|e| e.method == "GET" && !e.text.contains("g-recaptcha"))
+        .collect::<Vec<_>>();
+    entries.extend(only_body(
+        account_replay("cyberfile"),
+        "loginPassword=freepass000",
+    ));
+    entries.extend(only(account_replay("cyberfile"), ">Free<"));
+    entries.extend(free_replay("cyberfile"));
+    let host = hoster_host("cyberfile", entries).await;
+
+    let info = host
+        .login("cyberfile", "acc-1", &creds("freepass000"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(false));
+    assert_eq!(info.session, None);
+
+    // No session: the free page plus its file_details call still resolve.
+    let resolved = host
+        .resolve_download_with("cyberfile", CYBERFILE_URL, "acc-1", &creds("freepass000"))
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, CYBERFILE_DL);
+    assert_eq!(resolved.filename.as_deref(), Some("sample-file.bin"));
 }

@@ -1,0 +1,123 @@
+[
+  {
+    "method": "GET",
+    "url": "https://filestore.to/login",
+    "status": 200,
+    "finalUrl": "https://filestore.to/login",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><form method=\"POST\" action=\"/login\"><input type=\"hidden\" name=\"_token\" value=\"logintok123\"><input name=\"Email\" value=\"\"><input type=\"password\" name=\"Password\" value=\"\"><button type=\"submit\">Anmelden</button></form></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://filestore.to/login",
+    "bodyContains": ["Password=sample-pass"],
+    "status": 200,
+    "finalUrl": "https://filestore.to/konto",
+    "headers": {
+      "content-type": "text/html",
+      "set-cookie": "PHPSESSID=FAKESESSION01; Path=/; HttpOnly"
+    },
+    "text": "<html><body><a href=\"/logout\">Abmelden</a></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://filestore.to/login",
+    "bodyContains": ["Password=freepass000"],
+    "status": 200,
+    "finalUrl": "https://filestore.to/konto",
+    "headers": {
+      "content-type": "text/html",
+      "set-cookie": "PHPSESSID=FAKESESSION02; Path=/; HttpOnly"
+    },
+    "text": "<html><body><a href=\"/logout\">Abmelden</a></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://filestore.to/login",
+    "bodyContains": ["Password=BADPASS0000"],
+    "status": 200,
+    "finalUrl": "https://filestore.to/login",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><div class=\"alert alert-danger\">E-Mail oder Passwort ist falsch</div><form method=\"POST\" action=\"/login\"><input name=\"Email\" value=\"\"><input type=\"password\" name=\"Password\" value=\"\"></form></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://filestore.to/konto",
+    "status": 200,
+    "finalUrl": "https://filestore.to/konto",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><a href=\"/logout\">Abmelden</a><small>Premium-Status</small><div class=\"value text-success\">01.01.2027 - 00:00 Uhr</div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://filestore.to/konto",
+    "status": 200,
+    "finalUrl": "https://filestore.to/konto",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><a href=\"/logout\">Abmelden</a><small>Premium-Status</small><div class=\"value\">Kein Premium</div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://filestore.to/konto",
+    "status": 200,
+    "finalUrl": "https://filestore.to/login",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><form method=\"POST\" action=\"/login\"><input name=\"Email\" value=\"\"><input type=\"password\" name=\"Password\" value=\"\"></form></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://filestore.to/?d=AAAAAAAA",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><div class=\"file\">sample-pack.zip</div><small>Dateigröße</small><div class=\"size\">2,5 MB</div><form method=\"POST\" action=\"/?d=AAAAAAAA\"><input type=\"hidden\" name=\"Aktion\" value=\"Download\"><button type=\"submit\">Download</button></form></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://filestore.to/?d=AAAAAAAA",
+    "bodyContains": ["Aktion=Download"],
+    "status": 200,
+    "text": "<html><body><div data-wait=\"900\"></div><form method=\"POST\" action=\"/?d=AAAAAAAA\"><input type=\"hidden\" name=\"Aktion\" value=\"Start\"><button type=\"submit\">Download starten</button></form></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://filestore.to/?d=AAAAAAAA",
+    "bodyContains": ["Aktion=Start"],
+    "status": 200,
+    "text": "<html><body><p>Download: <a href=\"https://dl1.example.invalid/premium/AAAAAAAA/sample-pack.zip\">hier</a></p></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://filestore.to/?d=FREESLOT1",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><div class=\"file\">sample-pack.zip</div><form method=\"POST\" action=\"/?d=FREESLOT1\"><input type=\"hidden\" name=\"Aktion\" value=\"Download\"><button type=\"submit\">Download</button></form></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://filestore.to/?d=FREESLOT1",
+    "bodyContains": ["Aktion=Download"],
+    "status": 200,
+    "text": "<html><body><div data-wait=\"1\"></div><form method=\"POST\" action=\"/?d=FREESLOT1\"><input type=\"hidden\" name=\"Aktion\" value=\"Start\"><button type=\"submit\">Download starten</button></form></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://filestore.to/?d=FREESLOT1",
+    "bodyContains": ["Aktion=Start"],
+    "status": 200,
+    "text": "<html><body><p>Download: <a href=\"https://dl1.example.invalid/free/FREESLOT1/sample-pack.zip\">hier</a></p></body></html>"
+  }
+]
