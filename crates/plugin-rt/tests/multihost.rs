@@ -216,6 +216,15 @@ async fn check_host_errors(host: &QuickJsHost, id: &str, key: &str, urls: &[&str
     }
 }
 
+/// Host whose replay keeps only the entries matching `keep` (e.g. the bad-account answers).
+async fn only(name: &str, keep: impl Fn(&RecordedResponse) -> bool) -> QuickJsHost {
+    let responses = replay(&format!("{name}/replay.json"))
+        .into_iter()
+        .filter(keep)
+        .collect();
+    multihost_host(name, responses).await
+}
+
 #[tokio::test]
 async fn alldebrid_login_reports_premium_and_hosts() {
     let host = by_status("alldebrid", false).await;
@@ -393,4 +402,201 @@ async fn cocoleech_resolves_download_link() {
 async fn cocoleech_bad_key_is_invalid() {
     let host = cocoleech().await;
     check_bad_key(&host, "cocoleech", "BADKEY00000").await;
+}
+
+// eSoubory logs in with e-mail + password and keeps the cloud token as its session.
+#[tokio::test]
+async fn esoubory_login_reports_premium_and_hosts() {
+    let host = multihost_host("esoubory", replay("esoubory/replay.json")).await;
+    let info = host
+        .login("esoubory", "acc-1", &token("sample-pass"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(true));
+    assert_eq!(info.traffic_left_bytes, Some(250 * 1024 * 1024));
+    assert_eq!(info.session.as_deref(), Some("FAKETOKEN0000"));
+    for domain in ["example.com", "ex.example.com", "down.example"] {
+        assert!(info.hosts.contains(&domain.to_owned()), "{:?}", info.hosts);
+    }
+}
+
+#[tokio::test]
+async fn esoubory_resolves_link() {
+    let host = multihost_host("esoubory", replay("esoubory/replay.json")).await;
+    let resolved = host
+        .resolve_download_with("esoubory", OK_URL, "acc-1", &token("sample-pass"))
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, DL_URL);
+    assert_eq!(resolved.filename, None);
+}
+
+#[tokio::test]
+async fn esoubory_bad_password_is_invalid() {
+    let host = multihost_host("esoubory", replay("esoubory/replay.json")).await;
+    let info = host
+        .login("esoubory", "acc-1", &token("BADPASS0000"))
+        .await
+        .expect("login");
+    assert!(!info.valid);
+    assert_eq!(
+        resolve_kind(&host, "esoubory", "BADPASS0000", OK_URL).await,
+        AccountErrorKind::Invalid
+    );
+}
+
+/// A stored session must resolve without any login request (the replay has only the filelink entry).
+#[tokio::test]
+async fn esoubory_stored_session_skips_login() {
+    let host = only("esoubory", |r| r.url.contains("/api/filelink")).await;
+    let creds = Credentials {
+        username: "sample-user".to_owned(),
+        password: "sample-pass".to_owned(),
+        session: Some("FAKETOKEN0000".to_owned()),
+    };
+    let resolved = host
+        .resolve_download_with("esoubory", OK_URL, "acc-1", &creds)
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, DL_URL);
+}
+
+#[tokio::test]
+async fn bestdebrid_login_reports_premium_and_hosts() {
+    let host = multihost_host("bestdebrid", replay("bestdebrid/replay.json")).await;
+    check_login(&host, "bestdebrid", "FAKEKEY0000", Some(1_798_761_600_000)).await;
+    let info = host
+        .login("bestdebrid", "acc-1", &token("FAKEKEY0000"))
+        .await
+        .expect("login");
+    assert!(!info.hosts.contains(&"down.example".to_owned()));
+}
+
+#[tokio::test]
+async fn bestdebrid_resolves_generated_link() {
+    let host = multihost_host("bestdebrid", replay("bestdebrid/replay.json")).await;
+    let resolved = host
+        .resolve_download_with("bestdebrid", OK_URL, "acc-1", &token("FAKEKEY0000"))
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, DL_URL);
+    assert_eq!(resolved.filename, None);
+}
+
+#[tokio::test]
+async fn bestdebrid_bad_key_is_invalid() {
+    let host = multihost_host("bestdebrid", replay("bestdebrid/replay.json")).await;
+    check_bad_key(&host, "bestdebrid", "BADKEY00000").await;
+}
+
+#[tokio::test]
+async fn bestdebrid_host_maintenance_is_host_unavailable() {
+    let host = multihost_host("bestdebrid", replay("bestdebrid/replay.json")).await;
+    check_host_errors(&host, "bestdebrid", "FAKEKEY0000", &[DOWN_URL]).await;
+}
+
+// Boxbit logs in with e-mail + password; the session holds its access token and user uuid.
+#[tokio::test]
+async fn boxbit_login_reports_premium_and_hosts() {
+    let host = multihost_host("boxbit", replay("boxbit/replay.json")).await;
+    let info = host
+        .login("boxbit", "acc-1", &token("sample-pass"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(true));
+    assert_eq!(info.expires_at, Some(1_798_761_600_000));
+    assert!(info.session.is_some());
+    for domain in ["example.com", "ex.example.com"] {
+        assert!(info.hosts.contains(&domain.to_owned()), "{:?}", info.hosts);
+    }
+    assert!(!info.hosts.contains(&"down.example".to_owned()));
+}
+
+#[tokio::test]
+async fn boxbit_resolves_requested_file() {
+    let host = multihost_host("boxbit", replay("boxbit/replay.json")).await;
+    let resolved = host
+        .resolve_download_with("boxbit", OK_URL, "acc-1", &token("sample-pass"))
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, DL_URL);
+    assert_eq!(resolved.filename.as_deref(), Some("sample-file.bin"));
+}
+
+#[tokio::test]
+async fn boxbit_bad_password_is_invalid() {
+    let host = multihost_host("boxbit", replay("boxbit/replay.json")).await;
+    let info = host
+        .login("boxbit", "acc-1", &token("BADKEY00000"))
+        .await
+        .expect("login");
+    assert!(!info.valid);
+    assert_eq!(
+        resolve_kind(&host, "boxbit", "BADKEY00000", OK_URL).await,
+        AccountErrorKind::Invalid
+    );
+}
+
+#[tokio::test]
+async fn boxbit_unsupported_filehost_is_host_unavailable() {
+    let host = multihost_host("boxbit", replay("boxbit/replay.json")).await;
+    check_host_errors(&host, "boxbit", "sample-pass", &[DOWN_URL]).await;
+}
+
+/// A stored session must resolve without any login request (the replay has only request-file).
+#[tokio::test]
+async fn boxbit_stored_session_skips_login() {
+    let full = multihost_host("boxbit", replay("boxbit/replay.json")).await;
+    let info = full
+        .login("boxbit", "acc-1", &token("sample-pass"))
+        .await
+        .expect("login");
+    let session = info.session.expect("session");
+    let host = only("boxbit", |r| r.url.contains("downloader/request-file")).await;
+    let creds = Credentials {
+        username: "sample-user".to_owned(),
+        password: "sample-pass".to_owned(),
+        session: Some(session),
+    };
+    let resolved = host
+        .resolve_download_with("boxbit", OK_URL, "acc-1", &creds)
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, DL_URL);
+}
+
+#[tokio::test]
+async fn cooldebrid_login_reports_premium_and_hosts() {
+    let host = multihost_host("cooldebrid", replay("cooldebrid/replay.json")).await;
+    check_login(&host, "cooldebrid", "FAKEKEY0000", Some(1_798_761_600_000)).await;
+    let info = host
+        .login("cooldebrid", "acc-1", &token("FAKEKEY0000"))
+        .await
+        .expect("login");
+    assert!(!info.hosts.contains(&"down.example".to_owned()));
+}
+
+#[tokio::test]
+async fn cooldebrid_resolves_unlocked_link() {
+    let host = multihost_host("cooldebrid", replay("cooldebrid/replay.json")).await;
+    let resolved = host
+        .resolve_download_with("cooldebrid", OK_URL, "acc-1", &token("FAKEKEY0000"))
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, DL_URL);
+    assert_eq!(resolved.filename, None);
+}
+
+#[tokio::test]
+async fn cooldebrid_bad_key_is_invalid() {
+    let host = only("cooldebrid", |r| r.text.contains("AUTH_BAD_TOKEN")).await;
+    check_bad_key(&host, "cooldebrid", "BADKEY00000").await;
+}
+
+#[tokio::test]
+async fn cooldebrid_host_not_supported_is_host_unavailable() {
+    let host = multihost_host("cooldebrid", replay("cooldebrid/replay.json")).await;
+    check_host_errors(&host, "cooldebrid", "FAKEKEY0000", &[DOWN_URL]).await;
 }

@@ -1,0 +1,60 @@
+[
+  {
+    "method": "POST",
+    "url": "https://api.boxbit.app/auth/login?with[]=subscription",
+    "bodyContains": ["\"email\":\"sample-user\"", "\"password\":\"sample-pass\""],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"user\":{\"uuid\":\"AAAAAAAA-0000-0000-0000-000000000000\",\"name\":\"Sample\",\"email\":\"sample@example.invalid\"},\"auth\":{\"access_token\":\"FAKETOKEN0000\",\"token_type\":\"bearer\",\"expires_in\":259200}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.boxbit.app/users/AAAAAAAA-0000-0000-0000-000000000000?with[]=subscription&with[]=current_subscription_filehosts",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"uuid\":\"AAAAAAAA-0000-0000-0000-000000000000\",\"subscription\":{\"current\":{\"is_active\":true,\"end_date\":\"2027-01-01T00:00:00.000Z\",\"filehosts\":[{\"details\":{\"identifier\":\"example\",\"status\":\"working\"}},{\"details\":{\"identifier\":\"ex\",\"status\":\"working\"}},{\"details\":{\"identifier\":\"down\",\"status\":\"down\"}}]}}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.boxbit.app/filehosts/domains",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"example\":[\"example.com\",\"ex.example.com\"],\"ex\":[\"ex.example.com\"],\"down\":[\"down.example\"]}"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.boxbit.app/users/AAAAAAAA-0000-0000-0000-000000000000/downloader/request-file",
+    "bodyContains": ["https://example.com/file/AAAAAAAA"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"type\":\"file\",\"identifier\":\"example\",\"name\":\"sample-file.bin\",\"size\":\"4096\",\"link\":\"https://download.example.invalid/dl/ABC123/sample-file.bin\"}"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.boxbit.app/users/AAAAAAAA-0000-0000-0000-000000000000/downloader/request-file",
+    "bodyContains": ["https://example.net/file/DOWN0001"],
+    "status": 422,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"message\":\"This filehost is not supported.\",\"errors\":[\"unsupported_filehost\"]}"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.boxbit.app/auth/login?with[]=subscription",
+    "bodyContains": ["\"password\":\"BADKEY00000\""],
+    "status": 401,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"message\":\"Unauthenticated.\"}"
+  }
+]

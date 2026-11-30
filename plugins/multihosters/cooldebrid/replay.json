@@ -1,0 +1,59 @@
+[
+  {
+    "method": "GET",
+    "url": "https://cooldebrid.com/api/v1/user",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":\"success\",\"data\":{\"email\":\"sample@example.invalid\",\"plan\":\"premium\",\"premium_until\":1798761600}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://cooldebrid.com/api/v1/user/hosts",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":\"success\",\"data\":{\"hosts\":[{\"host\":\"example.com\",\"status\":\"online\",\"premium_only\":false},{\"host\":\"ex.example.com\",\"status\":\"degraded\",\"premium_only\":false},{\"host\":\"down.example\",\"status\":\"offline\",\"premium_only\":false},{\"host\":\"premium.example\",\"status\":\"online\",\"premium_only\":true}]}}"
+  },
+  {
+    "method": "POST",
+    "url": "https://cooldebrid.com/api/v1/link/unlock",
+    "bodyContains": ["{\"link\":\"https://example.com/file/AAAAAAAA\"}"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":\"success\",\"data\":{\"download_url\":\"https://download.example.invalid/dl/ABC123/sample-file.bin\"}}"
+  },
+  {
+    "method": "POST",
+    "url": "https://cooldebrid.com/api/v1/link/unlock",
+    "bodyContains": ["{\"link\":\"https://example.net/file/DOWN0001\"}"],
+    "status": 422,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":\"error\",\"error\":{\"code\":\"HOST_NOT_SUPPORTED\",\"message\":\"This filehost is not supported.\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://cooldebrid.com/api/v1/user",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":\"error\",\"error\":{\"code\":\"AUTH_BAD_TOKEN\",\"message\":\"Invalid API token\"}}"
+  },
+  {
+    "method": "POST",
+    "url": "https://cooldebrid.com/api/v1/link/unlock",
+    "bodyContains": ["{\"link\":\"https://example.com/file/AAAAAAAA\"}"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":\"error\",\"error\":{\"code\":\"AUTH_BAD_TOKEN\",\"message\":\"Invalid API token\"}}"
+  }
+]

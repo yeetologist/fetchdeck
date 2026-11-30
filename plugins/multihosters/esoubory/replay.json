@@ -1,0 +1,47 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.esoubory.cz/api/login?email=sample-user&password=sample-pass",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":\"\",\"data\":{\"token\":\"FAKETOKEN0000\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.esoubory.cz/api/accountinfo?token=FAKETOKEN0000",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":\"\",\"data\":{\"credit\":250,\"last_login\":\"2026-11-01 10:00:00\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.esoubory.cz/api/list",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":\"\",\"data\":{\"list\":\"https://example.com;https://ex.example.com/files;https://down.example\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.esoubory.cz/api/filelink?token=FAKETOKEN0000&url=https%3A%2F%2Fexample.com%2Ffile%2FAAAAAAAA",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":\"\",\"data\":{\"link\":\"https://download.example.invalid/dl/ABC123/sample-file.bin\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.esoubory.cz/api/login?email=sample-user&password=BADPASS0000",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":\"invalid-email\",\"data\":[]}"
+  }
+]

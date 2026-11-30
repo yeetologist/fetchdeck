@@ -1,0 +1,65 @@
+[
+  {
+    "method": "GET",
+    "url": "https://bestdebrid.com/api/v1/user?auth=FAKEKEY0000",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":0,\"message\":\"\",\"email\":\"sample@example.invalid\",\"expire\":\"2027-01-01 00:00:00\",\"premium\":true,\"credit\":\"0\",\"bypass_api_limit\":false}"
+  },
+  {
+    "method": "GET",
+    "url": "https://bestdebrid.com/api/v1/hosts?auth=FAKEKEY0000",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "[{\"name\":\"example\",\"domains\":[\"example.com\",\"ex.example.com\"],\"status\":\"up\",\"downsincedate\":\"\"},{\"name\":\"down\",\"domains\":[\"down.example\"],\"status\":\"down\",\"downsincedate\":\"2026-11-01\"}]"
+  },
+  {
+    "method": "GET",
+    "url": "https://bestdebrid.com/api/v1/generateLink?auth=FAKEKEY0000&link=https%3A%2F%2Fexample.com%2Ffile%2FAAAAAAAA",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":0,\"message\":\"\",\"link\":\"https://download.example.invalid/dl/ABC123/sample-file.bin\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://bestdebrid.com/api/v1/generateLink?auth=FAKEKEY0000&link=https%3A%2F%2Fexample.net%2Ffile%2FDOWN0001",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":54,\"message\":\"Filehoster is currently under maintenance.\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://bestdebrid.com/api/v1/user?auth=BADKEY00000",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":1,\"message\":\"Bad token, expired, or invalid\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://bestdebrid.com/api/v1/hosts?auth=BADKEY00000",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":0,\"message\":\"Bad token, expired, or invalid\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://bestdebrid.com/api/v1/generateLink?auth=BADKEY00000&link=https%3A%2F%2Fexample.com%2Ffile%2FAAAAAAAA",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":0,\"message\":\"Bad token, expired, or invalid\"}"
+  }
+]
