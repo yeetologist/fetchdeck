@@ -1,0 +1,29 @@
+[
+  {
+    "method": "GET",
+    "url": "https://nfomation.net/info/1234.sample-file.nfo",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!DOCTYPE html><html><head><title>NFOmation Viewer (sample-file.nfo)</title></head><body class=\"page-viewer\"><nav class=\"toolbar\" data-file=\"sample-file.nfo\"><div class=\"actions\"><a class=\"btn btn-primary\" href=\"/download/1234/sample-file.nfo\" rel=\"nofollow\">Download</a></div></nav><main class=\"viewer-main\"><h1 class=\"nfo-title\">sample-file.nfo</h1></main></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://nfomation.net/info/1234.sample-file.nfo",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!DOCTYPE html><html><head><title>NFOmation Viewer (sample-file.nfo)</title></head><body class=\"page-viewer\"><nav class=\"toolbar\" data-file=\"sample-file.nfo\"><div class=\"actions\"><a class=\"btn btn-primary\" href=\"/download/1234/sample-file.nfo\" rel=\"nofollow\">Download</a></div></nav><main class=\"viewer-main\"><h1 class=\"nfo-title\">sample-file.nfo</h1></main></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://nfomation.net/info/9999.missing.nfo",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!DOCTYPE html><html><head><title>NFOmation Viewer</title></head><body><main><p>This NFO File was not found</p></main></body></html>"
+  }
+]

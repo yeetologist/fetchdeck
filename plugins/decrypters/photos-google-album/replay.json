@@ -1,0 +1,12 @@
+[
+  {
+    "method": "GET",
+    "url": "https://photos.google.com/share/abcdEFGH1234567890-01?key=SampleKeyAbCdEfGhIjKlMnOpQrStUv",
+    "status": 200,
+    "finalUrl": "https://photos.google.com/share/abcdEFGH1234567890-01?key=SampleKeyAbCdEfGhIjKlMnOpQrStUv",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!DOCTYPE html><html lang=\"en\"><head><meta property=\"og:title\" content=\"Sample Vacation Album\"><title>Shared album – Vacation 2026 – Google Photos</title></head><body><script>window.INIT_DATA = [\"abcdefghijklmnopqrstuv\",[\"https://lh3.googleusercontent.com/pw/sample-photo\",2200,1467]];window.INIT_DATA = [\"0123456789012345678901\",[\"https://lh3.googleusercontent.com/pw/sample-photo2\",3000,2000]];</script></body></html>"
+  }
+]

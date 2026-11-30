@@ -1,0 +1,32 @@
+[
+  {
+    "method": "GET",
+    "url": "https://my-files.su/AbCdEf01",
+    "status": 200,
+    "finalUrl": "https://my-files.su/AbCdEf01",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!DOCTYPE html><html><head><title>my-files.su - AbCdEf01</title></head><body><h2 itemprop=\"name\" class=\"breakword\">sample-archive.zip</h2><p>Размер файла: 12,5 Мбайт</p><p>Контрольная сумма файла: a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6</p><div id=\"FileProperties\"><a itemprop=\"url\" href=\"https://srv01.my-files.su/Save/AbCdEf01/sample-archive.zip\">Download</a></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://my-files.su/AbCdEf01",
+    "status": 200,
+    "finalUrl": "https://my-files.su/AbCdEf01",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!DOCTYPE html><html><head><title>my-files.su - AbCdEf01</title></head><body><h2 itemprop=\"name\" class=\"breakword\">sample-archive.zip</h2><p>Размер файла: 12,5 Мбайт</p><p>Контрольная сумма файла: a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6</p><div id=\"FileProperties\"><a itemprop=\"url\" href=\"https://srv01.my-files.su/Save/AbCdEf01/sample-archive.zip\">Download</a></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://my-files.su/deleted01",
+    "status": 200,
+    "finalUrl": "https://my-files.su/deleted01",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!DOCTYPE html><html><head><title>my-files.su</title></head><body><p>Файл был удалён</p><div id=\"FileProperties\"></div></body></html>"
+  }
+]

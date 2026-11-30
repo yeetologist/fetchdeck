@@ -1,0 +1,23 @@
+[
+  {
+    "method": "GET",
+    "url": "https://pro.sh/AbCdEf0",
+    "status": 302,
+    "finalUrl": "https://example.com/files/sample-file.zip",
+    "headers": {
+      "content-type": "text/html",
+      "location": "https://example.com/files/sample-file.zip"
+    },
+    "text": "<html><head><title>Redirect</title></head><body>Redirecting...</body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://pro.sh/NOTREAL",
+    "status": 404,
+    "finalUrl": "https://pro.sh/NOTREAL",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Not found</title></head><body><p>404</p></body></html>"
+  }
+]

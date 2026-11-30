@@ -1,0 +1,58 @@
+[
+  {
+    "method": "POST",
+    "url": "https://api.primeplus.pro/v1/auth/token",
+    "bodyContains": ["client_credentials"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"access_token\":\"sample-access-token-0000000000000\",\"refresh_token\":\"sample-refresh-token-0000000000000\",\"expires_in\":3600,\"token_type\":\"Bearer\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.primeplus.pro/v1/files/0000000000001",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"id\":\"0000000000001\",\"name\":\"sample-file.zip\",\"size\":1048576,\"isAvailableForFree\":true,\"isDeleted\":false,\"type\":\"file\",\"createdAt\":\"2024-01-01T00:00:00.000Z\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.primeplus.pro/v1/files/0000000000001",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"id\":\"0000000000001\",\"name\":\"sample-file.zip\",\"size\":1048576,\"isAvailableForFree\":true,\"isDeleted\":false,\"type\":\"file\",\"createdAt\":\"2024-01-01T00:00:00.000Z\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.primeplus.pro/v1/files/0000000000001/download?captchaType=invisibleReCaptcha&captchaValue=SOLVED_TOKEN&guestSpeed=false&days=90",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"downloadUrl\":\"https://static.primeplus.invalid/dl/0000000000001/sample-file.zip?t=sampletoken\"}"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.primeplus.pro/v1/auth/token",
+    "bodyContains": ["client_credentials"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"access_token\":\"sample-access-token-bad00000000000\",\"refresh_token\":\"sample-refresh-token-bad00000000000\",\"expires_in\":3600,\"token_type\":\"Bearer\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.primeplus.pro/v1/files/0000000000bad",
+    "status": 404,
+    "headers": {
+      "content-type": "text/plain"
+    },
+    "text": "File not found"
+  }
+]

@@ -1,0 +1,22 @@
+[
+  {
+    "method": "GET",
+    "url": "https://pichost.biz/viewer.php?id=sample123",
+    "status": 200,
+    "finalUrl": "https://pichost.biz/viewer.php?id=sample123",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><script>function BildAnpassen(b){}</script></head><link rel='stylesheet' href='style.css' type='text/css'><center><br><h1>Click the picture for original size</h1><br><br><br><body bgcolor='#666666'><br><br><table border='0' bgcolor='white'><tr><td><img onClick='BildAnpassen(this)' onLoad='BildAnpassen(this)' src='./img/sample123' border='0' alt='sample123'></td></tr></table></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://pichost.biz/viewer.php?id=notfound1",
+    "status": 200,
+    "finalUrl": "https://pichost.biz/viewer.php?id=notfound1",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head></head><body bgcolor='#666666'><p>Image not found.</p></body></html>"
+  }
+]

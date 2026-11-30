@@ -1,0 +1,42 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.primemusic.ru/Media-page-121839.html",
+    "status": 200,
+    "finalUrl": "https://www.primemusic.ru/Media-page-121839.html",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!DOCTYPE html><html><head><title>Sample Track - PrimeMusic</title></head><body><h2 class=\"radio_title\">Слушать Sample Artist - Sample Track онлайн</h2><span><b>Размер:</b> 8,4 Мбайт</span></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.primemusic.ru/Media-page-121839.html",
+    "status": 200,
+    "finalUrl": "https://www.primemusic.ru/Media-page-121839.html",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!DOCTYPE html><html><head><title>Sample Track - PrimeMusic</title></head><body><h2 class=\"radio_title\">Слушать Sample Artist - Sample Track онлайн</h2><span><b>Размер:</b> 8,4 Мбайт</span></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.primemusic.ru/Media-download-121839.html",
+    "status": 200,
+    "finalUrl": "https://www.primemusic.ru/Media-download-121839.html",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!DOCTYPE html><html><head><title>Download</title></head><body><a class=\"download\" href=https://primemusic.ru/dl3/sample-artist-sample-track.mp3><span>Скачать</span></a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.primemusic.ru/Media-page-999999.html",
+    "status": 200,
+    "finalUrl": "https://www.primemusic.ru/Media-page-999999.html",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!DOCTYPE html><html><head><title>PrimeMusic</title></head><body><h1 class=\"radio_title\">Композиция не найдена</h1></body></html>"
+  }
+]

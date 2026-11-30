@@ -1,0 +1,31 @@
+[
+  {
+    "method": "GET",
+    "url": "https://otr-files.de/?file=sample.show_01.01.26_20-15_sat1_30_TVOON_DE.otrkey",
+    "status": 200,
+    "finalUrl": "https://otr-files.de/index.php?option=com_content&task=view&id=42&Itemid=57&server=1&f=sample.show_01.01.26_20-15_sat1_30_TVOON_DE.otrkey",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!DOCTYPE html><html><head><title>otr-files.de</title></head><body><h2>Verfuegbare Formate auf otr-files</h2><table><tr><td>HD</td><td><a href=\"https://otr-files.de/dl-slot/2/abc123/sample.show_01.01.26_20-15_sat1_30_TVOON_DE.otrkey\">Download</a></td></tr></table></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://otr-files.de/?file=sample.show_01.01.26_20-15_sat1_30_TVOON_DE.otrkey",
+    "status": 200,
+    "finalUrl": "https://otr-files.de/index.php?option=com_content&task=view&id=42&Itemid=57&server=1&f=sample.show_01.01.26_20-15_sat1_30_TVOON_DE.otrkey",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!DOCTYPE html><html><head><title>otr-files.de</title></head><body><h2>Verfuegbare Formate auf otr-files</h2><table><tr><td>HD</td><td><a href=\"https://otr-files.de/dl-slot/2/abc123/sample.show_01.01.26_20-15_sat1_30_TVOON_DE.otrkey\">Download</a></td></tr></table></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://otr-files.de/index.php?option=com_content&task=view&id=43&Itemid=57&server=1&f=sample.gone_02.01.26_20-15_sat1_30_TVOON_DE.otrkey",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!DOCTYPE html><html><head><title>otr-files.de</title></head><body><p>Datei nicht gefunden.</p></body></html>"
+  }
+]

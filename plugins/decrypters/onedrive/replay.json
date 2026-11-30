@@ -1,0 +1,38 @@
+[
+  {
+    "method": "GET",
+    "url": "https://api.onedrive.com/v1.0/drives/beef0000beef0000/items/beef0000beef0000!1234?%24select=*&ump=1&authKey=sampleauthkey",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"id\":\"beef0000beef0000!1234\",\"name\":\"Sample Share\",\"folder\":{\"childCount\":1},\"pathFromRoot\":\"/Sample Share\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.onedrive.com/v1.0/drives/beef0000beef0000/items/beef0000beef0000!1234/children?%24top=200&ump=1&authKey=sampleauthkey",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"value\":[{\"id\":\"beef0000beef0000!5678\",\"name\":\"sample-file.zip\",\"size\":1048576,\"file\":{\"mimeType\":\"application/zip\"},\"@content.downloadUrl\":\"https://public.dm.files.invalid/download/sample-file.zip?tempauth=sampletoken\"},{\"id\":\"beef0000beef0000!9999\",\"name\":\"Sub Folder\",\"folder\":{\"childCount\":1},\"pathFromRoot\":\"/Sample Share/Sub Folder\"}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.onedrive.com/v1.0/drives/beef0000beef0000/items/beef0000beef0000!9999/children?%24top=200&ump=1&authKey=sampleauthkey",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"value\":[{\"id\":\"beef0000beef0000!7777\",\"name\":\"second-file.bin\",\"size\":4096,\"file\":{\"mimeType\":\"application/octet-stream\"},\"@content.downloadUrl\":\"https://public.dm.files.invalid/download/second-file.bin?tempauth=sampletoken\"}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.onedrive.com/v1.0/drives/dead0000dead0000/items/dead0000dead0000!0001?%24select=*&ump=1",
+    "status": 404,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":{\"code\":\"itemNotFound\",\"message\":\"The resource could not be found.\"}}"
+  }
+]

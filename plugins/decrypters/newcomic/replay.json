@@ -1,0 +1,12 @@
+[
+  {
+    "method": "GET",
+    "url": "https://newcomic.info/marvel/sample-comic/issue-001",
+    "status": 200,
+    "finalUrl": "https://newcomic.info/marvel/sample-comic/issue-001",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!DOCTYPE html><html lang=\"en\"><head><meta property=\"og:title\" content=\"Sample Comic Issue 001\"><title>Read Sample Comic Issue 001 online for free | NewComic</title></head><body><div class=\"newcomic-m-buttons\"><a href=\"/tags/next-page\">Next</a><a href=\"//uploady.respectablehost.invalid/dl/sample-comic-001.zip\">Download</a></div><div class=\"newcomic-section newcomic-related\"></div></body></html>"
+  }
+]

@@ -1,0 +1,21 @@
+[
+  {
+    "method": "GET",
+    "url": "https://photos.google.com/share/abcdEFGH1234567890-01/photo/abcdefghijklmnopqrstuv?key=SampleKeyAbCdEfGhIjKlMnOpQrStUv",
+    "status": 200,
+    "finalUrl": "https://photos.google.com/share/abcdEFGH1234567890-01/photo/abcdefghijklmnopqrstuv?key=SampleKeyAbCdEfGhIjKlMnOpQrStUv",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!DOCTYPE html><html><head><title>Google Photos</title></head><body><div data-width=\"2200\" data-height=\"1467\" data-url=\"https://lh3.googleusercontent.com/pw/sample-photo=w2200-h1467-no?authuser=0\"></div><script>var item = [\"abcdefghijklmnopqrstuv\",[\"https://lh3.googleusercontent.com/pw/sample-photo=w2200-h1467-no\"]];</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://photos.google.com/share/abcdEFGH1234567890-01/photo/missingphoto1234567890?key=SampleKeyAbCdEfGhIjKlMnOpQrStUv",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Not Found</title></head><body>404</body></html>"
+  }
+]

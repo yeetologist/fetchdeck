@@ -1,0 +1,21 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.newlunarrepublic.fr/films/SAMPLE1",
+    "status": 200,
+    "finalUrl": "https://www.newlunarrepublic.fr/films/SAMPLE1",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!DOCTYPE html><html lang=\"fr\"><head><title>Sample Title - Films - New Lunar Republic</title></head><body><video id=\"player\" data-setup=\"{}\"><source src=\"https://webm.newlunarrepublic.fr/videos/streaming/sample-1080p-SAMPLE1.webm\" type=\"video/webm\"><source src=\"https://webm.newlunarrepublic.fr/videos/streaming/sample-720p-SAMPLE1.webm\" type=\"video/webm\"></video><ul class=\"subs\"><li><a href=\"/files/srt/sample-SAMPLE1 EN.srt\">EN</a></li></ul></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.newlunarrepublic.fr/films/MISSING1",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Not found</title></head><body><p>404</p></body></html>"
+  }
+]
