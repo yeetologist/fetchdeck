@@ -35,6 +35,7 @@ See [DECISIONS.md](DECISIONS.md) for full context and consequences:
 - **ADR-022** (`accepted`): in-core CAPTCHA queue, `ctx.captcha.solve`, UI/API clients are the solvers, plugin deadline paused while waiting
 - **ADR-023..027** (`accepted`): Phase 3 plugin catalog, helpers, rich decrypter results, replay + live testing, content cipher
 - **ADR-028** (`accepted`): Phase 4 catalog rewrite by template family, census, `ctx.wait`, run until the budget runs out
+- **ADR-029** (`accepted`): Phase 5 updates, silent signed plugin channel on GitHub Pages, app release notice from GitHub Releases
 
 ---
 
@@ -125,6 +126,20 @@ Rules for every unit: run back to back without pausing until the Gemini 4 Neon (
 | `unit-36+` | `planned` | Standalone batches of about 25 from `standalone.json`, in rank order. | Replay per plugin. |
 
 **Skipped domains:** filled in by each unit's census.
+
+---
+
+## Wave 7 — Phase 5 (ADR-029): Updates
+
+Runs on branch `wave-7-updater` (worktree `../rust-updater`) next to Wave 6, end to end without pausing. Opus 5.5 high plans and reviews, and Opus 5.5 medium implements each unit. Each unit is rebased onto `origin/main` and fast-forwarded into `main` after all Section 6 gates (`AGENTS.md`) plus `cargo build -p fetchdeck-ui` pass. Wave 6 rows are never edited here.
+
+| Unit ID | State | Contract | Test gates |
+| --- | --- | --- | --- |
+| `upd-01-index` | `done (2026-11-30)`: 216/216 workspace tests (+1). `HOST_API = 1`; a bundle with a higher `minHostApi` fails to load like any broken bundle. `build.ts` writes `dist/index.json` (71 bundles) from each entry's manifest and fails on duplicate ids. | `HOST_API` in `plugin-rt`, optional `minHostApi` manifest field (host refuses newer), `build.ts` writes `dist/index.json`. | Host refuses a `minHostApi` above `HOST_API`; index lists every top-level bundle with a correct sha256. |
+| `upd-02-publish` | `planned` | `scripts/sign.ts` (sequence + Ed25519 signature), `plugins-publish.yml` deploys to Pages after CI passes on `main`, signing key in the secret. | The workflow publishes, and the live `index.json` verifies against the public key. |
+| `upd-03-updater` | `planned` | Core updater (verify, sequence, diff, hash check, atomic write, `.installed.json`, removal, `minHostApi` skip), startup + 6 h timer, `plugin_auto_update`. | Mock-server tests: fresh install, update, removal, user file kept, bad signature, bad hash, older sequence, too-new plugin. |
+| `upd-04-controls` | `planned` | UI toggle + "Check now", `POST /v1/plugins/update`, remote client, `fetchdeck-cli plugins update`. | API + remote client test, CLI test. |
+| `upd-05-release` | `planned` | `release.yml` on `v*` tags (3 OS binaries), app "new version" notice from the latest release. | Version comparison unit test; workflow runs on a test tag. |
 
 ---
 

@@ -15,6 +15,13 @@ pub mod ytdlp;
 
 pub use host::{HostConfig, QuickJsHost};
 
+/// Host plugin API level; raised whenever `HostContext` gains a feature (ADR-029).
+pub const HOST_API: u32 = 1;
+
+fn default_min_host_api() -> u32 {
+    1
+}
+
 /// CAPTCHA challenge presented by a plugin via `ctx.captcha.solve(challenge)` (ADR-022).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -54,6 +61,9 @@ pub struct PluginManifest {
     pub version: String,
     pub kind: PluginKind,
     pub url_patterns: Vec<String>,
+    /// Lowest `HOST_API` this bundle runs on; newer bundles are refused at load.
+    #[serde(default = "default_min_host_api")]
+    pub min_host_api: u32,
     /// Populated by the host from `typeof plugin.login === "function"` at load time.
     #[serde(default)]
     pub supports_accounts: bool,

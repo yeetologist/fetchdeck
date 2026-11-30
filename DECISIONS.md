@@ -302,3 +302,17 @@ Decision:
 - Testing: each plugin gets a replay test with an anonymised fixture modelled on the Java plugin's request flow (ADR-026), plus one live smoke check of the homepage or a public test file where one exists. Plugins with no working public link are marked `replay-only` in `MAP.md`.
 - The Java code stays a behaviour reference only (ADR-001/023). Domain lists are facts and may be copied; logic is rewritten, never translated.
 Consequences: Most supported sites per token. One template bug can break a whole family, so each family's replay tests cover its main variants. Unverified plugins are labelled as such.
+
+---
+
+## ADR-029: Phase 5 — Updates (Silent Plugin Channel + App Release Notice)
+Status: accepted (2026-11-30)
+Context: The catalog changes daily (Wave 6), but users only get plugins by building `plugins/dist` themselves. The app itself has no release channel. JDownloader's own updater lives in `org.appwork`, which ADR-001 forbids, so this design is clean-room.
+Decision:
+- Two channels. **App:** a tag-triggered (`v*`) GitHub Release with the full binaries for Windows, Linux and macOS. The app checks the latest release at startup and only shows a "new version" notice that opens the release page. It never replaces its own executable.
+- **Plugins:** a static, signed channel on GitHub Pages (`https://yeetologist.github.io/fetchdeck/plugins/`), with no update server. It holds `index.json` (`schema`, `sequence`, and per bundle `file`, `id`, `version`, `sha256`, `size`, `minHostApi`), `index.json.sig` (base64 Ed25519 over the exact bytes of `index.json`), and the bundles.
+- Publishing runs only after `FetchDeck CI` passes on `main` (`workflow_run`). CI signs with the `PLUGIN_SIGNING_KEY` secret. The public key is a constant in `fetchdeck-core`. The private key is never stored in the repo or on the VPS.
+- The process that runs plugins (desktop app with its built-in core, or `fetchdeckd`) updates them silently: on startup (which also fills a fresh install) and every 6 hours, while `AppConfig.plugin_auto_update` (default `true`) is on. It verifies the signature, rejects a `sequence` lower than the last one it accepted, downloads only bundles whose sha256 changed, verifies each hash, writes atomically (temp file + rename) into `<data>/plugins`, and lets hot-reload load them. `<data>/plugins/.installed.json` records the accepted `sequence` and the files the updater installed. Only those files are removed when they leave the index; user-added `.js` files are never touched.
+- `HOST_API` (an integer in `fetchdeck-plugin-rt`, starting at 1) is raised whenever `HostContext` gains a feature. A manifest may set the optional `minHostApi` (default 1). The updater skips entries newer than `HOST_API`, and the host refuses to load them.
+- A `--connect` remote UI does not update anything itself. Its toggle and "Check now" act on the daemon through `POST /v1/plugins/update`. `fetchdeck-cli plugins update` runs the same update.
+Consequences: Plugin fixes reach users within about 6 hours without a new app release. Any host can serve the channel because it is signed. An old app never gets plugins it cannot run. A lost signing key requires an app release with a new public key.

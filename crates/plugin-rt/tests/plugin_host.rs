@@ -396,3 +396,15 @@ async fn wait_cancellation_returns_promptly_and_host_recovers() {
         .expect("subsequent call after cancelled wait should succeed");
     assert_eq!(after.url, "https://cdn.invalid/waited.bin");
 }
+
+#[tokio::test]
+async fn refuses_bundle_needing_newer_host_api() {
+    let dir = temp_dir("host_api");
+    for name in ["test-hoster.js", "future-hoster.js"] {
+        std::fs::copy(fixtures().join(name), dir.join(name)).expect("copy");
+    }
+    let host = QuickJsHost::new(&dir, test_config()).await;
+    let ids: Vec<String> = host.list().await.into_iter().map(|m| m.id).collect();
+    assert_eq!(ids, ["test.hoster"]);
+    const { assert!(fetchdeck_plugin_rt::HOST_API < 2, "bump fixture") };
+}

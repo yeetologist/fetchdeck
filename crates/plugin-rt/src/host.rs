@@ -891,6 +891,13 @@ impl QuickJsHost {
         )
         .await?;
         let mut manifest: PluginManifest = parse(&manifest_json)?;
+        if manifest.min_host_api > crate::HOST_API {
+            return Err(PluginError::Execution(format!(
+                "requires host API {}, this host has {}",
+                manifest.min_host_api,
+                crate::HOST_API
+            )));
+        }
         manifest.supports_accounts = has_login;
         let patterns = manifest
             .url_patterns

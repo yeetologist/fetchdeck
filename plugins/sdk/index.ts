@@ -6,6 +6,8 @@ export interface PluginManifest {
   readonly version: string;
   readonly kind: PluginKind;
   readonly urlPatterns: readonly string[];
+  /** Lowest host API level this plugin needs (default 1); older hosts refuse to load it. */
+  readonly minHostApi?: number;
 }
 
 export interface HttpRequestOptions {
