@@ -1330,6 +1330,7 @@ impl Shell {
         let hosters = GrabberViews::hoster_counts(&self.staged);
         let mut panel = v_flex()
             .w(px(230.))
+            .h_full()
             .gap_3()
             .pl_3()
             .border_l_1()
@@ -1454,16 +1455,29 @@ impl Shell {
     }
 
     fn grabber_view(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        let mut left = v_flex().flex_1().min_w_0().min_h_0().gap_2().child(
-            div()
-                .flex_1()
-                .min_h_0()
-                .child(DataTable::new(&self.grabber)),
-        );
+        let mut left = v_flex()
+            .flex_1()
+            .h_full()
+            .min_w_0()
+            .min_h_0()
+            .gap_2()
+            .child(
+                div()
+                    .flex_1()
+                    .min_h_0()
+                    .child(DataTable::new(&self.grabber)),
+            );
         if let Some(panel) = self.properties_panel(false, cx) {
             left = left.child(panel);
         }
-        let mut content = h_flex().flex_1().min_h_0().gap_3().child(left);
+        let mut content = div()
+            .flex()
+            .flex_row()
+            .items_stretch()
+            .flex_1()
+            .min_h_0()
+            .gap_3()
+            .child(left);
         if self.show_views {
             content = content.child(self.views_sidebar(cx));
         }
@@ -1765,7 +1779,7 @@ impl Render for Shell {
                     }))
                     .children(TABS),
             )
-            .child(div().flex_1().p_4().child(body))
+            .child(div().flex_1().min_h_0().p_4().child(body))
             .child(self.status_bar(cx))
     }
 }
