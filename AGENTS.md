@@ -9,7 +9,7 @@
 
 ## 2. Source-of-Truth Docs (Read First on Resume)
 - `MAP.md` — wave plan, unit states, deliverables, risks
-- `DECISIONS.md` — ADR-001 through ADR-030 (all accepted; do not re-ask; ADR-017..022 = Phase 2, ADR-023..027 = Phase 3, ADR-028 = Phase 4, ADR-029 = Phase 5, ADR-030 = Phase 6)
+- `DECISIONS.md` — ADR-001 through ADR-031 (all accepted; do not re-ask; ADR-017..022 = Phase 2, ADR-023..027 = Phase 3, ADR-028 = Phase 4, ADR-029 = Phase 5, ADR-030 = Phase 6, ADR-031 = Phase 7)
 - `GLOSSARY.md` — domain terminology
 - `.github/workflows/ci.yml` — Windows / Linux / macOS + TS plugins CI matrix
 
@@ -23,7 +23,7 @@ Cargo workspace (Rust Edition 2024, `unsafe_code = "forbid"`, `clippy::pedantic`
 - `plugins/`: TypeScript plugin SDK, examples, fixtures and the plugin catalog (`hosters/`, `decrypters/`, shared `lib/`; `biome` + `bun build --format=esm` → `plugins/dist/`, examples in `dist/examples/`). Each catalog plugin has an anonymised `replay.json` tested in `crates/plugin-rt/tests/catalog.rs`. The ignored `tests/live.rs` plus the nightly `plugins-live` workflow check real links from the `LIVE_TEST_LINKS` secret, or the gitignored `plugins/live-links.txt` locally.
 
 **Phase 1 (done):** (1) Multi-chunk HTTP/S download engine + `turso` persistence, (2) LinkGrabber + clipboard monitor (ON by default) + online check, (3) DLC/CCF/RSDF + ZIP/RAR/7z auto-extract.
-**Phase 2 (done, Wave 4, ADR-017..022):** remote HTTP + SSE API and daemon, remote client, account manager, CAPTCHA broker. Phase 3 (done, Wave 5, ADR-023..027): plugin catalog for Pixeldrain, Bunkr, turbo.cr, Cyberdrop, Cyberfile, FileDitch, Filester and MEGA, plus `html.select`, `crypto.aesDecrypt` and AES-CTR content decryption. Phase 4 (Wave 6, ADR-028, stopped on Gemini budget): YetiShare + XFileSharing family bundles (79 sites) and 181 catalog plugins in total, standalone sites triaged by Tranco rank up to position ~260.
+**Phase 2 (done, Wave 4, ADR-017..022):** remote HTTP + SSE API and daemon, remote client, account manager, CAPTCHA broker. Phase 3 (done, Wave 5, ADR-023..027): plugin catalog for Pixeldrain, Bunkr, turbo.cr, Cyberdrop, Cyberfile, FileDitch, Filester and MEGA, plus `html.select`, `crypto.aesDecrypt` and AES-CTR content decryption. Phase 4 (Wave 6, ADR-028, stopped on Gemini budget): YetiShare + XFileSharing family bundles (79 sites) and 181 catalog plugins in total, standalone sites triaged by Tranco rank up to position ~260. Phase 7 (done, Wave 9, ADR-031): 22 more `multihost` plugins from the census multihoster pool (27 in total), including username + password logins with a sealed `session`.
 
 ## 4. Standing Rules & Style
 - **Full Ponytail Mode (active):** Solve each unit with the smallest complete diff. Reuse existing modules (`HttpDownloadEngine::probe`, `sanitize_entry_path`, `CompiledRuleCriteria`, `ChunkScheduler::plan_batch`, etc.). No speculative abstractions, dead code, or unrequested knobs. End every turn with 1–2 lines noting what was skipped and any risk.
@@ -51,6 +51,7 @@ Cargo workspace (Rust Edition 2024, `unsafe_code = "forbid"`, `clippy::pedantic`
 - **Wave 6 / Phase 4 (stopped on Gemini budget, ADR-028):** `unit-26`..`unit-41` done, `unit-29`/`unit-30` skipped, `unit-42` partial. Resume at `unit-43` (see `HANDOFF.md`). 333 workspace tests.
 - **Wave 7 / Phase 5 (5/5 done, ADR-029, branch `wave-7-updater`, worktree `../rust-updater`):** `upd-01-index` → `upd-05-release`. Plugins update silently from the signed Pages channel (`plugins-publish.yml` after CI on `main`, key in secret `PLUGIN_SIGNING_KEY`); app releases come from `v*` tags (`release.yml`), and the UI only shows a notice.
 - **Wave 8 / Phase 6 (8/8 done, ADR-030, branch `wave-8-accounts`, worktree `../rust-accounts`):** `acc-01-sessions` → `acc-08-premiumize`. Account sessions are sealed and survive restarts; `fetchdeck-cli accounts …` (local, password on stdin); `multihost` plugin kind with own → multihost → free routing and 5 min host parking; Real-Debrid, AllDebrid, TorBox, Debrid-Link and Premiumize in `plugins/multihosters/` (all `replay-only`, API key in the password field).
+- **Wave 9 / Phase 7 (7/7 done, ADR-031, branch `wave-9-multihost`, worktree `../rust-multihost`):** `mh-01-batch-1` → `mh-07-batch-7`; the 52-service census multihoster pool is exhausted (22 written, 30 skipped with reasons in `MAP.md`). Implementer: opencode `omniroute/deepseek-v4` (`variant: high`). All `replay-only`, 112 tests in `tests/multihost.rs`. No resume point: next candidates are the "Still open after Wave 9" list in `MAP.md`.
 
 ## 6. Verification Gates (Run Before Every Commit)
 In `rust/`:

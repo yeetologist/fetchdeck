@@ -1359,3 +1359,105 @@ async fn pliko_stored_session_skips_login() {
         .expect("resolve");
     assert_eq!(resolved.url, DL_URL);
 }
+
+// UploadedPremiumLink takes the API key in the password field on every POST, so it keeps no session.
+#[tokio::test]
+async fn uploadedpremiumlink_login_reports_premium_and_hosts() {
+    let host = only("uploadedpremiumlink", |r| {
+        !r.text.contains("AUTH_BAD_APIKEY")
+    })
+    .await;
+    let info = host
+        .login("uploadedpremiumlink", "acc-1", &token("FAKEKEY0000"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(true));
+    assert_eq!(info.expires_at, Some(1_798_761_600_000));
+    assert_eq!(info.traffic_left_bytes, Some(214_748_363_800));
+    assert_eq!(info.session, None);
+    for domain in ["example.com", "ex.example.com"] {
+        assert!(info.hosts.contains(&domain.to_owned()), "{:?}", info.hosts);
+    }
+    // A host the API reports offline is not offered.
+    assert!(!info.hosts.contains(&"down.example".to_owned()));
+}
+
+#[tokio::test]
+async fn uploadedpremiumlink_resolves_generated_link() {
+    let host = only("uploadedpremiumlink", |r| {
+        !r.text.contains("AUTH_BAD_APIKEY")
+    })
+    .await;
+    let resolved = host
+        .resolve_download_with(
+            "uploadedpremiumlink",
+            OK_URL,
+            "acc-1",
+            &token("FAKEKEY0000"),
+        )
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, DL_URL);
+    assert_eq!(resolved.filename.as_deref(), Some("sample-file.bin"));
+}
+
+#[tokio::test]
+async fn uploadedpremiumlink_bad_key_is_invalid() {
+    let host = only("uploadedpremiumlink", |r| {
+        r.text.contains("AUTH_BAD_APIKEY")
+    })
+    .await;
+    check_bad_key(&host, "uploadedpremiumlink", "BADKEY00000").await;
+}
+
+#[tokio::test]
+async fn uploadedpremiumlink_unsupported_host_is_host_unavailable() {
+    let host = only("uploadedpremiumlink", |r| {
+        !r.text.contains("AUTH_BAD_APIKEY")
+    })
+    .await;
+    check_host_errors(&host, "uploadedpremiumlink", "FAKEKEY0000", &[DOWN_URL]).await;
+}
+
+// Zapisz.se takes the `za_…` API key as a bearer header on every call, so it keeps no session.
+#[tokio::test]
+async fn zapiszse_login_reports_premium_and_hosts() {
+    let host = only("zapiszse", |r| !r.text.contains("INVALID_API_KEY")).await;
+    let info = host
+        .login("zapiszse", "acc-1", &token("FAKEKEY0000"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(true));
+    assert_eq!(info.traffic_left_bytes, Some(107_374_182_400));
+    assert_eq!(info.session, None);
+    for domain in ["example.com", "ex.example.com"] {
+        assert!(info.hosts.contains(&domain.to_owned()), "{:?}", info.hosts);
+    }
+    // A host the API reports inactive is not offered.
+    assert!(!info.hosts.contains(&"down.example".to_owned()));
+}
+
+#[tokio::test]
+async fn zapiszse_resolves_prepared_file() {
+    let host = only("zapiszse", |r| !r.text.contains("INVALID_API_KEY")).await;
+    let resolved = host
+        .resolve_download_with("zapiszse", OK_URL, "acc-1", &token("FAKEKEY0000"))
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, DL_URL);
+    assert_eq!(resolved.filename, None);
+}
+
+#[tokio::test]
+async fn zapiszse_bad_key_is_invalid() {
+    let host = only("zapiszse", |r| r.text.contains("INVALID_API_KEY")).await;
+    check_bad_key(&host, "zapiszse", "BADKEY00000").await;
+}
+
+#[tokio::test]
+async fn zapiszse_unsupported_host_is_host_unavailable() {
+    let host = only("zapiszse", |r| !r.text.contains("INVALID_API_KEY")).await;
+    check_host_errors(&host, "zapiszse", "FAKEKEY0000", &[DOWN_URL]).await;
+}

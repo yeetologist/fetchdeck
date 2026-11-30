@@ -1,0 +1,53 @@
+[
+  {
+    "method": "GET",
+    "url": "https://zapisz.se/api/v1/account",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"account\":{\"username\":\"sample-user\",\"transfer_balance_bytes\":107374182400},\"limits\":{\"parallel_downloads\":3},\"download\":{\"chunks\":4,\"resume\":true}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://zapisz.se/api/v1/hosts",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"hosts\":[{\"key\":\"example\",\"label\":\"example.com\",\"domains\":[\"example.com\",\"ex.example.com\"],\"transfer_percent\":100,\"enabled\":true,\"active\":true},{\"key\":\"down\",\"label\":\"down.example\",\"domains\":[\"down.example\"],\"transfer_percent\":100,\"enabled\":true,\"active\":false}],\"happy_hours\":{\"start_time\":\"00:00\",\"end_time\":\"06:00\",\"timezone\":\"Europe/Warsaw\",\"excluded\":[\"down\"]}}"
+  },
+  {
+    "method": "POST",
+    "url": "https://zapisz.se/api/v1/files",
+    "bodyContains": ["example.com/file/AAAAAAAA"],
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"results\":[{\"link\":\"https://example.com/file/AAAAAAAA\",\"status\":\"added\",\"file_id\":123456}]}"
+  },
+  {
+    "method": "POST",
+    "url": "https://zapisz.se/api/v1/files/123456/download",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"download\":{\"url\":\"https://download.example.invalid/dl/ABC123/sample-file.bin\",\"chunks\":4,\"resume\":true}}"
+  },
+  {
+    "method": "POST",
+    "url": "https://zapisz.se/api/v1/files",
+    "bodyContains": ["example.net/file/DOWN0001"],
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"results\":[{\"link\":\"https://example.net/file/DOWN0001\",\"status\":\"error\",\"error_code\":\"HOSTING-NOT-SUPPORTED\"}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://zapisz.se/api/v1/account",
+    "status": 401,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"error\":{\"code\":\"INVALID_API_KEY\"}}"
+  },
+  {
+    "method": "POST",
+    "url": "https://zapisz.se/api/v1/files",
+    "status": 401,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"error\":{\"code\":\"INVALID_API_KEY\"}}"
+  }
+]

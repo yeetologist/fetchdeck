@@ -9,6 +9,12 @@
   4. pulls with `--rebase`, because other sessions push to the same `main`;
   5. commits and pushes.
 
+## Wave 9 / Phase 7 Checkpoint (ADR-031, pool exhausted)
+- Ran in worktree `../rust-multihost` (branch `wave-9-multihost`, pushed as `HEAD:main`) next to the Wave 6 and Wave 10 sessions. Opus reviewed; opencode `omniroute/deepseek-v4` (`variant: high`) implemented `mh-01`..`mh-07`.
+- **Outcome:** 52 census multihoster services triaged in Tranco order, 22 `multihost` plugins written (27 with Wave 8), 112 replay tests in `crates/plugin-rt/tests/multihost.rs`. Each unit passed the Section 6 gates and the live harness (9 pass / 2 FileDitch blocked).
+- **Review fixes worth repeating:** only an exact credential rejection may return `invalid` (never a broad /invalid/ match, a 5xx, an IP ban or an unparsable reply), and a stale-session check must match only the stale-session answer. A PostToolUse edit hook reformats `.ts` with tabs, so run `biome format --write` after hand edits.
+- **Resume point:** none, the pool is done. Candidates: the "Still open after Wave 9" list in `MAP.md` (transfer polling for seven services, dailyleech/filebit contract changes, scraped host lists).
+
 ## Outcome
 - **Catalog size:** 181 plugins (115 hosters, 66 decrypters), up from 15 at the end of Wave 5, plus 2 template-family bundles covering 79 sites.
 - **Tests:** 333 workspace tests pass (188 catalog replay tests) and 1 live test is ignored. Every Wave 6 commit got a green CI run.

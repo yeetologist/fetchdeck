@@ -1,0 +1,42 @@
+[
+  {
+    "method": "POST",
+    "url": "https://api.uploadedpremiumlink.net/wp-json/api/user",
+    "bodyContains": ["api_key=FAKEKEY0000"],
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"success\":true,\"data\":{\"username\":\"sample-user\",\"expire_date\":\"2027-01-01 00:00:00\",\"expire_date_timestamp\":1798761600,\"type\":\"Premium\",\"traffic_left\":\"Unlimited\",\"daily_links_limit\":400,\"daily_links_generated\":2,\"daily_traffic_limit\":214748364800,\"daily_traffic_used\":1000,\"daily_traffic_left\":214748363800,\"hosters\":[{\"primary_domain\":\"example.com\",\"alternatives_domain\":[\"example.com\",\"ex.example.com\"],\"status\":\"online\",\"statusText\":\"\",\"type\":\"free\",\"daily_quota_total\":10737418240,\"daily_quota_left\":10737418240,\"weekly_quota_total\":75161927680,\"weekly_quota_left\":74617741562,\"percentage_used\":0,\"weekly_percentage_used\":1,\"daily_links_used\":0,\"daily_links_limit\":5},{\"primary_domain\":\"down.example\",\"alternatives_domain\":[\"down.example\"],\"status\":\"offline\",\"statusText\":\"repairing\",\"type\":\"free\",\"daily_quota_total\":0,\"daily_quota_left\":0,\"weekly_quota_total\":0,\"weekly_quota_left\":0,\"percentage_used\":100,\"weekly_percentage_used\":100,\"daily_links_used\":0,\"daily_links_limit\":0}]}}"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.uploadedpremiumlink.net/wp-json/api/generate_link_by_api",
+    "bodyContains": ["api_key=FAKEKEY0000", "link=https%3A%2F%2Fexample.com%2Ffile%2FAAAAAAAA"],
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"success\":true,\"data\":{\"status\":200,\"link\":\"https://download.example.invalid/dl/ABC123/sample-file.bin\",\"chunks\":5,\"filename\":\"sample-file.bin\",\"filesize\":12345678.5,\"timestamp\":1798761600,\"hostDomain\":\"example.com\",\"resumable\":true,\"maxchunks\":5,\"srv\":\"srvx\"}}"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.uploadedpremiumlink.net/wp-json/api/generate_link_by_api",
+    "bodyContains": ["api_key=FAKEKEY0000", "link=https%3A%2F%2Fexample.net%2Ffile%2FDOWN0001"],
+    "status": 400,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"success\":false,\"data\":{\"status\":400,\"message\":\"This hoster is not supported\",\"error_category\":\"UNSUPPORTED_HOSTER\"}}"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.uploadedpremiumlink.net/wp-json/api/user",
+    "bodyContains": ["api_key=BADKEY00000"],
+    "status": 400,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"success\":false,\"data\":{\"message\":\"invalid api_key!\",\"status\":400,\"category_error\":\"AUTH_BAD_APIKEY\"}}"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.uploadedpremiumlink.net/wp-json/api/generate_link_by_api",
+    "bodyContains": ["api_key=BADKEY00000"],
+    "status": 400,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"success\":false,\"data\":{\"message\":\"invalid api_key!\",\"status\":400,\"category_error\":\"AUTH_BAD_APIKEY\"}}"
+  }
+]
