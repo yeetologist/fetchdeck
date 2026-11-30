@@ -108,6 +108,10 @@ const fn default_true() -> bool {
     true
 }
 
+fn default_hidden_columns() -> Vec<String> {
+    vec!["Priority".to_owned()]
+}
+
 /// Persisted application configuration (ADR-007, ADR-014, ADR-015, ADR-019, ADR-022).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AppConfig {
@@ -129,6 +133,12 @@ pub struct AppConfig {
     /// Append `<fd:packagename>` to the default download folder for new staged packages.
     #[serde(default)]
     pub subfolder_by_package: bool,
+    /// Column names hidden in the Downloads table.
+    #[serde(default = "default_hidden_columns")]
+    pub hidden_download_columns: Vec<String>,
+    /// Column names hidden in the `LinkGrabber` table.
+    #[serde(default = "default_hidden_columns")]
+    pub hidden_grabber_columns: Vec<String>,
 }
 
 impl Default for AppConfig {
@@ -146,6 +156,8 @@ impl Default for AppConfig {
             captcha_timeout_secs: default_captcha_timeout(),
             plugin_auto_update: true,
             subfolder_by_package: false,
+            hidden_download_columns: default_hidden_columns(),
+            hidden_grabber_columns: default_hidden_columns(),
         }
     }
 }

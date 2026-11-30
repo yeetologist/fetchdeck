@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use fetchdeck_core::linkgrabber::Availability;
 use fetchdeck_core::storage::AccountView;
 use gpui_kit::component::button::{Button, ButtonVariants};
-use gpui_kit::component::menu::{PopupMenu, PopupMenuItem};
+use gpui_kit::component::menu::{ContextMenuExt, PopupMenu, PopupMenuItem};
 use gpui_kit::component::progress::Progress;
 use gpui_kit::component::table::{Column, ColumnSort, TableDelegate, TableState};
 use gpui_kit::component::theme::ActiveTheme;
@@ -20,7 +20,7 @@ use crate::favicons::{FaviconMap, host_icon};
 use crate::shell::Shell;
 use crate::state::{
     ACCOUNT_COLUMNS, DOWNLOAD_COLUMNS, GRABBER_COLUMNS, PROGRESS_COL, Row, SortDir, SortSpec, Tree,
-    account_cell,
+    account_cell, toggle_column, visible_columns,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -67,10 +67,20 @@ pub struct TreeTable {
     remote: bool,
     favicons: FaviconMap,
     shell: WeakEntity<Shell>,
+    /// Hidden column names, as saved in the config.
+    hidden: Vec<String>,
+    /// Shown column index -> logical column index.
+    visible: Vec<usize>,
 }
 
 impl TreeTable {
-    pub fn new(kind: Kind, remote: bool, favicons: FaviconMap, shell: WeakEntity<Shell>) -> Self {
+    pub fn new(
+        kind: Kind,
+        remote: bool,
+        hidden: Vec<String>,
+        favicons: FaviconMap,
+        shell: WeakEntity<Shell>,
+    ) -> Self {
         Self {
             tree: Tree::new(kind == Kind::Downloads),
             suppress_select_sync: false,
@@ -78,7 +88,20 @@ impl TreeTable {
             remote,
             favicons,
             shell,
+            visible: visible_columns(columns_of(kind), &hidden),
+            hidden,
         }
+    }
+
+    /// Shows or hides one column and returns the new hidden list to save.
+    fn toggle_column(&mut self, name: &str) -> Vec<String> {
+        toggle_column(&mut self.hidden, name);
+        self.visible = visible_columns(self.columns(), &self.hidden);
+        self.hidden.clone()
+    }
+
+    fn logical(&self, col_ix: usize) -> usize {
+        self.visible.get(col_ix).copied().unwrap_or(col_ix)
     }
 
     pub fn target(&self, row: usize) -> Option<Target> {
@@ -157,10 +180,7 @@ impl TreeTable {
     }
 
     fn columns(&self) -> &'static [&'static str] {
-        match self.kind {
-            Kind::Downloads => &DOWNLOAD_COLUMNS,
-            Kind::Grabber => &GRABBER_COLUMNS,
-        }
+        columns_of(self.kind)
     }
 
     fn text(&self, row: usize, col: usize) -> String {
@@ -173,7 +193,7 @@ impl TreeTable {
 
 impl TableDelegate for TreeTable {
     fn columns_count(&self, _: &App) -> usize {
-        self.columns().len()
+        self.visible.len()
     }
 
     fn rows_count(&self, _: &App) -> usize {
@@ -181,6 +201,7 @@ impl TableDelegate for TreeTable {
     }
 
     fn column(&self, col_ix: usize, _: &App) -> Column {
+        let col_ix = self.logical(col_ix);
         let name = self.columns()[col_ix];
         let width = match col_ix {
             0 => 320.,
@@ -204,6 +225,7 @@ impl TableDelegate for TreeTable {
         _: &mut Window,
         cx: &mut Context<TableState<Self>>,
     ) {
+        let col_ix = self.logical(col_ix);
         let spec = match sort {
             ColumnSort::Ascending => Some(SortSpec {
                 col: col_ix,
@@ -232,8 +254,10 @@ impl TableDelegate for TreeTable {
         _: &mut Window,
         cx: &mut Context<TableState<Self>>,
     ) -> impl IntoElement {
+        let col_ix = self.logical(col_ix);
         let name = self.columns()[col_ix];
         let shell = self.shell.clone();
+        let menu = column_menu(self.kind, cx.weak_entity(), self.shell.clone());
         div()
             .id(("th-sort", col_ix))
             .w_full()
@@ -246,6 +270,7 @@ impl TableDelegate for TreeTable {
                 shell.update(cx, |_, cx| cx.notify()).ok();
             }))
             .child(name)
+            .context_menu(menu)
     }
 
     fn render_tr(
@@ -299,6 +324,7 @@ impl TableDelegate for TreeTable {
         _: &mut Window,
         cx: &mut Context<TableState<Self>>,
     ) -> impl IntoElement {
+        let col_ix = self.logical(col_ix);
         let text = self.text(row_ix, col_ix);
         match (col_ix, self.tree.rows.get(row_ix)) {
             (0, Some(Row::Package(group))) => {
@@ -372,7 +398,7 @@ impl TableDelegate for TreeTable {
     }
 
     fn cell_label(&self, row_ix: usize, col_ix: usize, _: &App) -> Option<SharedString> {
-        Some(self.text(row_ix, col_ix).into())
+        Some(self.text(row_ix, self.logical(col_ix)).into())
     }
 
     fn context_menu(
@@ -400,6 +426,49 @@ impl TableDelegate for TreeTable {
                         .ok();
                 }))
             })
+    }
+}
+
+const fn columns_of(kind: Kind) -> &'static [&'static str] {
+    match kind {
+        Kind::Downloads => &DOWNLOAD_COLUMNS,
+        Kind::Grabber => &GRABBER_COLUMNS,
+    }
+}
+
+/// Header right-click menu: one checked entry per shown column; Name stays on.
+fn column_menu(
+    kind: Kind,
+    table: WeakEntity<TableState<TreeTable>>,
+    shell: WeakEntity<Shell>,
+) -> impl Fn(PopupMenu, &mut Window, &mut Context<PopupMenu>) -> PopupMenu + 'static {
+    move |menu, _, cx| {
+        let Some(hidden) = table
+            .upgrade()
+            .map(|t| t.read(cx).delegate().hidden.clone())
+        else {
+            return menu;
+        };
+        columns_of(kind).iter().fold(menu, |menu, &name| {
+            let item = PopupMenuItem::new(name).checked(!hidden.iter().any(|h| h == name));
+            if name == "Name" {
+                return menu.item(item.disabled(true));
+            }
+            let (table, shell) = (table.clone(), shell.clone());
+            menu.item(item.on_click(move |_, _, cx| {
+                let Ok(hidden) = table.update(cx, |table, cx| {
+                    let hidden = table.delegate_mut().toggle_column(name);
+                    table.refresh(cx);
+                    cx.notify();
+                    hidden
+                }) else {
+                    return;
+                };
+                shell
+                    .update(cx, |shell, cx| shell.save_hidden_columns(kind, hidden, cx))
+                    .ok();
+            }))
+        })
     }
 }
 

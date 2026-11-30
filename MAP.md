@@ -174,6 +174,7 @@ Runs on branch `wave-8-accounts` (worktree `../rust-accounts`) next to Wave 6, e
 | Unit ID | State | Contract | Test gates |
 | --- | --- | --- | --- |
 | `ui-01-grabber-menu-keys` | `done (2026-11-30)`: 338/338 workspace tests (+5). Row menus: LinkGrabber gets Add to downloads / Add and start / Copy URL(s) / Remove / Clear LinkGrabber; Downloads adds Copy URL(s), Open download folder (local only), item-level Remove and Remove finished. Keys in the `DataTable` context only: Delete removes, Enter confirms (LinkGrabber), `secondary-c` copies URLs, `secondary-v` adds clipboard links. | `CoreClient::{remove_staged, remove_items, remove_finished}` (local + remote); `POST /v1/linkgrabber/remove`, `/v1/downloads/remove` (`{ "ids": [...] }`), `/v1/downloads/remove-finished`. Empty packages are dropped, files kept, URLs forgotten so they can be re-added. | `core_client.rs` remove tests, `remote_client.rs` remote remove test, `Tree::{ids_at, urls_at}` unit test. |
+| `ui-02-columns` | `done (2026-11-30)`: +4 tests. Downloads adds ETA / Loaded / Priority / Added, LinkGrabber adds Priority / Added (numeric sort). Right-click a header to show/hide columns (Name stays); hidden names persist in `AppConfig.hidden_{download,grabber}_columns` (default hides Priority). | Shown → logical column map in `TreeTable`; saved through `update_config`. | ETA, column map, Loaded sort unit tests; old config without the fields loads with Priority hidden. |
 
 ---
 

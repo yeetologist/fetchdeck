@@ -27,8 +27,12 @@ pub const SPEED_PRESETS: [Option<u64>; 5] = [
     Some(10 * 1024 * 1024),
 ];
 pub const CONTAINER_EXTENSIONS: [&str; 3] = ["dlc", "ccf", "rsdf"];
-pub const DOWNLOAD_COLUMNS: [&str; 6] = ["Name", "Host", "Size", "Progress", "Speed", "Status"];
-pub const GRABBER_COLUMNS: [&str; 5] = ["Name", "Host", "Size", "Online", "Folder"];
+pub const DOWNLOAD_COLUMNS: [&str; 10] = [
+    "Name", "Host", "Size", "Progress", "Speed", "Status", "ETA", "Loaded", "Priority", "Added",
+];
+pub const GRABBER_COLUMNS: [&str; 7] = [
+    "Name", "Host", "Size", "Online", "Folder", "Priority", "Added",
+];
 pub const ACCOUNT_COLUMNS: [&str; 8] = [
     "Hoster",
     "Username",
@@ -128,6 +132,9 @@ pub struct ItemRow {
     pub folder: String,
     pub url: String,
     pub auto_extract: Option<bool>,
+    pub priority: i8,
+    /// Unix milliseconds.
+    pub created_at: i64,
 }
 
 impl ItemRow {
@@ -141,6 +148,23 @@ impl ItemRow {
         }
         self.size.map(|size| ratio(self.done, size))
     }
+
+    /// Bytes on disk; a finished file counts as its full size.
+    fn loaded(&self) -> u64 {
+        if self.completed() {
+            self.size.unwrap_or(self.done)
+        } else {
+            self.done
+        }
+    }
+
+    /// Seconds left at the current speed; none when idle, finished or of unknown size.
+    fn eta(&self) -> Option<u64> {
+        if self.completed() {
+            return None;
+        }
+        eta_secs(self.size?.saturating_sub(self.done), self.speed)
+    }
 }
 
 /// A package: id for Downloads, `package_name` for `LinkGrabber`.
@@ -151,6 +175,8 @@ pub struct Group {
     pub folder: String,
     pub passwords: Vec<String>,
     pub items: Vec<ItemRow>,
+    /// Unix milliseconds: the package's own time, or its earliest link.
+    pub created_at: i64,
 }
 
 impl Group {
@@ -196,20 +222,31 @@ impl Group {
         if self.items.iter().all(ItemRow::completed) {
             return Some(1.0);
         }
-        let size = self.size()?;
-        let done = self
-            .items
-            .iter()
-            .map(|i| {
-                if i.completed() {
-                    i.size.unwrap_or(0)
-                } else {
-                    i.done
-                }
-            })
-            .sum();
-        Some(ratio(done, size))
+        Some(ratio(self.loaded(), self.size()?))
     }
+
+    fn loaded(&self) -> u64 {
+        self.items.iter().map(ItemRow::loaded).sum()
+    }
+
+    fn speed(&self) -> u64 {
+        self.items.iter().map(|i| i.speed).sum()
+    }
+
+    fn eta(&self) -> Option<u64> {
+        if self.items.iter().all(ItemRow::completed) {
+            return None;
+        }
+        eta_secs(self.size()?.saturating_sub(self.loaded()), self.speed())
+    }
+
+    fn max_priority(&self) -> i8 {
+        self.items.iter().map(|i| i.priority).max().unwrap_or(0)
+    }
+}
+
+fn eta_secs(remaining: u64, speed: u64) -> Option<u64> {
+    (speed > 0).then(|| remaining / speed)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -763,7 +800,10 @@ impl Tree {
                     PROGRESS_COL => {
                         progress_label(group.progress(), group.items.iter().map(|i| i.done).sum())
                     }
-                    4 => speed_label(group.items.iter().map(|i| i.speed).sum()),
+                    4 => speed_label(group.speed()),
+                    6 => group.eta().map_or_else(String::new, format_eta),
+                    7 => format_bytes(group.loaded()),
+                    9 => format_epoch_ms(group.created_at),
                     _ => String::new(),
                 }
             }
@@ -778,6 +818,10 @@ impl Tree {
                     5 => item
                         .status
                         .map_or_else(String::new, |s| s.as_str().to_owned()),
+                    6 => item.eta().map_or_else(String::new, format_eta),
+                    7 => format_bytes(item.loaded()),
+                    8 => item.priority.to_string(),
+                    9 => format_epoch_ms(item.created_at),
                     _ => String::new(),
                 }
             }
@@ -807,6 +851,7 @@ impl Tree {
                             &group.name,
                         )
                     }),
+                    6 => format_epoch_ms(group.created_at),
                     _ => String::new(),
                 }
             }
@@ -827,6 +872,8 @@ impl Tree {
                         &item.folder,
                         &group.name,
                     ),
+                    5 => item.priority.to_string(),
+                    6 => format_epoch_ms(item.created_at),
                     _ => String::new(),
                 }
             }
@@ -950,6 +997,10 @@ fn cmp_item(a: &ItemRow, b: &ItemRow, col: usize, is_downloads: bool) -> std::cm
                 .status
                 .map_or("", DownloadStatus::as_str)
                 .cmp(b.status.map_or("", DownloadStatus::as_str)),
+            6 => a.eta().cmp(&b.eta()),
+            7 => a.loaded().cmp(&b.loaded()),
+            8 => a.priority.cmp(&b.priority),
+            9 => a.created_at.cmp(&b.created_at),
             _ => std::cmp::Ordering::Equal,
         }
     } else {
@@ -968,6 +1019,8 @@ fn cmp_item(a: &ItemRow, b: &ItemRow, col: usize, is_downloads: bool) -> std::cm
                 .folder
                 .to_ascii_lowercase()
                 .cmp(&b.folder.to_ascii_lowercase()),
+            5 => a.priority.cmp(&b.priority),
+            6 => a.created_at.cmp(&b.created_at),
             _ => std::cmp::Ordering::Equal,
         }
     }
@@ -1009,6 +1062,10 @@ fn cmp_group(a: &Group, b: &Group, col: usize, is_downloads: bool) -> std::cmp::
                     .map_or("", DownloadStatus::as_str);
                 sa.cmp(sb)
             }
+            6 => a.eta().cmp(&b.eta()),
+            7 => a.loaded().cmp(&b.loaded()),
+            8 => a.max_priority().cmp(&b.max_priority()),
+            9 => a.created_at.cmp(&b.created_at),
             _ => std::cmp::Ordering::Equal,
         }
     } else {
@@ -1036,6 +1093,8 @@ fn cmp_group(a: &Group, b: &Group, col: usize, is_downloads: bool) -> std::cmp::
                 .folder
                 .to_ascii_lowercase()
                 .cmp(&b.folder.to_ascii_lowercase()),
+            5 => a.max_priority().cmp(&b.max_priority()),
+            6 => a.created_at.cmp(&b.created_at),
             _ => std::cmp::Ordering::Equal,
         }
     }
@@ -1282,6 +1341,7 @@ pub fn download_groups(packages: &[PackageSnapshot]) -> Vec<Group> {
             name: p.package.name.clone(),
             folder: p.package.download_folder.clone(),
             passwords: p.package.passwords.clone(),
+            created_at: p.package.created_at,
             items: p
                 .items
                 .iter()
@@ -1295,6 +1355,8 @@ pub fn download_groups(packages: &[PackageSnapshot]) -> Vec<Group> {
                     folder: p.package.download_folder.clone(),
                     url: i.url.clone(),
                     auto_extract: i.auto_extract,
+                    priority: i.priority,
+                    created_at: i.created_at,
                     ..ItemRow::default()
                 })
                 .collect(),
@@ -1315,6 +1377,8 @@ pub fn grabber_groups(staged: &[StagedLinkRecord]) -> Vec<Group> {
             folder: record.download_folder.clone(),
             url: record.link.url.clone(),
             auto_extract: record.link.auto_extract,
+            priority: record.link.priority,
+            created_at: record.created_at,
             ..ItemRow::default()
         };
         match groups.iter_mut().find(|g| g.key == record.package_name) {
@@ -1324,6 +1388,7 @@ pub fn grabber_groups(staged: &[StagedLinkRecord]) -> Vec<Group> {
                         group.passwords.push(pw.clone());
                     }
                 }
+                group.created_at = group.created_at.min(record.created_at);
                 group.items.push(item);
             }
             None => groups.push(Group {
@@ -1332,6 +1397,7 @@ pub fn grabber_groups(staged: &[StagedLinkRecord]) -> Vec<Group> {
                 folder: record.download_folder.clone(),
                 passwords: record.link.passwords.clone(),
                 items: vec![item],
+                created_at: record.created_at,
             }),
         }
     }
@@ -1353,6 +1419,37 @@ fn ratio(done: u64, total: u64) -> f32 {
 
 fn progress_label(progress: Option<f32>, done: u64) -> String {
     progress.map_or_else(|| format_bytes(done), |p| format!("{:.0}%", p * 100.0))
+}
+
+/// Compact duration: `45s`, `3m 05s`, `1h 02m`, `2d 03h`.
+fn format_eta(secs: u64) -> String {
+    let (d, h, m, s) = (secs / 86_400, secs / 3600 % 24, secs / 60 % 60, secs % 60);
+    match (d, h, m) {
+        (0, 0, 0) => format!("{s}s"),
+        (0, 0, _) => format!("{m}m {s:02}s"),
+        (0, _, _) => format!("{h}h {m:02}m"),
+        _ => format!("{d}d {h:02}h"),
+    }
+}
+
+/// Logical indexes of the shown columns; Name (column 0) is always shown.
+#[must_use]
+pub fn visible_columns(columns: &[&str], hidden: &[String]) -> Vec<usize> {
+    (0..columns.len())
+        .filter(|&c| c == 0 || !hidden.iter().any(|h| h == columns[c]))
+        .collect()
+}
+
+/// Flips one column's hidden state; Name cannot be hidden.
+pub fn toggle_column(hidden: &mut Vec<String>, name: &str) {
+    if name == "Name" {
+        return;
+    }
+    if let Some(pos) = hidden.iter().position(|h| h == name) {
+        hidden.remove(pos);
+    } else {
+        hidden.push(name.to_owned());
+    }
 }
 
 fn speed_label(speed: u64) -> String {
@@ -2164,6 +2261,7 @@ mod tests {
             name: "Album".into(),
             folder: "/dl".into(),
             passwords: vec!["pw".into()],
+            created_at: 0,
             items: vec![
                 ItemRow {
                     id: "i1".into(),
@@ -2425,5 +2523,63 @@ mod tests {
         views.prune(&subset);
         assert!(views.is_hoster_visible("gofile.io"));
         assert!(views.is_type_visible(FileType::Archive));
+    }
+
+    #[test]
+    fn eta_uses_remaining_bytes_over_speed() {
+        let mut running = item("a", Some(1000), 400, DownloadStatus::Running);
+        running.speed = 100;
+        assert_eq!(running.eta(), Some(6));
+        let idle = item("b", Some(1000), 0, DownloadStatus::Queued);
+        assert_eq!(idle.eta(), None);
+        let mut unknown = item("c", None, 10, DownloadStatus::Running);
+        unknown.speed = 5;
+        assert_eq!(unknown.eta(), None);
+        let mut done = item("d", Some(10), 10, DownloadStatus::Completed);
+        done.speed = 5;
+        assert_eq!(done.eta(), None);
+        let pkg = group("p", vec![running, idle]);
+        assert_eq!(pkg.eta(), Some(16));
+        assert_eq!(pkg.loaded(), 400);
+        assert_eq!(format_eta(16), "16s");
+        assert_eq!(format_eta(3725), "1h 02m");
+    }
+
+    #[test]
+    fn column_visibility_maps_shown_to_logical_and_keeps_name() {
+        let mut hidden = vec!["Priority".to_owned()];
+        assert_eq!(
+            visible_columns(&GRABBER_COLUMNS, &hidden),
+            [0, 1, 2, 3, 4, 6]
+        );
+        toggle_column(&mut hidden, "Host");
+        assert_eq!(visible_columns(&GRABBER_COLUMNS, &hidden), [0, 2, 3, 4, 6]);
+        toggle_column(&mut hidden, "Priority");
+        assert_eq!(hidden, ["Host"]);
+        toggle_column(&mut hidden, "Name");
+        assert_eq!(hidden, ["Host"]);
+        hidden.push("Name".to_owned());
+        assert_eq!(
+            visible_columns(&GRABBER_COLUMNS, &hidden),
+            [0, 2, 3, 4, 5, 6]
+        );
+    }
+
+    #[test]
+    fn sorts_downloads_by_loaded_bytes() {
+        let mut tree = sample();
+        tree.set_sort(Some(SortSpec {
+            col: 7,
+            dir: SortDir::Desc,
+        }));
+        assert_eq!(tree.groups[0].key, "p1");
+        assert_eq!(tree.groups[0].items[0].id, "a");
+        tree.set_sort(Some(SortSpec {
+            col: 7,
+            dir: SortDir::Asc,
+        }));
+        assert_eq!(tree.groups[0].key, "p2");
+        assert_eq!(tree.groups[1].items[0].id, "b");
+        assert_eq!(tree.download_cell(0, 7), "0 B");
     }
 }

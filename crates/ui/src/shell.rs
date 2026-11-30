@@ -129,7 +129,11 @@ impl Shell {
         let me = cx.weak_entity();
         let favicons = new_favicon_map();
         let table = |kind, window: &mut Window, cx: &mut Context<Self>| {
-            let delegate = TreeTable::new(kind, remote, Arc::clone(&favicons), me.clone());
+            let hidden = match kind {
+                Kind::Downloads => config.hidden_download_columns.clone(),
+                Kind::Grabber => config.hidden_grabber_columns.clone(),
+            };
+            let delegate = TreeTable::new(kind, remote, hidden, Arc::clone(&favicons), me.clone());
             cx.new(|cx| {
                 TableState::new(delegate, window, cx)
                     .col_selectable(false)
@@ -1323,6 +1327,22 @@ impl Shell {
                 core.update_config(config).await
             },
             move |this, (), _| this.state.plugin_auto_update = enabled,
+        );
+    }
+
+    pub fn save_hidden_columns(&self, kind: Kind, hidden: Vec<String>, cx: &mut Context<Self>) {
+        let core = self.core.clone();
+        self.call(
+            cx,
+            async move {
+                let mut config = core.config().await;
+                match kind {
+                    Kind::Downloads => config.hidden_download_columns = hidden,
+                    Kind::Grabber => config.hidden_grabber_columns = hidden,
+                }
+                core.update_config(config).await
+            },
+            |_, (), _| {},
         );
     }
 

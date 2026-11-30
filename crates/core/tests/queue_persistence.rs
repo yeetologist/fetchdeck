@@ -4,8 +4,8 @@ use fetchdeck_core::checksum::{ChecksumKind, ChecksumSpec};
 use fetchdeck_core::engine::byte_map::ByteRangeMap;
 use fetchdeck_core::linkgrabber::GrabbedLink;
 use fetchdeck_core::storage::{
-    CollisionPolicy, DownloadItemRecord, DownloadPackageRecord, DownloadStatus, QueueStore,
-    StagedLinkRecord,
+    AppConfig, CollisionPolicy, DownloadItemRecord, DownloadPackageRecord, DownloadStatus,
+    QueueStore, StagedLinkRecord,
 };
 
 #[tokio::test]
@@ -261,4 +261,15 @@ async fn staged_links_and_app_config_defaults_roundtrip() {
         store.list_staged_links().await.expect("list empty"),
         Vec::new()
     );
+}
+
+#[test]
+fn old_config_without_hidden_columns_hides_priority() {
+    let mut json = serde_json::to_value(AppConfig::default()).expect("serialize config");
+    let map = json.as_object_mut().expect("config object");
+    map.remove("hidden_download_columns");
+    map.remove("hidden_grabber_columns");
+    let config: AppConfig = serde_json::from_value(json).expect("old config loads");
+    assert_eq!(config.hidden_download_columns, ["Priority"]);
+    assert_eq!(config.hidden_grabber_columns, ["Priority"]);
 }
