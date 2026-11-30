@@ -1,0 +1,68 @@
+[
+  {
+    "method": "GET",
+    "url": "https://akirabox.com/api/files?url=https%3A%2F%2Fakirabox.to%2FSAMPLEID%2Ffile",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"name\":\"sample-setup.exe\",\"size\":\"48.7 MB\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://akirabox.com/api/files?url=https%3A%2F%2Fakirabox.to%2FMISSINGID%2Ffile",
+    "status": 404,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":404,\"message\":\"File not found\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://akirabox.to/SAMPLEID/file",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><span class=\"text-break h3 mb-2\">sample-setup.exe</span><p><span> Size : </span>48.7 MB</p><form method=\"POST\" action=\"/SAMPLEID/file\"><input type=\"hidden\" name=\"method\" value=\"download\"><button type=\"submit\">Continue</button></form></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://akirabox.to/SAMPLEID/file",
+    "bodyContains": ["step=two", "g-recaptcha-response=SOLVED_TOKEN"],
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><meta name=\"csrf-token\" content=\"SAMPLE_CSRF\"></head><body><form id=\"down_2Form\" method=\"POST\" action=\"/SAMPLEID/file\"><input type=\"hidden\" name=\"step\" value=\"two\"></form></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://akirabox.to/SAMPLEID/file",
+    "bodyContains": ["step=two"],
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><form id=\"down_2Form\" method=\"POST\" action=\"/SAMPLEID/file\"><input type=\"hidden\" name=\"step\" value=\"two\"></form><script>const downloadConfig = {\"captcha\":1};</script><div class=\"h-captcha\" data-sitekey=\"sample-hcaptcha-key\"></div></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://akirabox.to/SAMPLEID/file",
+    "bodyContains": ["method=download"],
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><form id=\"down_2Form\" method=\"POST\" action=\"/SAMPLEID/file\"><input type=\"hidden\" name=\"step\" value=\"two\"></form><script>const downloadConfig = {\"captcha\":1};</script><div class=\"h-captcha\" data-sitekey=\"sample-hcaptcha-key\"></div></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://www.akirabox.com/SAMPLEID/file/generate",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"download_link\":\"https://dl.example.invalid/akirabox/SAMPLEID/sample-setup.exe\"}"
+  }
+]

@@ -1,0 +1,22 @@
+[
+  {
+    "method": "POST",
+    "url": "https://api-prod.wesendit.com/web2/api/files/transfers/public/details",
+    "bodyContains": ["\"publicId\":\"AbCdEf123456\""],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"publicId\":\"AbCdEf123456\",\"name\":\"Project Documents\",\"files\":[{\"id\":1234,\"name\":\"contract.pdf\",\"size\":524288},{\"id\":5678,\"name\":\"invoice.pdf\",\"size\":1048576}]}"
+  },
+  {
+    "method": "POST",
+    "url": "https://api-prod.wesendit.com/web2/api/files/transfers/public/details",
+    "bodyContains": ["\"publicId\":\"ZzZzZz999999\""],
+    "status": 404,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":404,\"code\":\"NOT_FOUND_ERROR\"}"
+  }
+]

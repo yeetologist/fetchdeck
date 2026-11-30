@@ -1,0 +1,29 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.emload.com/file/SAMPLE123",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><div class=\"filename wordwrap\">sample-report.pdf</div><div class=\"filesize\">364,5 KB</div><div freeaccess=\"https://dl1.example.invalid/\"></div><div freetoken=\"SAMPLEFREE123\"></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.emload.com/file/PREMIUM123",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><div class=\"filename wordwrap\">vip-archive.rar</div><script>var cfg = {\"premium_only_files\":\"vip-archive.rar\"};</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.emload.com/file/MISSING123",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><div>The file you are trying to download is no longer available</div></body></html>"
+  }
+]

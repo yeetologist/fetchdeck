@@ -1,0 +1,31 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.getshared.com/SAMPLE12",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><div id=\"stats-total\">1</div><div class=\"name\">sample-bundle.zip</div><b>3.5 MB</b><br>Total size</body><form method=\"POST\" action=\"handler/download\"><input type=\"hidden\" name=\"id\" value=\"SAMPLE12\"></form></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://www.getshared.com/handler/download",
+    "bodyContains": ["id=SAMPLE12"],
+    "status": 200,
+    "finalUrl": "https://dl.example.invalid/getshared/sample-bundle.zip",
+    "headers": {
+      "content-type": "application/zip"
+    },
+    "text": ""
+  },
+  {
+    "method": "GET",
+    "url": "https://www.getshared.com/MISSING9",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><div>Upload not found</div></body></html>"
+  }
+]

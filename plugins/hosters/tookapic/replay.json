@@ -1,0 +1,17 @@
+[
+  {
+    "method": "GET",
+    "url": "https://tookapic.com/photos/1234567",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Sample photo - Tookapic</title></head><body><span>File size</span><span>4.2 MB</span><img class=\"zoom-in\" data-src=\"https://cdn.example.invalid/thumb.jpg|https://cdn.example.invalid/full/1234567.jpg\"></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://tookapic.com/photos/7654321",
+    "status": 404,
+    "text": "<html><body>Not found</body></html>"
+  }
+]

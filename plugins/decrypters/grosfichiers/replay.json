@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.grosfichiers.com/AbCdEf123",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><table><tr><td class=\"file_name\"><a href=\"/AbCdEf123_ZzYyXx\">holiday-video.mp4</a></td><td class=\"file_size\">128.5 MB</td></tr><tr><td class=\"file_name\"><a href=\"/AbCdEf123_QqWwEe\">notes.txt</a></td><td class=\"file_size\">2 KB</td></tr></table></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.grosfichiers.com/QqWwEe999",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><p>Sorry, the files are no longer available</p></body></html>"
+  }
+]

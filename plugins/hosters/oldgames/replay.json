@@ -1,0 +1,26 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.old-games.com/getfile/4242",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Sample Game (Download, 12.5 MB)</title></head><body><p>Available.</p></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.old-games.com/getfree/4242",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><script>var count = 1;</script><a href=\"https://www.old-games.com/download/4242/sample-game.zip\">DOWNLOAD</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.old-games.com/getfile/9999",
+    "status": 404,
+    "text": "<html><body>Not found</body></html>"
+  }
+]

@@ -1,0 +1,42 @@
+[
+  {
+    "method": "POST",
+    "url": "https://api-prod.wesendit.com/web2/api/files/transfers/public/details",
+    "bodyContains": ["\"publicId\":\"AbCdEf123456\""],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"publicId\":\"AbCdEf123456\",\"name\":\"Project Documents\",\"files\":[{\"id\":1234,\"name\":\"contract.pdf\",\"size\":524288}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.wesendit.com/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html",
+      "cloudfront-viewer-address": "203.0.113.7:44340"
+    },
+    "text": "<html><body>WeSendIt</body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://api-prod.wesendit.com/web2/api/files/transfers/download",
+    "bodyContains": ["\"fileId\":1234", "\"publicId\":\"AbCdEf123456\""],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"downloadUrl\":\"https://dl.example.invalid/wesendit/AbCdEf123456/1234/contract.pdf\"}"
+  },
+  {
+    "method": "POST",
+    "url": "https://api-prod.wesendit.com/web2/api/files/transfers/public/details",
+    "bodyContains": ["\"publicId\":\"ZzZzZz999999\""],
+    "status": 404,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":404,\"code\":\"NOT_FOUND_ERROR\",\"details\":{\"message\":\"Transfer not found\"}}"
+  }
+]

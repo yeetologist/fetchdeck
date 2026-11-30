@@ -71,6 +71,16 @@
   },
   {
     "method": "GET",
+    "url": "https://snd.sc/SAMPLE01",
+    "status": 301,
+    "finalUrl": "https://snd.sc/SAMPLE01",
+    "headers": {
+      "location": "https://soundcloud.com/sample-artist/sample-track"
+    },
+    "text": ""
+  },
+  {
+    "method": "GET",
     "url": "https://tmblr.co/SAMPLE01",
     "status": 302,
     "finalUrl": "https://tmblr.co/SAMPLE01",

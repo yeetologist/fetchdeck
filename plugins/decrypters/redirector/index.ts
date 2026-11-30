@@ -39,6 +39,7 @@ const REDIRECTOR_PATTERNS: readonly string[] = [
   "^https?://(?:www\\.)?rapidsky\\.net/[A-Za-z0-9]+",
   "^https?://(?:www\\.)?securely\\.link/[A-Za-z0-9]+",
   "^https?://sendurl\\.me/[A-Za-z0-9]+",
+  "^https?://snd\\.sc/[A-Za-z0-9]+",
   "^https?://(?:www\\.)?tma\\.cx/[A-Za-z0-9]+",
   "^https?://(?:www\\.)?tmblr\\.co/[A-Za-z0-9]+",
   "^https?://(?:www\\.)?tiny\\.cc/[0-9A-Za-z]+",

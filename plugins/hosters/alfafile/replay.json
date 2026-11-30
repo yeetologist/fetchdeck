@@ -1,0 +1,63 @@
+[
+  {
+    "method": "GET",
+    "url": "https://alfafile.net/file/SAMPLEID",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><h1 id=\"st_file_name\" title=\"sample-image.iso\">sample-image.iso</h1><span class=\"size\">1.4 GB</span></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://alfafile.net/download/start_timer/SAMPLEID",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"html\":\"<div>1 <span> s</span></div>\",\"redirect_url\":\"https://alfafile.net/download/free/SAMPLEID\",\"timer\":1}"
+  },
+  {
+    "method": "GET",
+    "url": "https://alfafile.net/download/free/SAMPLEID",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><form method=\"POST\" action=\"/download/free/SAMPLEID\"><input type=\"hidden\" name=\"id\" value=\"SAMPLEID\"><div class=\"g-recaptcha\" data-sitekey=\"sample-recaptcha-key\"></div><input type=\"submit\" value=\"send\"></form></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://alfafile.net/download/free/SAMPLEID",
+    "bodyContains": ["g-recaptcha-response=SOLVED_TOKEN"],
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><a href=\"https://dl2.example.invalid/alfafile/SAMPLEID/sample-image.iso\" class=\"big_button\"><span> Download</span></a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://alfafile.net/file/PREMIUMID",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><h1 id=\"st_file_name\" title=\"vip-backup.rar\">vip-backup.rar</h1><span class=\"size\">9.9 GB</span></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://alfafile.net/download/start_timer/PREMIUMID",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"html\":\"<div>You can download files up to 1024 MB</div>\",\"timer\":0}"
+  },
+  {
+    "method": "GET",
+    "url": "https://alfafile.net/file/MISSINGID",
+    "status": 404,
+    "text": "<html><body>Not found</body></html>"
+  }
+]

@@ -1,0 +1,26 @@
+[
+  {
+    "method": "GET",
+    "url": "https://mirrorace.com/m/SAMPLEF1",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><h1>Mirror list</h1><div class=\"mirror\" data-link=\"https://mirrorace.com/m/SAMPLEF1/1?t=SAMPLETOKEN\"></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://mirrorace.com/m/SAMPLEF1/1?t=SAMPLETOKEN",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><a class=\"uk-button uk-button-primary\" href=\"https://hoster.example.invalid/f/SAMPLEFILE?k=SAMPLEKEY&amp;e=1\">Download</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://mirrorace.com/m/MISSINGF",
+    "status": 404,
+    "text": "<html><body>Not found</body></html>"
+  }
+]

@@ -1,0 +1,39 @@
+[
+  {
+    "method": "GET",
+    "url": "https://multiup.io/en/mirror/0123456789abcdef0123456789abcdef",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Download sample-file.bin - Mirror list</title></head><body><p>Size : 42.0 MiB <br></p><div class=\"mirror\" link = \"/redirect-to-host/SAMPLEA\"></div><div class=\"mirror\" link = \"https://mirror2.example.invalid/f/0123456789abcdef0123456789abcdef\"></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://multiup.io/redirect-to-host/SAMPLEA",
+    "status": 200,
+    "finalUrl": "https://mirror1.example.invalid/f/0123456789abcdef0123456789abcdef",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>Redirecting</body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://multiup.io/en/mirror/ffffffffffffffffffffffffffffffff",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><p>The file does not exist any more.</p></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://multiup.io/en/project/abcdefabcdefabcdefabcdefabcdefab",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><meta name=\"description\" content=\"Show files in the project Sample Project (abcdefabcdefabcdefabcdefabcdefab)\"></head><body><a href=\"/0123456789abcdef0123456789abcdef\">file one</a><a href=\"/11111111111111111111111111111111\">file two</a></body></html>"
+  }
+]

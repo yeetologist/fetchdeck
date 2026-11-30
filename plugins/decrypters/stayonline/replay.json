@@ -1,0 +1,22 @@
+[
+  {
+    "method": "POST",
+    "url": "https://stayonline.pro/ajax/linkView.php",
+    "bodyContains": ["id=sample123&ref="],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":\"ok\",\"value\":\"https://mirror.example.invalid/f/sample123/sample.pdf\"}"
+  },
+  {
+    "method": "POST",
+    "url": "https://stayonline.pro/ajax/linkView.php",
+    "bodyContains": ["id=missing123&ref="],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":\"error\",\"value\":\"\"}"
+  }
+]

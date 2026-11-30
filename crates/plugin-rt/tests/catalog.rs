@@ -4108,6 +4108,25 @@ async fn redirector_tmblr_co() {
 }
 
 #[tokio::test]
+async fn redirector_snd_sc() {
+    let host = catalog_host(
+        &["redirector"],
+        &plugin_replay("decrypters/redirector/replay.json"),
+    )
+    .await;
+
+    let res = host
+        .decrypt_links("https://snd.sc/SAMPLE01")
+        .await
+        .expect("snd.sc decrypt");
+    assert_eq!(res.links.len(), 1);
+    assert_eq!(
+        res.links[0].url,
+        "https://soundcloud.com/sample-artist/sample-track"
+    );
+}
+
+#[tokio::test]
 async fn gelbooru_safebooru_and_xbooru() {
     let hoster = catalog_host(
         &["gelbooru"],
@@ -5898,4 +5917,397 @@ async fn ebiblioteca_collection_single_and_offline() {
         offline.is_err(),
         "deleted ebiblioteca collection must error"
     );
+}
+
+fn accept_captchas(host: &QuickJsHost) {
+    host.set_captcha_solver(Arc::new(|_, _| {
+        Box::pin(async { Ok("SOLVED_TOKEN".to_owned()) })
+    }));
+}
+
+#[tokio::test]
+async fn stayonline_decrypt_and_offline() {
+    let host = catalog_host(
+        &["stayonline"],
+        &plugin_replay("decrypters/stayonline/replay.json"),
+    )
+    .await;
+
+    let decrypted = host
+        .decrypt_links("https://stayonline.pro/l/sample123")
+        .await
+        .expect("stayonline decrypt");
+    assert_eq!(
+        decrypted.links.first().map(|link| link.url.as_str()),
+        Some("https://mirror.example.invalid/f/sample123/sample.pdf")
+    );
+
+    assert!(
+        host.decrypt_links("https://stayonline.pro/l/missing123")
+            .await
+            .is_err(),
+        "expected offline link to fail"
+    );
+}
+
+#[tokio::test]
+async fn emload_resolve_premium_and_offline() {
+    let host = catalog_host(&["emload"], &plugin_replay("hosters/emload/replay.json")).await;
+
+    let online = host
+        .check_online("https://www.emload.com/file/SAMPLE123")
+        .await
+        .expect("emload check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-report.pdf"));
+    assert_eq!(online.size_bytes, Some(373_248));
+
+    let resolved = host
+        .resolve_download("https://www.emload.com/file/SAMPLE123")
+        .await
+        .expect("emload resolve");
+    assert_eq!(
+        resolved.url,
+        "https://dl1.example.invalid/download.php?accesstoken=SAMPLEFREE123"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample-report.pdf"));
+
+    assert!(
+        host.resolve_download("https://www.emload.com/file/PREMIUM123")
+            .await
+            .is_err(),
+        "expected premium-only file to fail"
+    );
+    assert!(
+        host.resolve_download("https://www.emload.com/file/MISSING123")
+            .await
+            .is_err(),
+        "expected removed file to fail"
+    );
+}
+
+#[tokio::test]
+async fn tookapic_resolve_and_offline() {
+    let host = catalog_host(
+        &["tookapic"],
+        &plugin_replay("hosters/tookapic/replay.json"),
+    )
+    .await;
+
+    let resolved = host
+        .resolve_download("https://tookapic.com/photos/1234567")
+        .await
+        .expect("tookapic resolve");
+    assert_eq!(resolved.url, "https://cdn.example.invalid/full/1234567.jpg");
+    assert_eq!(resolved.filename.as_deref(), Some("Sample photo.jpg"));
+
+    assert!(
+        host.resolve_download("https://tookapic.com/photos/7654321")
+            .await
+            .is_err(),
+        "expected missing photo to fail"
+    );
+}
+
+#[tokio::test]
+async fn oldgames_wait_resolve_and_offline() {
+    let host = catalog_host(
+        &["oldgames"],
+        &plugin_replay("hosters/oldgames/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://www.old-games.com/getfile/4242")
+        .await
+        .expect("old-games check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("4242_Sample Game"));
+    assert_eq!(online.size_bytes, Some(13_107_200));
+
+    let started = std::time::Instant::now();
+    let resolved = host
+        .resolve_download("https://www.old-games.com/getfile/4242")
+        .await
+        .expect("old-games resolve");
+    assert!(
+        started.elapsed() >= std::time::Duration::from_millis(900),
+        "expected old-games countdown wait to run"
+    );
+    assert_eq!(
+        resolved.url,
+        "https://www.old-games.com/download/4242/sample-game.zip"
+    );
+
+    assert!(
+        host.resolve_download("https://www.old-games.com/getfile/9999")
+            .await
+            .is_err(),
+        "expected missing file to fail"
+    );
+}
+
+#[tokio::test]
+async fn getshared_form_resolve_and_offline() {
+    let host = catalog_host(
+        &["getshared"],
+        &plugin_replay("hosters/getshared/replay.json"),
+    )
+    .await;
+
+    let resolved = host
+        .resolve_download("https://www.getshared.com/SAMPLE12")
+        .await
+        .expect("getshared resolve");
+    assert_eq!(
+        resolved.url,
+        "https://dl.example.invalid/getshared/sample-bundle.zip"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample-bundle.zip"));
+
+    assert!(
+        host.resolve_download("https://www.getshared.com/MISSING9")
+            .await
+            .is_err(),
+        "expected missing upload to fail"
+    );
+}
+
+#[tokio::test]
+async fn akirabox_captcha_resolve_and_offline() {
+    let host = catalog_host(
+        &["akirabox"],
+        &plugin_replay("hosters/akirabox/replay.json"),
+    )
+    .await;
+    accept_captchas(&host);
+
+    let online = host
+        .check_online("https://akirabox.to/SAMPLEID/file")
+        .await
+        .expect("akirabox check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-setup.exe"));
+    assert_eq!(online.size_bytes, Some(51_065_651));
+
+    let resolved = host
+        .resolve_download("https://akirabox.to/SAMPLEID/file")
+        .await
+        .expect("akirabox resolve");
+    assert_eq!(
+        resolved.url,
+        "https://dl.example.invalid/akirabox/SAMPLEID/sample-setup.exe"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample-setup.exe"));
+
+    let offline = host
+        .check_online("https://akirabox.to/MISSINGID/file")
+        .await
+        .expect("akirabox offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn alfafile_timer_captcha_resolve_and_offline() {
+    let host = catalog_host(
+        &["alfafile"],
+        &plugin_replay("hosters/alfafile/replay.json"),
+    )
+    .await;
+    accept_captchas(&host);
+
+    let started = std::time::Instant::now();
+    let resolved = host
+        .resolve_download("https://alfafile.net/file/SAMPLEID")
+        .await
+        .expect("alfafile resolve");
+    assert!(
+        started.elapsed() >= std::time::Duration::from_millis(900),
+        "expected alfafile timer wait to run"
+    );
+    assert_eq!(
+        resolved.url,
+        "https://dl2.example.invalid/alfafile/SAMPLEID/sample-image.iso"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample-image.iso"));
+
+    assert!(
+        host.resolve_download("https://alfafile.net/file/PREMIUMID")
+            .await
+            .is_err(),
+        "expected premium-only file to fail"
+    );
+    assert!(
+        host.resolve_download("https://alfafile.net/file/MISSINGID")
+            .await
+            .is_err(),
+        "expected missing file to fail"
+    );
+}
+
+#[tokio::test]
+async fn wesendit_transfer_resolve_and_offline() {
+    let host = catalog_host(
+        &["wesendit"],
+        &plugin_replay("hosters/wesendit/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://www.wesendit.com/AbCdEf123456/1234")
+        .await
+        .expect("wesendit check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("contract.pdf"));
+    assert_eq!(online.size_bytes, Some(524_288));
+
+    let resolved = host
+        .resolve_download("https://www.wesendit.com/AbCdEf123456/1234")
+        .await
+        .expect("wesendit resolve");
+    assert_eq!(
+        resolved.url,
+        "https://dl.example.invalid/wesendit/AbCdEf123456/1234/contract.pdf"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("contract.pdf"));
+
+    let missing = host
+        .check_online("https://www.wesendit.com/ZzZzZz999999/1")
+        .await
+        .expect("wesendit missing transfer");
+    assert_eq!(missing.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn wesendit_transfer_decrypts_file_links() {
+    let host = catalog_host(
+        &["wesendit-transfer"],
+        &plugin_replay("decrypters/wesendit-transfer/replay.json"),
+    )
+    .await;
+
+    let decrypted = host
+        .decrypt_links("https://www.wesendit.com/AbCdEf123456")
+        .await
+        .expect("wesendit decrypt");
+    assert_eq!(decrypted.package_name.as_deref(), Some("Project Documents"));
+    let urls: Vec<&str> = decrypted
+        .links
+        .iter()
+        .map(|link| link.url.as_str())
+        .collect();
+    assert_eq!(
+        urls,
+        vec![
+            "https://www.wesendit.com/AbCdEf123456/1234",
+            "https://www.wesendit.com/AbCdEf123456/5678"
+        ]
+    );
+    assert_eq!(decrypted.links[0].filename.as_deref(), Some("contract.pdf"));
+}
+
+#[tokio::test]
+async fn mirrorace_decrypt_and_offline() {
+    let host = catalog_host(
+        &["mirrorace"],
+        &plugin_replay("decrypters/mirrorace/replay.json"),
+    )
+    .await;
+
+    let decrypted = host
+        .decrypt_links("https://mirrorace.com/m/SAMPLEF1")
+        .await
+        .expect("mirrorace decrypt");
+    assert_eq!(
+        decrypted.links.first().map(|link| link.url.as_str()),
+        Some("https://hoster.example.invalid/f/SAMPLEFILE?k=SAMPLEKEY&e=1")
+    );
+
+    assert!(
+        host.decrypt_links("https://mirrorace.com/m/MISSINGF")
+            .await
+            .is_err(),
+        "expected missing mirror list to fail"
+    );
+}
+
+#[tokio::test]
+async fn grosfichiers_folder_decrypt_and_offline() {
+    let host = catalog_host(
+        &["grosfichiers"],
+        &plugin_replay("decrypters/grosfichiers/replay.json"),
+    )
+    .await;
+
+    let decrypted = host
+        .decrypt_links("https://www.grosfichiers.com/AbCdEf123")
+        .await
+        .expect("grosfichiers decrypt");
+    assert_eq!(decrypted.package_name.as_deref(), Some("AbCdEf123"));
+    assert_eq!(decrypted.links.len(), 2);
+    assert_eq!(
+        decrypted.links[0].url,
+        "https://www.grosfichiers.com/AbCdEf123_ZzYyXx"
+    );
+    assert_eq!(
+        decrypted.links[0].filename.as_deref(),
+        Some("holiday-video.mp4")
+    );
+    assert_eq!(decrypted.links[0].size_bytes, Some(134_742_016));
+
+    assert!(
+        host.decrypt_links("https://www.grosfichiers.com/QqWwEe999")
+            .await
+            .is_err(),
+        "expected removed folder to fail"
+    );
+}
+
+#[tokio::test]
+async fn multiup_mirror_and_project_decrypt() {
+    let host = catalog_host(
+        &["multiup"],
+        &plugin_replay("decrypters/multiup/replay.json"),
+    )
+    .await;
+
+    let decrypted = host
+        .decrypt_links(
+            "https://multiup.io/en/download/0123456789abcdef0123456789abcdef/sample-file.bin",
+        )
+        .await
+        .expect("multiup mirror decrypt");
+    let urls: Vec<&str> = decrypted
+        .links
+        .iter()
+        .map(|link| link.url.as_str())
+        .collect();
+    assert_eq!(
+        urls,
+        vec![
+            "https://mirror1.example.invalid/f/0123456789abcdef0123456789abcdef",
+            "https://mirror2.example.invalid/f/0123456789abcdef0123456789abcdef"
+        ]
+    );
+    assert_eq!(
+        decrypted.links[0].filename.as_deref(),
+        Some("sample-file.bin")
+    );
+    assert_eq!(decrypted.links[0].size_bytes, Some(44_040_192));
+
+    assert!(
+        host.decrypt_links(
+            "https://multiup.io/en/download/ffffffffffffffffffffffffffffffff/dead.bin"
+        )
+        .await
+        .is_err(),
+        "expected removed multiup file to fail"
+    );
+
+    let project = host
+        .decrypt_links("https://multiup.io/en/project/abcdefabcdefabcdefabcdefabcdefab")
+        .await
+        .expect("multiup project decrypt");
+    assert_eq!(project.package_name.as_deref(), Some("Sample Project"));
+    assert_eq!(project.links.len(), 2);
 }
