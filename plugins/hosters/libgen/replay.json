@@ -1,0 +1,30 @@
+[
+  {
+    "method": "GET",
+    "url": "https://libgen.li/json.php?object=f&fields=Title,Author,MD5,id,extension,year,filesize,locator&addkeys=*&md5=0123456789abcdef0123456789abcdef",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"1001\":{\"md5\":\"0123456789abcdef0123456789abcdef\",\"extension\":\"pdf\",\"filesize\":\"1048576\",\"locator\":\"books\\\\sample-book.pdf\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://libgen.li/ads.php?md5=0123456789abcdef0123456789abcdef",
+    "status": 200,
+    "finalUrl": "https://libgen.li/ads.php?md5=0123456789abcdef0123456789abcdef",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><a href=\"https://download.example.invalid/get.php?md5=0123456789abcdef0123456789abcdef&key=SAMPLEKEY\">GET</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://libgen.li/json.php?object=f&fields=Title,Author,MD5,id,extension,year,filesize,locator&addkeys=*&md5=ffffffffffffffffffffffffffffffff",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{}"
+  }
+]

@@ -1,0 +1,31 @@
+[
+  {
+    "method": "GET",
+    "url": "https://viet69.be/sample-clip/",
+    "status": 200,
+    "finalUrl": "https://viet69.be/sample-clip/",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><div class=\"movieLoader\" data-movie=\"100\" data-type=\"video\"></div><button data-video=\"vid01\">Server 1</button></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://viet69.be/get.video.php",
+    "bodyContains": ["movie_id=vid01"],
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<script>var src = {\"file\":\"https://cdn.example.invalid/media/sample.mp4\"};</script>"
+  },
+  {
+    "method": "GET",
+    "url": "https://viet69.be/missing-clip/",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

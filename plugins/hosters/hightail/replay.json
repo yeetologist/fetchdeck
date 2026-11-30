@@ -1,0 +1,27 @@
+[
+  {
+    "method": "GET",
+    "url": "https://api.spaces.hightail.com/api/v1/auth/sessionInfo",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"sessionId\":\"sess-sample-123\"}"
+  },
+  {
+    "method": "HEAD",
+    "url": "https://download.spaces.hightail.com/api/v1/download/sp001/file001/ver001",
+    "status": 200,
+    "headers": {
+      "content-length": "4096"
+    },
+    "text": ""
+  },
+  {
+    "method": "HEAD",
+    "url": "https://download.spaces.hightail.com/api/v1/download/sp001/missing/ver001",
+    "status": 404,
+    "headers": {},
+    "text": ""
+  }
+]

@@ -61,6 +61,16 @@
   },
   {
     "method": "GET",
+    "url": "https://xh.video/e/SAMPLE01",
+    "status": 302,
+    "finalUrl": "https://xh.video/e/SAMPLE01",
+    "headers": {
+      "location": "https://target.example.invalid/videos/sample-video-123"
+    },
+    "text": ""
+  },
+  {
+    "method": "GET",
     "url": "https://bit.ly/MISSING1",
     "status": 404,
     "headers": {

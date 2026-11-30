@@ -1,0 +1,21 @@
+[
+  {
+    "method": "GET",
+    "url": "https://promodj.com/artist/tracks/123456/sample-track",
+    "status": 200,
+    "finalUrl": "https://promodj.com/artist/tracks/123456/sample-track",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Sample Artist - Sample Track</title></head><body><a class=\"bigload1\" promenade=\"1\" href=\"https://cdn.example.invalid/download/123456/sample-track.mp3\">Download</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://promodj.com/artist/tracks/999999/missing-track",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<h1>Page not found :(</h1>"
+  }
+]

@@ -1,0 +1,21 @@
+[
+  {
+    "method": "GET",
+    "url": "https://workupload.com/archive/ARCH001",
+    "status": 200,
+    "finalUrl": "https://workupload.com/archive/ARCH001",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><table><tr><td>Archivname</td><td>Sample Bundle</td></tr></table><table><tr><td class=\"vertical-middle td-overflow\"><b>part1.bin</b></td><td class=\"vertical-middle text-right\">1.5 MB</td><td><a href=\"/file/FILE0001\">DL</a></td></tr><tr><td class=\"vertical-middle td-overflow\"><b>part2.bin</b></td><td class=\"vertical-middle text-right\">2.0 MB</td><td><a href=\"/file/FILE0002\">DL</a></td></tr></table></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://workupload.com/archive/MISSING1",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

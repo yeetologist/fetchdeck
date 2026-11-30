@@ -1,0 +1,22 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.directupload.eu/file/d/1234/sample_jpg.htm",
+    "status": 200,
+    "finalUrl": "https://www.directupload.eu/file/d/1234/sample_jpg.htm",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><img id=\"ImgFrame\" src=\"\" alt=\"sample-photo.jpg\"><div>Dateigröße: 2.5 MB | hochgeladen am 2026-01-01</div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.directupload.eu/file/d/9999/missing_jpg.htm",
+    "status": 200,
+    "finalUrl": "https://www.directupload.eu/file/d/9999/missing_jpg.htm",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><div>hochgeladen am  | Bild nicht gefunden</div></body></html>"
+  }
+]

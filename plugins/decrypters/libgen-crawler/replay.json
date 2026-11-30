@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://libgen.li/json.php?object=e&addkeys=*&ids=42",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"42\":{\"title\":\"Sample Edition\",\"files\":{\"101\":{\"md5\":\"0123456789abcdef0123456789abcdef\",\"f_id\":\"101\"}}}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://libgen.li/json.php?object=e&addkeys=*&ids=999",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":\"No Request keys\"}"
+  }
+]

@@ -1,0 +1,50 @@
+[
+  {
+    "method": "GET",
+    "url": "https://workupload.com/file/SAMPLE01",
+    "status": 200,
+    "finalUrl": "https://workupload.com/file/SAMPLE01",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><table><tr><td>Dateiname:</td><td>sample-archive.zip</td></tr><tr><td>Dateigröße:</td><td>4.5 MB</td></tr></table></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://workupload.com/start/SAMPLE01",
+    "status": 200,
+    "finalUrl": "https://workupload.com/start/SAMPLE01",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>Ready</body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://workupload.com/api/file/getDownloadServer/SAMPLE01",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":true,\"data\":{\"url\":\"https://dl.example.invalid/download/SAMPLE01\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://workupload.com/file/BLOCKED1",
+    "status": 200,
+    "finalUrl": "https://workupload.com/file/BLOCKED1",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>workupload - Are you a human?</title></head><body><i class=\"fa fa-shield-check\"></i></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://workupload.com/file/MISSING1",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>Whoops! 404</body></html>"
+  }
+]

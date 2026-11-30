@@ -1,0 +1,33 @@
+[
+  {
+    "method": "GET",
+    "url": "https://imx.to/i/abc123",
+    "status": 200,
+    "finalUrl": "https://imx.to/i/abc123",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>IMX.to / sample-image.jpg</title></head><body>FILESIZE <span>512 KB</span><form method=\"POST\" action=\"/i/abc123\"><input type=\"hidden\" name=\"imgContinue\" value=\"Continue to your image\"></form></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://imx.to/i/abc123",
+    "bodyContains": ["imgContinue="],
+    "status": 200,
+    "finalUrl": "https://imx.to/i/abc123",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>IMX.to / sample-image.jpg</title></head><body><img class=\"centred\" src=\"https://i.example.invalid/u/i/2026/01/01/abc123.jpg\" alt=\"sample\"></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://imx.to/i/missing1",
+    "status": 404,
+    "finalUrl": "https://imx.to/i/missing1",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

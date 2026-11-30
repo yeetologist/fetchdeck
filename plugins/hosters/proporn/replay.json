@@ -1,0 +1,30 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.proporn.com/video/12345/sample-clip",
+    "status": 200,
+    "finalUrl": "https://www.proporn.club/video/12345/sample-clip",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Sample Clip</title></head><body><script>var p = { config_url: '/player_config_json/', \"vid\": \"12345\", embed: 0 };</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.proporn.club/player_config_json/?vid=12345&aid=&domain_id=&embed=0&ref=&check_speed=0",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"title\":\"Sample Clip HQ\",\"files\":{\"hq\":\"https://cdn.example.invalid/media/12345_hq.mp4\",\"lq\":\"https://cdn.example.invalid/media/12345_lq.mp4\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.proporn.com/video/99999/missing-clip",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

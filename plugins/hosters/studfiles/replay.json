@@ -1,0 +1,30 @@
+[
+  {
+    "method": "GET",
+    "url": "https://studfiles.net/preview/123456/",
+    "status": 200,
+    "finalUrl": "https://studfile.net/preview/123456/",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><script>var pageTitle = \"sample-notes.pdf\";</script></head><body><span>Размер:</span> <div class=\"details \">1.5 MB</div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://studfile.net/api/files.json.php?method=checkDownloadStatus&file_id=123456",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"download_url\":\"https://cdn.example.invalid/files/123456/sample-notes.pdf\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://studfiles.net/preview/999999/",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

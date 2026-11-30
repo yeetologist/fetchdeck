@@ -1,0 +1,47 @@
+[
+  {
+    "method": "POST",
+    "url": "https://iam.eu-central-1.fromsmash.co/account",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"account\":{\"token\":{\"token\":\"tok-sample-123\"}}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://link.fromsmash.co/target/fromsmash.com%2FSAMPLE01?version=10-2019",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"target\":{\"target\":\"tr-0001\",\"url\":\"https://transfer.eu-central-1.fromsmash.co/tr-0001\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://transfer.eu-central-1.fromsmash.co/transfer/tr-0001/preview?version=07-2020",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"transfer\":{\"status\":\"Uploaded\",\"title\":\"Sample Transfer\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://transfer.eu-central-1.fromsmash.co/transfer/tr-0001/files/preview?version=07-2020&limit=9",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"files\":[{\"id\":\"f1\",\"name\":\"folder/doc.pdf\",\"size\":2048,\"download\":\"https://cdn.example.invalid/smash/f1\"},{\"id\":\"f2\",\"name\":\"notes.txt\",\"size\":512,\"download\":\"https://cdn.example.invalid/smash/f2\"}],\"next\":null}"
+  },
+  {
+    "method": "GET",
+    "url": "https://link.fromsmash.co/target/fromsmash.com%2FMISSING1?version=10-2019",
+    "status": 404,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"code\":404}"
+  }
+]

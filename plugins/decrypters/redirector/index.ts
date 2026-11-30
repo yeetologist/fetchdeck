@@ -42,6 +42,7 @@ const REDIRECTOR_PATTERNS: readonly string[] = [
   "^https?://(?:www\\.)?tma\\.cx/[A-Za-z0-9]+",
   "^https?://(?:www\\.)?tiny\\.cc/[0-9A-Za-z]+",
   "^https?://(?:www\\.)?vk\\.cc/[A-Za-z0-9]+",
+  "^https?://(?:www\\.)?xh\\.video/(?:embed/[A-Za-z0-9]+|[A-Za-z]/[A-Za-z0-9]+)",
   "^https?://(?:\\w+\\.)?yourserie\\.com/l/\\w+",
 ];
 

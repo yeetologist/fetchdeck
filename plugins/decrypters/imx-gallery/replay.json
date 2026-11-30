@@ -1,0 +1,32 @@
+[
+  {
+    "method": "GET",
+    "url": "https://imx.to/g/gal001",
+    "status": 200,
+    "finalUrl": "https://imx.to/g/gal001",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>IMX.to / Sample Gallery</title></head><body><div class=\"title\">Sample Gallery</div>Size <span>2 MB</span> Images <span>2</span><a href=\"https://imx.to/i/img001\">1</a><a href=\"/g/gal001?page=2\" class=\"next\">Next</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://imx.to/g/gal001?page=2",
+    "status": 200,
+    "finalUrl": "https://imx.to/g/gal001?page=2",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><a href=\"https://imx.to/i/img002\">2</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://imx.to/g/missing0",
+    "status": 200,
+    "finalUrl": "https://imx.to/",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>Home</body></html>"
+  }
+]
