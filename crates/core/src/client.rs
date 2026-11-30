@@ -38,6 +38,7 @@ use crate::linkgrabber::service::{
 use crate::linkgrabber::{CoveredDomains, domain_covers};
 use crate::power;
 use crate::proxy::{ProxyRule, selector};
+use crate::solvers;
 use crate::storage::{
     AccountStatus, AccountView, AppConfig, DownloadItemRecord, DownloadPackageRecord,
     DownloadStatus, QueueStore, StagedLinkRecord, StorageError,
@@ -1045,6 +1046,9 @@ async fn solve_via_broker(
             return Err("core shut down".to_owned());
         };
         let secs = core.config.read().await.captcha_timeout_secs;
+        if let Some(answer) = solve_with_account(&core, &challenge, secs).await {
+            return Ok(answer);
+        }
         let (tx, rx) = oneshot::channel();
         let id = new_id();
         let request = CaptchaRequest {
@@ -1067,6 +1071,69 @@ async fn solve_via_broker(
         Ok(Ok(None)) => Err("captcha skipped".to_owned()),
         Ok(Err(_)) => Err("captcha cancelled".to_owned()),
         Err(_) => Err("captcha expired".to_owned()),
+    }
+}
+
+/// First enabled solver account answers the challenge (ADR-032); `None` asks the user.
+async fn solve_with_account(
+    core: &Arc<LocalCore>,
+    challenge: &CaptchaChallenge,
+    secs: u64,
+) -> Option<String> {
+    let account = core
+        .store
+        .lock()
+        .await
+        .list_accounts()
+        .await
+        .ok()?
+        .into_iter()
+        .find(|account| {
+            account.enabled
+                && account.status == AccountStatus::Valid
+                && solvers::service(&account.hoster).is_some()
+        })?;
+    let service = solvers::service(&account.hoster)?;
+    let creds = core
+        .store
+        .lock()
+        .await
+        .account_credentials(&account.id)
+        .await
+        .ok()??;
+    let deadline = Instant::now().checked_add(Duration::from_secs(secs))?;
+    let base = solvers::base_url(&service, &creds.username);
+    let outcome = solvers::solve(
+        solvers::client(),
+        &service,
+        &base,
+        &creds.password,
+        challenge,
+        deadline,
+    )
+    .await;
+    match outcome {
+        Ok(answer) => Some(answer),
+        Err(err) => {
+            tracing::warn!(
+                service = service.id,
+                kind = err.kind(),
+                "solver failed, asking the user"
+            );
+            if matches!(
+                err,
+                solvers::SolverError::InvalidKey | solvers::SolverError::NoBalance
+            ) {
+                let status = if err == solvers::SolverError::InvalidKey {
+                    AccountStatus::Invalid
+                } else {
+                    AccountStatus::QuotaExhausted
+                };
+                core.mark_account_error(&account, status, &err.to_string())
+                    .await;
+            }
+            None
+        }
     }
 }
 
@@ -1799,15 +1866,18 @@ impl LocalCore {
     }
 
     async fn account_hosters(&self) -> Vec<String> {
-        let Some(host) = &self.plugins else {
-            return Vec::new();
+        let mut ids: Vec<String> = match &self.plugins {
+            Some(host) => host
+                .list()
+                .await
+                .into_iter()
+                .filter(|m| m.kind != PluginKind::Decrypter && m.supports_accounts)
+                .map(|m| m.id)
+                .collect(),
+            None => Vec::new(),
         };
-        host.list()
-            .await
-            .into_iter()
-            .filter(|m| m.kind != PluginKind::Decrypter && m.supports_accounts)
-            .map(|m| m.id)
-            .collect()
+        ids.extend(solvers::SOLVER_SERVICES.iter().map(|id| (*id).to_owned()));
+        ids
     }
 
     async fn login_and_record(
@@ -1816,6 +1886,9 @@ impl LocalCore {
         hoster: &str,
         creds: &mut Credentials,
     ) -> Result<AccountView, CoreError> {
+        if let Some(service) = solvers::service(hoster) {
+            return self.login_solver(account_id, &service, creds).await;
+        }
         let mut outcome = match &self.plugins {
             Some(host) => host.login(hoster, account_id, creds).await,
             None => Err(PluginError::NoPlugin(hoster.to_owned())),
@@ -1896,6 +1969,53 @@ impl LocalCore {
                 premium,
                 expires_at,
                 traffic_left,
+                last_error.as_deref(),
+            )
+            .await?
+            .ok_or_else(|| CoreError::NotFound(format!("account {account_id} not found")))
+    }
+
+    /// Solver accounts log in by reading the balance: it proves both the key and the funds
+    /// (ADR-032). No plugin is involved.
+    async fn login_solver(
+        &self,
+        account_id: &str,
+        service: &solvers::Service,
+        creds: &Credentials,
+    ) -> Result<AccountView, CoreError> {
+        let base = solvers::base_url(service, &creds.username);
+        let outcome = solvers::balance(solvers::client(), service, &base, &creds.password).await;
+        let (status, premium, last_error) = match outcome {
+            Ok(_) => (AccountStatus::Valid, Some(true), None),
+            Err(solvers::SolverError::InvalidKey) => (
+                AccountStatus::Invalid,
+                None,
+                Some("invalid API key".to_owned()),
+            ),
+            Err(solvers::SolverError::NoBalance) => (
+                AccountStatus::QuotaExhausted,
+                None,
+                Some("no balance".to_owned()),
+            ),
+            // Network errors say nothing about the key, exactly like a failed plugin login.
+            Err(err) => (AccountStatus::Unchecked, None, Some(err.to_string())),
+        };
+        let mut logged_in = self.logged_in_accounts.lock().await;
+        if status == AccountStatus::Valid {
+            logged_in.insert(account_id.to_owned());
+        } else {
+            logged_in.remove(account_id);
+        }
+        drop(logged_in);
+        self.store
+            .lock()
+            .await
+            .update_account_status(
+                account_id,
+                status,
+                premium,
+                None,
+                None,
                 last_error.as_deref(),
             )
             .await?

@@ -10,5 +10,6 @@ pub mod linkgrabber;
 mod power;
 pub mod proxy;
 pub mod scheduler;
+pub mod solvers;
 pub mod storage;
 pub mod updater;
