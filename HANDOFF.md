@@ -1,65 +1,72 @@
-# FetchDeck Session Handoff — Wave 5 / Phase 3 Exit Checkpoint
+# FetchDeck Session Handoff — Wave 6 / Phase 4 Checkpoint (Gemini Budget Spent)
 
 - **Repository:** `https://github.com/yeetologist/fetchdeck` (`main`, GPLv3)
-- **Progress:** **Phase 3 complete (7/7 Wave 5 units)** on top of Phase 1 (13 units) and Phase 2 (5 units).
-- **Status:** Wave 5 / Phase 3 exit checkpoint. Wave 5 ran end to end without approval pauses (user directive, ADR-023). Awaiting the user's next direction.
-- **Workflow:** an Opus architect/reviewer briefed one unit at a time to Gemini 4 Neon (Medium) via `delegate_task`, reviewed the diff, fixed small findings, ran the gates and the live harness, then committed and pushed.
+- **Status:** Wave 6 (ADR-028) stopped because the Gemini 4 Neon (Medium) quota ran out during `unit-42`. Under ADR-028, a wave that stops for budget counts as completed. Waves 7 (updates, ADR-029) and 8 (accounts and multihosters, ADR-030) were run in parallel by other sessions, in separate worktrees, and push to the same `main`.
+- **Workflow:** an Opus architect/reviewer briefs Gemini one unit at a time through `delegate_task` (shared checkout). The reviewer then:
+  1. checks the diff and anonymisation;
+  2. runs the gates and the live harness;
+  3. updates `MAP.md`;
+  4. pulls with `--rebase`, because other sessions push to the same `main`;
+  5. commits and pushes.
 
-## Completed Units & Verification (Wave 5, ADR-023..027)
-- `unit-19-plugin-sdk-v2` (122 tests, +6):
-  - `ctx.html.select` uses `scraper`, with an 8 MiB input cap and a 16 MiB output cap.
-  - Decrypters can return rich results `{packageName, links:[{url, filename, sizeBytes}]}`. The LinkGrabber maps them like containers, and links that already have a filename skip the probe.
-  - A test-only `replay` cargo feature plus the `catalog.rs` harness.
-  - Live harness `tests/live.rs` reports pass, fail, blocked or unsupported, with URLs redacted, and runs nightly in the `plugins-live` workflow.
-- `unit-20-pixeldrain` (126, +4): JSON API hoster and list decrypter. A reCAPTCHA token challenge is routed to `ctx.captcha`.
-- `unit-21-bunkr-family` (132, +6):
-  - Hosters: Bunkr (sign-URL and `/api/_001_v2` flows), Saint/turbo.cr and Cyberdrop (`api.cyberdrop.cr` `auth_url`).
-  - Decrypters: Bunkr and Cyberdrop albums.
-  - Shared code in `plugins/lib/`.
-- `unit-22-cyberfile` (135, +3): YetiShare AJAX `file_details` / `load_files` flows, with subfolders flattened into one package.
-- `unit-23-fileditch` (138, +3): direct, share and short links, and albums. **Live: blocked** by a WASM proof-of-work gate, which is not bypassed.
-- `unit-24-filester` (141, +3): `/d/` is a file and `/f/` a folder. Resolves through `POST /v2/api/public/download`. Folders paginate and their subfolders are flattened.
-- `unit-25-mega` (151, +10):
-  - `ResolvedDownload.cipher` → engine AES-128-CTR applied at each write's absolute offset, so multi-chunk downloads and resume from unaligned offsets both work.
-  - `ctx.crypto.aesDecrypt` (ECB/CBC, NIST vectors pass).
-  - `mega` and `mega-folder` plugins with a subfolder filter. An end-to-end download produced a valid file signature.
-- **Fixed in review:**
-  - `html.select` output grew quadratically on nested matches, so it is now capped.
-  - The catch-all `direct-http` example is now kept out of the loaded `dist/` root.
-  - The live harness now shows redacted error text instead of a bare "plugin error".
-  - Added Pixeldrain mirror domains.
-  - Made the CTR seek fallible (`try_seek`), so it cannot panic.
-- **Live check (11 user links):** 9 pass (Bunkr ×2, Filester ×2, turbo.cr, Pixeldrain, Cyberfile, MEGA folder, Cyberdrop). 2 are `blocked` (FileDitch file and album).
-- **Gates:** `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace` (**151 passed, 1 ignored live test**), `cargo build -p fetchdeck-ui`, and in `plugins/` `biome check .` and `bun run build` with no fixture drift. CI covers Windows, Linux, macOS and the TS plugins.
+## Outcome
+- **Catalog size:** 181 plugins (115 hosters, 66 decrypters), up from 15 at the end of Wave 5, plus 2 template-family bundles covering 79 sites.
+- **Tests:** 333 workspace tests pass (188 catalog replay tests) and 1 live test is ignored. Every Wave 6 commit got a green CI run.
+- **Live links:** the user's 11 links still give 9 pass and 2 blocked (FileDitch PoW gate) after every unit.
 
-## Privacy Handling of the Test Links
-- The links live only in the `LIVE_TEST_LINKS` repo secret and in the gitignored `plugins/live-links.txt`.
-- Replay fixtures are synthetic, with placeholder ids and names and `.invalid` CDN hosts.
-- Live output names only a host and a link index, never the URL.
+## Units (details in `MAP.md`, Wave 6 table)
+- `unit-26-plugin-wait`:
+  - Adds `ctx.wait(seconds)`, limited to (0, 600]. The call deadline is paused while it waits, as with `captcha.solve`.
+  - Adds `plugins/scripts/census.ts` (DNS + HTTP + fingerprint).
+- `unit-27-yetishare` and `unit-28-xfilesharing`:
+  - Shared `plugins/lib/{yetishare,xfilesharing}.ts`. One bundle per family covers 21 YetiShare domains (cyberfile is now a thin wrapper) and 58 XFS domains (176 hosts).
+  - XFS reads the digit "code" CAPTCHA itself and sends reCAPTCHA/hCaptcha to the broker.
+  - Replay can now match POST bodies (`bodyContains`).
+- `unit-29-kvs` was skipped: the yt-dlp generic extractor already handles `kt_player`. `unit-30-adlinkfly` was skipped: none of its sites are alive.
+- `unit-31-standalone-census`:
+  - 1972 candidates.
+  - Excluded: ytdlp, template, multihoster, catalog, usenet, captcha-solver and no-domain entries.
+  - 757 live domains remain, ranked by Tranco.
+  - `plugins/census/ytdlp-domains.txt` is built from yt-dlp 2026.11.23 `_VALID_URL`s plus extractor-name matches.
+- `unit-32`..`unit-41` cover Tranco positions 1–250, triaged 25 at a time. Notable plugins:
+  - one `redirector` for 40+ short-link domains;
+  - Rapidgator, 1fichier, DepositFiles, Nitroflare, UploadHaven, FileFactory, Sendspace and Streamtape;
+  - WeTransfer, SwissTransfer, Smash, transfer.it, SendGB, Filemail and Hightail;
+  - pCloud, Koofr, Gigafile, Jumpshare, Workupload, FEX, VikingFile, CTFile and IPFS;
+  - image and gallery hosts.
+- `unit-42` (partial): HiDrive, Webshare.cz, StackStorage, Filestore, Upload.ee and Zophar. Positions 251–275 still have 15 domains that were never triaged.
+
+## Triage Rules Applied (every batch)
+A site is skipped, with the reason recorded in `MAP.md`, when it:
+- is supported by yt-dlp;
+- is discontinued;
+- needs an account or is paid (left for ADR-030);
+- has a JS-eval/signed/DRM/HLS-only flow;
+- has a POST-only download;
+- has an image CAPTCHA;
+- sits behind a bot wall (ADR-023);
+- changed beyond the Java reference;
+- is an aggregator or ad-wall shortener.
+
+## Known Gaps Found in Wave 6
+- **Image CAPTCHAs:** `http.fetch` returns lossy UTF-8 text only, so plugins cannot fetch an image CAPTCHA. Affected: XFS image variant, FastShare, Nitroflare legacy. Fix: a binary/base64 response mode in `crates/plugin-rt/src/net.rs`.
+- **POST-only downloads:** `ResolvedDownload` is GET-only. Affected: Upfiles, ZMags, Smash single-file refresh.
+- **Password-protected shares:** skipped everywhere.
+- **`replay-only`:** every Wave 6 plugin is tested against anonymised fixtures modelled on the Java flow. None is verified against a real file link. Adding real links to `LIVE_TEST_LINKS` / `plugins/live-links.txt` is the only way to catch markup drift.
+- **Census:** it is a single point-in-time check, so domains that were slow or briefly down were marked dead. The yt-dlp domain list is a heuristic: it misses some extractors, and a few name matches may be false positives.
 
 ## Known Shortcuts (Documented in Code — `rg "shortcut:" crates plugins`)
-- `crates/core/src/engine/http.rs`: no MEGA MAC verification.
-- `crates/ui/src/shell.rs`: the native file picker has no extension filter.
-- `crates/plugin-rt/src/host.rs`: a broken plugin bundle is retried on every hot-reload poll.
-- `crates/core/src/client/remote.rs`: Remote `config()` returns the cached config on transport failure.
-- `crates/core/src/client.rs`: in Remote mode, clipboard toggles from other clients are seen only after reconnect.
+Unchanged from Wave 5: no MEGA MAC, no file-picker filter, broken-plugin retry on every hot-reload poll, Remote config cache fallback, remote clipboard toggle seen only after reconnect. Waves 7 and 8 add their own; see their rows in `MAP.md`.
 
-## Known Limits (Not Marked in Code)
-- FileDitch downloads stay blocked until the host drops its WASM proof-of-work gate.
-- Pixeldrain's reCAPTCHA token challenges and every other token challenge need an external API solver.
-- Plugins are loaded from `<data_dir>/plugins`. Users must copy `plugins/dist/*.js` there; there is no installer or updater yet.
-- Not handled: password-protected Cyberfile and Filester folders, MEGA RAID multi-part URLs and login, Pixeldrain `/d/` filesystem links, and 429 backoff in folder pagination.
-- `cyberdrop-album` is covered by replay tests only; none of the user's links is a Cyberdrop album.
-
-## Still Open After Wave 5 (from `MAP.md`)
-Plugin installer/updater and in-app catalog, MEGA MAC verification and login, bot-protection bypass (intentionally excluded), live-link test history. Everything still open after Wave 4 also remains: file-picker extension filter, broken-plugin retry on each hot-reload poll, in-process TLS, per-user API auth/scopes, event replay, remote daemon shutdown, live API rebind, CLI account commands, built-in CAPTCHA solver services, persisted plugin sessions, and account rotation/load-balancing.
-
-## Next Milestone
-Await the user's direction. The likely next step is plugin distribution: bundling or installing `plugins/dist` into the data directory so the catalog works out of the box.
+## Next Steps (in order)
+1. When the Gemini quota resets, continue Wave 6 from `unit-43`:
+   - triage the 15 untriaged positions in 251–275;
+   - then take positions 276+ of `plugins/census/standalone.json`, using the same brief as `unit-42`.
+2. Optionally first add binary `http.fetch` and POST downloads. Each is one small plugin-rt or engine unit, and each unblocks skipped hosts. Coordinate with the Wave 8 session, which owns `crates/plugin-rt/src` and `plugins/sdk` while it runs.
 
 ## Key References
-- Agent instructions: [AGENTS.md](AGENTS.md)
-- Plan & claims: [MAP.md](MAP.md)
-- Decisions: [DECISIONS.md](DECISIONS.md) (ADR-001..ADR-027)
-- Domain terms: [GLOSSARY.md](GLOSSARY.md)
-- CI: [.github/workflows/ci.yml](.github/workflows/ci.yml), [.github/workflows/plugins-live.yml](.github/workflows/plugins-live.yml)
+- [AGENTS.md](AGENTS.md)
+- [MAP.md](MAP.md)
+- [DECISIONS.md](DECISIONS.md) (ADR-001..ADR-030)
+- [GLOSSARY.md](GLOSSARY.md)
+- [plugins/census/](plugins/census/)

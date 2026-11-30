@@ -23,7 +23,7 @@ Cargo workspace (Rust Edition 2024, `unsafe_code = "forbid"`, `clippy::pedantic`
 - `plugins/`: TypeScript plugin SDK, examples, fixtures and the plugin catalog (`hosters/`, `decrypters/`, shared `lib/`; `biome` + `bun build --format=esm` → `plugins/dist/`, examples in `dist/examples/`). Each catalog plugin has an anonymised `replay.json` tested in `crates/plugin-rt/tests/catalog.rs`. The ignored `tests/live.rs` plus the nightly `plugins-live` workflow check real links from the `LIVE_TEST_LINKS` secret, or the gitignored `plugins/live-links.txt` locally.
 
 **Phase 1 (done):** (1) Multi-chunk HTTP/S download engine + `turso` persistence, (2) LinkGrabber + clipboard monitor (ON by default) + online check, (3) DLC/CCF/RSDF + ZIP/RAR/7z auto-extract.
-**Phase 2 (done, Wave 4, ADR-017..022):** remote HTTP + SSE API and daemon, remote client, account manager, CAPTCHA broker. Phase 3 (done, Wave 5, ADR-023..027): plugin catalog for Pixeldrain, Bunkr, turbo.cr, Cyberdrop, Cyberfile, FileDitch, Filester and MEGA, plus `html.select`, `crypto.aesDecrypt` and AES-CTR content decryption. Phase 4 (in progress, Wave 6, ADR-028): catalog rewrite by template family (YetiShare, XFileSharing, KVS, AdLinkFly, then standalone by Tranco rank) until the Gemini budget runs out.
+**Phase 2 (done, Wave 4, ADR-017..022):** remote HTTP + SSE API and daemon, remote client, account manager, CAPTCHA broker. Phase 3 (done, Wave 5, ADR-023..027): plugin catalog for Pixeldrain, Bunkr, turbo.cr, Cyberdrop, Cyberfile, FileDitch, Filester and MEGA, plus `html.select`, `crypto.aesDecrypt` and AES-CTR content decryption. Phase 4 (Wave 6, ADR-028, stopped on Gemini budget): YetiShare + XFileSharing family bundles (79 sites) and 181 catalog plugins in total, standalone sites triaged by Tranco rank up to position ~260.
 
 ## 4. Standing Rules & Style
 - **Full Ponytail Mode (active):** Solve each unit with the smallest complete diff. Reuse existing modules (`HttpDownloadEngine::probe`, `sanitize_entry_path`, `CompiledRuleCriteria`, `ChunkScheduler::plan_batch`, etc.). No speculative abstractions, dead code, or unrequested knobs. End every turn with 1–2 lines noting what was skipped and any risk.
@@ -74,5 +74,5 @@ bun run build
 
 ## 8. Resume Checklist for Next Session
 1. Run `git status` and `gh run list -R yeetologist/fetchdeck --limit 3` to verify latest CI passed.
-2. Read `HANDOFF.md` (Wave 5 / Phase 3 exit checkpoint) and wait for the user's next direction (candidates: the "Still open after Wave 5" list in `MAP.md` and the documented `shortcut:` comments).
+2. Read `HANDOFF.md` (Wave 6 budget checkpoint) and wait for the user's next direction (candidates: the "Still open after Wave 5" list in `MAP.md` and the documented `shortcut:` comments).
 3. Before touching a catalog plugin, run the live harness locally (`cd plugins && bun run build && cd .. && cargo test -p fetchdeck-plugin-rt --test live -- --ignored --nocapture`) and check the latest `plugins-live` run.
