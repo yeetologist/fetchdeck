@@ -167,13 +167,7 @@ fn run(mode: LaunchMode) -> Result<(), BoxError> {
         .with_assets(gpui_kit::assets::Assets)
         .run(move |cx| {
             gpui_kit::init(cx);
-            // Table context only, so text inputs keep their own Delete/Enter/copy/paste.
-            cx.bind_keys([
-                KeyBinding::new("delete", RemoveSelected, Some(TABLE_CONTEXT)),
-                KeyBinding::new("enter", ConfirmSelected, Some(TABLE_CONTEXT)),
-                KeyBinding::new(COPY_KEY, CopySelectedUrls, Some(TABLE_CONTEXT)),
-                KeyBinding::new(PASTE_KEY, PasteLinks, Some(TABLE_CONTEXT)),
-            ]);
+            cx.bind_keys(key_bindings());
             let (closing_core, closing_rt) = (core.clone(), handle.clone());
             cx.on_window_closed(move |cx, _| {
                 shutdown(&closing_rt, &closing_core);
@@ -215,9 +209,25 @@ fn main() -> ExitCode {
     ExitCode::SUCCESS
 }
 
+/// Table-context keys only, so text inputs keep their own Delete/Enter/copy/paste.
+fn key_bindings() -> [KeyBinding; 4] {
+    [
+        KeyBinding::new("delete", RemoveSelected, Some(TABLE_CONTEXT)),
+        KeyBinding::new("enter", ConfirmSelected, Some(TABLE_CONTEXT)),
+        KeyBinding::new(COPY_KEY, CopySelectedUrls, Some(TABLE_CONTEXT)),
+        KeyBinding::new(PASTE_KEY, PasteLinks, Some(TABLE_CONTEXT)),
+    ]
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn key_bindings_parse() {
+        // KeyBinding::new panics on a keystroke gpui cannot parse, which used to crash startup.
+        assert_eq!(key_bindings().len(), 4);
+    }
 
     #[test]
     fn parse_launch_mode_handles_local_remote_and_errors() {

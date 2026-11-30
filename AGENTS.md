@@ -58,6 +58,7 @@ In `rust/`:
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
+cargo build -p fetchdeck-ui && bash scripts/smoke-ui.sh   # app must still be running after 10 s
 ```
 In `rust/plugins/`:
 ```sh

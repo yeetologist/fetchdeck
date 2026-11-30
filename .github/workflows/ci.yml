@@ -36,6 +36,14 @@ jobs:
         run: git diff --exit-code -- crates/plugin-rt/tests/fixtures
       - name: Test
         run: cargo test --workspace
+      - name: Install headless display (Linux)
+        if: matrix.os == 'ubuntu-latest'
+        run: sudo apt-get install -y xvfb mesa-vulkan-drivers
+      - name: UI launch smoke test
+        shell: bash
+        run: |
+          cargo build -p fetchdeck-ui
+          ${{ matrix.os == 'ubuntu-latest' && 'xvfb-run -a' || '' }} bash scripts/smoke-ui.sh target/debug/fetchdeck
 
   plugins-ts:
     name: TypeScript Plugins (Biome + Bun)
