@@ -1,0 +1,74 @@
+[
+  {
+    "method": "GET",
+    "url": "https://rapidgator.net/api/v2/user/login?login=sample-user&password=sample-pass",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"response\":{\"token\":\"FAKETOKEN0000\",\"expire_date\":\"2027-01-01 00:00:00\"},\"status\":200,\"details\":null}"
+  },
+  {
+    "method": "GET",
+    "url": "https://rapidgator.net/api/v2/user/info?token=FAKETOKEN0000",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"response\":{\"user\":{\"is_premium\":true,\"premium_end_time\":1798761600,\"traffic\":{\"left\":1610612736,\"total\":5368709120}},\"storage\":{}},\"status\":200,\"details\":null}"
+  },
+  {
+    "method": "GET",
+    "url": "https://rapidgator.net/api/v2/user/login?login=sample-user&password=freepass000",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"response\":{\"token\":\"FAKETOKEN0001\",\"expire_date\":\"2027-01-01 00:00:00\"},\"status\":200,\"details\":null}"
+  },
+  {
+    "method": "GET",
+    "url": "https://rapidgator.net/api/v2/user/info?token=FAKETOKEN0001",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"response\":{\"user\":{\"is_premium\":false,\"traffic\":{\"left\":null,\"total\":null}},\"storage\":{}},\"status\":200,\"details\":null}"
+  },
+  {
+    "method": "GET",
+    "url": "https://rapidgator.net/api/v2/user/login?login=sample-user&password=BADPASS0000",
+    "status": 401,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"response\":null,\"status\":401,\"details\":\"Error: Wrong e-mail or password.\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://rapidgator.net/api/v2/user/info?token=STALE000000",
+    "status": 401,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"response\":null,\"status\":401,\"details\":\"Error. Session doesn't exist\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://rapidgator.net/api/v2/file/download?token=FAKETOKEN0000&file_id=0123456789abcdef0123456789abcdef",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"response\":{\"download_url\":\"https://download.example.invalid/dl/AAAAAAAA/sample-archive.zip\"},\"status\":200,\"details\":null}"
+  },
+  {
+    "method": "GET",
+    "url": "https://rapidgator.net/api/v2/file/download?token=STALE000000&file_id=0123456789abcdef0123456789abcdef",
+    "status": 401,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"response\":null,\"status\":401,\"details\":\"Error. Session doesn't exist\"}"
+  }
+]

@@ -1,0 +1,56 @@
+[
+  {
+    "method": "GET",
+    "url": "https://api.pcloud.com/login?username=sample-user&password=sample-pass&getauth=1",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"result\":0,\"auth\":\"FAKETOKEN0000\",\"email\":\"sample@example.invalid\",\"premium\":true,\"premiumlifetime\":false,\"emailverified\":true}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.pcloud.com/login?username=sample-user&password=freepass000&getauth=1",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"result\":0,\"auth\":\"FAKETOKEN0001\",\"email\":\"sample@example.invalid\",\"premium\":false,\"premiumlifetime\":false,\"emailverified\":true}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.pcloud.com/login?username=sample-user&password=BADPASS0000&getauth=1",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"result\":2000,\"error\":\"Log in failed.\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.pcloud.com/getpublinkdownload?code=SAMPLE01&forcedownload=1&fileid=1001&auth=FAKETOKEN0000",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"result\":0,\"hosts\":[\"cdn1.example.invalid\"],\"path\":\"/dl/abc/doc.pdf\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.pcloud.com/getpublinkdownload?code=SAMPLE01&forcedownload=1&fileid=1001",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"result\":0,\"hosts\":[\"cdn1.example.invalid\"],\"path\":\"/dl/abc/doc.pdf\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.pcloud.com/getpublinkdownload?code=SAMPLE01&forcedownload=1&fileid=1001&auth=STALE000000",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"result\":2000,\"error\":\"Log in failed.\"}"
+  }
+]

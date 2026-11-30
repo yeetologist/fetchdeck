@@ -1,4 +1,7 @@
+import { bytesToBase64 } from "../../lib/mega.ts";
+import { loginOrInvalid } from "../../lib/multihost.ts";
 import {
+  accountError,
   blockedError,
   defineHosterPlugin,
   type HostContext,
@@ -20,6 +23,13 @@ interface FileInfoResponse {
   readonly abuse_type?: string;
 }
 
+interface UserResponse {
+  readonly success?: boolean;
+  readonly value?: string;
+  readonly message?: string;
+  readonly subscription?: { readonly type?: string };
+}
+
 type InfoOutcome =
   | { readonly found: false }
   | {
@@ -34,16 +44,21 @@ function extractFileId(url: string): string | null {
   return match ? match[1] : null;
 }
 
-function parseJson(text: string): FileInfoResponse {
+function parseJson<T>(text: string): T {
   try {
     const parsed: unknown = JSON.parse(text);
     if (parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)) {
-      return parsed as FileInfoResponse;
+      return parsed as T;
     }
   } catch {
     // Handled below as an invalid API response.
   }
   throw new Error("pixeldrain returned invalid JSON");
+}
+
+/** API keys go in the password field and authenticate with HTTP basic auth (`:key`). */
+function basicAuth(key: string): string {
+  return `Basic ${bytesToBase64(Uint8Array.from(`:${key}`, (c) => c.charCodeAt(0)))}`;
 }
 
 async function fetchFileInfo(ctx: HostContext, fileId: string): Promise<InfoOutcome> {
@@ -58,7 +73,7 @@ async function fetchFileInfo(ctx: HostContext, fileId: string): Promise<InfoOutc
     throw new Error(`pixeldrain info returned HTTP ${resp.status}`);
   }
 
-  const data = parseJson(resp.text);
+  const data = parseJson<FileInfoResponse>(resp.text);
   if (data.success === false) {
     if (data.value === "not_found") {
       return { found: false };
@@ -78,11 +93,34 @@ async function fetchFileInfo(ctx: HostContext, fileId: string): Promise<InfoOutc
   };
 }
 
+async function fetchUser(ctx: HostContext, key: string): Promise<UserResponse> {
+  const resp = await ctx.http.fetch(`${API_BASE}/user`, {
+    headers: { Authorization: basicAuth(key) },
+  });
+  if (isChallenge(resp)) {
+    throw blockedError();
+  }
+  if (resp.status === 401 || resp.status === 403) {
+    throw accountError("invalid", "pixeldrain rejected the API key");
+  }
+  if (resp.status < 200 || resp.status >= 300) {
+    throw new Error(`pixeldrain user returned HTTP ${resp.status}`);
+  }
+  const data = parseJson<UserResponse>(resp.text);
+  if (data.success === false) {
+    if (data.value === "authentication_failed") {
+      throw accountError("invalid", data.message || "pixeldrain rejected the API key");
+    }
+    throw new Error(data.message || data.value || "pixeldrain API error");
+  }
+  return data;
+}
+
 export default defineHosterPlugin({
   manifest: {
     id: "pixeldrain",
     name: "Pixeldrain",
-    version: "0.1.0",
+    version: "0.1.1",
     kind: "hoster",
     urlPatterns: [
       "^https?://(?:www\\.)?(?:pixeldrain\\.(?:com|net|nl|biz|tech|dev)|pixeldra\\.in)/(?:u|api/file)/[A-Za-z0-9]+(?:[/?#].*)?$",
@@ -91,6 +129,19 @@ export default defineHosterPlugin({
 
   canHandle(url: string): boolean {
     return extractFileId(url) !== null;
+  },
+
+  // The API key in the password field is sent with every call, so no session is stored.
+  login(ctx, account) {
+    return loginOrInvalid(async () => {
+      const user = await fetchUser(ctx, account.password);
+      const tier = (user.subscription?.type ?? "free").toLowerCase();
+      return {
+        valid: true,
+        premium: tier !== "free",
+        session: undefined,
+      };
+    });
   },
 
   async checkOnline(ctx, url) {
@@ -109,7 +160,7 @@ export default defineHosterPlugin({
     };
   },
 
-  async resolveDownload(ctx, url) {
+  async resolveDownload(ctx, url, account) {
     const fileId = extractFileId(url);
     if (!fileId) {
       throw new Error("invalid pixeldrain file url");
@@ -120,6 +171,15 @@ export default defineHosterPlugin({
     }
 
     let downloadUrl = `${API_BASE}/file/${fileId}?download`;
+    if (account && account.password.length > 0) {
+      // A signed-in account (free or paid) skips the rate-limit captcha; the key travels as a header.
+      // shortcut: a key revoked after login is only noticed by the host, not per download.
+      return {
+        url: downloadUrl,
+        filename: info.filename,
+        headers: { Authorization: basicAuth(account.password) },
+      };
+    }
     if (info.captchaRequired) {
       const token = await ctx.captcha.solve({
         kind: "token",

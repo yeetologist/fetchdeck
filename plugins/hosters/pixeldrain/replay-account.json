@@ -1,0 +1,38 @@
+[
+  {
+    "method": "GET",
+    "url": "https://pixeldrain.com/api/user",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"id\":\"AAAAAAAA\",\"username\":\"sample-user\",\"email\":\"sample@example.invalid\",\"subscription\":{\"id\":2,\"name\":\"Pro\",\"type\":\"pro\"},\"balance_micro_eur\":0,\"storage_space_used\":0}"
+  },
+  {
+    "method": "GET",
+    "url": "https://pixeldrain.com/api/user",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"id\":\"AAAAAAAA\",\"username\":\"sample-user\",\"email\":\"sample@example.invalid\",\"subscription\":{\"id\":1,\"name\":\"Free\",\"type\":\"free\"},\"balance_micro_eur\":0,\"storage_space_used\":0}"
+  },
+  {
+    "method": "GET",
+    "url": "https://pixeldrain.com/api/user",
+    "status": 401,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":false,\"value\":\"authentication_failed\",\"message\":\"Invalid API key\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://pixeldrain.com/api/file/AAAAAAAA/info",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":true,\"id\":\"AAAAAAAA\",\"name\":\"sample-file.bin\",\"size\":4096,\"mime_type\":\"application/octet-stream\",\"availability\":\"rate_limit_captcha_required\",\"abuse_type\":\"\"}"
+  }
+]

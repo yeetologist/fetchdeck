@@ -1,0 +1,48 @@
+[
+  {
+    "method": "GET",
+    "url": "https://wetransfer.com/adroit/api/v1/users/me",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"email\":\"sample@example.invalid\",\"created_at\":\"2024-01-01T00:00:00Z\",\"subscriptions\":[{\"subscription\":{\"status\":\"active\",\"tier\":\"pro\",\"name\":\"Pro\"}}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://wetransfer.com/adroit/api/v1/users/me",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"email\":\"sample@example.invalid\",\"created_at\":\"2024-01-01T00:00:00Z\",\"subscriptions\":[{\"subscription\":{\"status\":\"active\",\"tier\":\"free\",\"name\":\"Free\"}}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://wetransfer.com/adroit/api/v1/users/me",
+    "status": 401,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":\"unauthorized\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://wetransfer.com/downloads/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/12345678",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><meta name=\"csrf-token\" content=\"csrf-tok-1\"></head><body></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://wetransfer.com/api/v4/transfers/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/download",
+    "bodyContains": ["bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"direct_link\":\"https://download.example.invalid/files/sample-file.bin?sig=xyz\"}"
+  }
+]

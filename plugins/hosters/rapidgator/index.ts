@@ -6,12 +6,16 @@ import {
   parseJsonObject,
   resolveRelativeUrl,
 } from "../../lib/common.ts";
+import { loginOrInvalid } from "../../lib/multihost.ts";
 import {
+  accountError,
   blockedError,
   defineHosterPlugin,
   type HostContext,
   isChallenge,
 } from "../../sdk/index.ts";
+
+const API_BASE = "https://rapidgator.net/api/v2/";
 
 const URL_PATTERN =
   "^https?://(?:www\\.)?(?:rapidgator\\.net|rapidgator\\.asia|rg\\.to)/file/([a-z0-9]{32}|\\d+)(?:/([^/?#]+)\\.html)?(?:[?#].*)?$";
@@ -25,6 +29,86 @@ interface StartTimerResponse {
 interface GetLinkResponse {
   readonly state?: string;
   readonly code?: string;
+}
+
+interface ApiEnvelope<T> {
+  readonly status?: number;
+  readonly details?: string | null;
+  readonly response?: T | null;
+}
+
+interface ApiLogin {
+  readonly token?: string;
+}
+
+interface ApiUserInfo {
+  readonly user?: {
+    readonly is_premium?: boolean;
+    readonly premium_end_time?: number;
+    readonly traffic?: { readonly left?: number | null };
+  };
+}
+
+interface ApiDownload {
+  readonly download_url?: string;
+}
+
+/** API v2 answers `{"status":…,"details":…,"response":…}`; 401 is a bad password or a dead session. */
+async function apiCall<T>(ctx: HostContext, path: string): Promise<T> {
+  const resp = await ctx.http.fetch(`${API_BASE}${path}`, {
+    headers: { Accept: "application/json" },
+  });
+  if (isChallenge(resp)) {
+    throw blockedError();
+  }
+  // 401 comes with a JSON body, so the body is parsed before the HTTP status is judged.
+  let data: ApiEnvelope<T> | undefined;
+  try {
+    data = JSON.parse(resp.text) as ApiEnvelope<T>;
+  } catch {
+    data = undefined;
+  }
+  if (data?.status === 200 && data.response) {
+    return data.response;
+  }
+  if (data?.status === 401) {
+    throw accountError("invalid", data.details ?? "rapidgator rejected the login");
+  }
+  if (data?.details) {
+    throw new Error(`rapidgator api: ${data.details}`);
+  }
+  if (resp.status < 200 || resp.status >= 300) {
+    throw new Error(`rapidgator api returned HTTP ${resp.status}`);
+  }
+  throw new Error(`rapidgator api: status ${data?.status ?? "unknown"}`);
+}
+
+function toAccountInfo(
+  info: ApiUserInfo,
+  token: string,
+): {
+  valid: true;
+  premium: boolean;
+  expiresAt?: number;
+  trafficLeftBytes?: number;
+  session?: string;
+} {
+  const user = info.user;
+  const premium = user?.is_premium === true;
+  const endSeconds = user?.premium_end_time;
+  const left = user?.traffic?.left;
+  return {
+    valid: true,
+    premium,
+    // Premium runs to the end of the day of `premium_end_time`; one day is added like the site does.
+    expiresAt:
+      premium && typeof endSeconds === "number" && endSeconds > 0
+        ? endSeconds * 1000 + 86_400_000
+        : undefined,
+    trafficLeftBytes: premium && typeof left === "number" && left >= 0 ? left : undefined,
+    // Free and expired accounts keep the free web path, so no token is stored for them.
+    session: premium ? token : undefined,
+  };
 }
 
 interface PageMeta {
@@ -197,13 +281,44 @@ export default defineHosterPlugin({
   manifest: {
     id: "rapidgator",
     name: "RapidGator",
-    version: "0.1.0",
+    version: "0.1.1",
     kind: "hoster",
     urlPatterns: [URL_PATTERN],
   },
 
   canHandle(url: string): boolean {
     return URL_RE.test(url);
+  },
+
+  // API-only login: the username and password trade for a session token, which is kept while paid.
+  login(ctx, account) {
+    return loginOrInvalid(async () => {
+      if (account.session !== undefined) {
+        try {
+          const info = await apiCall<ApiUserInfo>(
+            ctx,
+            `user/info?token=${encodeURIComponent(account.session)}`,
+          );
+          return toAccountInfo(info, account.session);
+        } catch (e) {
+          if (!(e instanceof Error && e.message.startsWith("[fetchdeck-account:invalid]"))) {
+            throw e;
+          }
+        }
+      }
+      const login = await apiCall<ApiLogin>(
+        ctx,
+        `user/login?login=${encodeURIComponent(account.username)}&password=${encodeURIComponent(account.password)}`,
+      );
+      if (!login.token) {
+        throw new Error("rapidgator login returned no token");
+      }
+      const info = await apiCall<ApiUserInfo>(
+        ctx,
+        `user/info?token=${encodeURIComponent(login.token)}`,
+      );
+      return toAccountInfo(info, login.token);
+    });
   },
 
   async checkOnline(ctx, url) {
@@ -222,11 +337,24 @@ export default defineHosterPlugin({
     };
   },
 
-  async resolveDownload(ctx, url) {
+  async resolveDownload(ctx, url, account) {
     const parsed = parseUrl(url);
     if (!parsed) {
       throw new Error("invalid rapidgator url");
     }
+    if (account?.session !== undefined) {
+      // Premium: the API hands out a direct link, no timer and no captcha.
+      const download = await apiCall<ApiDownload>(
+        ctx,
+        `file/download?token=${encodeURIComponent(account.session)}&file_id=${encodeURIComponent(parsed.fileId)}`,
+      );
+      if (!download.download_url) {
+        throw new Error("rapidgator api returned no download url");
+      }
+      const filename = parsed.fallbackName === parsed.fileId ? undefined : parsed.fallbackName;
+      return { url: download.download_url, filename };
+    }
+
     const result = await fetchFilePage(ctx, parsed.fileId, parsed.fallbackName);
     if (!result.found) {
       throw new Error("file not found on rapidgator");
