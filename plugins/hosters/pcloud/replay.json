@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://api.pcloud.com/getpublinkdownload?code=SAMPLE01&forcedownload=1&fileid=1001",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"result\":0,\"hosts\":[\"cdn1.example.invalid\"],\"path\":\"/dl/abc/doc.pdf\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.pcloud.com/getpublinkdownload?code=MISSING1&forcedownload=1&fileid=9999",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"result\":7002,\"error\":\"This link was deleted by the owner.\"}"
+  }
+]

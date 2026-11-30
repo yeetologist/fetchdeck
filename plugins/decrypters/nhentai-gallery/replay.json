@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://nhentai.to/g/12345/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><div id=\"info\"><h1><span class=\"pretty\">Sample Gallery</span></h1></div><div class=\"thumbs\"><a href=\"/g/12345/1/\"><img data-src=\"https://t.example.invalid/galleries/999/1t.jpg\"></a><a href=\"/g/12345/2/\"><img data-src=\"https://t.example.invalid/galleries/999/2t.png\"></a></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://nhentai.to/g/99999/",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

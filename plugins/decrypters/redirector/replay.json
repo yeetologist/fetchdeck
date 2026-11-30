@@ -31,6 +31,16 @@
   },
   {
     "method": "GET",
+    "url": "https://pin.it/SAMPLE1",
+    "status": 302,
+    "finalUrl": "https://pin.it/SAMPLE1",
+    "headers": {
+      "location": "https://www.pinterest.com/pin/123456789/"
+    },
+    "text": ""
+  },
+  {
+    "method": "GET",
     "url": "https://bit.ly/MISSING1",
     "status": 404,
     "headers": {

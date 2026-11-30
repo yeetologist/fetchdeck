@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://sketchfab.com/models/0123456789abcdef0123456789abcdef/embed?autostart=1&internal=1&tracking=0&ui_ar=0&ui_infos=0&ui_snapshots=1&ui_stop=0&ui_theatre=1&ui_watermark=0",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><span class=\"model-name__label\">Sample Model</span><div id=\"js-dom-data-prefetched-data\"><!--{\"textures\":[\"https://media.example.invalid/models/albedo.png\",\"https://media.example.invalid/models/mesh.binz\"]}--></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://sketchfab.com/models/ffffffffffffffffffffffffffffffff/embed?autostart=1&internal=1&tracking=0&ui_ar=0&ui_infos=0&ui_snapshots=1&ui_stop=0&ui_theatre=1&ui_watermark=0",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

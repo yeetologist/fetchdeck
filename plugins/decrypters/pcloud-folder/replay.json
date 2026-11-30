@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://api.pcloud.com/showpublink?code=SAMPLE01",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"result\":0,\"metadata\":{\"isfolder\":true,\"name\":\"Sample Folder\",\"contents\":[{\"isfolder\":false,\"name\":\"doc.pdf\",\"fileid\":1001,\"size\":8192},{\"isfolder\":true,\"name\":\"Sub\",\"contents\":[{\"isfolder\":false,\"name\":\"notes.txt\",\"fileid\":1002,\"size\":256}]}]}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.pcloud.com/showpublink?code=MISSING1",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"result\":7002,\"error\":\"This link was deleted by the owner.\"}"
+  }
+]

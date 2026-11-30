@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://xkcd.com/42/info.0.json",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"num\":42,\"safe_title\":\"Sample Comic\",\"title\":\"Sample Comic\",\"img\":\"https://imgs.example.invalid/comics/sample_comic.png\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://xkcd.com/999999/info.0.json",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "404 Not Found"
+  }
+]

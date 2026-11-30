@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://nhentai.to/g/12345/1/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><section id=\"image-container\"><a href=\"/g/12345/2/\"><img src=\"https://i.example.invalid/galleries/999/1.jpg\"></a></section></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://nhentai.to/g/99999/1/",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

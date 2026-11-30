@@ -1,0 +1,39 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.yumpu.com/en/document/read/10001/sample-magazine",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html",
+      "set-cookie": "yn_caT=guest-token-123; Path=/; Secure"
+    },
+    "text": "<html><body>ok</body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.yumpu.news/1.0/auth/access/connect",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":true}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.yumpu.news/1.0/documents/10001/details",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":true,\"data\":{\"title\":\"Issue 01\",\"group\":{\"name\":\"Sample Mag\"},\"details\":{\"base_path\":\"https://img.example.invalid/doc\",\"directories\":{\"large\":\"1600x2000\"},\"signed_images\":{\"large\":[\"page1.jpg?sig=aaa\",\"page2.jpg?sig=bbb\"]}}}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.yumpu.com/en/document/read/99999/missing-magazine",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

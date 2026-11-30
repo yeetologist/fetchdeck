@@ -1,0 +1,29 @@
+[
+  {
+    "method": "GET",
+    "url": "https://mat6tube.com/watch/-10001_20002",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Sample Video</title></head><body><iframe src=\"https://mat6tube.com/player/abc123?m=deadbeef\"></iframe></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://mat6tube.com/player/abc123?m=deadbeef",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<script>window.playlist = {\"sources\":[{\"type\":\"mp4\",\"label\":\"480\",\"file\":\"https://cdn.example.invalid/v/sample_480p.mp4\"},{\"type\":\"mp4\",\"label\":\"720\",\"file\":\"https://cdn.example.invalid/v/sample_720p.mp4\"}]};</script>"
+  },
+  {
+    "method": "GET",
+    "url": "https://mat6tube.com/watch/-10001_99999",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>Sorry, this video has been deleted</body></html>"
+  }
+]

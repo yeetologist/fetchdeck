@@ -9,6 +9,8 @@ const REDIRECTOR_PATTERNS: readonly string[] = [
   "^https?://(?:www\\.)?google\\.com/share\\.google\\?q=[A-Za-z0-9]+",
   "^https?://(?:www\\.)?eepurl\\.com/[A-Za-z0-9]+",
   "^https?://(?:www\\.)?cutt\\.ly/[\\w]+",
+  "^https?://pin\\.it/[A-Za-z0-9]+",
+  "^https?://api\\.pinterest\\.com/url_shortener/[A-Za-z0-9]+/redirect/?",
   "^https?://(?:www\\.)?mydealz\\.de/visit/threaddesc/\\d+/\\d+",
   "^https?://(?:www\\.)?db\\.tt/[A-Za-z0-9]+",
   "^https?://(?:www\\.)?u\\.to/[A-Za-z0-9\\-]+",

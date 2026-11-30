@@ -1,0 +1,31 @@
+[
+  {
+    "method": "GET",
+    "url": "https://we.tl/t-SAMPLE01",
+    "status": 200,
+    "finalUrl": "https://wetransfer.com/downloads/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/12345678",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><meta name=\"csrf-token\" content=\"csrf-tok-1\"></head><body></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://wetransfer.com/api/v4/transfers/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/prepare-download",
+    "bodyContains": ["12345678"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"state\":\"downloadable\",\"password_protected\":false,\"display_name\":\"Sample Transfer\",\"items\":[{\"id\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"name\":\"folder/report.pdf\",\"size\":20480}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://we.tl/t-MISSING1",
+    "status": 410,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Expired"
+  }
+]

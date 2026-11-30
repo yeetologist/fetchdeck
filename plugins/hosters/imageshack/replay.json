@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://api.imageshack.com/v2/images/IMG001?next_prev_limit=0&related_images_limit=0",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":true,\"result\":{\"id\":\"IMG001\",\"original_filename\":\"pic1.jpg\",\"filesize\":12345,\"direct_link\":\"imagizer.example.invalid/img1/pic1.jpg\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.imageshack.com/v2/images/MISSING1?next_prev_limit=0&related_images_limit=0",
+    "status": 500,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":false}"
+  }
+]

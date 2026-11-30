@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://web.de/magazine/wissen/sample-clip-12345",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Sample News Clip | WEB.DE</title><script type=\"application/ld+json\">{\"@type\":\"VideoObject\",\"contentUrl\":\"https://cdn.example.invalid/videos/sample.mp4\"}</script></head><body></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://web.de/magazine/wissen/missing-99999",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

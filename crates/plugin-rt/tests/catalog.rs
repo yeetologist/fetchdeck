@@ -1005,6 +1005,15 @@ async fn redirector_decrypt_and_offline() {
         .expect("baidu decrypt");
     assert_eq!(baidu.links[0].url, "https://dest.example.invalid/page");
 
+    let pinit = host
+        .decrypt_links("https://pin.it/SAMPLE1")
+        .await
+        .expect("pin.it decrypt");
+    assert_eq!(
+        pinit.links[0].url,
+        "https://www.pinterest.com/pin/123456789/"
+    );
+
     let err = host
         .decrypt_links("https://bit.ly/MISSING1")
         .await
@@ -1439,5 +1448,415 @@ async fn imgsrc_hoster_resolve_and_offline() {
         .check_online("https://imgsrc.ru/sampleuser/99999.html")
         .await
         .expect("imgsrc offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn webde_resolve_and_offline() {
+    let host = catalog_host(&["webde"], &plugin_replay("hosters/webde/replay.json")).await;
+
+    let resolved = host
+        .resolve_download("https://web.de/magazine/wissen/sample-clip-12345")
+        .await
+        .expect("webde resolve");
+    assert_eq!(
+        resolved.url,
+        "https://cdn.example.invalid/videos/sample.mp4"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("Sample News Clip.mp4"));
+
+    let offline = host
+        .check_online("https://web.de/magazine/wissen/missing-99999")
+        .await
+        .expect("webde offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn imgbb_resolve_and_offline() {
+    let host = catalog_host(&["imgbb"], &plugin_replay("hosters/imgbb/replay.json")).await;
+
+    let online = host
+        .check_online("https://ibb.co/ABC123")
+        .await
+        .expect("imgbb check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-photo.png"));
+    assert_eq!(online.size_bytes, Some(262_144));
+
+    let resolved = host
+        .resolve_download("https://ibb.co/ABC123")
+        .await
+        .expect("imgbb resolve");
+    assert_eq!(
+        resolved.url,
+        "https://i.ibb.co.example.invalid/ABC123/sample.png"
+    );
+
+    let offline = host
+        .check_online("https://ibb.co/MISSING1")
+        .await
+        .expect("imgbb offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn postimages_resolve_and_offline() {
+    let host = catalog_host(
+        &["postimages"],
+        &plugin_replay("hosters/postimages/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://postimg.cc/ABC123")
+        .await
+        .expect("postimages check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-image.jpg"));
+    assert_eq!(online.size_bytes, Some(145_920));
+
+    let resolved = host
+        .resolve_download("https://postimg.cc/ABC123")
+        .await
+        .expect("postimages resolve");
+    assert_eq!(
+        resolved.url,
+        "https://i.postimg.example.invalid/ABC123/sample-image.jpg?dl=1"
+    );
+
+    let offline = host
+        .check_online("https://postimg.cc/MISSING1")
+        .await
+        .expect("postimages offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn xkcd_resolve_and_offline() {
+    let host = catalog_host(&["xkcd"], &plugin_replay("hosters/xkcd/replay.json")).await;
+
+    let resolved = host
+        .resolve_download("https://xkcd.com/42/")
+        .await
+        .expect("xkcd resolve");
+    assert_eq!(
+        resolved.url,
+        "https://imgs.example.invalid/comics/sample_comic.png"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("Sample Comic.png"));
+
+    let offline = host
+        .check_online("https://xkcd.com/999999/")
+        .await
+        .expect("xkcd offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn mat6tube_resolve_and_offline() {
+    let host = catalog_host(
+        &["mat6tube"],
+        &plugin_replay("hosters/mat6tube/replay.json"),
+    )
+    .await;
+
+    let resolved = host
+        .resolve_download("https://mat6tube.com/watch/-10001_20002")
+        .await
+        .expect("mat6tube resolve");
+    assert_eq!(
+        resolved.url,
+        "https://cdn.example.invalid/v/sample_720p.mp4"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("Sample Video_720p.mp4"));
+
+    let offline = host
+        .check_online("https://mat6tube.com/watch/-10001_99999")
+        .await
+        .expect("mat6tube offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn chip_resolve_and_offline() {
+    let host = catalog_host(&["chip"], &plugin_replay("hosters/chip/replay.json")).await;
+
+    let online = host
+        .check_online("https://www.chip.de/downloads/Sample-Tool_12345678.html")
+        .await
+        .expect("chip check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-tool-1.0.exe"));
+    assert_eq!(online.size_bytes, Some(1_048_576));
+
+    let resolved = host
+        .resolve_download("https://www.chip.de/downloads/Sample-Tool_12345678.html")
+        .await
+        .expect("chip resolve");
+    assert_eq!(
+        resolved.url,
+        "https://securedl.example.invalid/files/sample-tool-1.0.exe"
+    );
+
+    let offline = host
+        .check_online("https://www.chip.de/downloads/Missing-Tool_99999999.html")
+        .await
+        .expect("chip offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn yumpu_decrypt_and_offline() {
+    let host = catalog_host(&["yumpu"], &plugin_replay("decrypters/yumpu/replay.json")).await;
+
+    let decrypted = host
+        .decrypt_links("https://www.yumpu.com/en/document/read/10001/sample-magazine")
+        .await
+        .expect("yumpu decrypt");
+    assert_eq!(
+        decrypted.package_name.as_deref(),
+        Some("Sample Mag - Issue 01")
+    );
+    assert_eq!(decrypted.links.len(), 2);
+    assert_eq!(
+        decrypted.links[0].url,
+        "https://img.example.invalid/doc/1600x2000/page1.jpg?sig=aaa"
+    );
+    assert_eq!(
+        decrypted.links[0].filename.as_deref(),
+        Some("1_Sample Mag - Issue 01.jpg")
+    );
+
+    let err = host
+        .decrypt_links("https://www.yumpu.com/en/document/read/99999/missing-magazine")
+        .await
+        .expect_err("missing yumpu doc");
+    assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
+}
+
+#[tokio::test]
+async fn sketchfab_decrypt_and_offline() {
+    let host = catalog_host(
+        &["sketchfab"],
+        &plugin_replay("decrypters/sketchfab/replay.json"),
+    )
+    .await;
+
+    let decrypted = host
+        .decrypt_links("https://sketchfab.com/3d-models/sample-0123456789abcdef0123456789abcdef")
+        .await
+        .expect("sketchfab decrypt");
+    assert_eq!(decrypted.package_name.as_deref(), Some("Sample Model"));
+    assert_eq!(decrypted.links.len(), 2);
+    assert_eq!(
+        decrypted.links[0].url,
+        "https://media.example.invalid/models/albedo.png"
+    );
+
+    let err = host
+        .decrypt_links("https://sketchfab.com/3d-models/missing-ffffffffffffffffffffffffffffffff")
+        .await
+        .expect_err("missing sketchfab model");
+    assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
+}
+
+#[tokio::test]
+async fn wetransfer_folder_decrypt_and_offline() {
+    let host = catalog_host(
+        &["wetransfer-folder"],
+        &plugin_replay("decrypters/wetransfer-folder/replay.json"),
+    )
+    .await;
+
+    let decrypted = host
+        .decrypt_links("https://we.tl/t-SAMPLE01")
+        .await
+        .expect("wetransfer-folder decrypt");
+    assert_eq!(decrypted.package_name.as_deref(), Some("Sample Transfer"));
+    assert_eq!(decrypted.links.len(), 1);
+    assert_eq!(
+        decrypted.links[0].url,
+        "https://wetransfer.com/downloads/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/12345678?file=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    );
+    assert_eq!(decrypted.links[0].filename.as_deref(), Some("report.pdf"));
+    assert_eq!(decrypted.links[0].size_bytes, Some(20_480));
+
+    let err = host
+        .decrypt_links("https://we.tl/t-MISSING1")
+        .await
+        .expect_err("expired wetransfer");
+    assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
+}
+
+#[tokio::test]
+async fn wetransfer_hoster_resolve_and_offline() {
+    let host = catalog_host(
+        &["wetransfer"],
+        &plugin_replay("hosters/wetransfer/replay.json"),
+    )
+    .await;
+
+    let resolved = host
+        .resolve_download("https://wetransfer.com/downloads/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/12345678?file=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb")
+        .await
+        .expect("wetransfer resolve");
+    assert_eq!(
+        resolved.url,
+        "https://download.example.invalid/files/report.pdf?sig=xyz"
+    );
+
+    let offline = host
+        .check_online("https://wetransfer.com/downloads/ffffffffffffffffffffffffffffffffffffffffffffff/00000000?file=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb")
+        .await
+        .expect("wetransfer offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn imageshack_album_decrypt_and_offline() {
+    let host = catalog_host(
+        &["imageshack-album"],
+        &plugin_replay("decrypters/imageshack-album/replay.json"),
+    )
+    .await;
+
+    let decrypted = host
+        .decrypt_links("https://imageshack.com/a/ALBUM01")
+        .await
+        .expect("imageshack-album decrypt");
+    assert_eq!(
+        decrypted.package_name.as_deref(),
+        Some("sampleuser - Sample Album")
+    );
+    assert_eq!(decrypted.links.len(), 2);
+    assert_eq!(decrypted.links[0].url, "https://imageshack.com/i/IMG001");
+    assert_eq!(decrypted.links[0].filename.as_deref(), Some("pic1.jpg"));
+    assert_eq!(decrypted.links[0].size_bytes, Some(12_345));
+
+    let err = host
+        .decrypt_links("https://imageshack.com/a/MISSING1")
+        .await
+        .expect_err("missing imageshack album");
+    assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
+}
+
+#[tokio::test]
+async fn imageshack_hoster_resolve_and_offline() {
+    let host = catalog_host(
+        &["imageshack"],
+        &plugin_replay("hosters/imageshack/replay.json"),
+    )
+    .await;
+
+    let resolved = host
+        .resolve_download("https://imageshack.com/i/IMG001")
+        .await
+        .expect("imageshack resolve");
+    assert_eq!(
+        resolved.url,
+        "https://imagizer.example.invalid/img1/pic1.jpg"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("pic1.jpg"));
+
+    let offline = host
+        .check_online("https://imageshack.com/i/MISSING1")
+        .await
+        .expect("imageshack offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn pcloud_folder_decrypt_and_offline() {
+    let host = catalog_host(
+        &["pcloud-folder"],
+        &plugin_replay("decrypters/pcloud-folder/replay.json"),
+    )
+    .await;
+
+    let decrypted = host
+        .decrypt_links("https://u.pcloud.link/publink/show?code=SAMPLE01")
+        .await
+        .expect("pcloud-folder decrypt");
+    assert_eq!(decrypted.package_name.as_deref(), Some("Sample Folder"));
+    assert_eq!(decrypted.links.len(), 2);
+    assert_eq!(
+        decrypted.links[0].url,
+        "https://u.pcloud.link/publink/show?code=SAMPLE01&fileid=1001"
+    );
+    assert_eq!(decrypted.links[0].filename.as_deref(), Some("doc.pdf"));
+    assert_eq!(decrypted.links[0].size_bytes, Some(8192));
+
+    let err = host
+        .decrypt_links("https://u.pcloud.link/publink/show?code=MISSING1")
+        .await
+        .expect_err("missing pcloud folder");
+    assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
+}
+
+#[tokio::test]
+async fn pcloud_hoster_resolve_and_offline() {
+    let host = catalog_host(&["pcloud"], &plugin_replay("hosters/pcloud/replay.json")).await;
+
+    let resolved = host
+        .resolve_download("https://u.pcloud.link/publink/show?code=SAMPLE01&fileid=1001")
+        .await
+        .expect("pcloud resolve");
+    assert_eq!(resolved.url, "https://cdn1.example.invalid/dl/abc/doc.pdf");
+    assert_eq!(resolved.filename.as_deref(), Some("doc.pdf"));
+
+    let offline = host
+        .check_online("https://u.pcloud.link/publink/show?code=MISSING1&fileid=9999")
+        .await
+        .expect("pcloud offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn nhentai_gallery_decrypt_and_offline() {
+    let host = catalog_host(
+        &["nhentai-gallery"],
+        &plugin_replay("decrypters/nhentai-gallery/replay.json"),
+    )
+    .await;
+
+    let decrypted = host
+        .decrypt_links("https://nhentai.to/g/12345/")
+        .await
+        .expect("nhentai-gallery decrypt");
+    assert_eq!(
+        decrypted.package_name.as_deref(),
+        Some("12345_Sample Gallery")
+    );
+    assert_eq!(decrypted.links.len(), 2);
+    assert_eq!(decrypted.links[0].url, "https://nhentai.to/g/12345/1/");
+    assert_eq!(decrypted.links[0].filename.as_deref(), Some("01.jpg"));
+    assert_eq!(decrypted.links[1].filename.as_deref(), Some("02.png"));
+
+    let err = host
+        .decrypt_links("https://nhentai.to/g/99999/")
+        .await
+        .expect_err("missing nhentai gallery");
+    assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
+}
+
+#[tokio::test]
+async fn nhentai_hoster_resolve_and_offline() {
+    let host = catalog_host(&["nhentai"], &plugin_replay("hosters/nhentai/replay.json")).await;
+
+    let resolved = host
+        .resolve_download("https://nhentai.to/g/12345/1/")
+        .await
+        .expect("nhentai resolve");
+    assert_eq!(
+        resolved.url,
+        "https://i.example.invalid/galleries/999/1.jpg"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("12345_1.jpg"));
+
+    let offline = host
+        .check_online("https://nhentai.to/g/99999/1/")
+        .await
+        .expect("nhentai offline");
     assert_eq!(offline.state, OnlineState::Offline);
 }

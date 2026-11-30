@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://api.imageshack.com/v2/albums/ALBUM01?limit=200&offset=0",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":true,\"result\":{\"title\":\"Sample Album\",\"total\":2,\"owner\":{\"username\":\"sampleuser\"},\"images\":[{\"id\":\"IMG001\",\"original_filename\":\"pic1.jpg\",\"filesize\":12345},{\"id\":\"IMG002\",\"original_filename\":\"pic2.png\",\"filesize\":23456}]}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.imageshack.com/v2/albums/MISSING1?limit=200&offset=0",
+    "status": 404,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":false,\"error\":\"not found\"}"
+  }
+]
