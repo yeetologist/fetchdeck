@@ -49,6 +49,7 @@ Cargo workspace (Rust Edition 2024, `unsafe_code = "forbid"`, `clippy::pedantic`
 - **Wave 4 / Phase 2 (5/5 done, ADR-017..022, contracts in `MAP.md`):** `unit-14-phase1-closeout`, `unit-15-remote-server`, `unit-16-remote-client`, `unit-17-account-manager`, `unit-18-captcha-broker` — done. Workflow: Opus architect/reviewer delegates one unit at a time to Gemini 4 Neon (Medium) via `delegate_task`, reviews the diff, runs gates, commits, pauses for approval.
 - **Wave 5 / Phase 3 (7/7 done, ADR-023..027):** `unit-19-plugin-sdk-v2`, `unit-20-pixeldrain`, `unit-21-bunkr-family`, `unit-22-cyberfile`, `unit-23-fileditch`, `unit-24-filester`, `unit-25-mega` — done, run end to end without pauses. Live: 9/11 user links pass. Both FileDitch links are `blocked` by a WASM proof-of-work bot gate, which is not bypassed (ADR-023).
 - **Wave 6 / Phase 4 (in progress, ADR-028):** `unit-26-plugin-wait` → `unit-27-yetishare` → `unit-28-xfilesharing` → `unit-29-kvs` → `unit-30-adlinkfly` → `unit-31+` standalone batches.
+- **Wave 7 / Phase 5 (5/5 done, ADR-029, branch `wave-7-updater`, worktree `../rust-updater`):** `upd-01-index` → `upd-05-release`. Plugins update silently from the signed Pages channel (`plugins-publish.yml` after CI on `main`, key in secret `PLUGIN_SIGNING_KEY`); app releases come from `v*` tags (`release.yml`), and the UI only shows a notice.
 
 ## 6. Verification Gates (Run Before Every Commit)
 In `rust/`:
