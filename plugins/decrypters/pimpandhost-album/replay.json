@@ -1,0 +1,14 @@
+[
+  {
+    "method": "GET",
+    "url": "https://pimpandhost.com/album/555001?page=1&per-page=100",
+    "status": 200,
+    "text": "<html><body><div class=\"album-name\"><span>Sample Album</span></div><a href=\"/image/10001\" data-filename=\"first.jpg\" data-size=\"524288\"></a><a href=\"/image/10002\" data-filename=\"second.png\" data-size=\"1048576\"></a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://pimpandhost.com/album/999999?page=1&per-page=100",
+    "status": 200,
+    "text": "<html><body><div>Album not found</div></body></html>"
+  }
+]

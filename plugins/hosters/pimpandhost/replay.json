@@ -1,0 +1,14 @@
+[
+  {
+    "method": "GET",
+    "url": "https://pimpandhost.com/image/12345678",
+    "status": 200,
+    "text": "<html><body><img class=\"normal\" data-filename=\"sample-photo.jpg\" data-src=\"//ist.example.invalid/img/12345678.jpg\" /><span>&gt;Size: 1.50 MB&amp;</span></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://pimpandhost.com/image/99999999",
+    "status": 200,
+    "text": "<html><body><div>Image not found</div></body></html>"
+  }
+]

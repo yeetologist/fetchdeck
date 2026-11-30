@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://api.sendgb.com/api/download/AbCdEf12345",
+    "status": 200,
+    "text": "{\"ok\":true,\"is_unlocked\":true,\"transfer_name\":\"Sample Bundle\",\"files\":[{\"selection_id\":\"sel001\",\"name\":\"sample-archive.zip\",\"size\":2097152,\"key\":\"uploads/AbCdEf12345/sample-archive.zip\",\"is_unlocked\":true}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.sendgb.com/api/download/AbCdEf12345/presign?key=uploads%2FAbCdEf12345%2Fsample-archive.zip",
+    "status": 200,
+    "text": "{\"ok\":true,\"url\":\"https://r2.example.invalid/AbCdEf12345/sample-archive.zip?sig=tok1\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.sendgb.com/api/download/Missing9999",
+    "status": 404,
+    "text": "{\"ok\":false}"
+  }
+]

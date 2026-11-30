@@ -1,0 +1,14 @@
+[
+  {
+    "method": "GET",
+    "url": "https://youpic.com/sampleuser/100000000000001/100000000000002",
+    "status": 200,
+    "text": "<html><head><meta property=\"og:title\" content=\"Mountain Dawn by Sample Author — YouPic\" /></head><body><script>mount(document.getElementById(\"app\"), \"AQKCgOmDsd4WIKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqgAAAACqqqoAILu7u7u7u7u7u7u7u7u7u7u7u7u7u7u7uwAAAAC7u7sABHRlc3QA\");</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://youpic.com/sampleuser/100000000000001/999999999999999",
+    "status": 404,
+    "text": "Not Found"
+  }
+]

@@ -1,0 +1,14 @@
+[
+  {
+    "method": "GET",
+    "url": "https://pxp.news/videos/123456",
+    "status": 200,
+    "text": "<html><body><div class=\"player_details\"><h1>Sample Video Title</h1></div><video><source src=\"https://cdn.example.invalid/v/123456_480.mp4\" type=\"video/mp4\" /><source src=\"https://cdn.example.invalid/v/123456_1080.mp4\" type=\"video/mp4\" /></video></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://pxp.news/videos/999999",
+    "status": 404,
+    "text": "Not Found"
+  }
+]

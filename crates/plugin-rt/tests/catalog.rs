@@ -5055,3 +5055,298 @@ async fn fex_folder_decrypt_and_offline() {
         .expect_err("offline fex folder should fail");
     assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
 }
+
+#[tokio::test]
+async fn transferit_online_resolve_and_offline() {
+    let host = catalog_host(
+        &["transferit"],
+        &plugin_replay("hosters/transferit/replay.json"),
+    )
+    .await;
+
+    let url = "https://transfer.it/t/AbCdEf123456/node/NODE0001#EREREREREREREREREREREQ";
+    let online = host
+        .check_online(url)
+        .await
+        .expect("transferit check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-file.zip"));
+    assert_eq!(online.size_bytes, Some(4096));
+
+    let resolved = host
+        .resolve_download(url)
+        .await
+        .expect("transferit resolve");
+    assert_eq!(resolved.url, "https://cdn.example.invalid/dl/NODE0001");
+    assert_eq!(resolved.filename.as_deref(), Some("sample-file.zip"));
+
+    let offline = host
+        .check_online("https://transfer.it/t/Missing12345/node/NODE9999#EREREREREREREREREREREQ")
+        .await
+        .expect("transferit offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn transferit_folder_decrypt_and_offline() {
+    let host = catalog_host(
+        &["transferit-folder"],
+        &plugin_replay("decrypters/transferit-folder/replay.json"),
+    )
+    .await;
+
+    let res = host
+        .decrypt_links("https://transfer.it/t/AbCdEf123456")
+        .await
+        .expect("transferit-folder decrypt");
+    assert_eq!(res.package_name.as_deref(), Some("Sample Transfer"));
+    assert_eq!(res.links.len(), 2);
+    assert_eq!(
+        res.links[0].url,
+        "https://transfer.it/t/AbCdEf123456/node/NODE0001#EREREREREREREREREREREQ"
+    );
+    assert_eq!(res.links[0].filename.as_deref(), Some("sample-file.zip"));
+    assert_eq!(res.links[0].size_bytes, Some(4096));
+    assert_eq!(res.links[1].filename.as_deref(), Some("second-doc.pdf"));
+
+    let err = host
+        .decrypt_links("https://transfer.it/t/Missing12345")
+        .await
+        .expect_err("offline transferit folder should fail");
+    assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
+}
+
+#[tokio::test]
+async fn uupload_online_resolve_and_offline() {
+    let host = catalog_host(&["uupload"], &plugin_replay("hosters/uupload/replay.json")).await;
+
+    let online = host
+        .check_online("https://uupload.ir/view/sample_pack_abc1.zip/")
+        .await
+        .expect("uupload check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample_pack.zip"));
+    assert_eq!(online.size_bytes, Some(2_621_440));
+
+    let resolved = host
+        .resolve_download("https://uupload.ir/view/sample_pack_abc1.zip/")
+        .await
+        .expect("uupload resolve");
+    assert_eq!(
+        resolved.url,
+        "https://s1.example.invalid/filelink/tok123/sample_pack.zip"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample_pack.zip"));
+
+    let offline = host
+        .check_online("https://uupload.ir/view/missing_file.zip/")
+        .await
+        .expect("uupload offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn pimpandhost_image_album_and_offline() {
+    let host = catalog_host(
+        &["pimpandhost"],
+        &plugin_replay("hosters/pimpandhost/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://pimpandhost.com/image/12345678")
+        .await
+        .expect("pimpandhost check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-photo.jpg"));
+    assert_eq!(online.size_bytes, Some(1_572_864));
+
+    let resolved = host
+        .resolve_download("https://pimpandhost.com/image/12345678")
+        .await
+        .expect("pimpandhost resolve");
+    assert_eq!(resolved.url, "https://ist.example.invalid/img/12345678.jpg");
+
+    let offline = host
+        .check_online("https://pimpandhost.com/image/99999999")
+        .await
+        .expect("pimpandhost offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+
+    let album_host = catalog_host(
+        &["pimpandhost-album"],
+        &plugin_replay("decrypters/pimpandhost-album/replay.json"),
+    )
+    .await;
+    let album = album_host
+        .decrypt_links("https://pimpandhost.com/album/555001")
+        .await
+        .expect("pimpandhost-album decrypt");
+    assert_eq!(album.package_name.as_deref(), Some("Sample Album"));
+    assert_eq!(album.links.len(), 2);
+    assert_eq!(album.links[0].url, "https://pimpandhost.com/image/10001");
+    assert_eq!(album.links[0].filename.as_deref(), Some("first.jpg"));
+    assert_eq!(album.links[0].size_bytes, Some(524_288));
+
+    let err = album_host
+        .decrypt_links("https://pimpandhost.com/album/999999")
+        .await
+        .expect_err("offline pimpandhost album should fail");
+    assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
+}
+
+#[tokio::test]
+async fn mydaddy_resolve_and_offline() {
+    let host = catalog_host(&["mydaddy"], &plugin_replay("hosters/mydaddy/replay.json")).await;
+
+    let resolved = host
+        .resolve_download("https://mydaddy.cc/video/sample123/")
+        .await
+        .expect("mydaddy resolve");
+    assert_eq!(
+        resolved.url,
+        "https://cdn.example.invalid/pubs/vid999/720.mp4"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample123.mp4"));
+
+    let offline = host
+        .check_online("https://mydaddy.cc/video/missing99/")
+        .await
+        .expect("mydaddy offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn pornxp_resolve_and_offline() {
+    let host = catalog_host(&["pornxp"], &plugin_replay("hosters/pornxp/replay.json")).await;
+
+    let resolved = host
+        .resolve_download("https://pxp.news/videos/123456")
+        .await
+        .expect("pornxp resolve");
+    assert_eq!(
+        resolved.url,
+        "https://cdn.example.invalid/v/123456_1080.mp4"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("Sample Video Title.mp4"));
+
+    let offline = host
+        .check_online("https://pxp.news/videos/999999")
+        .await
+        .expect("pornxp offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn sendvid_resolve_and_offline() {
+    let host = catalog_host(&["sendvid"], &plugin_replay("hosters/sendvid/replay.json")).await;
+
+    let resolved = host
+        .resolve_download("https://sendvid.com/abc12345")
+        .await
+        .expect("sendvid resolve");
+    assert_eq!(resolved.url, "https://cdn.example.invalid/v/abc12345.mp4");
+    assert_eq!(resolved.filename.as_deref(), Some("Sample Clip.mp4"));
+
+    let offline = host
+        .check_online("https://sendvid.com/missing01")
+        .await
+        .expect("sendvid offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn vporno_resolve_and_offline() {
+    let host = catalog_host(&["vporno"], &plugin_replay("hosters/vporno/replay.json")).await;
+
+    let resolved = host
+        .resolve_download("https://www.vporno.tv/123456/sample-video")
+        .await
+        .expect("vporno resolve");
+    assert_eq!(
+        resolved.url,
+        "https://cdn.example.invalid/videos/123456.mp4"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("Sample Video.mp4"));
+
+    let offline = host
+        .check_online("https://www.vporno.tv/999999/missing-video")
+        .await
+        .expect("vporno offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn sendgb_online_resolve_folder_and_offline() {
+    let host = catalog_host(&["sendgb"], &plugin_replay("hosters/sendgb/replay.json")).await;
+
+    let file_url = "https://www.sendgb.com/download/AbCdEf12345/file/sel001";
+    let online = host
+        .check_online(file_url)
+        .await
+        .expect("sendgb check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-archive.zip"));
+    assert_eq!(online.size_bytes, Some(2_097_152));
+
+    let resolved = host
+        .resolve_download(file_url)
+        .await
+        .expect("sendgb resolve");
+    assert_eq!(
+        resolved.url,
+        "https://r2.example.invalid/AbCdEf12345/sample-archive.zip?sig=tok1"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample-archive.zip"));
+
+    let offline = host
+        .check_online("https://www.sendgb.com/download/Missing9999/file/sel001")
+        .await
+        .expect("sendgb offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+
+    let folder_host = catalog_host(
+        &["sendgb-folder"],
+        &plugin_replay("decrypters/sendgb-folder/replay.json"),
+    )
+    .await;
+    let folder = folder_host
+        .decrypt_links("https://www.sendgb.com/en/download/AbCdEf12345")
+        .await
+        .expect("sendgb-folder decrypt");
+    assert_eq!(folder.package_name.as_deref(), Some("Sample Transfer"));
+    assert_eq!(folder.links.len(), 2);
+    assert_eq!(
+        folder.links[0].url,
+        "https://www.sendgb.com/download/AbCdEf12345/file/sel001"
+    );
+    assert_eq!(folder.links[0].filename.as_deref(), Some("first.pdf"));
+    assert_eq!(folder.links[0].size_bytes, Some(102_400));
+
+    let err = folder_host
+        .decrypt_links("https://www.sendgb.com/download/Missing9999")
+        .await
+        .expect_err("offline sendgb folder should fail");
+    assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
+}
+
+#[tokio::test]
+async fn youpic_resolve_and_offline() {
+    let host = catalog_host(&["youpic"], &plugin_replay("hosters/youpic/replay.json")).await;
+
+    let resolved = host
+        .resolve_download("https://youpic.com/sampleuser/100000000000001/100000000000002")
+        .await
+        .expect("youpic resolve");
+    assert_eq!(
+        resolved.url,
+        "https://youpic.com/i/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb00000000bbbbbb00001271"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("Mountain Dawn.jpg"));
+
+    let offline = host
+        .check_online("https://youpic.com/sampleuser/100000000000001/999999999999999")
+        .await
+        .expect("youpic offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}

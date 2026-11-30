@@ -1,0 +1,14 @@
+[
+  {
+    "method": "GET",
+    "url": "https://api.vporno.tv/playerConfig/?id=123456",
+    "status": 200,
+    "text": "<config><title>Sample Video</title><mp4>https://cdn.example.invalid/videos/123456.mp4</mp4></config>"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.vporno.tv/playerConfig/?id=999999",
+    "status": 200,
+    "text": "<config><file>no authorised!</file></config>"
+  }
+]

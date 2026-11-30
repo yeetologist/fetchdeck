@@ -1,0 +1,20 @@
+[
+  {
+    "method": "POST",
+    "url": "https://bt7.api.mega.co.nz/cs?id=889566335&v=3&domain=transferit",
+    "status": 200,
+    "text": "[{\"t\":\"U2FtcGxlIFRyYW5zZmVy\",\"pw\":0}]"
+  },
+  {
+    "method": "POST",
+    "url": "https://bt7.api.mega.co.nz/cs?id=682377975&v=3&domain=transferit&x=AbCdEf123456",
+    "status": 200,
+    "text": "[{\"f\":[{\"h\":\"NODE0001\",\"t\":0,\"s\":4096,\"k\":\"EREREREREREREREREREREQ\",\"a\":\"qIUmSt6CcuDgYhOQW8HlU1u8LQcPELAddxk7V0pqftA\"},{\"h\":\"NODE0002\",\"t\":0,\"s\":8192,\"k\":\"IiIiIiIiIiIiIiIiIiIiIg\",\"a\":\"U_IeDt6QhX5YU6dC_DTwZgSU2VUYHaL_pkaTaQ5DYCo\"}]}]"
+  },
+  {
+    "method": "POST",
+    "url": "https://bt7.api.mega.co.nz/cs?id=220509370&v=3&domain=transferit",
+    "status": 200,
+    "text": "[-9]"
+  }
+]

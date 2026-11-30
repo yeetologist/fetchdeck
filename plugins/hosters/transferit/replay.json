@@ -1,0 +1,14 @@
+[
+  {
+    "method": "POST",
+    "url": "https://bt7.api.mega.co.nz/cs?id=272817604&v=3&domain=transferit&x=AbCdEf123456",
+    "status": 200,
+    "text": "[{\"s\":4096,\"at\":\"qIUmSt6CcuDgYhOQW8HlU1u8LQcPELAddxk7V0pqftA\",\"g\":\"https://cdn.example.invalid/dl/NODE0001\"}]"
+  },
+  {
+    "method": "POST",
+    "url": "https://bt7.api.mega.co.nz/cs?id=807743988&v=3&domain=transferit&x=Missing12345",
+    "status": 200,
+    "text": "[-9]"
+  }
+]

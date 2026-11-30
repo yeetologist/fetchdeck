@@ -1,0 +1,14 @@
+[
+  {
+    "method": "GET",
+    "url": "https://api.sendgb.com/api/download/AbCdEf12345",
+    "status": 200,
+    "text": "{\"ok\":true,\"is_unlocked\":true,\"transfer_name\":\"Sample Transfer\",\"files\":[{\"selection_id\":\"sel001\",\"name\":\"first.pdf\",\"size\":102400,\"is_unlocked\":true},{\"selection_id\":\"sel002\",\"name\":\"second.zip\",\"size\":524288,\"is_unlocked\":true}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.sendgb.com/api/download/Missing9999",
+    "status": 404,
+    "text": "{\"ok\":false}"
+  }
+]

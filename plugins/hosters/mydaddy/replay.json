@@ -1,0 +1,14 @@
+[
+  {
+    "method": "GET",
+    "url": "https://mydaddy.cc/video/sample123/",
+    "status": 200,
+    "text": "<html><body><script>var s1=\"//cdn.example.invalid/\";var v2=\"vid999\";var html=\"<source src=\\\"nrpuv360.mp4\\\"/><source src=\\\"nrpuv720.mp4\\\"/>\".replace(\"nrpuv\",s1+\"pubs/\"+v2);</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://mydaddy.cc/video/missing99/",
+    "status": 404,
+    "text": "Not Found"
+  }
+]
