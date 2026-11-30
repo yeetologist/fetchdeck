@@ -9,7 +9,7 @@
 
 ## 2. Source-of-Truth Docs (Read First on Resume)
 - `MAP.md` — wave plan, unit states, deliverables, risks
-- `DECISIONS.md` — ADR-001 through ADR-028 (all accepted; do not re-ask; ADR-017..022 = Phase 2, ADR-023..027 = Phase 3, ADR-028 = Phase 4)
+- `DECISIONS.md` — ADR-001 through ADR-030 (all accepted; do not re-ask; ADR-017..022 = Phase 2, ADR-023..027 = Phase 3, ADR-028 = Phase 4, ADR-029 = Phase 5, ADR-030 = Phase 6)
 - `GLOSSARY.md` — domain terminology
 - `.github/workflows/ci.yml` — Windows / Linux / macOS + TS plugins CI matrix
 
@@ -50,6 +50,7 @@ Cargo workspace (Rust Edition 2024, `unsafe_code = "forbid"`, `clippy::pedantic`
 - **Wave 5 / Phase 3 (7/7 done, ADR-023..027):** `unit-19-plugin-sdk-v2`, `unit-20-pixeldrain`, `unit-21-bunkr-family`, `unit-22-cyberfile`, `unit-23-fileditch`, `unit-24-filester`, `unit-25-mega` — done, run end to end without pauses. Live: 9/11 user links pass. Both FileDitch links are `blocked` by a WASM proof-of-work bot gate, which is not bypassed (ADR-023).
 - **Wave 6 / Phase 4 (in progress, ADR-028):** `unit-26-plugin-wait` → `unit-27-yetishare` → `unit-28-xfilesharing` → `unit-29-kvs` → `unit-30-adlinkfly` → `unit-31+` standalone batches.
 - **Wave 7 / Phase 5 (5/5 done, ADR-029, branch `wave-7-updater`, worktree `../rust-updater`):** `upd-01-index` → `upd-05-release`. Plugins update silently from the signed Pages channel (`plugins-publish.yml` after CI on `main`, key in secret `PLUGIN_SIGNING_KEY`); app releases come from `v*` tags (`release.yml`), and the UI only shows a notice.
+- **Wave 8 / Phase 6 (in progress, ADR-030, branch `wave-8-accounts`, worktree `../rust-accounts`):** `acc-01-sessions` → `acc-02-cli-accounts` → `acc-03-multihost-contract` → `acc-04..08` debrid services (Real-Debrid, AllDebrid, TorBox, Debrid-Link, Premiumize).
 
 ## 6. Verification Gates (Run Before Every Commit)
 In `rust/`:

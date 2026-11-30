@@ -147,6 +147,23 @@ Runs on branch `wave-7-updater` (worktree `../rust-updater`) next to Wave 6, end
 
 ---
 
+## Wave 8 — Phase 6 (ADR-030): Accounts and Multihosters
+
+Runs on branch `wave-8-accounts` (worktree `../rust-accounts`) next to Wave 6, end to end without pausing. Opus 5.5 high plans and reviews, and Opus 5.5 medium implements each unit. Each unit is rebased onto `origin/main` and fast-forwarded into `main` after all Section 6 gates (`AGENTS.md`) plus `cargo build -p fetchdeck-ui` pass. Wave 6 rows, `plugins/hosters`, `plugins/decrypters` and `catalog.rs` are never edited here.
+
+| Unit ID | State | Contract | Test gates |
+| --- | --- | --- | --- |
+| `acc-01-sessions` | `planned` | `AccountInfo.session?: string` (≤ 64 KiB) → sealed `session_nonce` + `sealed_session` columns (migration), AAD = `<id>:session`. Passed back as `account.session` to `login` and `resolveDownload`. A stored session counts as logged in after restart. Cleared on `Invalid`, remove, or replaced by a new one. `HOST_API = 2`. SDK: `session` on `AccountInfo` and the account argument. | Fixture counts logins: a session survives a store reopen and the resolve after "restart" runs no login; `invalid` re-logins and stores the new session; the DB file holds no plaintext session; remove clears it. |
+| `acc-02-cli-accounts` | `planned` | `fetchdeck-cli accounts list\|add <hoster> <username>\|remove <id>\|enable <id>\|disable <id>\|recheck <id>`, local only, password from the first stdin line. | CLI test: add via stdin, list shows the account and never the password, disable, remove. |
+| `acc-03-multihost-contract` | `planned` | `PluginKind::Multihost` (`kind: "multihost"`), `login` → `AccountInfo` + `hosts: string[]` stored per account (`hosts_json`), `resolveDownload(ctx, url, account)`. Order: own accounts → covering multihost accounts → free. `hostUnavailableError()` parks (account, domain) for 5 min. A URL with no hoster plugin and a covering account is accepted by the LinkGrabber without a probe and resolved through the multihost. `account_hosters()` lists multihost ids. `build.ts` bundles `plugins/multihosters/*`. Fixture `plugins/fixtures/multihost-fixture`. | Routing order; subdomain match (`www.x.com` → `x.com`); host-unavailable skips to the next account then free; a plugin-less URL resolves through the multihost; LinkGrabber accepts it without a probe. |
+| `acc-04-realdebrid` | `planned` | `plugins/multihosters/realdebrid`: private API token, `/user` + `/hosts/domains`, `/unrestrict/link`. | Replay in `tests/multihost.rs`: login + hosts, resolve, bad token → invalid, host down → host-unavailable. |
+| `acc-05-alldebrid` | `planned` | `plugins/multihosters/alldebrid`: API key, `/user`, `/user/hosts`, `/link/unlock`. | Same as acc-04. |
+| `acc-06-torbox` | `planned` | `plugins/multihosters/torbox`: API key, web-download hosters list + request link. | Same as acc-04. |
+| `acc-07-debridlink` | `planned` | `plugins/multihosters/debridlink`: API key, account info, host list, downloader add. | Same as acc-04. |
+| `acc-08-premiumize` | `planned` | `plugins/multihosters/premiumize`: API key, account info, `services/list`, `transfer/directdl`. | Same as acc-04. |
+
+---
+
 ## Open Questions & Flagged Blockers
 1. **ADR-006 (Hybrid Bridge vs Clean-Room Core):** Confirm JNI `rust-anything bridge` only for standalone leaf units vs clean-room `fetchdeck-core` modules + golden test vectors for `org.appwork`-coupled units.
 2. **ADR-007 (DLC Key Service):** Confirm pluggable `DlcKeyResolver` trait with user-configured endpoint (no hardcoded JDownloader service/app-ID).

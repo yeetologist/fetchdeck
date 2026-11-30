@@ -316,3 +316,19 @@ Decision:
 - `HOST_API` (an integer in `fetchdeck-plugin-rt`, starting at 1) is raised whenever `HostContext` gains a feature. A manifest may set the optional `minHostApi` (default 1). The updater skips entries newer than `HOST_API`, and the host refuses to load them.
 - A `--connect` remote UI does not update anything itself. Its toggle and "Check now" act on the daemon through `POST /v1/plugins/update`. `fetchdeck-cli plugins update` runs the same update.
 Consequences: Plugin fixes reach users within about 6 hours without a new app release. Any host can serve the channel because it is signed. An old app never gets plugins it cannot run. A lost signing key requires an app release with a new public key.
+
+---
+
+## ADR-030: Phase 6 — Account Sessions, CLI Accounts and Multihosters
+Status: accepted (2026-11-30)
+Context: Wave 4 built the account core (ADR-020/021), but only the test fixture implements `login`, and ADR-028 keeps the catalog free-only. Every restart logs in again because sessions live in memory. The census excluded 56 multihoster (debrid) plugins, and Wave 6 skipped account-only hosts. JDownloader (behaviour reference only, ADR-001) persists per-account cookies or API tokens on the account, orders candidates as the hoster's own accounts → multihoster accounts → free (insertion order by default, random optional, "balanced" never built), and parks a multihoster's failing host for 5 minutes. It has no automated account tests.
+Decision:
+- **Sessions:** `login` may return `session` (an opaque string, at most 64 KiB) in `AccountInfo`. The core seals it like the password (same key, own nonce, AAD = account id + `:session`) and hands it back to the plugin as `account.session` on later `login` and `resolveDownload` calls. A stored session counts as logged in after a restart. It is dropped when the account turns `Invalid`, is removed, or `login` returns a new one. There is no timer expiry.
+- **Order:** the hoster's own enabled usable accounts → multihost accounts whose host list covers the URL's domain → free. Insertion order inside each group. Rotation and load-balancing are won't-do.
+- **CLI:** `fetchdeck-cli accounts list | add <hoster> <username> | remove <id> | enable <id> | disable <id> | recheck <id>`, local only. `add` reads the password (or API key) from the first stdin line, never from argv.
+- **Multihosters:** a third plugin kind, `multihost`, in `plugins/multihosters/<id>/`. `login` also returns `hosts: string[]` (bare domains), stored per account in plaintext and refreshed on each login or recheck. `resolveDownload(ctx, url, account)` returns the usual `ResolvedDownload`. A new `hostUnavailableError()` parks that domain for that account for 5 minutes (in memory) and moves on. Per-host traffic, link counts and chunk limits are not modelled.
+- A URL with no hoster plugin whose domain is covered by a usable multihost account is accepted by the LinkGrabber without a probe and resolved through the multihost at download time.
+- **Login:** API key in the password field only. OAuth device-code and PIN flows are a `shortcut:`.
+- First services: Real-Debrid, AllDebrid, TorBox, Debrid-Link, Premiumize. All are `replay-only`, with fixtures anonymised per ADR-026 and modelled on the public API docs and the Java request flow.
+- `HOST_API` goes to 2 (session and multihost kind). Wave 8 never edits `plugins/hosters`, `plugins/decrypters` or `crates/plugin-rt/tests/catalog.rs`; multihost replay tests live in `crates/plugin-rt/tests/multihost.rs`.
+Consequences: One debrid key unlocks many hosters, including ones with no catalog plugin. Restarts no longer re-login. No account plugin is verified against a real account until a user adds one; a session leak is as bad as a password leak, so it gets the same sealing.
