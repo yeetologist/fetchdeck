@@ -36,6 +36,8 @@ See [DECISIONS.md](DECISIONS.md) for full context and consequences:
 - **ADR-023..027** (`accepted`): Phase 3 plugin catalog, helpers, rich decrypter results, replay + live testing, content cipher
 - **ADR-028** (`accepted`): Phase 4 catalog rewrite by template family, census, `ctx.wait`, run until the budget runs out
 - **ADR-029** (`accepted`): Phase 5 updates, silent signed plugin channel on GitHub Pages, app release notice from GitHub Releases
+- **ADR-030** (`accepted`): Phase 6 sealed account sessions, `fetchdeck-cli accounts`, `multihost` plugin kind
+- **ADR-031** (`accepted`): Phase 7 multihoster catalog from the census pool, username + password logins with a sealed `session`
 
 ---
 
@@ -166,6 +168,24 @@ Runs on branch `wave-8-accounts` (worktree `../rust-accounts`) next to Wave 6, e
 | `acc-08-premiumize` | `done (2026-11-30)`, `replay-only` (+4 tests). `apikey` param: `account/info`, `services/list` (`directdl` + aliases; `queue` hosts skipped), `POST transfer/directdl` → `content[0]`. Enum `code` first, message text as fallback: auth → invalid, service_* → host-unavailable, topup_required → quota, fair use / rate limits → plain error. Shared `plugins/lib/multihost.ts` (JSON parse, fetch wrapper, code table, `loginOrInvalid`) now also backs Real-Debrid (its 36 fair-usage code moved to plain error, because quota sticks until a manual recheck). | `plugins/multihosters/premiumize`: API key, account info, `services/list`, `transfer/directdl`. | Same as acc-04. |
 
 **Still open after Wave 8 (intentionally):** OAuth device-code / PIN logins, AllDebrid delayed-link and TorBox readiness polling, Premiumize queue hosts, per-host traffic and chunk limits, `QuotaExhausted` auto-clear (today only a manual recheck clears it), `fetchdeck-cli accounts --connect`, a live account harness, and premium login for catalog hosters (needs an ADR amending ADR-028). Rotation and load-balancing are won't-do (ADR-030).
+
+---
+
+## Wave 9 — Phase 7 (ADR-031): Multihoster Catalog
+
+Runs on branch `wave-9-multihost` (worktree `../rust-multihost`) next to the other sessions, end to end without pausing. Opus 5.5 plans and reviews; opencode `combo/deepseek-v4` (high) implements each unit. Each unit is rebased onto `origin/main` and pushed to `main` after all Section 6 gates (`AGENTS.md`) and the live harness pass. Wave 6 rows, `plugins/hosters`, `plugins/decrypters` and `catalog.rs` are never edited here.
+
+Order: the 52 census `multihoster` entries left after ADR-030's five services, by Tranco rank (2026-11-30 list; positions 1–10 ranked, 11–52 unranked, alphabetical).
+
+| Unit ID | State | Services (Tranco order) | Test gates |
+| --- | --- | --- | --- |
+| `mh-01-batch-1` | `todo` | 1 mobilism.org, 2 mixdrop.ag, 3 voe.sx, 4 bato.to, 5 multiup.io, 6 linksnappy.com, 7 deepbrid.com, 8 cocoleech.com | 4 replay tests per plugin in `tests/multihost.rs`. |
+| `mh-02-batch-2` | `todo` | 9 esoubory.cz, 10 mega-debrid.eu, 11 accio-debrid.com, 12 bestdebrid.com, 13 boxbit.app, 14 cboxera.com, 15 contasturbo.com, 16 cooldebrid.com | 4 replay tests per plugin in `tests/multihost.rs`. |
+| `mh-03-batch-3` | `todo` | 17 dailyleech.com, 18 ddebrid.com, 19 debrid-file.com, 20 debriditalia.com, 21 debridplanet.com, 22 dropx.to, 23 fakirdebrid.net, 24 fembed.com | 4 replay tests per plugin in `tests/multihost.rs`. |
+| `mh-04-batch-4` | `todo` | 25 filebit.pl, 26 get24.org, 27 grab8.com, 28 jubaget.com, 29 leechall.io, 30 linkgen.vip, 31 linkifier.com, 32 linksvip.net | 4 replay tests per plugin in `tests/multihost.rs`. |
+| `mh-05-batch-5` | `todo` | 33 lixstream.com, 34 multishare.cz, 35 multivip.net, 36 mydebrid.com, 37 neodebrid.com, 38 opdeb.com, 39 pliko.pl, 40 prem.link | 4 replay tests per plugin in `tests/multihost.rs`. |
+| `mh-06-batch-6` | `todo` | 41 prembox.com, 42 premium.rpnet.biz, 43 proleech.link, 44 rapidb.it, 45 rapidox.pl, 46 storage-portal.com, 47 superdown.com.br, 48 transfer-chomikuj.pl | 4 replay tests per plugin in `tests/multihost.rs`. |
+| `mh-07-batch-7` | `todo` | 49 transload.me, 50 uploadedpremiumlink.net, 51 world-debrid.com, 52 zapisz.se | 4 replay tests per plugin in `tests/multihost.rs`. |
 
 ---
 

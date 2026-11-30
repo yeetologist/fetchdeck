@@ -332,3 +332,19 @@ Decision:
 - First services: Real-Debrid, AllDebrid, TorBox, Debrid-Link, Premiumize. All are `replay-only`, with fixtures anonymised per ADR-026 and modelled on the public API docs and the Java request flow.
 - `HOST_API` goes to 2 (session and multihost kind). Wave 8 never edits `plugins/hosters`, `plugins/decrypters` or `crates/plugin-rt/tests/catalog.rs`; multihost replay tests live in `crates/plugin-rt/tests/multihost.rs`.
 Consequences: One debrid key unlocks many hosters, including ones with no catalog plugin. Restarts no longer re-login. No account plugin is verified against a real account until a user adds one; a session leak is as bad as a password leak, so it gets the same sealing.
+
+---
+
+## ADR-031: Phase 7 — Multihoster Catalog
+Status: accepted (2026-11-30)
+Context: ADR-030 shipped five debrid services. The census (`plugins/census/standalone.json`) excluded 56 entries as `multihoster`; after the five done services, 52 remain. Some of them are census false positives (video hosts, forums, link mirrors), many are small or dead, and several log in with a username and password instead of an API key.
+Decision:
+- Wave 9 extends ADR-030's service list to the census multihoster pool (`excluded == "multihoster"`), minus Real-Debrid, AllDebrid, TorBox, Debrid-Link (both domains) and Premiumize. The pool is ordered by Tranco rank (unranked last, alphabetical) and taken 8 services per unit (`mh-01-batch-1`, `mh-02-batch-2`, …).
+- A plugin is written only for a live debrid / premium-link service whose account status and host list a plugin can reach without a browser. Each is a `multihost` plugin in `plugins/multihosters/<id>/` on the acc-04..08 pattern, reusing `plugins/lib/multihost.ts`.
+- **Login:** besides the ADR-030 API key in the password field, a plugin may log in with username + password through a JSON API or a form POST, and return the resulting token or cookie as `session` (sealed per ADR-030). CAPTCHA-on-login, OAuth/PIN device flows and 2FA are out of scope: such services are skipped with "login flow not supported".
+- Skip reasons recorded in `MAP.md`: not a multihost (census false positive), discontinued, bot wall, login flow not supported, no usable API / needs JS eval, already covered, needs contract change. A service that needs a host, SDK or core change is skipped, not acted on.
+- Scope: implementers edit only `plugins/multihosters`, `plugins/lib` (new helpers, plus additive `multihost.ts` changes that keep the existing five plugins green), `crates/plugin-rt/tests/multihost.rs` and its fixtures. Core, `build.ts`, the SDK, `plugins/hosters`, `plugins/decrypters` and `catalog.rs` are untouched.
+- Testing: all `replay-only`, 4 tests per plugin in `tests/multihost.rs` (login + hosts, resolve, bad credentials → invalid, host down → host-unavailable, the last dropped when the API has no such code). Fixtures anonymised per ADR-026. No live account tests.
+- The Java code stays a behaviour reference only (ADR-001); API facts may be used, logic is never translated.
+- Run mode: end to end without pausing; the wave stops when the implementer quota runs out or the pool is exhausted, and `HANDOFF.md` is updated.
+Consequences: More debrid services per token, each unverified against a real account. Password logins put a long-lived session token in the sealed store, with the same protection as the password.
