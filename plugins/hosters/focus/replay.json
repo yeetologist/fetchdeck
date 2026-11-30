@@ -1,0 +1,29 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.focus.de/video/sample-clip_id_10001.html",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Sample Focus Video</title><script src=\"https://videoplayer.focus.de/p/player/latest/tfa.js?key=abcdef123456\"></script></head><body><script>var cfg={\"vms_id\":\"VMS001\"};</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://media-api-prod.delight-vr.com/api/v1/content/VMS001",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"result\":{\"isLiveVideo\":false,\"title\":\"Sample Report\",\"videoRenditions\":[{\"url\":\"https://cdn.example.invalid/low.mp4\",\"width\":640,\"height\":360,\"fileSize\":1024},{\"url\":\"https://cdn.example.invalid/hd.mp4\",\"width\":1280,\"height\":720,\"fileSize\":4096}]}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.focus.de/video/missing_id_99999.html",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

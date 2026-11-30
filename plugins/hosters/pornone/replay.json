@@ -1,0 +1,22 @@
+[
+  {
+    "method": "GET",
+    "url": "https://pornone.com/cat/sample-video/12345/",
+    "status": 200,
+    "finalUrl": "https://pornone.com/cat/sample-video/12345/",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Sample Video - PornOne</title></head><body><video><source src=\"https://cdn.example.invalid/vid_360.mp4\" label=\"360\"><source src=\"https://cdn.example.invalid/vid_720.mp4\" label=\"720\"></video></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://pornone.com/cat/missing/99999/",
+    "status": 200,
+    "finalUrl": "https://pornone.com/cat/missing/99999/",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>This video has been deleted</body></html>"
+  }
+]

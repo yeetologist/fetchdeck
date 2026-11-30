@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.imagefap.com/photo/501/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>pic_01 in gallery Sample</title></head><body><img id=\"mainPhoto\" src=\"https://cdn.example.invalid/images/full/10/501/501.jpg\"></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.imagefap.com/photo/99999/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>The image you are trying to access does not exist</body></html>"
+  }
+]

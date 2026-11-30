@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.serviporno.com/video/sample-clip/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><meta content=\"Sample Clip\" property=\"og:title\" /></head><body><script>player({ url: 'https://cdn.example.invalid/videos/sample.mp4?key=abc123' });</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.serviporno.com/video/missing-clip/",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

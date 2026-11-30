@@ -1,0 +1,29 @@
+[
+  {
+    "method": "GET",
+    "url": "https://issuu.com/oembed?format=json&url=https%3A%2F%2Fissuu.com%2Fsampleuser%2Fdocs%2Fsample-doc",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"title\":\"Sample Brochure\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://issuu.com/call/document-page/document-download/sampleuser/sample-doc",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"url\":\"https://cdn.example.invalid/docs/sample-brochure.pdf\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://issuu.com/oembed?format=json&url=https%3A%2F%2Fissuu.com%2Fsampleuser%2Fdocs%2Fmissing-doc",
+    "status": 404,
+    "headers": {
+      "content-type": "text/plain"
+    },
+    "text": "Document not found"
+  }
+]

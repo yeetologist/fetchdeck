@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://giphy.com/services/oembed?url=https%3A%2F%2Fgiphy.com%2Fgifs%2Fsample-gif-ABC123",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"title\":\"Sample Animation - Find & Share on GIPHY\",\"url\":\"https://media.example.invalid/media/ABC123/giphy.gif\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://giphy.com/services/oembed?url=https%3A%2F%2Fgiphy.com%2Fgifs%2FMISSING1",
+    "status": 404,
+    "headers": {
+      "content-type": "text/plain"
+    },
+    "text": "Not Found"
+  }
+]

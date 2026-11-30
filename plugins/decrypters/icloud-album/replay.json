@@ -1,0 +1,38 @@
+[
+  {
+    "method": "POST",
+    "url": "https://p135-sharedstreams.icloud.com/ALBUM001/sharedstreams/webstream",
+    "status": 330,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"X-Apple-MMe-Host\":\"p99-sharedstreams.example.invalid\"}"
+  },
+  {
+    "method": "POST",
+    "url": "https://p99-sharedstreams.example.invalid/ALBUM001/sharedstreams/webstream",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"userFirstName\":\"Sample\",\"userLastName\":\"User\",\"streamName\":\"Trip\",\"photos\":[{\"photoGuid\":\"GUID001\",\"mediaAssetType\":\"image\",\"derivatives\":{\"1\":{\"checksum\":\"aaaa1111\",\"fileSize\":1000},\"2\":{\"checksum\":\"bbbb2222\",\"fileSize\":4096}}}]}"
+  },
+  {
+    "method": "POST",
+    "url": "https://p99-sharedstreams.example.invalid/ALBUM001/sharedstreams/webasseturls",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"items\":{\"bbbb2222\":{\"url_location\":\"cvws.example.invalid\",\"url_path\":\"/assets/photo_01.jpg?tok=abc\"}}}"
+  },
+  {
+    "method": "POST",
+    "url": "https://p135-sharedstreams.icloud.com/MISSING1/sharedstreams/webstream",
+    "status": 404,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{}"
+  }
+]

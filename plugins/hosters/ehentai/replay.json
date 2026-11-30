@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://e-hentai.org/s/1111111111/123456-1",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><div id=\"i2\"><div>page_001.jpg :: 1200 x 1600 :: 256.0 KiB</div></div><div id=\"i3\"><img id=\"img\" src=\"https://cdn.example.invalid/h/page_001.jpg\"></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://e-hentai.org/s/0000000000/999999-1",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Invalid page."
+  }
+]

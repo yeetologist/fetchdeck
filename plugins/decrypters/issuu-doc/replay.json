@@ -1,0 +1,29 @@
+[
+  {
+    "method": "GET",
+    "url": "https://issuu.com/call/reader/dynamic/sampleuser/sample-doc",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"metadata\":{\"title\":\"Sample Brochure\",\"downloadable\":false}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://reader3.isu.pub/sampleuser/sample-doc/reader3_4.json",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"document\":{\"pages\":[{\"imageUri\":\"cdn.example.invalid/doc1/page_1.jpg\"},{\"imageUri\":\"cdn.example.invalid/doc1/page_2.jpg\"}]}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://issuu.com/call/reader/dynamic/sampleuser/missing-doc",
+    "status": 404,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"message\":\"Document does not exist\"}"
+  }
+]

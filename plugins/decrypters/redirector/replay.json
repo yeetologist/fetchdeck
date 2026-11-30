@@ -1,0 +1,41 @@
+[
+  {
+    "method": "GET",
+    "url": "https://bit.ly/SAMPLE01",
+    "status": 200,
+    "finalUrl": "https://files.example.invalid/archive.zip",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>ok</body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://share.google/ABC123",
+    "status": 302,
+    "finalUrl": "https://share.google/ABC123",
+    "headers": {
+      "location": "https://target.example.invalid/doc/1"
+    },
+    "text": ""
+  },
+  {
+    "method": "GET",
+    "url": "https://www.baidu.com/link?url=SAMPLE_TOKEN",
+    "status": 200,
+    "finalUrl": "https://www.baidu.com/link?url=SAMPLE_TOKEN",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><meta http-equiv=\"refresh\" content=\"0;url=https://dest.example.invalid/page\"></head></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://bit.ly/MISSING1",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://e-hentai.org/g/123456/abcdef0123/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><h1 id=\"gn\">Sample Gallery</h1><a href=\"https://e-hentai.org/s/1111111111/123456-1\">p1</a><a href=\"https://e-hentai.org/s/2222222222/123456-2\">p2</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://e-hentai.org/g/999999/deadbeef00/",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Key missing, or incorrect key provided."
+  }
+]

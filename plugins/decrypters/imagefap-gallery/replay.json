@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.imagefap.com/pictures/10001/?gid=10001&page=0&view=2",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Sample Set Porn Pics</title></head><body><span id=\"img_501_desc\"><font face=verdana color=\"#000000\"><i>pic_01.jpg</i></font></span><span id=\"img_502_desc\"><font face=verdana color=\"#000000\"><i>pic_02.jpg</i></font></span></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.imagefap.com/pictures/99999/?gid=99999&page=0&view=2",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>Could not find gallery</body></html>"
+  }
+]

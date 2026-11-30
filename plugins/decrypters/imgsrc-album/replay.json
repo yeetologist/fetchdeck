@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://imgsrc.ru/sampleuser/a10001.html",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><h1>Sample Album</h1><a href=\"/sampleuser/20001.html\">p1</a><a href=\"/sampleuser/20002.html\">p2</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://imgsrc.ru/sampleuser/a99999.html",
+    "status": 410,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Gone"
+  }
+]

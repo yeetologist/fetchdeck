@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://imgsrc.ru/sampleuser/20001.html",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><picture><source id='big-pic-jpeg' srcset='https://cdn.example.invalid/p/20001.jpg'><img fetchpriority='high' alt='Sample Photo'></picture></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://imgsrc.ru/sampleuser/99999.html",
+    "status": 410,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Gone"
+  }
+]

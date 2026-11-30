@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.erome.com/a/ALBUM01",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><meta property=\"og:title\" content=\"Sample Album\"></head><body><a id=\"user_name\">sampleuser</a><div class=\"media-group\"><img class=\"img\" data-src=\"https://cdn.example.invalid/img1.jpg\"></div><div class=\"media-group\"><video><source src=\"https://cdn.example.invalid/vid1.mp4\" type='video/mp4'></video></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.erome.com/a/MISSING1",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>404</body></html>"
+  }
+]
