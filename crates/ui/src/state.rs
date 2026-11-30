@@ -1514,6 +1514,8 @@ pub struct SettingsForm {
     pub passwords: String,
     pub dlc_key_service_url: String,
     pub clicknload_enabled: bool,
+    pub folder_watch_enabled: bool,
+    pub folder_watch_dir: String,
     pub api_enabled: bool,
     pub api_bind: String,
     mode: ConnectionMode,
@@ -1531,6 +1533,8 @@ impl SettingsForm {
             passwords: config.extraction.passwords.join("\n"),
             dlc_key_service_url: config.dlc_key_service_url.clone().unwrap_or_default(),
             clicknload_enabled: config.clicknload_enabled,
+            folder_watch_enabled: config.folder_watch_enabled,
+            folder_watch_dir: config.folder_watch_dir.clone().unwrap_or_default(),
             api_enabled: config.api_bind.is_some(),
             api_bind: config
                 .api_bind
@@ -1582,6 +1586,13 @@ impl SettingsForm {
         fresh.dlc_key_service_url =
             parse_optional_http_url(&self.dlc_key_service_url, "DLC key service URL")?;
         fresh.clicknload_enabled = self.clicknload_enabled;
+        fresh.folder_watch_enabled = self.folder_watch_enabled;
+        let watch_dir = self.folder_watch_dir.trim();
+        fresh.folder_watch_dir = if watch_dir.is_empty() {
+            None
+        } else {
+            Some(watch_dir.to_owned())
+        };
         if matches!(self.mode, ConnectionMode::Local) {
             fresh.api_bind = if self.api_enabled {
                 let raw = self.api_bind.trim();
@@ -2073,6 +2084,8 @@ mod tests {
         form.auto_extract = false;
         form.passwords = "one\n\n two \n".into();
         form.clicknload_enabled = false;
+        form.folder_watch_enabled = true;
+        form.folder_watch_dir = " D:/Watch ".into();
         let merged = form.merge(fresh.clone()).expect("valid form");
         assert_eq!(merged.default_download_dir, "D:/Media");
         assert_eq!(merged.max_concurrent_downloads, 3);
@@ -2082,9 +2095,16 @@ mod tests {
         assert_eq!(merged.speed_limit_bytes_per_sec, Some(1024));
         assert!(!merged.clipboard_monitor_enabled);
         assert!(!merged.clicknload_enabled);
+        assert!(merged.folder_watch_enabled);
+        assert_eq!(merged.folder_watch_dir.as_deref(), Some("D:/Watch"));
         assert!(!merged.extraction.smart_subfolder);
         assert_eq!(SettingsForm::from_config(&merged).passwords, "one\ntwo");
         assert!(!SettingsForm::from_config(&merged).clicknload_enabled);
+        assert!(SettingsForm::from_config(&merged).folder_watch_enabled);
+        assert_eq!(
+            SettingsForm::from_config(&merged).folder_watch_dir,
+            "D:/Watch"
+        );
 
         for (field, value) in [("chunks", "0"), ("chunks", "x"), ("dir", "  ")] {
             let mut bad = SettingsForm::from_config(&fresh);

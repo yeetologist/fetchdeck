@@ -79,6 +79,7 @@ async fn open_core(data: &Path) -> Result<CoreClient, BoxError> {
         core.update_config(config).await?;
     }
     drop(core.spawn_plugin_updater());
+    drop(core.spawn_folder_watch(data.join("folderwatch")));
     Ok(core)
 }
 

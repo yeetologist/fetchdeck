@@ -30,6 +30,7 @@ use crate::engine::http::{
 use crate::engine::throttle::BandwidthLimiter;
 use crate::extract::detect::group_archive_sets;
 use crate::extract::unpack::{ExtractReport, extract_set_with_subfolder};
+use crate::folderwatch::{FolderWatchConfig, spawn as spawn_folder_watch_task};
 use crate::linkgrabber::service::{
     IngestReport, LinkGrabberError, LinkGrabberService, is_html, spawn_clipboard_watcher,
 };
@@ -156,6 +157,8 @@ struct LocalCore {
     state: Mutex<State>,
     live: std::sync::Mutex<HashMap<String, DownloadProgress>>,
     clipboard: watch::Sender<bool>,
+    /// Follows the folder-watch toggle and folder.
+    folder_watch: watch::Sender<FolderWatchConfig>,
     /// Account ids that have completed an in-process login (ADR-021).
     logged_in_accounts: Mutex<HashSet<String>>,
     /// Domains covered by usable multihost accounts, shared with the `LinkGrabber`.
@@ -224,6 +227,7 @@ impl CoreClient {
         grabber.seed_known_urls(known);
         let (events, _) = broadcast::channel(EVENT_CAPACITY);
         let (clipboard, _) = watch::channel(config.clipboard_monitor_enabled);
+        let (folder_watch, _) = watch::channel(FolderWatchConfig::from_config(&config));
         let (plugin_auto, _) = watch::channel(config.plugin_auto_update);
         let inner = Arc::new(LocalCore {
             store: Mutex::new(store),
@@ -237,6 +241,7 @@ impl CoreClient {
             state: Mutex::new(State::default()),
             live: std::sync::Mutex::new(HashMap::new()),
             clipboard,
+            folder_watch,
             logged_in_accounts: Mutex::new(HashSet::new()),
             covered,
             parked: std::sync::Mutex::new(HashMap::new()),
@@ -608,6 +613,8 @@ impl CoreClient {
         core.limiter.set_limit(config.speed_limit_bytes_per_sec);
         core.clipboard
             .send_replace(config.clipboard_monitor_enabled);
+        core.folder_watch
+            .send_replace(FolderWatchConfig::from_config(&config));
         let auto = config.plugin_auto_update;
         core.plugin_auto
             .send_if_modified(|v| std::mem::replace(v, auto) != auto);
@@ -803,6 +810,17 @@ impl CoreClient {
             }
             watcher.abort();
         })
+    }
+
+    /// Starts watching a folder (follows `folder_watch_enabled` and `folder_watch_dir`).
+    /// `default_dir` is used when `folder_watch_dir` is empty. Local cores only; a remote core
+    /// returns a finished no-op task because the daemon owns its own watcher.
+    #[must_use]
+    pub fn spawn_folder_watch(&self, default_dir: PathBuf) -> tokio::task::JoinHandle<()> {
+        let Inner::Local(local) = &self.inner else {
+            return tokio::spawn(async {});
+        };
+        spawn_folder_watch_task(self.clone(), default_dir, local.folder_watch.subscribe())
     }
 
     /// Points plugin updates at another signed channel (tests, mirrors). No-op for a remote core.

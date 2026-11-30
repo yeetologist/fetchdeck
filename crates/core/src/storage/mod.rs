@@ -143,6 +143,12 @@ pub struct AppConfig {
     /// Click'n'Load listener on `127.0.0.1:9666` (ADR-032).
     #[serde(default = "default_true")]
     pub clicknload_enabled: bool,
+    /// Watch a folder for link lists and containers (ADR-032).
+    #[serde(default)]
+    pub folder_watch_enabled: bool,
+    /// Folder to watch; `None` uses `<data dir>/folderwatch`.
+    #[serde(default)]
+    pub folder_watch_dir: Option<String>,
 }
 
 impl Default for AppConfig {
@@ -163,6 +169,8 @@ impl Default for AppConfig {
             hidden_download_columns: default_hidden_columns(),
             hidden_grabber_columns: default_hidden_columns(),
             clicknload_enabled: true,
+            folder_watch_enabled: false,
+            folder_watch_dir: None,
         }
     }
 }

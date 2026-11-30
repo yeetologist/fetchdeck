@@ -96,6 +96,7 @@ pub struct Shell {
     max_chunks: Entity<InputState>,
     passwords: Entity<TextareaState>,
     dlc_url: Entity<InputState>,
+    watch_folder: Entity<InputState>,
     api_bind: Entity<InputState>,
     prop_package: Entity<InputState>,
     prop_filename: Entity<InputState>,
@@ -179,6 +180,7 @@ impl Shell {
             max_chunks: cx.new(|cx| InputState::new(window, cx)),
             passwords: cx.new(|cx| TextareaState::new(window, cx).rows(4)),
             dlc_url: cx.new(|cx| InputState::new(window, cx)),
+            watch_folder: cx.new(|cx| InputState::new(window, cx)),
             api_bind: cx.new(|cx| InputState::new(window, cx)),
             prop_package,
             prop_filename,
@@ -1247,6 +1249,7 @@ impl Shell {
             (&self.max_concurrent, &form.max_concurrent),
             (&self.max_chunks, &form.max_chunks),
             (&self.dlc_url, &form.dlc_key_service_url),
+            (&self.watch_folder, &form.folder_watch_dir),
             (&self.api_bind, &form.api_bind),
         ] {
             input.update(cx, |input, cx| input.set_value(value.clone(), window, cx));
@@ -1264,6 +1267,7 @@ impl Shell {
         form.max_chunks = self.max_chunks.read(cx).value().to_string();
         form.passwords = self.passwords.read(cx).value().to_string();
         form.dlc_key_service_url = self.dlc_url.read(cx).value().to_string();
+        form.folder_watch_dir = self.watch_folder.read(cx).value().to_string();
         form.api_bind = self.api_bind.read(cx).value().to_string();
         form
     }
@@ -1925,6 +1929,26 @@ impl Shell {
             }))
     }
 
+    fn folder_watch_section(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        v_flex()
+            .gap_2()
+            .child(
+                Checkbox::new("folder-watch")
+                    .label("Watch folder for link lists and containers")
+                    .checked(self.form.folder_watch_enabled)
+                    .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                        this.form.folder_watch_enabled = *checked;
+                        cx.notify();
+                    })),
+            )
+            .child(
+                v_flex()
+                    .gap_1()
+                    .child(Label::new("Watched folder (empty = default)"))
+                    .child(Input::new(&self.watch_folder)),
+            )
+    }
+
     fn settings_view(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let entity = cx.entity();
         let current = self.form.collision;
@@ -2005,6 +2029,7 @@ impl Shell {
             )
             .child(field("DLC key service URL (optional)", &self.dlc_url))
             .child(self.clicknload_toggle(cx))
+            .child(self.folder_watch_section(cx))
             .child(self.plugin_section(cx));
         if self.form.show_api_settings() {
             view = view.child(self.api_settings_section(cx));

@@ -4,6 +4,7 @@ pub mod container;
 pub mod crypto;
 pub mod engine;
 pub mod extract;
+mod folderwatch;
 pub mod linkgrabber;
 pub mod storage;
 pub mod updater;

@@ -270,10 +270,14 @@ fn old_config_without_hidden_columns_hides_priority() {
     map.remove("hidden_download_columns");
     map.remove("hidden_grabber_columns");
     map.remove("clicknload_enabled");
+    map.remove("folder_watch_enabled");
+    map.remove("folder_watch_dir");
     let config: AppConfig = serde_json::from_value(json).expect("old config loads");
     assert_eq!(config.hidden_download_columns, ["Priority"]);
     assert_eq!(config.hidden_grabber_columns, ["Priority"]);
     assert!(config.clicknload_enabled);
+    assert!(!config.folder_watch_enabled);
+    assert_eq!(config.folder_watch_dir, None);
 }
 
 #[tokio::test]
