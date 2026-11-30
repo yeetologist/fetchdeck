@@ -209,6 +209,7 @@ bbv-tv.net
 beacon.tv
 beatport.com
 bee-tube.fr
+beeg.com
 beetoons.tv
 behindkink.com
 bergauf.tv
@@ -388,6 +389,7 @@ com.py
 com.tr
 com.uy
 com.vn
+comedycentral.tv
 comf.tube
 comics.peertube.biz
 commerce.senate.gov
@@ -441,6 +443,7 @@ dagelijksekost.een.be
 dai.ly
 dailymail.co.uk
 dailymotion
+dailymotion.com
 dailywire.com
 dalek.zone
 dalliance.network
@@ -482,6 +485,7 @@ discoveryplus.in
 discoveryplus.it
 disk.360.yandex
 disk.yandex
+disk.yandex.net
 disneychannel.de
 disneylatino.com
 disneyme.com
@@ -666,6 +670,7 @@ fightforinfo.com
 fightpass.com
 figureitoutbaseball.com
 filemoon.sx
+film.bild.de
 film.k-prod.fr
 film.node9.org
 filmarchiv.at
@@ -1193,6 +1198,7 @@ medias.pingbase.net
 mediaset.es
 mediaset.it
 mediasetinfinity.es
+mediasetplay.mediaset.it
 mediathek.dkfz.de
 mediathek.htw-berlin.de
 mediathek.polizei-bw.de
@@ -1228,6 +1234,7 @@ mitmedia.manukau.ac.nz
 mix.video
 mixch.tv
 mixcloud.com
+mixlr.com
 mlb.com
 mlssoccer.com
 mobile.france.tv
@@ -1236,6 +1243,7 @@ mobile.francetvinfo.fr
 mobile.twitter.com
 mobile.twitter3e4tixl4xyajtrzo62zg5vztmjuricljdp2c5kshju4avyoid.onion
 mobile.x.com
+mocha.my
 mojevideo.sk
 money.cnn.com
 monster-siren.hypergryph.com
@@ -1355,6 +1363,7 @@ nhk.or.jp
 nhl.com
 nicecrew.tv
 nick.com
+nick.de
 nico.ms
 nicochannel.jp
 nicovideo.jp
@@ -1865,6 +1874,7 @@ piapro.jp
 picarto.tv
 pilot.wp.pl
 pinkbike.com
+pinterest.com
 piped-libre.kavin.rocks
 piped.adminforge.de
 piped.aeong.one
@@ -2095,6 +2105,7 @@ rctiplus.com
 rds.ca
 recode.net
 redbull.com
+redbull.tv
 reddit.com
 redditmedia.com
 redgifs.com
@@ -2123,6 +2134,7 @@ rokfin.com
 roosterteeth.com
 rottentomatoes.com
 roya.tv
+rozhlas.cz
 rsi.ch
 rsl.com
 rss.art19.com
@@ -2146,6 +2158,7 @@ rtve.es
 rtvs.sk
 rtvslo.si
 rudo.video
+rule34.us
 rule34video.com
 rules.senate.gov
 rumble.com
@@ -2411,6 +2424,7 @@ torontofc.ca
 touch.dailymotion
 toutiao.com
 tp.srgssr.ch
+trailers.apple.com
 trailers.ddigest.com
 travelchannel.com
 troll.tv
@@ -2658,6 +2672,7 @@ tubitv.com
 tubulus.openlatin.org
 tuffhedemantv.com
 tum.live
+tumblr.com
 tun.in
 tunein.com
 turtleisland.video
@@ -3046,6 +3061,7 @@ video.marcorennmaus.de
 video.mass-trespass.uk
 video.matchtv.ru
 video.matomocamp.org
+video.mediaset.it
 video.medienzentrum-harburg.de
 video.mentality.rip
 video.metaversum.wtf
@@ -3317,6 +3333,7 @@ vidlii.com
 vidlo.us
 vids.capypara.de
 vids.kvie.org
+vids.myspace.com
 vids.roshless.me
 vids.stary.pc.pl
 vids.tekdmn.me
@@ -3528,6 +3545,7 @@ yfanefa.com
 yiny.org
 yinyue.kuwo.cn
 youjizz.com
+youku.com
 younow.com
 youporn.com
 yourepeat.com
