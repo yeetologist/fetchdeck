@@ -319,3 +319,84 @@ async fn staged_package_order_persists_and_new_links_place_sensibly() {
         ["c1", "a1", "a2", "b1", "d1"]
     );
 }
+
+#[tokio::test]
+async fn file_order_persists_and_survives_resave() {
+    let store = QueueStore::open_in_memory().await.expect("open db");
+    let item = |id: &str, at: i64| DownloadItemRecord {
+        id: id.to_owned(),
+        package_id: "pkg".to_owned(),
+        url: format!("https://example.org/{id}"),
+        host: "example.org".to_owned(),
+        filename: id.to_owned(),
+        final_size: None,
+        status: DownloadStatus::Queued,
+        priority: 0,
+        enabled: true,
+        auto_extract: None,
+        checksum_spec: None,
+        byte_map: None,
+        retries: 0,
+        last_error: None,
+        created_at: at,
+        updated_at: at,
+    };
+    for record in [item("i1", 1), item("i2", 2), item("i3", 3)] {
+        store.upsert_item(&record).await.expect("upsert");
+    }
+    store
+        .reorder_items(&["i3".to_owned(), "i1".to_owned(), "i2".to_owned()])
+        .await
+        .expect("reorder");
+    store
+        .upsert_item(&item("i3", 3))
+        .await
+        .expect("resave keeps order");
+    store
+        .upsert_item(&item("i4", 4))
+        .await
+        .expect("new file goes last");
+    let ids: Vec<String> = store
+        .list_items_by_package("pkg")
+        .await
+        .expect("list")
+        .into_iter()
+        .map(|r| r.id)
+        .collect();
+    assert_eq!(ids, ["i3", "i1", "i2", "i4"]);
+
+    let stage = |id: &str, at: i64| StagedLinkRecord {
+        id: id.to_owned(),
+        package_name: "P".to_owned(),
+        download_folder: "/dl".to_owned(),
+        link: GrabbedLink::new(
+            format!("https://example.org/{id}"),
+            "example.org".to_owned(),
+            id.to_owned(),
+        ),
+        created_at: at,
+    };
+    for record in [stage("s1", 1), stage("s2", 2)] {
+        store.upsert_staged_link(&record).await.expect("stage");
+    }
+    store
+        .reorder_staged_links(&["s2".to_owned(), "s1".to_owned()])
+        .await
+        .expect("reorder staged");
+    store
+        .upsert_staged_link(&stage("s2", 2))
+        .await
+        .expect("resave");
+    store
+        .upsert_staged_link(&stage("s3", 3))
+        .await
+        .expect("new");
+    let staged: Vec<String> = store
+        .list_staged_links()
+        .await
+        .expect("list staged")
+        .into_iter()
+        .map(|r| r.id)
+        .collect();
+    assert_eq!(staged, ["s2", "s1", "s3"]);
+}

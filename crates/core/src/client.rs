@@ -492,6 +492,30 @@ impl CoreClient {
         Ok(())
     }
 
+    /// Persists a new file order; `ids` lists every file of each affected package, in order.
+    pub async fn reorder_items(&self, ids: &[String], staged: bool) -> Result<(), CoreError> {
+        if ids.is_empty() {
+            return Ok(());
+        }
+        let core = match &self.inner {
+            Inner::Remote(remote) => return remote.reorder_items(ids, staged).await,
+            Inner::Local(local) => local,
+        };
+        let store = core.store.lock().await;
+        if staged {
+            store.reorder_staged_links(ids).await?;
+        } else {
+            store.reorder_items(ids).await?;
+        }
+        drop(store);
+        core.emit(if staged {
+            CoreEvent::LinkGrabberChanged
+        } else {
+            CoreEvent::DownloadsChanged
+        });
+        Ok(())
+    }
+
     /// Forgets the package and its items; files on disk are kept.
     pub async fn remove(&self, package_id: &str) -> Result<(), CoreError> {
         let core = match &self.inner {

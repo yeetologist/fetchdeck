@@ -200,11 +200,13 @@ pub fn router(core: CoreClient, token: String) -> Router {
         .route("/downloads/remove", post(remove_items))
         .route("/downloads/remove-finished", post(remove_finished))
         .route("/downloads/reorder", post(reorder_packages))
+        .route("/downloads/reorder-items", post(reorder_items))
         .route("/linkgrabber", get(list_linkgrabber))
         .route("/linkgrabber/confirm", post(confirm_packages))
         .route("/linkgrabber/properties", post(update_staged_properties))
         .route("/linkgrabber/remove", post(remove_staged))
         .route("/linkgrabber/reorder", post(reorder_staged))
+        .route("/linkgrabber/reorder-items", post(reorder_staged_items))
         .route("/links", post(add_links))
         .route("/containers", post(add_container))
         .route("/packages/{id}/start", post(start_package))
@@ -379,6 +381,22 @@ async fn reorder_packages(
     Json(body): Json<PackagesRequest>,
 ) -> Result<StatusCode, ApiError> {
     state.core.reorder_packages(&body.packages).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn reorder_items(
+    State(state): State<AppState>,
+    Json(body): Json<IdsRequest>,
+) -> Result<StatusCode, ApiError> {
+    state.core.reorder_items(&body.ids, false).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn reorder_staged_items(
+    State(state): State<AppState>,
+    Json(body): Json<IdsRequest>,
+) -> Result<StatusCode, ApiError> {
+    state.core.reorder_items(&body.ids, true).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 

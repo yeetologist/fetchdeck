@@ -793,7 +793,12 @@ impl Shell {
         };
         let grabber = self.state.tab == LINKGRABBER_TAB;
         let next = table.update(cx, |table, cx| {
-            let order = table.delegate().tree.reordered_package_keys(dir)?;
+            let tree = &table.delegate().tree;
+            let order = match tree.reordered_item_ids(dir) {
+                Some(ids) if ids.is_empty() => return None,
+                Some(ids) => (ids, true),
+                None => (tree.reordered_package_keys(dir)?, false),
+            };
             if table.delegate().tree.sort_spec().is_some() {
                 let lead = table.delegate_mut().tree.clear_sort();
                 table.refresh(cx);
@@ -806,10 +811,10 @@ impl Shell {
             self.call(
                 cx,
                 async move {
-                    if grabber {
-                        core.reorder_staged_packages(&order).await
-                    } else {
-                        core.reorder_packages(&order).await
+                    match order {
+                        (ids, true) => core.reorder_items(&ids, grabber).await,
+                        (keys, false) if grabber => core.reorder_staged_packages(&keys).await,
+                        (keys, false) => core.reorder_packages(&keys).await,
                     }
                 },
                 |_, (), _| {},

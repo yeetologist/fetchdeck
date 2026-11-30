@@ -225,6 +225,15 @@ impl RemoteCore {
         self.post_packages(&["linkgrabber", "reorder"], names).await
     }
 
+    pub(super) async fn reorder_items(
+        &self,
+        ids: &[String],
+        staged: bool,
+    ) -> Result<(), CoreError> {
+        let tab = if staged { "linkgrabber" } else { "downloads" };
+        self.post_ids(&[tab, "reorder-items"], ids).await
+    }
+
     async fn post_packages(&self, segments: &[&str], packages: &[String]) -> Result<(), CoreError> {
         let body = serde_json::to_vec(&serde_json::json!({ "packages": packages }))
             .map_err(|err| CoreError::Remote(err.to_string()))?;

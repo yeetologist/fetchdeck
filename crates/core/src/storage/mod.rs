@@ -344,6 +344,14 @@ impl QueueStore {
         // v7: user-chosen LinkGrabber package order; NULL sorts first, by created_at.
         self.apply_migration(7, "ALTER TABLE grabbed_links ADD COLUMN sort_order INTEGER")
             .await?;
+        // v8/v9: user-chosen file order inside a package; NULL sorts after ordered files.
+        self.apply_migration(8, "ALTER TABLE grabbed_links ADD COLUMN item_order INTEGER")
+            .await?;
+        self.apply_migration(
+            9,
+            "ALTER TABLE download_items ADD COLUMN sort_order INTEGER",
+        )
+        .await?;
         Ok(())
     }
 
@@ -478,12 +486,20 @@ impl QueueStore {
             .transpose()
             .map_err(|_| StorageError::InvalidData("final_size exceeds i64::MAX".to_owned()))?;
 
+        // INSERT OR REPLACE drops unlisted columns, so carry the file order over.
+        let sort_order = self
+            .opt_i64_by_id(
+                "SELECT sort_order FROM download_items WHERE id = ?1",
+                &item.id,
+            )
+            .await?;
         self.conn
             .execute(
                 "INSERT OR REPLACE INTO download_items
                  (id, package_id, url, host, filename, final_size, status, priority, enabled,
-                  auto_extract, checksum_spec, byte_map_json, retries, last_error, created_at, updated_at)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)",
+                  auto_extract, checksum_spec, byte_map_json, retries, last_error, created_at, updated_at,
+                  sort_order)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)",
                 params_from_iter([
                     Value::Text(item.id.clone()),
                     Value::Text(item.package_id.clone()),
@@ -501,6 +517,7 @@ impl QueueStore {
                     opt_text(item.last_error.as_deref()),
                     Value::Integer(item.created_at),
                     Value::Integer(item.updated_at),
+                    opt_int(sort_order),
                 ]),
             )
             .await?;
@@ -539,7 +556,7 @@ impl QueueStore {
                         last_error, created_at, updated_at
                  FROM download_items
                  WHERE package_id = ?1
-                 ORDER BY priority DESC, created_at ASC, id ASC",
+                 ORDER BY priority DESC, COALESCE(sort_order, 9223372036854775807), created_at ASC, id ASC",
                 params_from_iter([Value::Text(package_id.to_owned())]),
             )
             .await?;
@@ -626,11 +643,17 @@ impl QueueStore {
     pub async fn upsert_staged_link(&self, record: &StagedLinkRecord) -> Result<(), StorageError> {
         let link_json = serde_json::to_string(&record.link)?;
         let sort_order = self.staged_sort_order(record).await?;
+        let item_order = self
+            .opt_i64_by_id(
+                "SELECT item_order FROM grabbed_links WHERE id = ?1",
+                &record.id,
+            )
+            .await?;
         self.conn
             .execute(
                 "INSERT OR REPLACE INTO grabbed_links
-                 (id, package_name, download_folder, link_json, created_at, sort_order)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                 (id, package_name, download_folder, link_json, created_at, sort_order, item_order)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
                 params_from_iter([
                     Value::Text(record.id.clone()),
                     Value::Text(record.package_name.clone()),
@@ -638,6 +661,7 @@ impl QueueStore {
                     Value::Text(link_json),
                     Value::Integer(record.created_at),
                     sort_order.map_or(Value::Null, Value::Integer),
+                    opt_int(item_order),
                 ]),
             )
             .await?;
@@ -680,6 +704,51 @@ impl QueueStore {
         })
     }
 
+    /// The single nullable integer `sql` (one `?1` id parameter) selects, if the row exists.
+    async fn opt_i64_by_id(&self, sql: &str, id: &str) -> Result<Option<i64>, StorageError> {
+        let mut rows = self
+            .conn
+            .query(sql, params_from_iter([Value::Text(id.to_owned())]))
+            .await?;
+        match rows.next().await? {
+            Some(row) => col_opt_i64(&row, 0),
+            None => Ok(None),
+        }
+    }
+
+    /// Stores `ids` as the file order (by position); callers pass whole packages.
+    pub async fn reorder_items(&self, ids: &[String]) -> Result<(), StorageError> {
+        self.set_order(
+            "UPDATE download_items SET sort_order = ?1 WHERE id = ?2",
+            ids,
+        )
+        .await
+    }
+
+    /// Stores `ids` as the `LinkGrabber` file order (by position); callers pass whole packages.
+    pub async fn reorder_staged_links(&self, ids: &[String]) -> Result<(), StorageError> {
+        self.set_order(
+            "UPDATE grabbed_links SET item_order = ?1 WHERE id = ?2",
+            ids,
+        )
+        .await
+    }
+
+    async fn set_order(&self, sql: &str, ids: &[String]) -> Result<(), StorageError> {
+        for (idx, id) in ids.iter().enumerate() {
+            self.conn
+                .execute(
+                    sql,
+                    params_from_iter([
+                        Value::Integer(i64::try_from(idx).unwrap_or(i64::MAX)),
+                        Value::Text(id.clone()),
+                    ]),
+                )
+                .await?;
+        }
+        Ok(())
+    }
+
     /// Sets the `LinkGrabber` package order by name; unlisted packages follow in their current order.
     pub async fn reorder_staged_packages(
         &self,
@@ -716,7 +785,8 @@ impl QueueStore {
             .query(
                 "SELECT id, package_name, download_folder, link_json, created_at
                  FROM grabbed_links
-                 ORDER BY sort_order ASC, created_at ASC, id ASC",
+                 ORDER BY sort_order ASC, COALESCE(item_order, 9223372036854775807),
+                          created_at ASC, id ASC",
                 (),
             )
             .await?;

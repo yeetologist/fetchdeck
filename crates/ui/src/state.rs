@@ -643,10 +643,7 @@ impl Tree {
     /// Computes a new `base_groups` package-key order moving selected packages in `dir`.
     #[must_use]
     pub fn reordered_package_keys(&self, dir: Reorder) -> Option<Vec<String>> {
-        let mut keys: Vec<String> = self.base_groups.iter().map(|g| g.key.clone()).collect();
-        if keys.len() < 2 {
-            return None;
-        }
+        let keys: Vec<String> = self.base_groups.iter().map(|g| g.key.clone()).collect();
         let mut picked: HashSet<String> = self.selected_package_keys().into_iter().collect();
         if picked.is_empty()
             && let Some(row) = self.lead_row()
@@ -654,39 +651,37 @@ impl Tree {
         {
             picked.insert(group.key.clone());
         }
+        move_picked(keys, &picked, dir)
+    }
+
+    /// When only files are selected (or the lead is a file): every file id of each package
+    /// whose order changed, in the new order (empty when none can move further).
+    /// `None` when a package row is selected or nothing is.
+    #[must_use]
+    pub fn reordered_item_ids(&self, dir: Reorder) -> Option<Vec<String>> {
+        let mut rows = self.selected_rows();
+        if rows.is_empty() {
+            rows.extend(self.lead_row());
+        }
+        let mut picked = HashSet::new();
+        for row in rows {
+            match self.rows.get(row) {
+                Some(Row::Item(g, i)) => {
+                    picked.insert(self.groups[*g].items[*i].id.clone());
+                }
+                Some(Row::Package(_)) => return None,
+                None => {}
+            }
+        }
         if picked.is_empty() {
             return None;
         }
-        let original = keys.clone();
-        match dir {
-            Reorder::Up => {
-                for i in 1..keys.len() {
-                    if picked.contains(&keys[i]) && !picked.contains(&keys[i - 1]) {
-                        keys.swap(i - 1, i);
-                    }
-                }
-            }
-            Reorder::Down => {
-                for i in (0..keys.len() - 1).rev() {
-                    if picked.contains(&keys[i]) && !picked.contains(&keys[i + 1]) {
-                        keys.swap(i, i + 1);
-                    }
-                }
-            }
-            Reorder::Top => {
-                let (mut top, rest): (Vec<_>, Vec<_>) =
-                    keys.into_iter().partition(|k| picked.contains(k));
-                top.extend(rest);
-                keys = top;
-            }
-            Reorder::Bottom => {
-                let (bot, mut rest): (Vec<_>, Vec<_>) =
-                    keys.into_iter().partition(|k| picked.contains(k));
-                rest.extend(bot);
-                keys = rest;
-            }
+        let mut out = Vec::new();
+        for group in &self.base_groups {
+            let ids = group.items.iter().map(|i| i.id.clone()).collect();
+            out.extend(move_picked(ids, &picked, dir).unwrap_or_default());
         }
-        (keys != original).then_some(keys)
+        Some(out)
     }
 
     pub fn is_expanded(&self, group: usize) -> bool {
@@ -1331,6 +1326,46 @@ impl GrabberViews {
         self.hidden_hosters
             .retain(|host| staged.iter().any(|r| &r.link.host == host));
     }
+}
+
+/// Moves the `picked` keys one step or to an end, keeping their relative order.
+fn move_picked(
+    mut keys: Vec<String>,
+    picked: &HashSet<String>,
+    dir: Reorder,
+) -> Option<Vec<String>> {
+    if keys.len() < 2 || !keys.iter().any(|k| picked.contains(k)) {
+        return None;
+    }
+    let original = keys.clone();
+    match dir {
+        Reorder::Up => {
+            for i in 1..keys.len() {
+                if picked.contains(&keys[i]) && !picked.contains(&keys[i - 1]) {
+                    keys.swap(i - 1, i);
+                }
+            }
+        }
+        Reorder::Down => {
+            for i in (0..keys.len() - 1).rev() {
+                if picked.contains(&keys[i]) && !picked.contains(&keys[i + 1]) {
+                    keys.swap(i, i + 1);
+                }
+            }
+        }
+        Reorder::Top | Reorder::Bottom => {
+            let (mut moved, mut rest): (Vec<_>, Vec<_>) =
+                keys.into_iter().partition(|k| picked.contains(k));
+            keys = if dir == Reorder::Top {
+                moved.extend(rest);
+                moved
+            } else {
+                rest.extend(moved);
+                rest
+            };
+        }
+    }
+    (keys != original).then_some(keys)
 }
 
 pub fn download_groups(packages: &[PackageSnapshot]) -> Vec<Group> {
@@ -2417,6 +2452,24 @@ mod tests {
         // Ctrl+A selects every visible row.
         tree.select_all();
         assert_eq!(tree.selected_rows(), [0, 1, 2, 3, 4]);
+    }
+
+    #[test]
+    fn alt_arrows_move_files_inside_their_package() {
+        let mut tree = sample();
+        // Rows: 0=Pkg(p1), 1=Item(a), 2=Item(b), 3=Pkg(p2), 4=Item(c)
+        tree.select_only(2);
+        assert_eq!(
+            tree.reordered_item_ids(Reorder::Up),
+            Some(vec!["b".into(), "a".into()])
+        );
+        // A file already at its package's edge, or alone in it, does not move (nor its package).
+        assert_eq!(tree.reordered_item_ids(Reorder::Down), Some(Vec::new()));
+        tree.select_only(4);
+        assert_eq!(tree.reordered_item_ids(Reorder::Top), Some(Vec::new()));
+        // Any selected package row means a package move instead.
+        tree.select_only(3);
+        assert_eq!(tree.reordered_item_ids(Reorder::Up), None);
     }
 
     #[test]
