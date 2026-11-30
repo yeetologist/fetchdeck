@@ -38,6 +38,7 @@ See [DECISIONS.md](DECISIONS.md) for full context and consequences:
 - **ADR-029** (`accepted`): Phase 5 updates, silent signed plugin channel on GitHub Pages, app release notice from GitHub Releases
 - **ADR-030** (`accepted`): Phase 6 sealed account sessions, `fetchdeck-cli accounts`, `multihost` plugin kind
 - **ADR-031** (`accepted`): Phase 7 multihoster catalog from the census pool, username + password logins with a sealed `session`
+- **ADR-032** (`accepted`): Phase 8 standalone features (Click'n'Load, folder watch, hoster rules, scheduler, shutdown/keep-awake, proxy) and CAPTCHA solver services
 
 ---
 
@@ -189,6 +190,22 @@ Order: the 52 census `multihoster` entries left after ADR-030's five services, b
 | `mh-05-batch-5` | `todo` | 33 lixstream.com, 34 multishare.cz, 35 multivip.net, 36 mydebrid.com, 37 neodebrid.com, 38 opdeb.com, 39 pliko.pl, 40 prem.link | 4 replay tests per plugin in `tests/multihost.rs`. |
 | `mh-06-batch-6` | `todo` | 41 prembox.com, 42 premium.rpnet.biz, 43 proleech.link, 44 rapidb.it, 45 rapidox.pl, 46 storage-portal.com, 47 superdown.com.br, 48 transfer-chomikuj.pl | 4 replay tests per plugin in `tests/multihost.rs`. |
 | `mh-07-batch-7` | `todo` | 49 transload.me, 50 uploadedpremiumlink.net, 51 world-debrid.com, 52 zapisz.se | 4 replay tests per plugin in `tests/multihost.rs`. |
+
+---
+
+## Wave 10 — Phase 8 (ADR-032): Standalone Features and CAPTCHA Solvers
+
+Runs on branch `wave-10-features` (worktree `../rust-features`) next to Waves 6 and 9, end to end without pausing. Opus 5.5 plans and reviews; opencode `omniroute/deepseek-v4` (high) implements each unit. Each unit is rebased onto `origin/main` and pushed to `main` after all Section 6 gates (`AGENTS.md`) and the live harness pass. Never touches `plugins/**`, `catalog.rs` or `multihost.rs`.
+
+| Unit ID | State | Contract | Test gates |
+| --- | --- | --- | --- |
+| `f-01-clicknload` | `todo` | `127.0.0.1:9666` listener (on by default): `/jdcheck.js`, `/crossdomain.xml`, `/flash/add`, `/flash/addcrypted2` (`jk` in QuickJS, 1 s, AES-128-CBC). Links go to the LinkGrabber. | Mock submissions: plain, crypted, bad key, busy port. |
+| `f-02-folderwatch` | `todo` | Off by default, `<data>/folderwatch`; `.txt` link lists and containers, processed files move to `added/`. | Temp folder: txt, container, bad file. |
+| `f-03-hoster-rules` | `todo` | Per-domain `chunks=` / `parallel=` limits, one rule per line. | Parser + scheduler honours limits. |
+| `f-04-scheduler` | `todo` | `HH:MM [days] start\|pause\|speed=<n>`, one entry per line. | Injected clock fires each action once. |
+| `f-05-shutdown-keepawake` | `todo` | Keep-awake while downloading (default on); shutdown when done (per session, off). | Dry-run hook; keep-awake toggles with queue state. |
+| `f-06-proxy` | `todo` | HTTP / SOCKS5 proxy list, optional per-domain. | Mock proxy sees the request. |
+| `cs-01…` | `todo` | CAPTCHA solver services, 4 per unit, sealed API key, solver first then manual prompt. | Mock solver API: solve, bad key, timeout. |
 
 ---
 

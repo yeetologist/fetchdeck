@@ -348,3 +348,25 @@ Decision:
 - The Java code stays a behaviour reference only (ADR-001); API facts may be used, logic is never translated.
 - Run mode: end to end without pausing; the wave stops when the implementer quota runs out or the pool is exhausted, and `HANDOFF.md` is updated.
 Consequences: More debrid services per token, each unverified against a real account. Password logins put a long-lived session token in the sealed store, with the same protection as the password.
+
+---
+
+## ADR-032: Phase 8 — Standalone Features and CAPTCHA Solver Services
+Status: accepted (2026-11-30)
+Context: Phases 1–7 cover the download engine, LinkGrabber, remote API, accounts and the plugin catalogs. Several self-contained JDownloader features (behaviour reference only, ADR-001) still have no FetchDeck counterpart: Click'n'Load, folder watch, per-host limits, a scheduler, shutdown when done, keep-awake while downloading, proxies, and paid CAPTCHA-solver services. Waves 6 and 9 run in parallel and edit only `plugins/` and the plugin-rt test files, so Rust work in `crates/` does not collide with them.
+Decision:
+- Wave 10 runs in worktree `../rust-features` (branch `wave-10-features`), one unit at a time, rebased onto `origin/main` and pushed to `main`. It runs end to end without pausing and stops when the implementer quota runs out, the units are done, or a decision no ADR covers comes up.
+- Units, in order: `f-01-clicknload`, `f-02-folderwatch`, `f-03-hoster-rules`, `f-04-scheduler`, `f-05-shutdown-keepawake`, `f-06-proxy`, then `cs-01…` CAPTCHA solver services, 4 per unit.
+- **Click'n'Load:** on by default, bound to `127.0.0.1:9666` only. Plain and encrypted (`addcrypted2`) submissions; the page's `jk` key function runs in the QuickJS sandbox with no host APIs and a 1 s timeout, then AES-128-CBC decrypts. Links go to the LinkGrabber, never auto-started. A busy port is logged and the app keeps running.
+- **Folder watch:** off by default, `<data>/folderwatch`. Picks up `.txt` link lists and `.dlc`/`.ccf`/`.rsdf` containers and moves each processed file into `added/`. `.crawljob` is not supported.
+- **Hoster rules:** per-domain chunk and parallel-download limits.
+- **Scheduler:** start, pause and speed-limit actions at a daily time and weekdays.
+- **Shutdown / keep-awake:** keep-awake on while anything downloads (default on). Shutdown when the queue finishes is off and can only be armed per session; tests use a dry-run hook.
+- **Proxy:** a list of HTTP / SOCKS5 proxies, optionally per domain. The only unit allowed into the download engine.
+- List-shaped settings (hoster rules, scheduler, proxies) are edited as a multi-line text box, one entry per line in a documented syntax, validated on save with a per-line error. Table editors are a `shortcut:`.
+- **CAPTCHA solvers:** written in Rust in `fetchdeck-core`, not as a new plugin kind. The API key is sealed like an account password. The broker tries the configured solver first and falls back to the existing manual prompt. Dead services are skipped with the reason in `MAP.md`.
+- Every setting is a field on `AppConfig`, so `update_config` carries it to the daemon and a `--connect` UI with no extra API. Features run where the core runs.
+- Scope per unit: new modules in `crates/core/src/<feature>/`, additive `AppConfig` fields, wiring in `client.rs`, the Settings form in `crates/ui`, CLI and server only when the unit plan says so, tests under `crates/*/tests`. Never `plugins/**`, `catalog.rs`, `multihost.rs`, the plugin SDK, or the engine (except `f-06`). New crates only when the unit plan names them.
+- Tests run without network: mock HTTP servers, temp folders, an injected clock, dry-run shutdown.
+- Out of scope: UPnP / router reconnect, MyJDownloader, EventScripter (ADR-003), anything needing admin rights (system proxy, service install), `.crawljob`.
+Consequences: Browser extensions and link-protection pages that speak Click'n'Load work against FetchDeck. Background features (folder watch, scheduler, shutdown) act without the UI open in daemon mode. A solver API key is as sensitive as a password and gets the same sealing.
