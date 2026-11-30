@@ -370,3 +370,18 @@ Decision:
 - Tests run without network: mock HTTP servers, temp folders, an injected clock, dry-run shutdown.
 - Out of scope: UPnP / router reconnect, MyJDownloader, EventScripter (ADR-003), anything needing admin rights (system proxy, service install), `.crawljob`.
 Consequences: Browser extensions and link-protection pages that speak Click'n'Load work against FetchDeck. Background features (folder watch, scheduler, shutdown) act without the UI open in daemon mode. A solver API key is as sensitive as a password and gets the same sealing.
+
+---
+
+## ADR-033: Phase 9 — Premium Accounts for Catalog Hosters
+Status: accepted (2026-12-01)
+Context: ADR-028 keeps catalog plugins free-only, and Waves 8–9 brought accounts only to multihosters. The core already routes a hoster's own accounts first (ADR-021/030) and lists any plugin with `login` in the account manager. A survey of the 135 catalog hosters against the behaviour reference found 24 standalone hosters plus both template bundles with a premium tier.
+Decision:
+- Amends ADR-028: catalog hosters may implement `login` and a premium resolve path. Login rules are ADR-031's: an API key, or username + password through an API or form POST, with the token or cookie returned as the sealed `session`. OAuth/PIN device flows, always-on CAPTCHA and mandatory 2FA are out of scope.
+- Wave 11 covers 23 hosters in Tranco order, 6 per unit (`ha-01-batch-1` … `ha-04-batch-4`): 17 with a CAPTCHA-free login (Rapidgator and 1fichier through their API only), 5 whose login shows a CAPTCHA only when asked (a shown CAPTCHA fails the login with a plain error, `shortcut:`), and MEGA (an account with 2FA enabled fails with a plain error).
+- Skipped: ctfile (always image CAPTCHA or QR), sites whose accounts are free-only, and the XFileSharing / YetiShare bundles, because one plugin id covers many sites and accounts are not domain-scoped (follow-up: a domain-scoped account contract, architect-owned).
+- Behaviour: a premium account gets a direct path with no wait and no CAPTCHA. A free or expired account runs the plugin's existing free path, with its login cookies. A stale session throws `invalid`, so the core drops it and logs in once more (acc-01). Per-account chunk and connection limits are out of scope.
+- Scope: implementers edit only existing hoster folders on `main` (`index.ts`, a new `replay-account.json`), additive helpers in `plugins/lib`, and `crates/plugin-rt/tests/accounts.rs`. Never `catalog.rs`, core, SDK or `build.ts`. Wave 6 keeps adding hosters in parallel; existing free replay tests must stay green.
+- Testing: `replay-only`, 4 tests per hoster in `tests/accounts.rs` (login + premium + session, premium resolve without wait or CAPTCHA, bad credentials → invalid, free account → free path). Fixtures anonymised per ADR-026. No live account tests.
+- Run mode: worktree `../rust-hostaccounts`, Opus reviews, opencode implements, end to end without pausing until the quota runs out or the list is done.
+Consequences: Premium users of the main one-click hosters skip waits and CAPTCHAs. Every account path stays unverified until a user adds a real account.

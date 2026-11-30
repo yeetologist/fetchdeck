@@ -39,6 +39,7 @@ See [DECISIONS.md](DECISIONS.md) for full context and consequences:
 - **ADR-030** (`accepted`): Phase 6 sealed account sessions, `fetchdeck-cli accounts`, `multihost` plugin kind
 - **ADR-031** (`accepted`): Phase 7 multihoster catalog from the census pool, username + password logins with a sealed `session`
 - **ADR-032** (`accepted`): Phase 8 standalone features (Click'n'Load, folder watch, hoster rules, scheduler, shutdown/keep-awake, proxy) and CAPTCHA solver services
+- **ADR-033** (`accepted`): Phase 9 premium accounts for catalog hosters (amends ADR-028), 23 hosters, template families deferred
 
 ---
 
@@ -209,6 +210,21 @@ Runs on branch `wave-10-features` (worktree `../rust-features`) next to Waves 6 
 | `f-05-shutdown-keepawake` | `todo` | Keep-awake while downloading (default on); shutdown when done (per session, off). | Dry-run hook; keep-awake toggles with queue state. |
 | `f-06-proxy` | `todo` | HTTP / SOCKS5 proxy list, optional per-domain. | Mock proxy sees the request. |
 | `cs-01…` | `todo` | CAPTCHA solver services, 4 per unit, sealed API key, solver first then manual prompt. | Mock solver API: solve, bad key, timeout. |
+
+---
+
+## Wave 11 — Phase 9 (ADR-033): Premium Accounts for Catalog Hosters
+
+Runs on branch `wave-11-host-accounts` (worktree `../rust-hostaccounts`) next to Waves 6 and 10, end to end without pausing. Opus 5.5 plans and reviews; opencode `omniroute/deepseek-v4` (high) implements each unit. Each unit is rebased onto `origin/main` and pushed to `main` after all Section 6 gates (`AGENTS.md`) and the live harness pass. Only existing hoster folders are edited; `catalog.rs` and Wave 6 rows are never touched.
+
+Order: the 23 premium-capable catalog hosters by Tranco rank (survey of 2026-12-01). Skipped up front: ctfile (always image CAPTCHA / QR login), free-only account sites (issuu, gelbooru, e-hentai, 8muses, pornone, hypnotube, gloriatv, porncom, nhentai, vikingfile), and the xfilesharing / yetishare bundles (accounts are not domain-scoped; follow-up contract).
+
+| Unit ID | State | Hosters (Tranco order) | Test gates |
+| --- | --- | --- | --- |
+| `ha-01-batch-1` | `todo` | 1 mega, 2 wetransfer, 3 pcloud, 4 rapidgator, 5 pixeldrain, 6 sendspace | 4 replay tests per hoster in `tests/accounts.rs`; free `catalog.rs` tests stay green. |
+| `ha-02-batch-2` | `todo` | 7 onefichier, 8 sankakucomplex, 9 depositfiles, 10 filefactory, 11 model-kartei, 12 nitroflare | 4 replay tests per hoster in `tests/accounts.rs`; free `catalog.rs` tests stay green. |
+| `ha-03-batch-3` | `todo` | 13 uploadhaven, 14 whatboyswant, 15 emuparadise, 16 webshare, 17 filestore, 18 cyberfile | 4 replay tests per hoster in `tests/accounts.rs`; free `catalog.rs` tests stay green. |
+| `ha-04-batch-4` | `todo` | 19 emload, 20 alfafile, 21 oldgames, 22 filer, 23 jumploads | 4 replay tests per hoster in `tests/accounts.rs`; free `catalog.rs` tests stay green. |
 
 ---
 
