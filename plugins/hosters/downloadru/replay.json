@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://download.ru/files/AbCd1234.json",
+    "status": 200,
+    "text": "{\"object\":{\"id\":\"AbCd1234\",\"name\":\"sample-pack.zip\",\"size\":2621440,\"is_dir\":false,\"inline\":false,\"sha1\":\"0000000000000000000000000000000000000000\",\"secure_url\":\"https://cdn.example.invalid/secure/sample-pack.zip\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://download.ru/files/Miss0000.json",
+    "status": 404,
+    "text": "{\"code\":404,\"reason\":\"file\",\"message\":\"File not found.\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://download.ru/files/Dir00000.json",
+    "status": 200,
+    "text": "{\"object\":{\"id\":\"Dir00000\",\"name\":\"sample-folder\",\"size\":0,\"is_dir\":true}}"
+  }
+]

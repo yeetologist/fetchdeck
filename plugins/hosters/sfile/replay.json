@@ -1,0 +1,14 @@
+[
+  {
+    "method": "GET",
+    "url": "https://sfile.co/9utIOz8PVZw",
+    "status": 200,
+    "text": "<html><head><title>Download sample-file.zip (ZIP, 65.7 KB) – sfile.co</title></head><body><input type=\"text\" id=\"file-url\" value=\"https://sfile.co/9utIOz8PVZw\" readonly><div class=\"px-6 text-center\"><a class=\"inline-flex\" id=\"download\" href=\"#\" data-dw-url=\"https://sfile.co/download/9utIOz8PVZw?fid=SAMPLEFID\" data-wait-seconds=\"1\"> Unduh File </a></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://sfile.co/MissingPage",
+    "status": 404,
+    "text": "<html><head><title>Not Found – sfile.co</title></head><body>File not found</body></html>"
+  }
+]

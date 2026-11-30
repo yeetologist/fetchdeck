@@ -1,0 +1,30 @@
+[
+  {
+    "method": "GET",
+    "url": "https://anon.services/api/files/abcdef0123456789abcdef0123456789",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"filename\":\"sample-pack.zip\",\"size\":2621440,\"banned\":false,\"deleted\":false}"
+  },
+  {
+    "method": "GET",
+    "url": "https://anon.services/api/files/deadbeefdeadbeefdeadbeefdeadbeef",
+    "status": 404,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"msg\":\"File not found\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://anon.services/api/files/baadbaadbaadbaadbaadbaadbaadbaad",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"filename\":\"banned-pack.zip\",\"size\":1024,\"banned\":true}"
+  },
+  {
+    "method": "GET",
+    "url": "https://anon.services/api/files/feedfacefeedfacefeedfacefeedface",
+    "status": 403,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"error\":\"Folder password required or invalid\"}"
+  }
+]

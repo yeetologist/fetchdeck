@@ -1,0 +1,46 @@
+[
+  {
+    "method": "GET",
+    "url": "https://api.filecat.net/file/AbCd1234efGH",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"name\":\"sample-pack.zip\",\"size\":2621440,\"premonly\":false}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.filecat.net/file/Missing",
+    "status": 400,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"error\":\"File not found\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.filecat.net/file/OnlyPremium",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"name\":\"vip-pack.rar\",\"size\":104857600,\"premonly\":true}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.filecat.net/app",
+    "status": 200,
+    "headers": { "content-type": "application/json", "set-cookie": "PHPSESSID=sample" },
+    "text": "{\"ok\":true}"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.filecat.net/dwnldreq",
+    "bodyContains": ["\"captcha_token\":null"],
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"id\":4711,\"wait_sec\":1,\"captcha_needed\":true}"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.filecat.net/dwnldreq",
+    "bodyContains": ["SOLVED_TOKEN"],
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"id\":4711,\"wait_sec\":1,\"captcha_needed\":false,\"link\":\"https://dl.example.invalid/4711/sample-pack.zip\"}"
+  }
+]

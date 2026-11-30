@@ -1,0 +1,15 @@
+[
+  {
+    "method": "GET",
+    "url": "https://nfile.cc/AbCd1234",
+    "status": 200,
+    "finalUrl": "https://cdn.example.invalid/files/sample-pack.zip",
+    "text": ""
+  },
+  {
+    "method": "GET",
+    "url": "https://nfile.cc/Gone5678",
+    "status": 404,
+    "text": "<html><body>Not found</body></html>"
+  }
+]

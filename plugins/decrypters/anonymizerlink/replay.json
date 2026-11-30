@@ -1,0 +1,34 @@
+[
+  {
+    "method": "GET",
+    "url": "https://anonymizer.link/f.php",
+    "status": 200,
+    "text": "<html><body><script>var url_redir = \"https://anonymizer.link/redirect\";</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://anonymizer.link/redirectQUJDREVG",
+    "status": 200,
+    "finalUrl": "https://cdn.example.invalid/decoded/sample-pack.zip",
+    "text": ""
+  },
+  {
+    "method": "GET",
+    "url": "https://anonymizer.link/p/ABCD1234",
+    "status": 200,
+    "text": "<html><body><form class=\"recaptcha-form\" action=\"\" method=\"post\"><input type=\"hidden\" name=\"id\" value=\"42\"><div class=\"g-recaptcha\" data-sitekey=\"6LcSampleAnonymizerKey\"></div></form></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://anonymizer.link/p/ABCD1234",
+    "bodyContains": ["g-recaptcha-response=SOLVED_TOKEN"],
+    "status": 200,
+    "text": "<html><body><table class=\"links\"><tr><td><a href=\"https://cdn.example.invalid/paste/sample-pack.zip\">sample-pack.zip</a></td></tr><tr><td><a href=\"https://mirror.example.invalid/paste/sample-pack.zip\">mirror</a></td></tr></table></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://anonymizer.link/p/MISSING1",
+    "status": 200,
+    "text": "<html><body><h1>Entrada no existe!</h1></body></html>"
+  }
+]

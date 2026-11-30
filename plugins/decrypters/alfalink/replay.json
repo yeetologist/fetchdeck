@@ -1,0 +1,14 @@
+[
+  {
+    "method": "GET",
+    "url": "https://alfalink.to/0123456789abcdef",
+    "status": 200,
+    "text": "<html><body><nav><a href=\"https://alfalink.to/about.html\">About</a></nav><article class=\"entry\"><p>Files:</p><a href=\"https://cdn.example.invalid/one/sample-pack.zip\">sample-pack.zip</a><a href=\"https://mirror.example.invalid/two/sample-pack.zip\">mirror</a><a href=\"https://alfalink.to/0123456789abcdef\">self</a></article></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://alfalink.to/deadbeefdeadbeef",
+    "status": 404,
+    "text": "<html><body>Not found</body></html>"
+  }
+]

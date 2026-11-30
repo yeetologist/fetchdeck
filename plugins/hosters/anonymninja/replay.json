@@ -1,0 +1,14 @@
+[
+  {
+    "method": "GET",
+    "url": "https://anonym.ninja/download/AbC123xyz",
+    "status": 200,
+    "text": "<html><body><img src=\"/images/icons/zip.png\" alt=\"sample-pack.zip\"><a href=\"/download/file/request/AbC123xyz\">Download File (2.50 MB)</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://anonym.ninja/download/Gone123",
+    "status": 404,
+    "text": "<html><body>Not found</body></html>"
+  }
+]

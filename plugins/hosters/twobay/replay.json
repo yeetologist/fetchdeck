@@ -1,0 +1,32 @@
+[
+  {
+    "method": "GET",
+    "url": "https://2bay.org/0123456789abcdef",
+    "status": 200,
+    "text": "<html><head><meta charset=\"windows-1251\"><title>sample-pack.zip - 2.50 MB: sample archive</title></head><body><span>[ 2.50 MB ]</span><a href=\"/intersheel.php?id=AbC123\">Download</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://2bay.org/intersheel.php?id=AbC123",
+    "status": 200,
+    "text": "<html><body><form><input name='urlfile' type='hidden' value=\"cd1.example.invalid/db/0123456789abcdef/sample-pack.zip\"></form></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://fil.su/v/AbCdEf12",
+    "status": 200,
+    "text": "<html><head><meta charset=\"windows-1251\"><title>backup-file.7z - 900.00 KB: backup</title></head><body><script>window.document.location=\"http://fil.su/0123456789abcdef\"</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "http://fil.su/0123456789abcdef",
+    "status": 200,
+    "text": "<html><head><meta charset=\"windows-1251\"><title>backup-file.7z - 900.00 KB: backup</title></head><body><span>[ 900.00 KB ]</span><a href=\"cd2.example.invalid/db/0123456789abcdef/backup-file.7z\">Download</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://2bay.org/feedface",
+    "status": 404,
+    "text": "<html><body>File not available</body></html>"
+  }
+]

@@ -1,0 +1,14 @@
+[
+  {
+    "method": "GET",
+    "url": "https://fileskachat.com/file/90001_0123456789abcdef0123456789abcdef.html",
+    "status": 200,
+    "text": "<html><body><table><tr><td>Файл:</td><td class=\"value\">sample-pack.zip</td></tr><tr><td>Размер: 2,5 Мбайт.</td></tr></table><a href=\"/contact.html\">Contact</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://fileskachat.com/file/90002_abcdef0123456789abcdef0123456789.html",
+    "status": 404,
+    "text": "<html><head><title>404 Ошибка. Страница не найдена. - FileSkachat.com</title></head><body></body></html>"
+  }
+]

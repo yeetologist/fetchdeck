@@ -6562,3 +6562,379 @@ async fn hide_cx_container_links_and_missing() {
         "expected hide.cx missing container to fail"
     );
 }
+
+#[tokio::test]
+async fn fileskachat_resolve_and_offline() {
+    let host = catalog_host(
+        &["fileskachat"],
+        &plugin_replay("hosters/fileskachat/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://fileskachat.com/file/90001_0123456789abcdef0123456789abcdef.html")
+        .await
+        .expect("fileskachat check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-pack.zip"));
+    assert_eq!(online.size_bytes, Some(2_621_440));
+
+    let resolved = host
+        .resolve_download(
+            "https://fileskachat.com/file/90001_0123456789abcdef0123456789abcdef.html",
+        )
+        .await
+        .expect("fileskachat resolve");
+    assert_eq!(
+        resolved.url,
+        "https://fileskachat.com/getfile/90001_0123456789abcdef0123456789abcdef"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample-pack.zip"));
+
+    let offline = host
+        .check_online("https://fileskachat.com/file/90002_abcdef0123456789abcdef0123456789.html")
+        .await
+        .expect("fileskachat offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn twobay_shelter_and_js_redirect() {
+    let host = catalog_host(&["twobay"], &plugin_replay("hosters/twobay/replay.json")).await;
+
+    let online = host
+        .check_online("https://2bay.org/0123456789abcdef")
+        .await
+        .expect("2bay check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-pack.zip"));
+    assert_eq!(online.size_bytes, Some(2_621_440));
+
+    let resolved = host
+        .resolve_download("https://2bay.org/0123456789abcdef")
+        .await
+        .expect("2bay resolve");
+    assert_eq!(
+        resolved.url,
+        "http://cd1.example.invalid/db/0123456789abcdef/sample-pack.zip"
+    );
+
+    let resolved_filsu = host
+        .resolve_download("https://fil.su/v/AbCdEf12")
+        .await
+        .expect("fil.su resolve");
+    assert_eq!(
+        resolved_filsu.url,
+        "http://cd2.example.invalid/db/0123456789abcdef/backup-file.7z"
+    );
+    assert_eq!(resolved_filsu.filename.as_deref(), Some("backup-file.7z"));
+
+    let offline = host
+        .check_online("https://2bay.org/feedface")
+        .await
+        .expect("2bay offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn downloadru_file_and_missing() {
+    let host = catalog_host(
+        &["downloadru"],
+        &plugin_replay("hosters/downloadru/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://download.ru/files/AbCd1234")
+        .await
+        .expect("download.ru check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-pack.zip"));
+    assert_eq!(online.size_bytes, Some(2_621_440));
+
+    let resolved = host
+        .resolve_download("https://download.ru/files/AbCd1234")
+        .await
+        .expect("download.ru resolve");
+    assert_eq!(
+        resolved.url,
+        "https://cdn.example.invalid/secure/sample-pack.zip?inline=false"
+    );
+
+    let offline = host
+        .check_online("https://download.ru/files/Miss0000")
+        .await
+        .expect("download.ru missing");
+    assert_eq!(offline.state, OnlineState::Offline);
+
+    let folder = host
+        .check_online("https://download.ru/files/Dir00000")
+        .await
+        .expect("download.ru folder");
+    assert_eq!(folder.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn sfile_countdown_resolve_and_offline() {
+    let host = catalog_host(&["sfile"], &plugin_replay("hosters/sfile/replay.json")).await;
+
+    let online = host
+        .check_online("https://sfile.co/9utIOz8PVZw")
+        .await
+        .expect("sfile check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-file.zip"));
+    assert_eq!(online.size_bytes, Some(67_277));
+
+    let started = std::time::Instant::now();
+    let resolved = host
+        .resolve_download("https://sfile.co/9utIOz8PVZw")
+        .await
+        .expect("sfile resolve");
+    assert!(
+        started.elapsed() >= std::time::Duration::from_millis(900),
+        "expected sfile countdown wait to run"
+    );
+    assert_eq!(
+        resolved.url,
+        "https://sfile.co/download/9utIOz8PVZw?fid=SAMPLEFID"
+    );
+
+    let offline = host
+        .check_online("https://sfile.co/MissingPage")
+        .await
+        .expect("sfile offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn filecat_captcha_resolve_and_premium() {
+    let host = catalog_host(&["filecat"], &plugin_replay("hosters/filecat/replay.json")).await;
+    accept_captchas(&host);
+
+    let online = host
+        .check_online("https://filecat.net/f/AbCd1234efGH")
+        .await
+        .expect("filecat check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-pack.zip"));
+    assert_eq!(online.size_bytes, Some(2_621_440));
+
+    let resolved = host
+        .resolve_download("https://filecat.net/f/AbCd1234efGH")
+        .await
+        .expect("filecat resolve");
+    assert_eq!(
+        resolved.url,
+        "https://dl.example.invalid/4711/sample-pack.zip"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample-pack.zip"));
+
+    let premium = host
+        .resolve_download("https://filecat.net/f/OnlyPremium")
+        .await;
+    assert!(premium.is_err(), "premium-only file must not resolve");
+
+    let offline = host
+        .check_online("https://filecat.net/f/Missing")
+        .await
+        .expect("filecat offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn tendrives_continue_and_missing() {
+    let host = catalog_host(
+        &["tendrives"],
+        &plugin_replay("hosters/tendrives/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://10drives.com/b/AbCdEf123456")
+        .await
+        .expect("10drives check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-pack.zip"));
+    assert_eq!(online.size_bytes, Some(2_621_440));
+
+    let resolved = host
+        .resolve_download("https://10drives.com/b/AbCdEf123456")
+        .await
+        .expect("10drives resolve");
+    assert_eq!(
+        resolved.url,
+        "https://cdn.example.invalid/dl/sample-pack.zip"
+    );
+
+    let offline = host
+        .check_online("https://10drives.com/b/MissingFile01")
+        .await
+        .expect("10drives offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn anonservices_api_states() {
+    let host = catalog_host(
+        &["anonservices"],
+        &plugin_replay("hosters/anonservices/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://anon.services/file/abcdef0123456789abcdef0123456789")
+        .await
+        .expect("anon.services check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-pack.zip"));
+    assert_eq!(online.size_bytes, Some(2_621_440));
+
+    let resolved = host
+        .resolve_download("https://anon.services/download/abcdef0123456789abcdef0123456789")
+        .await
+        .expect("anon.services resolve");
+    assert_eq!(
+        resolved.url,
+        "https://anon.services/download/abcdef0123456789abcdef0123456789"
+    );
+
+    let banned = host
+        .check_online("https://anon.services/file/baadbaadbaadbaadbaadbaadbaadbaad")
+        .await
+        .expect("anon.services banned");
+    assert_eq!(banned.state, OnlineState::Offline);
+
+    let password = host
+        .check_online("https://anon.services/file/feedfacefeedfacefeedfacefeedface")
+        .await
+        .expect("anon.services password");
+    assert_eq!(password.state, OnlineState::Online);
+    assert!(
+        host.resolve_download("https://anon.services/file/feedfacefeedfacefeedfacefeedface")
+            .await
+            .is_err(),
+        "password protected files must not resolve"
+    );
+}
+
+#[tokio::test]
+async fn anonymninja_resolve_and_missing() {
+    let host = catalog_host(
+        &["anonymninja"],
+        &plugin_replay("hosters/anonymninja/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://anonym.ninja/download/AbC123xyz")
+        .await
+        .expect("anonym.ninja check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-pack.zip"));
+    assert_eq!(online.size_bytes, Some(2_621_440));
+
+    let resolved = host
+        .resolve_download("https://anonym.ninja/download/AbC123xyz")
+        .await
+        .expect("anonym.ninja resolve");
+    assert_eq!(
+        resolved.url,
+        "https://anonym.ninja/download/file/request/AbC123xyz"
+    );
+
+    let offline = host
+        .check_online("https://anonym.ninja/download/Gone123")
+        .await
+        .expect("anonym.ninja offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn nfilecc_redirect_and_missing() {
+    let host = catalog_host(
+        &["nfilecc"],
+        &plugin_replay("decrypters/nfilecc/replay.json"),
+    )
+    .await;
+
+    let decrypted = host
+        .decrypt_links("https://nfile.cc/AbCd1234")
+        .await
+        .expect("nfile.cc decrypt");
+    assert_eq!(
+        decrypted.links.first().map(|link| link.url.as_str()),
+        Some("https://cdn.example.invalid/files/sample-pack.zip")
+    );
+
+    let missing = host.decrypt_links("https://nfile.cc/Gone5678").await;
+    assert!(missing.is_err(), "missing nfile.cc link must fail");
+}
+
+#[tokio::test]
+async fn alfalink_article_links() {
+    let host = catalog_host(
+        &["alfalink"],
+        &plugin_replay("decrypters/alfalink/replay.json"),
+    )
+    .await;
+
+    let decrypted = host
+        .decrypt_links("https://alfalink.to/0123456789abcdef")
+        .await
+        .expect("alfalink decrypt");
+    let urls: Vec<&str> = decrypted
+        .links
+        .iter()
+        .map(|link| link.url.as_str())
+        .collect();
+    assert_eq!(
+        urls,
+        vec![
+            "https://cdn.example.invalid/one/sample-pack.zip",
+            "https://mirror.example.invalid/two/sample-pack.zip",
+        ]
+    );
+
+    let missing = host
+        .decrypt_links("https://alfalink.to/deadbeefdeadbeef")
+        .await;
+    assert!(missing.is_err(), "missing alfalink entry must fail");
+}
+
+#[tokio::test]
+async fn anonymizerlink_hash_and_captcha_paste() {
+    let host = catalog_host(
+        &["anonymizerlink"],
+        &plugin_replay("decrypters/anonymizerlink/replay.json"),
+    )
+    .await;
+    accept_captchas(&host);
+
+    let redirected = host
+        .decrypt_links("https://anonymizer.link/f.php#QUJDREVG")
+        .await
+        .expect("anonymizer.link hash decrypt");
+    assert_eq!(
+        redirected.links.first().map(|link| link.url.as_str()),
+        Some("https://cdn.example.invalid/decoded/sample-pack.zip")
+    );
+
+    let paste = host
+        .decrypt_links("https://anonymizer.link/p/ABCD1234")
+        .await
+        .expect("anonymizer.link paste decrypt");
+    let urls: Vec<&str> = paste.links.iter().map(|link| link.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        vec![
+            "https://cdn.example.invalid/paste/sample-pack.zip",
+            "https://mirror.example.invalid/paste/sample-pack.zip",
+        ]
+    );
+
+    let missing = host
+        .decrypt_links("https://anonymizer.link/p/MISSING1")
+        .await;
+    assert!(missing.is_err(), "missing paste must fail");
+}

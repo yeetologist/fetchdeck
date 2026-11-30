@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://10drives.com/b/AbCdEf123456",
+    "status": 200,
+    "text": "<html><body><table class=\"table\"><tr><th>Filename</th><td>sample-pack.zip</td></tr><tr><th>File Size</th><td>2.50 MB</td></tr></table><a href=\"https://10drives.com/b/AbCdEf123456?go=1\" class=\"inline-flex\">Continue</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://10drives.com/b/AbCdEf123456?go=1",
+    "status": 200,
+    "text": "<html><body><a id=\"lsdwnbtn\" href=\"https://cdn.example.invalid/dl/sample-pack.zip\">Download</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://10drives.com/b/MissingFile01",
+    "status": 200,
+    "text": "<html><body><div class=\"alert\">File Not Found</div></body></html>"
+  }
+]
