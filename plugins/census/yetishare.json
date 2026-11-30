@@ -1,0 +1,679 @@
+[
+  {
+    "domain": "1cloudfile.com",
+    "aliases": [],
+    "javaFile": "OneCloudfileCom.java",
+    "alive": true,
+    "fingerprint": true,
+    "reason": "ok"
+  },
+  {
+    "domain": "1filesharing.com",
+    "aliases": [],
+    "javaFile": "OneFilesharingCom.java",
+    "alive": true,
+    "fingerprint": false,
+    "reason": "no-fingerprint"
+  },
+  {
+    "domain": "95.215.205.103",
+    "aliases": ["archivos.club"],
+    "javaFile": "ArchivosMe.java",
+    "alive": false,
+    "fingerprint": false,
+    "reason": "timeout"
+  },
+  {
+    "domain": "androidhost.ru",
+    "aliases": [],
+    "javaFile": "AndroidhostRu.java",
+    "alive": true,
+    "fingerprint": false,
+    "reason": "no-fingerprint"
+  },
+  {
+    "domain": "anonsharing.com",
+    "aliases": [],
+    "javaFile": "AnonsharingCom.java",
+    "alive": false,
+    "fingerprint": false,
+    "reason": "timeout"
+  },
+  {
+    "domain": "anonzip.com",
+    "aliases": [],
+    "javaFile": "AnonzipCom.java",
+    "alive": true,
+    "fingerprint": true,
+    "reason": "ok"
+  },
+  {
+    "domain": "asdocs.net",
+    "aliases": ["asdfiles.com"],
+    "javaFile": "AsdfilesCom.java",
+    "alive": true,
+    "fingerprint": true,
+    "reason": "ok"
+  },
+  {
+    "domain": "bippupload.com",
+    "aliases": [],
+    "javaFile": "BippuploadCom.java",
+    "alive": true,
+    "fingerprint": true,
+    "reason": "ok"
+  },
+  {
+    "domain": "blazingshare.me",
+    "aliases": [],
+    "javaFile": "BlazingshareMe.java",
+    "alive": false,
+    "fingerprint": false,
+    "reason": "dns"
+  },
+  {
+    "domain": "bowfile.com",
+    "aliases": [],
+    "javaFile": "BowfileCom.java",
+    "alive": true,
+    "fingerprint": true,
+    "reason": "ok"
+  },
+  {
+    "domain": "brfiles.com",
+    "aliases": [],
+    "javaFile": "BrfilesCom.java",
+    "alive": false,
+    "fingerprint": false,
+    "reason": "dns"
+  },
+  {
+    "domain": "cloudcapcity.com",
+    "aliases": [],
+    "javaFile": "CloudcapcityCom.java",
+    "alive": true,
+    "fingerprint": false,
+    "reason": "no-fingerprint"
+  },
+  {
+    "domain": "cnubis.com",
+    "aliases": [],
+    "javaFile": "CnubisCom.java",
+    "alive": true,
+    "fingerprint": false,
+    "reason": "no-fingerprint"
+  },
+  {
+    "domain": "covyn.net",
+    "aliases": [],
+    "javaFile": "CovynNet.java",
+    "alive": true,
+    "fingerprint": false,
+    "reason": "no-fingerprint"
+  },
+  {
+    "domain": "cyberfile.me",
+    "aliases": ["cyberfile.su"],
+    "javaFile": "CyberfileSu.java",
+    "alive": true,
+    "fingerprint": true,
+    "reason": "ok"
+  },
+  {
+    "domain": "cyphershare.net",
+    "aliases": [],
+    "javaFile": "CyphershareNet.java",
+    "alive": false,
+    "fingerprint": false,
+    "reason": "dns"
+  },
+  {
+    "domain": "dasan.co",
+    "aliases": [],
+    "javaFile": "DasanCo.java",
+    "alive": true,
+    "fingerprint": true,
+    "reason": "ok"
+  },
+  {
+    "domain": "devdrive.cloud",
+    "aliases": [],
+    "javaFile": "DevdriveCloud.java",
+    "alive": true,
+    "fingerprint": true,
+    "reason": "ok"
+  },
+  {
+    "domain": "direct.saikoanimes.net",
+    "aliases": [],
+    "javaFile": "SaikoanimesNet.java",
+    "alive": false,
+    "fingerprint": false,
+    "reason": "dns"
+  },
+  {
+    "domain": "dosyaupload.com",
+    "aliases": [],
+    "javaFile": "DosyauploadCom.java",
+    "alive": false,
+    "fingerprint": false,
+    "reason": "dns"
+  },
+  {
+    "domain": "dosyayukle.club",
+    "aliases": [],
+    "javaFile": "DosyayukleClub.java",
+    "alive": false,
+    "fingerprint": false,
+    "reason": "dns"
+  },
+  {
+    "domain": "dr-farfar.net",
+    "aliases": [],
+    "javaFile": "DrFarfarNet.java",
+    "alive": true,
+    "fingerprint": false,
+    "reason": "challenge"
+  },
+  {
+    "domain": "drive.saikoanimes.net",
+    "aliases": [],
+    "javaFile": "SaikoanimesNet.java",
+    "alive": false,
+    "fingerprint": false,
+    "reason": "dns"
+  },
+  {
+    "domain": "drive.sgpedia.com",
+    "aliases": [],
+    "javaFile": "DriveSgpediaCom.java",
+    "alive": false,
+    "fingerprint": false,
+    "reason": "http-0"
+  },
+  {
+    "domain": "dz4up1.com",
+    "aliases": ["dz4up.com", "speed4up.net", "speed4up.com"],
+    "javaFile": "Dz4upCom.java",
+    "alive": false,
+    "fingerprint": false,
+    "reason": "http-0"
+  },
+  {
+    "domain": "egofiles.net",
+    "aliases": [],
+    "javaFile": "EgofilesNet.java",
+    "alive": false,
+    "fingerprint": false,
+    "reason": "dns"
+  },
+  {
+    "domain": "fastupload.io",
+    "aliases": [],
+    "javaFile": "FastuploadIo.java",
+    "alive": true,
+    "fingerprint": false,
+    "reason": "no-fingerprint",
+    "movedTo": "forsale.dynadot.com"
+  },
+  {
+    "domain": "fhscript.com",
+    "aliases": [],
+    "javaFile": "FhscriptCom.java",
+    "alive": true,
+    "fingerprint": true,
+    "reason": "ok"
+  },
+  {
+    "domain": "fileknot.io",
+    "aliases": [],
+    "javaFile": "FileknotIo.java",
+    "alive": true,
+    "fingerprint": true,
+    "reason": "ok"
+  },
+  {
+    "domain": "filestank.com",
+    "aliases": [],
+    "javaFile": "FilestankCom.java",
+    "alive": true,
+    "fingerprint": true,
+    "reason": "ok"
+  },
+  {
+    "domain": "filex.cx",
+    "aliases": [],
+    "javaFile": "FilexCx.java",
+    "alive": false,
+    "fingerprint": false,
+    "reason": "dns"
+  },
+  {
+    "domain": "filezog.com",
+    "aliases": [],
+    "javaFile": "FilezogCom.java",
+    "alive": true,
+    "fingerprint": false,
+    "reason": "no-fingerprint"
+  },
+  {
+    "domain": "fireload.com",
+    "aliases": [],
+    "javaFile": "FireloadCom.java",
+    "alive": true,
+    "fingerprint": false,
+    "reason": "no-fingerprint"
+  },
+  {
+    "domain": "fs.aflam.watch",
+    "aliases": [],
+    "javaFile": "AflamWatch.java",
+    "alive": false,
+    "fingerprint": false,
+    "reason": "dns"
+  },
+  {
+    "domain": "games-database.com",
+    "aliases": ["gamesdatabase.net"],
+    "javaFile": "GamesDatabaseCom.java",
+    "alive": false,
+    "fingerprint": false,
+    "reason": "http-0"
+  },
+  {
+    "domain": "gfxfile.com",
+    "aliases": [],
+    "javaFile": "GfxfileCom.java",
+    "alive": true,
+    "fingerprint": false,
+    "reason": "no-fingerprint"
+  },
+  {
+    "domain": "gogodl.com",
+    "aliases": [],
+    "javaFile": "GogodlCom.java",
+    "alive": false,
+    "fingerprint": false,
+    "reason": "dns"
+  },
+  {
+    "domain": "heroupload.com",
+    "aliases": ["heroupload.us"],
+    "javaFile": "HerouploadCom.java",
+    "alive": true,
+    "fingerprint": false,
+    "reason": "challenge",
+    "movedTo": "vikingtoto.com"
+  },
+  {
+    "domain": "hostmy.de",
+    "aliases": [],
+    "javaFile": "HostmyDe.java",
+    "alive": true,
+    "fingerprint": false,
+    "reason": "no-fingerprint"
+  },
+  {
+    "domain": "iceyfile.com",
+    "aliases": ["iceyfile.net"],
+    "javaFile": "IceyfileCom.java",
+    "alive": true,
+    "fingerprint": false,
+    "reason": "challenge"
+  },
+  {
+    "domain": "imgcubby.com",
+    "aliases": [],
+    "javaFile": "ImgcubbyCom.java",
+    "alive": true,
+    "fingerprint": false,
+    "reason": "challenge",
+    "movedTo": "seekandwatch.com"
+  },
+  {
+    "domain": "imgporn.to",
+    "aliases": ["thotdrive.com"],
+    "javaFile": "ImgpornTo.java",
+    "alive": true,
+    "fingerprint": false,
+    "reason": "no-fingerprint"
+  },
+  {
+    "domain": "iwara.zip",
+    "aliases": [],
+    "javaFile": "IwaraZip.java",
+    "alive": true,
+    "fingerprint": true,
+    "reason": "ok"
+  },
+  {
+    "domain": "koramaup.com",
+    "aliases": [],
+    "javaFile": "KoramaupCom.java",
+    "alive": true,
+    "fingerprint": true,
+    "reason": "ok"
+  },
+  {
+    "domain": "letsupload.io",
+    "aliases": ["letsupload.org", "letsupload.to", "letsupload.co"],
+    "javaFile": "LetsuploadCo.java",
+    "alive": true,
+    "fingerprint": false,
+    "reason": "no-fingerprint"
+  },
+  {
+    "domain": "loadedfiles.net",
+    "aliases": ["loadedfiles.st", "loadedfiles.org"],
+    "javaFile": "LoadedfilesOrg.java",
+    "alive": true,
+    "fingerprint": true,
+    "reason": "ok"
+  },
+  {
+    "domain": "mediafile.cc",
+    "aliases": ["mediafiles.cc", "mediafile.cloud", "mediafiles.club"],
+    "javaFile": "MediafilesCc.java",
+    "alive": true,
+    "fingerprint": true,
+    "reason": "ok"
+  },
+  {
+    "domain": "mundofile.com",
+    "aliases": [],
+    "javaFile": "MundofileCom.java",
+    "alive": false,
+    "fingerprint": false,
+    "reason": "http-0"
+  },
+  {
+    "domain": "mundofile.info",
+    "aliases": [],
+    "javaFile": "MundofileInfo.java",
+    "alive": false,
+    "fingerprint": false,
+    "reason": "http-0"
+  },
+  {
+    "domain": "netnaijafiles.xyz",
+    "aliases": [],
+    "javaFile": "NetnaijafilesXyz.java",
+    "alive": false,
+    "fingerprint": false,
+    "reason": "dns"
+  },
+  {
+    "domain": "oydisk.com",
+    "aliases": [],
+    "javaFile": "OydiskCom.java",
+    "alive": false,
+    "fingerprint": false,
+    "reason": "dns"
+  },
+  {
+    "domain": "pobieraj.net",
+    "aliases": ["pobieraj.to", "pobieraj.io", "rapidu.vip"],
+    "javaFile": "PobierajNet.java",
+    "alive": true,
+    "fingerprint": false,
+    "reason": "no-fingerprint",
+    "movedTo": "pobieraj.to"
+  },
+  {
+    "domain": "przeslij.com",
+    "aliases": [],
+    "javaFile": "PrzeslijCom.java",
+    "alive": true,
+    "fingerprint": false,
+    "reason": "no-fingerprint"
+  },
+  {
+    "domain": "qqupload.com",
+    "aliases": [],
+    "javaFile": "QquploadCom.java",
+    "alive": true,
+    "fingerprint": false,
+    "reason": "no-fingerprint",
+    "movedTo": "www.dropcatch.com"
+  },
+  {
+    "domain": "rapidshare.io",
+    "aliases": [],
+    "javaFile": "RapidshareIo.java",
+    "alive": true,
+    "fingerprint": true,
+    "reason": "ok"
+  },
+  {
+    "domain": "rapidstone.com",
+    "aliases": [],
+    "javaFile": "RapidstoneCom.java",
+    "alive": true,
+    "fingerprint": true,
+    "reason": "ok"
+  },
+  {
+    "domain": "sbupload.com",
+    "aliases": ["usersdownload.com"],
+    "javaFile": "SbuploadCom.java",
+    "alive": true,
+    "fingerprint": false,
+    "reason": "no-fingerprint"
+  },
+  {
+    "domain": "shareplace.org",
+    "aliases": ["shareplace.com"],
+    "javaFile": "ShareplaceOrg.java",
+    "alive": true,
+    "fingerprint": false,
+    "reason": "challenge"
+  },
+  {
+    "domain": "sharewith.click",
+    "aliases": [],
+    "javaFile": "SharewithClick.java",
+    "alive": false,
+    "fingerprint": false,
+    "reason": "http-0"
+  },
+  {
+    "domain": "sharing.wtf",
+    "aliases": ["dirrtyshar.es", "filesharing.io"],
+    "javaFile": "SharingWtf.java",
+    "alive": true,
+    "fingerprint": false,
+    "reason": "challenge"
+  },
+  {
+    "domain": "soliddrive.co",
+    "aliases": [],
+    "javaFile": "SoliddriveCo.java",
+    "alive": true,
+    "fingerprint": false,
+    "reason": "no-fingerprint"
+  },
+  {
+    "domain": "sqzfile.com",
+    "aliases": [],
+    "javaFile": "SqzfileCom.java",
+    "alive": true,
+    "fingerprint": true,
+    "reason": "ok"
+  },
+  {
+    "domain": "sundryfiles.com",
+    "aliases": [],
+    "javaFile": "SundryfilesCom.java",
+    "alive": true,
+    "fingerprint": false,
+    "reason": "no-fingerprint"
+  },
+  {
+    "domain": "sundryshare.com",
+    "aliases": [],
+    "javaFile": "SundryshareCom.java",
+    "alive": false,
+    "fingerprint": false,
+    "reason": "dns"
+  },
+  {
+    "domain": "syncs.online",
+    "aliases": [],
+    "javaFile": "SyncsOnline.java",
+    "alive": true,
+    "fingerprint": false,
+    "reason": "no-fingerprint"
+  },
+  {
+    "domain": "thotdrive.com",
+    "aliases": [],
+    "javaFile": "ThotdriveCom.java",
+    "alive": true,
+    "fingerprint": false,
+    "reason": "no-fingerprint"
+  },
+  {
+    "domain": "transferio.pl",
+    "aliases": [],
+    "javaFile": "TransferioPl.java",
+    "alive": false,
+    "fingerprint": false,
+    "reason": "dns"
+  },
+  {
+    "domain": "truefile.cc",
+    "aliases": [],
+    "javaFile": "TruefileCc.java",
+    "alive": true,
+    "fingerprint": true,
+    "reason": "ok"
+  },
+  {
+    "domain": "udrop.com",
+    "aliases": [],
+    "javaFile": "UdropCom.java",
+    "alive": false,
+    "fingerprint": false,
+    "reason": "dns"
+  },
+  {
+    "domain": "ultimbox.org",
+    "aliases": ["ultimbox.com"],
+    "javaFile": "UltimboxOrg.java",
+    "alive": true,
+    "fingerprint": true,
+    "reason": "ok"
+  },
+  {
+    "domain": "uploadcorner.com",
+    "aliases": [],
+    "javaFile": "UploadcornerCom.java",
+    "alive": true,
+    "fingerprint": false,
+    "reason": "no-fingerprint"
+  },
+  {
+    "domain": "uploadgood.online",
+    "aliases": [],
+    "javaFile": "UploadgoodOnline.java",
+    "alive": false,
+    "fingerprint": false,
+    "reason": "http-503"
+  },
+  {
+    "domain": "uploadify.net",
+    "aliases": [],
+    "javaFile": "UploadifyNet.java",
+    "alive": false,
+    "fingerprint": false,
+    "reason": "timeout"
+  },
+  {
+    "domain": "uply.me",
+    "aliases": [],
+    "javaFile": "UplyMe.java",
+    "alive": true,
+    "fingerprint": false,
+    "reason": "no-fingerprint"
+  },
+  {
+    "domain": "usafiles.net",
+    "aliases": [],
+    "javaFile": "UsafilesNet.java",
+    "alive": true,
+    "fingerprint": false,
+    "reason": "no-fingerprint"
+  },
+  {
+    "domain": "veeosync.com",
+    "aliases": [],
+    "javaFile": "VeeosyncCom.java",
+    "alive": false,
+    "fingerprint": false,
+    "reason": "http-0"
+  },
+  {
+    "domain": "vidpirate.com",
+    "aliases": [],
+    "javaFile": "VidpirateCom.java",
+    "alive": false,
+    "fingerprint": false,
+    "reason": "dns"
+  },
+  {
+    "domain": "way4share.com",
+    "aliases": [],
+    "javaFile": "Way4shareCom.java",
+    "alive": true,
+    "fingerprint": true,
+    "reason": "ok"
+  },
+  {
+    "domain": "wdfiles.ru",
+    "aliases": [],
+    "javaFile": "WdfilesRu.java",
+    "alive": true,
+    "fingerprint": false,
+    "reason": "no-fingerprint"
+  },
+  {
+    "domain": "wdho.ru",
+    "aliases": [],
+    "javaFile": "WdhoRu.java",
+    "alive": true,
+    "fingerprint": false,
+    "reason": "no-fingerprint"
+  },
+  {
+    "domain": "wrzucaj.pl",
+    "aliases": [],
+    "javaFile": "WrzucajPl.java",
+    "alive": false,
+    "fingerprint": false,
+    "reason": "http-403"
+  },
+  {
+    "domain": "xenupload.com",
+    "aliases": [],
+    "javaFile": "XenuploadCom.java",
+    "alive": true,
+    "fingerprint": false,
+    "reason": "no-fingerprint"
+  },
+  {
+    "domain": "yetifile.com",
+    "aliases": ["ninefile.com"],
+    "javaFile": "YetifileCom.java",
+    "alive": false,
+    "fingerprint": false,
+    "reason": "timeout"
+  },
+  {
+    "domain": "zapisz.to",
+    "aliases": [],
+    "javaFile": "ZapiszTo.java",
+    "alive": false,
+    "fingerprint": false,
+    "reason": "timeout"
+  }
+]

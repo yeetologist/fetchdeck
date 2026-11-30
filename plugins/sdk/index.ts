@@ -73,6 +73,8 @@ export interface HostContext {
   readonly captcha: {
     solve(challenge: CaptchaChallenge): Promise<string>;
   };
+  /** Pause for up to 600 seconds without counting against the call timeout. */
+  wait(seconds: number): Promise<void>;
 }
 
 export type OnlineState = "online" | "offline" | "unknown";

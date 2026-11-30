@@ -36,6 +36,7 @@ const MAX_CAPTCHA_IMAGE_B64: usize = 1024 * 1024;
 const MAX_HTML_BYTES: usize = 8 * 1024 * 1024;
 const MAX_HTML_RESULT_BYTES: usize = 16 * 1024 * 1024;
 const MAX_CRYPTO_BYTES: usize = 1024 * 1024;
+const MAX_WAIT_SECS: f64 = 600.0;
 const WATCHDOG_POLL: Duration = Duration::from_millis(100);
 
 type DeadlineSlot = Arc<StdMutex<Option<Instant>>>;
@@ -287,6 +288,36 @@ fn captcha_object<'js>(
     let obj = Object::new(ctx.clone())?;
     obj.set("solve", solve)?;
     Ok(obj)
+}
+
+fn wait_function<'js>(ctx: &Ctx<'js>, deadline: DeadlineSlot) -> rquickjs::Result<Function<'js>> {
+    Function::new(
+        ctx.clone(),
+        Async(move |ctx: Ctx<'js>, seconds: f64| {
+            let deadline = Arc::clone(&deadline);
+            async move {
+                if !seconds.is_finite() || seconds <= 0.0 || seconds > MAX_WAIT_SECS {
+                    return Err(Exception::throw_message(
+                        &ctx,
+                        "wait seconds must be in (0, 600]",
+                    ));
+                }
+                let prev = deadline.lock().ok().and_then(|mut slot| slot.take());
+                let Some(prev) = prev else {
+                    return Err(Exception::throw_message(
+                        &ctx,
+                        "a wait or captcha is already pending",
+                    ));
+                };
+                let remaining = prev.saturating_duration_since(Instant::now());
+                tokio::time::sleep(Duration::from_secs_f64(seconds)).await;
+                if let Ok(mut slot) = deadline.lock() {
+                    *slot = Some(Instant::now() + remaining);
+                }
+                Ok(())
+            }
+        }),
+    )
 }
 
 fn parse<T: DeserializeOwned>(json: &str) -> Result<T, PluginError> {
@@ -633,7 +664,8 @@ fn host_object<'js>(
         "error",
         Func::from(move |m: String| tracing::error!(plugin = %plugin, "{m}")),
     )?;
-    let captcha_obj = captcha_object(ctx, id, deps.deadline, deps.captcha)?;
+    let captcha_obj = captcha_object(ctx, id, Arc::clone(&deps.deadline), deps.captcha)?;
+    let wait_fn = wait_function(ctx, deps.deadline)?;
     let html_obj = html_object(ctx)?;
     let crypto_obj = crypto_object(ctx)?;
     let host = Object::new(ctx.clone())?;
@@ -642,6 +674,7 @@ fn host_object<'js>(
     host.set("crypto", crypto_obj)?;
     host.set("log", log)?;
     host.set("captcha", captcha_obj)?;
+    host.set("wait", wait_fn)?;
     Ok(host)
 }
 

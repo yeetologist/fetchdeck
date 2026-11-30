@@ -1,0 +1,180 @@
+[
+  {
+    "domain": "adshort.co",
+    "aliases": ["adsrt.com", "adsrt.me", "adshort.me", "adshort.im"],
+    "javaFile": "AdshortCo.java",
+    "alive": true,
+    "fingerprint": false,
+    "reason": "no-fingerprint"
+  },
+  {
+    "domain": "arabplus2.co",
+    "aliases": [],
+    "javaFile": "Arabplus2Co.java",
+    "alive": false,
+    "fingerprint": false,
+    "reason": "http-0"
+  },
+  {
+    "domain": "bestcash2020.com",
+    "aliases": [],
+    "javaFile": "Bestcash2020Com.java",
+    "alive": false,
+    "fingerprint": false,
+    "reason": "http-403"
+  },
+  {
+    "domain": "clicksfly.com",
+    "aliases": ["clkfly.pw", "clk.asia", "enit.in"],
+    "javaFile": "ClicksflyCom.java",
+    "alive": true,
+    "fingerprint": false,
+    "reason": "no-fingerprint"
+  },
+  {
+    "domain": "linkjust.com",
+    "aliases": [],
+    "javaFile": "LinkjustCom.java",
+    "alive": true,
+    "fingerprint": false,
+    "reason": "challenge"
+  },
+  {
+    "domain": "linksly.co",
+    "aliases": [],
+    "javaFile": "LinkslyCo.java",
+    "alive": true,
+    "fingerprint": false,
+    "reason": "no-fingerprint"
+  },
+  {
+    "domain": "miklpro.com",
+    "aliases": [],
+    "javaFile": "MiklproCom.java",
+    "alive": false,
+    "fingerprint": false,
+    "reason": "dns"
+  },
+  {
+    "domain": "samaa-pro.com",
+    "aliases": [],
+    "javaFile": "SamaaProCom.java",
+    "alive": false,
+    "fingerprint": false,
+    "reason": "timeout"
+  },
+  {
+    "domain": "sh2rt.com",
+    "aliases": [],
+    "javaFile": "Sh2rtCom.java",
+    "alive": false,
+    "fingerprint": false,
+    "reason": "dns"
+  },
+  {
+    "domain": "short-cash2.xyz",
+    "aliases": [],
+    "javaFile": "ShortCash2Xyz.java",
+    "alive": false,
+    "fingerprint": false,
+    "reason": "http-0"
+  },
+  {
+    "domain": "short-jambo.ink",
+    "aliases": ["university.jargonbuzz.online", "fawzy.xyz", "crizyman.online"],
+    "javaFile": "ShortJamboInk.java",
+    "alive": true,
+    "fingerprint": false,
+    "reason": "challenge"
+  },
+  {
+    "domain": "short.es",
+    "aliases": [],
+    "javaFile": "ShortEs.java",
+    "alive": false,
+    "fingerprint": false,
+    "reason": "timeout"
+  },
+  {
+    "domain": "shortpay.org",
+    "aliases": [],
+    "javaFile": "ShortpayOrg.java",
+    "alive": false,
+    "fingerprint": false,
+    "reason": "timeout"
+  },
+  {
+    "domain": "shrinkme.click",
+    "aliases": [
+      "shrinke.me",
+      "shrinkme.io",
+      "shrinkme.info",
+      "shrinkme.site",
+      "shrinkme.us",
+      "shrinkme.dev",
+      "shrinke.us"
+    ],
+    "javaFile": "ShrinkeMe.java",
+    "alive": true,
+    "fingerprint": false,
+    "reason": "no-fingerprint"
+  },
+  {
+    "domain": "shrtfly.com",
+    "aliases": [
+      "shrtfly.vip",
+      "shrtvip.com",
+      "stfly.io",
+      "stfly.me",
+      "stfly.cc",
+      "stfly.xyz",
+      "smwebs.xyz",
+      "stly.link"
+    ],
+    "javaFile": "ShrtflyVip.java",
+    "alive": false,
+    "fingerprint": false,
+    "reason": "dns"
+  },
+  {
+    "domain": "shurt.pw",
+    "aliases": [],
+    "javaFile": "ShurtPw.java",
+    "alive": true,
+    "fingerprint": false,
+    "reason": "no-fingerprint",
+    "movedTo": "m.betoffice641.com"
+  },
+  {
+    "domain": "swzz.xyz",
+    "aliases": [],
+    "javaFile": "SwzzXyz.java",
+    "alive": true,
+    "fingerprint": false,
+    "reason": "no-fingerprint"
+  },
+  {
+    "domain": "tei.ai",
+    "aliases": ["loan2host.com", "tii.ai", "tii.la", "tpi.li", "wishes2.com", "ckk.ai"],
+    "javaFile": "Loan2hostCom.java",
+    "alive": false,
+    "fingerprint": false,
+    "reason": "dns"
+  },
+  {
+    "domain": "try2link.com",
+    "aliases": [],
+    "javaFile": "Try2LinkCom.java",
+    "alive": true,
+    "fingerprint": false,
+    "reason": "no-fingerprint"
+  },
+  {
+    "domain": "uii.io",
+    "aliases": ["szs.pw", "passgen.icu", "wordcounter.icu", "wordcount.im", "pwrpa.cc"],
+    "javaFile": "UiiIo.java",
+    "alive": false,
+    "fingerprint": false,
+    "reason": "dns"
+  }
+]

@@ -93,6 +93,7 @@ async fn loads_fixtures_and_routes_urls_by_kind_and_can_handle() {
             "test.rich-decrypter",
             "test.decrypter",
             "test.hoster",
+            "test.wait-hoster",
         ]
     );
     assert!(manifests[0].supports_accounts);
@@ -343,4 +344,55 @@ async fn html_select_extracts_text_attrs_inner_html_and_rejects_invalid_selector
         matches!(err, Err(PluginError::Execution(ref m)) if m.contains("selector")),
         "{err:?}"
     );
+}
+
+#[tokio::test]
+async fn wait_pauses_call_deadline_and_resolves() {
+    let config = HostConfig {
+        call_timeout: Duration::from_millis(500),
+        ..test_config()
+    };
+    let host = QuickJsHost::new(fixtures(), config).await;
+
+    let resolved = host
+        .resolve_download("https://wait-fixture.invalid/file?s=1")
+        .await
+        .expect("wait longer than call_timeout should succeed");
+    assert_eq!(resolved.url, "https://cdn.invalid/waited.bin");
+    assert_eq!(resolved.filename.as_deref(), Some("waited.bin"));
+}
+
+#[tokio::test]
+async fn wait_rejects_out_of_range_durations() {
+    let host = QuickJsHost::new(fixtures(), test_config()).await;
+    for s in ["0", "-1", "601"] {
+        let err = host
+            .resolve_download(&format!("https://wait-fixture.invalid/file?s={s}"))
+            .await;
+        assert!(
+            matches!(err, Err(PluginError::Execution(ref m)) if m.contains("(0, 600]")),
+            "expected range error for s={s}, got {err:?}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn wait_cancellation_returns_promptly_and_host_recovers() {
+    let host = QuickJsHost::new(fixtures(), test_config()).await;
+
+    let elapsed = tokio::time::timeout(
+        Duration::from_millis(200),
+        host.resolve_download("https://wait-fixture.invalid/file?s=30"),
+    )
+    .await;
+    assert!(
+        elapsed.is_err(),
+        "expected timeout Elapsed, got {elapsed:?}"
+    );
+
+    let after = host
+        .resolve_download("https://wait-fixture.invalid/file?s=0.05")
+        .await
+        .expect("subsequent call after cancelled wait should succeed");
+    assert_eq!(after.url, "https://cdn.invalid/waited.bin");
 }
