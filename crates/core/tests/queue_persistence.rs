@@ -273,3 +273,49 @@ fn old_config_without_hidden_columns_hides_priority() {
     assert_eq!(config.hidden_download_columns, ["Priority"]);
     assert_eq!(config.hidden_grabber_columns, ["Priority"]);
 }
+
+#[tokio::test]
+async fn staged_package_order_persists_and_new_links_place_sensibly() {
+    let store = QueueStore::open_in_memory().await.expect("open db");
+    let stage = |id: &str, pkg: &str, at: i64| StagedLinkRecord {
+        id: id.to_owned(),
+        package_name: pkg.to_owned(),
+        download_folder: "/dl".to_owned(),
+        link: GrabbedLink::new(
+            format!("https://example.org/{id}"),
+            "example.org".to_owned(),
+            id.to_owned(),
+        ),
+        created_at: at,
+    };
+    let names =
+        |links: Vec<StagedLinkRecord>| -> Vec<String> { links.into_iter().map(|r| r.id).collect() };
+    for record in [
+        stage("a1", "A", 1),
+        stage("b1", "B", 2),
+        stage("c1", "C", 3),
+    ] {
+        store.upsert_staged_link(&record).await.expect("upsert");
+    }
+    store
+        .reorder_staged_packages(&["C".to_owned(), "A".to_owned()])
+        .await
+        .expect("reorder");
+    // Joins its package; a new package goes last; re-saving a link keeps its place.
+    store
+        .upsert_staged_link(&stage("a2", "A", 4))
+        .await
+        .expect("a2");
+    store
+        .upsert_staged_link(&stage("d1", "D", 5))
+        .await
+        .expect("d1");
+    store
+        .upsert_staged_link(&stage("c1", "C", 3))
+        .await
+        .expect("c1 again");
+    assert_eq!(
+        names(store.list_staged_links().await.expect("list")),
+        ["c1", "a1", "a2", "b1", "d1"]
+    );
+}

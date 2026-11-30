@@ -474,6 +474,24 @@ impl CoreClient {
         Ok(())
     }
 
+    /// Persists a new `LinkGrabber` package order (by package name); Confirm keeps it.
+    pub async fn reorder_staged_packages(&self, names: &[String]) -> Result<(), CoreError> {
+        if names.is_empty() {
+            return Ok(());
+        }
+        let core = match &self.inner {
+            Inner::Remote(remote) => return remote.reorder_staged_packages(names).await,
+            Inner::Local(local) => local,
+        };
+        core.store
+            .lock()
+            .await
+            .reorder_staged_packages(names)
+            .await?;
+        core.emit(CoreEvent::LinkGrabberChanged);
+        Ok(())
+    }
+
     /// Forgets the package and its items; files on disk are kept.
     pub async fn remove(&self, package_id: &str) -> Result<(), CoreError> {
         let core = match &self.inner {

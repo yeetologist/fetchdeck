@@ -787,11 +787,12 @@ impl Shell {
         cx.notify();
     }
 
-    fn reorder_downloads(&mut self, dir: Reorder, cx: &mut Context<Self>) {
-        if self.state.tab != 0 {
+    fn reorder_packages(&mut self, dir: Reorder, cx: &mut Context<Self>) {
+        let Some(table) = self.active_tree_table() else {
             return;
-        }
-        let next = self.downloads.update(cx, |table, cx| {
+        };
+        let grabber = self.state.tab == LINKGRABBER_TAB;
+        let next = table.update(cx, |table, cx| {
             let order = table.delegate().tree.reordered_package_keys(dir)?;
             if table.delegate().tree.sort_spec().is_some() {
                 let lead = table.delegate_mut().tree.clear_sort();
@@ -804,7 +805,13 @@ impl Shell {
             let core = self.core.clone();
             self.call(
                 cx,
-                async move { core.reorder_packages(&order).await },
+                async move {
+                    if grabber {
+                        core.reorder_staged_packages(&order).await
+                    } else {
+                        core.reorder_packages(&order).await
+                    }
+                },
                 |_, (), _| {},
             );
         }
@@ -886,19 +893,19 @@ impl Shell {
     }
 
     fn on_move_up(&mut self, _: &MovePackagesUp, _: &mut Window, cx: &mut Context<Self>) {
-        self.reorder_downloads(Reorder::Up, cx);
+        self.reorder_packages(Reorder::Up, cx);
     }
 
     fn on_move_down(&mut self, _: &MovePackagesDown, _: &mut Window, cx: &mut Context<Self>) {
-        self.reorder_downloads(Reorder::Down, cx);
+        self.reorder_packages(Reorder::Down, cx);
     }
 
     fn on_move_top(&mut self, _: &MovePackagesTop, _: &mut Window, cx: &mut Context<Self>) {
-        self.reorder_downloads(Reorder::Top, cx);
+        self.reorder_packages(Reorder::Top, cx);
     }
 
     fn on_move_bottom(&mut self, _: &MovePackagesBottom, _: &mut Window, cx: &mut Context<Self>) {
-        self.reorder_downloads(Reorder::Bottom, cx);
+        self.reorder_packages(Reorder::Bottom, cx);
     }
 
     fn on_remove_key(&mut self, _: &RemoveSelected, _: &mut Window, cx: &mut Context<Self>) {

@@ -204,6 +204,7 @@ pub fn router(core: CoreClient, token: String) -> Router {
         .route("/linkgrabber/confirm", post(confirm_packages))
         .route("/linkgrabber/properties", post(update_staged_properties))
         .route("/linkgrabber/remove", post(remove_staged))
+        .route("/linkgrabber/reorder", post(reorder_staged))
         .route("/links", post(add_links))
         .route("/containers", post(add_container))
         .route("/packages/{id}/start", post(start_package))
@@ -378,6 +379,14 @@ async fn reorder_packages(
     Json(body): Json<PackagesRequest>,
 ) -> Result<StatusCode, ApiError> {
     state.core.reorder_packages(&body.packages).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn reorder_staged(
+    State(state): State<AppState>,
+    Json(body): Json<PackagesRequest>,
+) -> Result<StatusCode, ApiError> {
+    state.core.reorder_staged_packages(&body.packages).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 

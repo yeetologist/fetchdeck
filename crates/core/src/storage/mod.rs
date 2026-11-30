@@ -341,6 +341,9 @@ impl QueueStore {
         // v6: multihost account host list, plaintext (ADR-030).
         self.apply_migration(6, "ALTER TABLE accounts ADD COLUMN hosts_json TEXT")
             .await?;
+        // v7: user-chosen LinkGrabber package order; NULL sorts first, by created_at.
+        self.apply_migration(7, "ALTER TABLE grabbed_links ADD COLUMN sort_order INTEGER")
+            .await?;
         Ok(())
     }
 
@@ -622,20 +625,88 @@ impl QueueStore {
 
     pub async fn upsert_staged_link(&self, record: &StagedLinkRecord) -> Result<(), StorageError> {
         let link_json = serde_json::to_string(&record.link)?;
+        let sort_order = self.staged_sort_order(record).await?;
         self.conn
             .execute(
                 "INSERT OR REPLACE INTO grabbed_links
-                 (id, package_name, download_folder, link_json, created_at)
-                 VALUES (?1, ?2, ?3, ?4, ?5)",
+                 (id, package_name, download_folder, link_json, created_at, sort_order)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
                 params_from_iter([
                     Value::Text(record.id.clone()),
                     Value::Text(record.package_name.clone()),
                     Value::Text(record.download_folder.clone()),
                     Value::Text(link_json),
                     Value::Integer(record.created_at),
+                    sort_order.map_or(Value::Null, Value::Integer),
                 ]),
             )
             .await?;
+        Ok(())
+    }
+
+    /// Keeps a link's own position, else joins its package's, else goes last once any order exists.
+    async fn staged_sort_order(
+        &self,
+        record: &StagedLinkRecord,
+    ) -> Result<Option<i64>, StorageError> {
+        let queries = [
+            (
+                "SELECT sort_order FROM grabbed_links WHERE id = ?1",
+                record.id.clone(),
+            ),
+            (
+                "SELECT MIN(sort_order) FROM grabbed_links WHERE package_name = ?1",
+                record.package_name.clone(),
+            ),
+        ];
+        for (sql, arg) in queries {
+            let mut rows = self
+                .conn
+                .query(sql, params_from_iter([Value::Text(arg)]))
+                .await?;
+            if let Some(row) = rows.next().await?
+                && let Some(order) = col_opt_i64(&row, 0)?
+            {
+                return Ok(Some(order));
+            }
+        }
+        let mut rows = self
+            .conn
+            .query("SELECT MAX(sort_order) FROM grabbed_links", ())
+            .await?;
+        Ok(match rows.next().await? {
+            Some(row) => col_opt_i64(&row, 0)?.map(|max| max.saturating_add(1)),
+            None => None,
+        })
+    }
+
+    /// Sets the `LinkGrabber` package order by name; unlisted packages follow in their current order.
+    pub async fn reorder_staged_packages(
+        &self,
+        ordered_names: &[String],
+    ) -> Result<(), StorageError> {
+        let mut names: Vec<String> = Vec::new();
+        for name in ordered_names {
+            if !names.contains(name) {
+                names.push(name.clone());
+            }
+        }
+        for record in self.list_staged_links().await? {
+            if !names.contains(&record.package_name) {
+                names.push(record.package_name);
+            }
+        }
+        for (idx, name) in names.into_iter().enumerate() {
+            self.conn
+                .execute(
+                    "UPDATE grabbed_links SET sort_order = ?1 WHERE package_name = ?2",
+                    params_from_iter([
+                        Value::Integer(i64::try_from(idx).unwrap_or(i64::MAX)),
+                        Value::Text(name),
+                    ]),
+                )
+                .await?;
+        }
         Ok(())
     }
 
@@ -645,7 +716,7 @@ impl QueueStore {
             .query(
                 "SELECT id, package_name, download_folder, link_json, created_at
                  FROM grabbed_links
-                 ORDER BY created_at ASC, id ASC",
+                 ORDER BY sort_order ASC, created_at ASC, id ASC",
                 (),
             )
             .await?;
