@@ -1079,6 +1079,7 @@ mod tests {
             expires_at: Some(1_735_689_600_000), // 2025-01-01T00:00:00Z
             traffic_left_bytes: Some(2 * 1024 * 1024),
             last_error: None,
+            hosts: Vec::new(),
         };
         assert_eq!(account_cell(&view, 0), "test.account-hoster");
         assert_eq!(account_cell(&view, 1), "alice");

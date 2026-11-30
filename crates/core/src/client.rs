@@ -6,14 +6,14 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Weak};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
 pub use fetchdeck_plugin_rt::CaptchaChallenge;
 use fetchdeck_plugin_rt::{
-    AccountErrorKind, ContentCipher, Credentials, PluginError, PluginKind, QuickJsHost,
-    ResolvedDownload, ytdlp,
+    AccountErrorKind, ContentCipher, Credentials, PluginError, PluginKind, PluginManifest,
+    QuickJsHost, ResolvedDownload, ytdlp,
 };
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -33,6 +33,7 @@ use crate::extract::unpack::{ExtractReport, extract_set_with_subfolder};
 use crate::linkgrabber::service::{
     IngestReport, LinkGrabberError, LinkGrabberService, is_html, spawn_clipboard_watcher,
 };
+use crate::linkgrabber::{CoveredDomains, domain_covers};
 use crate::storage::{
     AccountStatus, AccountView, AppConfig, DownloadItemRecord, DownloadPackageRecord,
     DownloadStatus, QueueStore, StagedLinkRecord, StorageError,
@@ -47,6 +48,8 @@ const EVENT_CAPACITY: usize = 1024;
 const FALLBACK_FILENAME: &str = "download.bin";
 /// Largest plugin login session the core stores; a longer one is dropped with a warning.
 const MAX_SESSION_BYTES: usize = 64 * 1024;
+/// How long a multihost account skips a domain after `hostUnavailableError` (ADR-030).
+const HOST_PARK: Duration = Duration::from_mins(5);
 
 #[derive(Debug, Error)]
 pub enum CoreError {
@@ -142,6 +145,10 @@ struct LocalCore {
     clipboard: watch::Sender<bool>,
     /// Account ids that have completed an in-process login (ADR-021).
     logged_in_accounts: Mutex<HashSet<String>>,
+    /// Domains covered by usable multihost accounts, shared with the `LinkGrabber`.
+    covered: CoveredDomains,
+    /// (account id, domain) pairs a multihost reported unavailable, with when (ADR-030).
+    parked: std::sync::Mutex<HashMap<(String, String), Instant>>,
     /// Pending CAPTCHA requests waiting for a UI or API client answer (ADR-022).
     captchas: std::sync::Mutex<HashMap<String, PendingCaptcha>>,
     plugin_channel: std::sync::Mutex<PluginChannel>,
@@ -198,6 +205,8 @@ impl CoreClient {
         if let Some(host) = &plugins {
             grabber = grabber.with_plugins(Arc::clone(host));
         }
+        let covered = CoveredDomains::default();
+        grabber = grabber.with_covered_domains(Arc::clone(&covered));
         grabber.seed_known_urls(known);
         let (events, _) = broadcast::channel(EVENT_CAPACITY);
         let (clipboard, _) = watch::channel(config.clipboard_monitor_enabled);
@@ -215,6 +224,8 @@ impl CoreClient {
             live: std::sync::Mutex::new(HashMap::new()),
             clipboard,
             logged_in_accounts: Mutex::new(HashSet::new()),
+            covered,
+            parked: std::sync::Mutex::new(HashMap::new()),
             captchas: std::sync::Mutex::new(HashMap::new()),
             plugin_channel: std::sync::Mutex::new(PluginChannel::production()?),
             plugin_auto,
@@ -227,6 +238,7 @@ impl CoreClient {
                 Box::pin(solve_via_broker(weak, plugin, challenge))
             }));
         }
+        inner.refresh_covered().await;
         spawn_scheduler(Arc::downgrade(&inner), Arc::clone(&inner.wake));
         spawn_stats(Arc::downgrade(&inner));
         Ok(Self {
@@ -463,7 +475,7 @@ impl CoreClient {
         }
     }
 
-    /// Returns the manifest ids of loaded hoster plugins that implement `login`.
+    /// Returns the manifest ids of loaded hoster and multihost plugins that implement `login`.
     pub async fn account_hosters(&self) -> Result<Vec<String>, CoreError> {
         match &self.inner {
             Inner::Remote(remote) => remote.account_hosters().await,
@@ -500,7 +512,7 @@ impl CoreClient {
             session: None,
         };
         let view = local.login_and_record(&id, hoster, &mut creds).await?;
-        local.emit(CoreEvent::AccountsChanged);
+        local.accounts_changed().await;
         Ok(view)
     }
 
@@ -516,7 +528,7 @@ impl CoreClient {
         if let Some(host) = &local.plugins {
             host.forget_account(id).await;
         }
-        local.emit(CoreEvent::AccountsChanged);
+        local.accounts_changed().await;
         Ok(())
     }
 
@@ -534,7 +546,7 @@ impl CoreClient {
         {
             return Err(CoreError::NotFound(format!("account {id} not found")));
         }
-        local.emit(CoreEvent::AccountsChanged);
+        local.accounts_changed().await;
         Ok(())
     }
 
@@ -558,7 +570,7 @@ impl CoreClient {
         let view = local
             .login_and_record(id, &account.hoster, &mut creds)
             .await?;
-        local.emit(CoreEvent::AccountsChanged);
+        local.accounts_changed().await;
         Ok(view)
     }
 
@@ -1136,7 +1148,8 @@ impl LocalCore {
         }
     }
 
-    /// Hoster plugin (with ordered account failover + free fallback), else `yt-dlp`, else URL as-is.
+    /// Own hoster accounts, then covering multihost accounts, then the hoster plugin free;
+    /// with no hoster plugin, covering multihost accounts, then `yt-dlp`, else the URL as-is.
     async fn resolve(
         &self,
         item: &DownloadItemRecord,
@@ -1149,23 +1162,29 @@ impl LocalCore {
         ),
         String,
     > {
-        if let Some(host) = &self.plugins
-            && let Some(manifest) = host.find(&item.url, PluginKind::Hoster).await
-        {
-            let resolved = if manifest.supports_accounts {
-                self.resolve_with_accounts(host, &manifest.id, &item.url)
-                    .await?
-            } else {
-                host.resolve_download(&item.url)
-                    .await
-                    .map_err(|e| e.to_string())?
+        if let Some(host) = &self.plugins {
+            let hoster = host.find(&item.url, PluginKind::Hoster).await;
+            let candidates = self.account_candidates(hoster.as_ref(), &item.url).await?;
+            let resolved = match self
+                .resolve_with_accounts(host, candidates, &item.url)
+                .await?
+            {
+                Some(resolved) => Some(resolved),
+                None if hoster.is_some() => Some(
+                    host.resolve_download(&item.url)
+                        .await
+                        .map_err(|e| e.to_string())?,
+                ),
+                None => None,
             };
-            return Ok((
-                resolved.url,
-                resolved.filename,
-                resolved.headers.into_iter().collect(),
-                resolved.cipher,
-            ));
+            if let Some(resolved) = resolved {
+                return Ok((
+                    resolved.url,
+                    resolved.filename,
+                    resolved.headers.into_iter().collect(),
+                    resolved.cipher,
+                ));
+            }
         }
         if ytdlp::available()
             && self
@@ -1189,7 +1208,7 @@ impl LocalCore {
         host.list()
             .await
             .into_iter()
-            .filter(|m| m.kind == PluginKind::Hoster && m.supports_accounts)
+            .filter(|m| m.kind != PluginKind::Decrypter && m.supports_accounts)
             .map(|m| m.id)
             .collect()
     }
@@ -1205,6 +1224,10 @@ impl LocalCore {
             None => Err(PluginError::NoPlugin(hoster.to_owned())),
         };
         let session = outcome.as_mut().ok().and_then(|info| info.session.take());
+        let hosts = outcome
+            .as_mut()
+            .ok()
+            .map(|info| std::mem::take(&mut info.hosts));
         let session = session.filter(|s| {
             let fits = s.len() <= MAX_SESSION_BYTES;
             if !fits {
@@ -1266,6 +1289,9 @@ impl LocalCore {
                 .await?;
             creds.session = session;
         }
+        if let Some(hosts) = hosts {
+            store.set_account_hosts(account_id, &hosts).await?;
+        }
         store
             .update_account_status(
                 account_id,
@@ -1308,31 +1334,63 @@ impl LocalCore {
         if let Err(err) = res {
             tracing::warn!(%err, account_id = %account.id, "could not persist account failure");
         }
-        self.emit(CoreEvent::AccountsChanged);
+        self.accounts_changed().await;
     }
 
-    async fn resolve_with_accounts(
+    /// Usable accounts for `url` with the domain each is parked under: the hoster's own
+    /// accounts, then multihost accounts whose hosts cover the URL (insertion order, ADR-030).
+    async fn account_candidates(
         &self,
-        host: &QuickJsHost,
-        hoster: &str,
+        hoster: Option<&PluginManifest>,
         url: &str,
-    ) -> Result<ResolvedDownload, String> {
-        let candidates: Vec<AccountView> = self
+    ) -> Result<Vec<(AccountView, String)>, String> {
+        let own = hoster
+            .filter(|m| m.supports_accounts)
+            .map(|m| m.id.as_str());
+        let url_host = Url::parse(url)
+            .ok()
+            .and_then(|u| u.host_str().map(str::to_ascii_lowercase))
+            .unwrap_or_default();
+        let accounts = self
             .store
             .lock()
             .await
             .list_accounts()
             .await
-            .map_err(|e| e.to_string())?
-            .into_iter()
-            .filter(|a| {
-                a.hoster == hoster
-                    && a.enabled
-                    && matches!(a.status, AccountStatus::Valid | AccountStatus::Unchecked)
-            })
-            .collect();
+            .map_err(|e| e.to_string())?;
+        let (mut own_accounts, mut multihost) = (Vec::new(), Vec::new());
+        for account in accounts.into_iter().filter(usable) {
+            if own == Some(account.hoster.as_str()) {
+                own_accounts.push((account, url_host.clone()));
+            } else if let Some(domain) = account.hosts.iter().find(|d| domain_covers(d, &url_host))
+            {
+                let domain = domain.to_ascii_lowercase();
+                if !self.is_parked(&account.id, &domain) {
+                    multihost.push((account, domain));
+                }
+            }
+        }
+        own_accounts.extend(multihost);
+        Ok(own_accounts)
+    }
 
-        for account in candidates {
+    fn is_parked(&self, account_id: &str, domain: &str) -> bool {
+        let Ok(mut parked) = self.parked.lock() else {
+            return false;
+        };
+        parked.retain(|_, at| at.elapsed() < HOST_PARK);
+        parked.contains_key(&(account_id.to_owned(), domain.to_owned()))
+    }
+
+    /// Tries each candidate in order: login once, `invalid` -> re-login once, `quota` ->
+    /// `QuotaExhausted`, `host-unavailable` -> park the domain; `None` when all are used up.
+    async fn resolve_with_accounts(
+        &self,
+        host: &QuickJsHost,
+        candidates: Vec<(AccountView, String)>,
+        url: &str,
+    ) -> Result<Option<ResolvedDownload>, String> {
+        for (account, domain) in candidates {
             // Bound first so the store lock is released before `mark_account_error` relocks it.
             let stored = self
                 .store
@@ -1349,64 +1407,107 @@ impl LocalCore {
                     continue;
                 }
             };
+            let mut view = account;
             // A stored session survives restarts, so it counts as logged in (ADR-030).
-            if creds.session.is_none()
-                && !self.logged_in_accounts.lock().await.contains(&account.id)
-            {
-                let view = self
-                    .login_and_record(&account.id, hoster, &mut creds)
-                    .await
-                    .map_err(|e| e.to_string())?;
-                self.emit(CoreEvent::AccountsChanged);
-                if view.status != AccountStatus::Valid {
-                    continue;
+            if creds.session.is_none() && !self.logged_in_accounts.lock().await.contains(&view.id) {
+                match self.relogin(&view, &mut creds).await? {
+                    Some(fresh) => view = fresh,
+                    None => continue,
                 }
             }
-            match host
-                .resolve_download_as(url, Some((hoster, &account.id, &creds)))
-                .await
+            let mut result = host
+                .resolve_download_with(&view.hoster, url, &view.id, &creds)
+                .await;
+            if let Err(PluginError::Account {
+                kind: AccountErrorKind::Invalid,
+                ..
+            }) = result
             {
-                Ok(resolved) => return Ok(resolved),
+                // The session was just rejected; log in afresh.
+                creds.session = None;
+                match self.relogin(&view, &mut creds).await? {
+                    Some(fresh) => view = fresh,
+                    None => continue,
+                }
+                result = host
+                    .resolve_download_with(&view.hoster, url, &view.id, &creds)
+                    .await;
+            }
+            let (status, message) = match result {
+                Ok(resolved) => return Ok(Some(resolved)),
+                Err(PluginError::Account {
+                    kind: AccountErrorKind::HostUnavailable,
+                    message,
+                }) => {
+                    tracing::info!(account_id = %view.id, %domain, %message, "host parked");
+                    if let Ok(mut parked) = self.parked.lock() {
+                        parked.insert((view.id, domain), Instant::now());
+                    }
+                    continue;
+                }
+                // Only multihost accounts carry hosts: their other failures park and fall
+                // through, so a broken service never blocks the next account or the free path.
+                Err(err) if !view.hosts.is_empty() => {
+                    tracing::warn!(account_id = %view.id, %domain, %err, "multihost failed, host parked");
+                    if let Ok(mut parked) = self.parked.lock() {
+                        parked.insert((view.id, domain), Instant::now());
+                    }
+                    continue;
+                }
                 Err(PluginError::Account {
                     kind: AccountErrorKind::Invalid,
-                    ..
-                }) => {
-                    // The session was just rejected; log in afresh.
-                    creds.session = None;
-                    let view = self
-                        .login_and_record(&account.id, hoster, &mut creds)
-                        .await
-                        .map_err(|e| e.to_string())?;
-                    self.emit(CoreEvent::AccountsChanged);
-                    if view.status != AccountStatus::Valid {
-                        continue;
-                    }
-                    match host
-                        .resolve_download_as(url, Some((hoster, &account.id, &creds)))
-                        .await
-                    {
-                        Ok(resolved) => return Ok(resolved),
-                        Err(PluginError::Account { kind, message }) => {
-                            let status = match kind {
-                                AccountErrorKind::Invalid => AccountStatus::Invalid,
-                                AccountErrorKind::Quota => AccountStatus::QuotaExhausted,
-                            };
-                            self.mark_account_error(&view, status, &message).await;
-                        }
-                        Err(err) => return Err(err.to_string()),
-                    }
-                }
+                    message,
+                }) => (AccountStatus::Invalid, message),
                 Err(PluginError::Account {
                     kind: AccountErrorKind::Quota,
                     message,
-                }) => {
-                    self.mark_account_error(&account, AccountStatus::QuotaExhausted, &message)
-                        .await;
-                }
+                }) => (AccountStatus::QuotaExhausted, message),
+                // The account's multihost plugin is gone; try the next candidate.
+                Err(PluginError::NoPlugin(_)) => continue,
                 Err(err) => return Err(err.to_string()),
-            }
+            };
+            self.mark_account_error(&view, status, &message).await;
         }
-        host.resolve_download(url).await.map_err(|e| e.to_string())
+        Ok(None)
+    }
+
+    /// Logs `account` in again; the fresh view when it came back `Valid`.
+    async fn relogin(
+        &self,
+        account: &AccountView,
+        creds: &mut Credentials,
+    ) -> Result<Option<AccountView>, String> {
+        let view = self
+            .login_and_record(&account.id, &account.hoster, creds)
+            .await
+            .map_err(|e| e.to_string())?;
+        self.accounts_changed().await;
+        Ok((view.status == AccountStatus::Valid).then_some(view))
+    }
+
+    /// Refreshes the multihost-covered domains, then tells subscribers the accounts changed.
+    async fn accounts_changed(&self) {
+        self.refresh_covered().await;
+        self.emit(CoreEvent::AccountsChanged);
+    }
+
+    async fn refresh_covered(&self) {
+        let accounts = self.store.lock().await.list_accounts().await;
+        let accounts = match accounts {
+            Ok(accounts) => accounts,
+            Err(err) => {
+                tracing::warn!(%err, "could not refresh multihost domains");
+                return;
+            }
+        };
+        let domains = accounts
+            .into_iter()
+            .filter(usable)
+            .flat_map(|a| a.hosts)
+            .collect();
+        if let Ok(mut covered) = self.covered.write() {
+            *covered = domains;
+        }
     }
 
     /// Once every item of the package is done, extracts each archive set it contains.
@@ -1533,6 +1634,15 @@ fn parse_content_cipher(cipher: &ContentCipher) -> Result<CtrCipher, &'static st
         .and_then(|v| v.try_into().ok())
         .ok_or("invalid content cipher")?;
     Ok(CtrCipher::new(key, iv))
+}
+
+/// Enabled and not known to be broken (ADR-021).
+fn usable(account: &AccountView) -> bool {
+    account.enabled
+        && matches!(
+            account.status,
+            AccountStatus::Valid | AccountStatus::Unchecked
+        )
 }
 
 fn queued_item(package_id: &str, record: &StagedLinkRecord) -> DownloadItemRecord {

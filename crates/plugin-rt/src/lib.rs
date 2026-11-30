@@ -103,6 +103,9 @@ pub struct AccountInfo {
     /// Opaque session (cookies, token) the core seals and hands back as `account.session`.
     #[serde(default)]
     pub session: Option<String>,
+    /// Multihost plugins: bare domains this account can fetch (ADR-030); empty for hosters.
+    #[serde(default)]
+    pub hosts: Vec<String>,
 }
 
 impl fmt::Debug for AccountInfo {
@@ -113,15 +116,18 @@ impl fmt::Debug for AccountInfo {
             .field("expires_at", &self.expires_at)
             .field("traffic_left_bytes", &self.traffic_left_bytes)
             .field("session", &self.session.as_ref().map(|_| "[REDACTED]"))
+            .field("hosts", &self.hosts)
             .finish()
     }
 }
 
-/// Account-specific failure class raised via the SDK's `accountError` helper.
+/// Account-specific failure class raised via the SDK's `accountError` / `hostUnavailableError`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AccountErrorKind {
     Invalid,
     Quota,
+    /// A multihost can't fetch this URL's host right now (ADR-030).
+    HostUnavailable,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -129,6 +135,8 @@ pub enum AccountErrorKind {
 pub enum PluginKind {
     Hoster,
     Decrypter,
+    /// Premium-link service resolving other hosters' URLs with its own account (ADR-030).
+    Multihost,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

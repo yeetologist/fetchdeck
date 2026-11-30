@@ -90,15 +90,20 @@ async fn loads_fixtures_and_routes_urls_by_kind_and_can_handle() {
             "test.account-hoster",
             "test.captcha-hoster",
             "test.html-hoster",
+            "test.multihost",
             "test.rich-decrypter",
             "test.decrypter",
             "test.hoster",
             "test.wait-hoster",
         ]
     );
-    assert!(manifests[0].supports_accounts);
-    for manifest in &manifests[1..] {
-        assert!(!manifest.supports_accounts);
+    for manifest in &manifests {
+        let account_plugin = ["test.account-hoster", "test.multihost"].contains(&&*manifest.id);
+        assert_eq!(
+            manifest.supports_accounts, account_plugin,
+            "{}",
+            manifest.id
+        );
     }
 
     let hoster = host.find(&format!("{base}/file"), PluginKind::Hoster).await;
@@ -413,4 +418,51 @@ async fn refuses_bundle_needing_newer_host_api() {
     let ids: Vec<String> = host.list().await.into_iter().map(|m| m.id).collect();
     assert_eq!(ids, ["test.hoster"]);
     const { assert!(fetchdeck_plugin_rt::HOST_API < 3, "bump fixture") };
+}
+
+#[tokio::test]
+async fn multihost_bundle_logs_in_with_hosts_and_maps_host_unavailable() {
+    let host = QuickJsHost::new(fixtures(), test_config()).await;
+    let manifest = host
+        .list()
+        .await
+        .into_iter()
+        .find(|m| m.id == "test.multihost")
+        .expect("multihost loaded");
+    assert_eq!(manifest.kind, PluginKind::Multihost);
+    assert!(manifest.supports_accounts);
+
+    let creds = |username: &str| Credentials {
+        username: username.to_owned(),
+        password: "http://127.0.0.1:9".to_owned(),
+        session: None,
+    };
+    let info = host
+        .login("test.multihost", "mh-1", &creds("busy"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.hosts, ["covered.test", "127.0.0.1"]);
+
+    let url = "http://www.covered.test/file.bin";
+    // A multihost never answers as the hoster for a URL.
+    assert!(host.find(url, PluginKind::Hoster).await.is_none());
+    let busy = host
+        .resolve_download_with("test.multihost", url, "mh-1", &creds("busy"))
+        .await;
+    assert!(
+        matches!(
+            busy,
+            Err(PluginError::Account {
+                kind: AccountErrorKind::HostUnavailable,
+                ref message,
+            }) if message.contains("temporarily unsupported")
+        ),
+        "{busy:?}"
+    );
+    let resolved = host
+        .resolve_download_with("test.multihost", url, "mh-2", &creds("alice"))
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, "http://127.0.0.1:9/premium/item.bin");
 }

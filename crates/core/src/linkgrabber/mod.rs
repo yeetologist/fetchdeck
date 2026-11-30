@@ -4,9 +4,25 @@ pub mod naming;
 pub mod rules;
 pub mod service;
 
+use std::sync::{Arc, RwLock};
+
 use serde::{Deserialize, Serialize};
 
 use crate::linkgrabber::naming::{FileType, ParsedFilename};
+
+/// Domains covered by usable multihost accounts; the core refreshes it on every account change.
+pub type CoveredDomains = Arc<RwLock<Vec<String>>>;
+
+/// `domain` covers `host` itself and any subdomain of it, case-insensitively (`x.com` covers
+/// `dl.x.com`, not `notx.com`).
+#[must_use]
+pub fn domain_covers(domain: &str, host: &str) -> bool {
+    let (host, domain) = (host.to_ascii_lowercase(), domain.to_ascii_lowercase());
+    !domain.is_empty()
+        && host
+            .strip_suffix(&domain)
+            .is_some_and(|rest| rest.is_empty() || rest.ends_with('.'))
+}
 
 /// Online availability status discovered by probing a link.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -68,4 +84,19 @@ pub struct GrabbedPackage {
     pub name: String,
     pub download_folder: String,
     pub links: Vec<GrabbedLink>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::domain_covers;
+
+    #[test]
+    fn domain_covers_matches_host_and_subdomains_only() {
+        assert!(domain_covers("covered.test", "covered.test"));
+        assert!(domain_covers("covered.test", "www.covered.test"));
+        assert!(domain_covers("Covered.Test", "DL.covered.TEST"));
+        assert!(!domain_covers("covered.test", "notcovered.test"));
+        assert!(!domain_covers("covered.test", "covered.test.evil"));
+        assert!(!domain_covers("", "covered.test"));
+    }
 }

@@ -3,7 +3,8 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use fetchdeck_core::client::{CoreClient, CoreEvent};
-use fetchdeck_core::storage::{AccountStatus, DownloadStatus, QueueStore};
+use fetchdeck_core::linkgrabber::Availability;
+use fetchdeck_core::storage::{AccountStatus, AccountView, DownloadStatus, QueueStore};
 use fetchdeck_plugin_rt::{HostConfig, QuickJsHost};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
@@ -25,6 +26,9 @@ fn temp_dir(tag: &str) -> PathBuf {
     dir
 }
 
+/// Every request target any mock server saw (tests use unique paths).
+static SEEN: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+
 /// Tiny HTTP/1.1 mock server for account failover and isolation tests.
 async fn mock_server() -> String {
     let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
@@ -43,6 +47,7 @@ async fn mock_server() -> String {
                 let req = String::from_utf8_lossy(&buf[..filled]);
                 let head = req.starts_with("HEAD ");
                 let target = req.split_whitespace().nth(1).unwrap_or("/");
+                SEEN.lock().expect("seen").push(target.to_owned());
                 let path = target.split('?').next().unwrap_or(target);
                 let (status, extra, body): (&str, &str, &[u8]) = match path {
                     "/free/item.bin" => ("200 OK", "", b"FREE-PAYLOAD"),
@@ -372,5 +377,129 @@ async fn invalid_status_and_remove_clear_the_session() {
 
     assert_eq!(stored_session(&dir, &bad.id).await, Some(None));
     assert_eq!(stored_session(&dir, &session.id).await, None);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Adds a `test.multihost` account whose direct links point at the mock server `base`.
+async fn add_multihost(core: &CoreClient, user: &str, base: &str) -> AccountView {
+    let view = core
+        .add_account("test.multihost", user, base)
+        .await
+        .expect("add multihost");
+    assert_eq!(view.status, AccountStatus::Valid);
+    assert_eq!(view.hosts, ["covered.test", "127.0.0.1"]);
+    view
+}
+
+#[tokio::test]
+async fn multihost_routing_own_account_then_multihost_then_free() {
+    let base = mock_server().await;
+    let dir = temp_dir("mh_routing");
+    let core = open_core(&dir).await;
+    assert!(
+        core.account_hosters()
+            .await
+            .expect("hosters")
+            .contains(&"test.multihost".to_owned())
+    );
+    let mh = add_multihost(&core, "alice", &base).await;
+    let own = core
+        .add_account("test.account-hoster", "good", "pw")
+        .await
+        .expect("add own");
+    assert_eq!(own.hosts, Vec::<String>::new());
+
+    download(&core, &format!("{base}/acct/item.bin?r1")).await;
+    assert!(dir.join("dl/premium.bin").is_file());
+    core.set_account_enabled(&own.id, false)
+        .await
+        .expect("disable own");
+    download(&core, &format!("{base}/acct/item.bin?r2")).await;
+    assert!(dir.join("dl/mh-alice.bin").is_file());
+    core.set_account_enabled(&mh.id, false)
+        .await
+        .expect("disable mh");
+    download(&core, &format!("{base}/acct/item.bin?r3")).await;
+    assert!(dir.join("dl/free.bin").is_file());
+
+    core.shutdown().await;
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[tokio::test]
+async fn multihost_host_unavailable_parks_and_moves_on() {
+    let base = mock_server().await;
+    let dir = temp_dir("mh_park");
+    let core = open_core(&dir).await;
+    let busy = add_multihost(&core, "busy", &base).await;
+    let bob = add_multihost(&core, "bob", &base).await;
+
+    // `busy` is unavailable for its first resolve, so `bob` serves the download.
+    download(&core, &format!("{base}/acct/item.bin?p1")).await;
+    assert!(dir.join("dl/mh-bob.bin").is_file());
+    core.set_account_enabled(&bob.id, false)
+        .await
+        .expect("disable bob");
+    // `busy` would now succeed, but its parked domain skips it: free fallback.
+    download(&core, &format!("{base}/acct/item.bin?p2")).await;
+    assert!(dir.join("dl/free.bin").is_file());
+    assert!(!dir.join("dl/mh-busy.bin").exists());
+    let accounts = core.accounts().await.expect("accounts");
+    let busy_after = accounts.iter().find(|a| a.id == busy.id).expect("busy");
+    assert_eq!(busy_after.status, AccountStatus::Valid);
+
+    core.shutdown().await;
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[tokio::test]
+async fn multihost_generic_failure_falls_through_to_free() {
+    let base = mock_server().await;
+    let dir = temp_dir("mh_broken");
+    let core = open_core(&dir).await;
+    add_multihost(&core, "broken", &base).await;
+    // A plain error from the service must not fail the item when the free path works.
+    download(&core, &format!("{base}/acct/item.bin?b1")).await;
+    assert!(dir.join("dl/free.bin").is_file());
+    core.shutdown().await;
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[tokio::test]
+async fn multihost_resolves_plugin_less_subdomain_url() {
+    let base = mock_server().await;
+    let dir = temp_dir("mh_subdomain");
+    let core = open_core(&dir).await;
+    add_multihost(&core, "carol", &base).await;
+    // No hoster plugin handles covered.test; `www.` is a subdomain of a covered host.
+    download(&core, "http://www.covered.test/movie.bin").await;
+    assert_eq!(
+        std::fs::read(dir.join("dl/mh-carol.bin")).expect("read"),
+        b"PREMIUM-PAYLOAD"
+    );
+    core.shutdown().await;
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[tokio::test]
+async fn link_grabber_accepts_covered_plugin_less_url_without_probe() {
+    let base = mock_server().await;
+    let dir = temp_dir("mh_grabber");
+    let core = open_core(&dir).await;
+    add_multihost(&core, "dave", &base).await;
+    // test.hoster refuses URLs ending in `/unhandled`, so this one has no hoster plugin.
+    let url = format!("{base}/mh-only/unhandled");
+    let report = core.add_links(&url).await.expect("add links");
+    let link = &report.packages[0].links[0];
+    assert_eq!(link.availability, Availability::Unknown);
+    assert_eq!(link.filename, "unhandled");
+    core.confirm_all().await.expect("confirm");
+    let mut events = core.subscribe();
+    core.start_all().await.expect("start");
+    wait_completed(&mut events).await;
+    assert!(dir.join("dl/mh-dave.bin").is_file());
+    let seen = SEEN.lock().expect("seen").clone();
+    assert!(!seen.iter().any(|t| t.contains("/mh-only/")), "{seen:?}");
+    core.shutdown().await;
     let _ = std::fs::remove_dir_all(&dir);
 }

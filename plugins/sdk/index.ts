@@ -1,4 +1,4 @@
-export type PluginKind = "hoster" | "decrypter";
+export type PluginKind = "hoster" | "decrypter" | "multihost";
 
 export interface PluginManifest {
   readonly id: string;
@@ -111,12 +111,19 @@ export interface AccountInfo {
    * `account.session`. A valid login replaces the stored one; omitting it clears it.
    */
   readonly session?: string;
+  /** Multihost plugins only: bare domains (`example.com`) this account can download from now. */
+  readonly hosts?: readonly string[];
 }
 
 export type AccountErrorKind = "invalid" | "quota";
 
 export function accountError(kind: AccountErrorKind, message: string): Error {
   return new Error(`[fetchdeck-account:${kind}] ${message}`);
+}
+
+/** Multihost plugins: this service can't fetch this URL's host right now; parked for a while. */
+export function hostUnavailableError(message: string): Error {
+  return new Error(`[fetchdeck-account:host-unavailable] ${message}`);
 }
 
 export function blockedError(detail?: string): Error {
@@ -175,10 +182,25 @@ export interface DecrypterPlugin {
   decryptLinks(ctx: HostContext, url: string): Promise<DecryptResult>;
 }
 
+/** Premium-link service: resolves other hosters' URLs with its own account (`urlPatterns: []`). */
+export interface MultihostPlugin {
+  readonly manifest: PluginManifest & { readonly kind: "multihost" };
+  login(ctx: HostContext, account: AccountCredentials): Promise<AccountInfo>;
+  resolveDownload(
+    ctx: HostContext,
+    url: string,
+    account: AccountCredentials,
+  ): Promise<ResolvedDownload>;
+}
+
 export function defineHosterPlugin(plugin: HosterPlugin): HosterPlugin {
   return plugin;
 }
 
 export function defineDecrypterPlugin(plugin: DecrypterPlugin): DecrypterPlugin {
+  return plugin;
+}
+
+export function defineMultihostPlugin(plugin: MultihostPlugin): MultihostPlugin {
   return plugin;
 }

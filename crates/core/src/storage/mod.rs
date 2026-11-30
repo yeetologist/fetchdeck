@@ -322,6 +322,9 @@ impl QueueStore {
             .await?;
         self.apply_migration(5, "ALTER TABLE accounts ADD COLUMN sealed_session BLOB")
             .await?;
+        // v6: multihost account host list, plaintext (ADR-030).
+        self.apply_migration(6, "ALTER TABLE accounts ADD COLUMN hosts_json TEXT")
+            .await?;
         Ok(())
     }
 

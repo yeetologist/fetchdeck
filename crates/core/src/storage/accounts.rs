@@ -67,6 +67,9 @@ pub struct AccountView {
     pub expires_at: Option<i64>,
     pub traffic_left_bytes: Option<u64>,
     pub last_error: Option<String>,
+    /// Domains a multihost account covers (from its last login); empty for hoster accounts.
+    #[serde(default)]
+    pub hosts: Vec<String>,
 }
 
 pub(super) fn random_key() -> Result<[u8; KEY_LEN], StorageError> {
@@ -192,6 +195,7 @@ impl QueueStore {
             expires_at: None,
             traffic_left_bytes: None,
             last_error: None,
+            hosts: Vec::new(),
         })
     }
 
@@ -199,7 +203,8 @@ impl QueueStore {
         let mut rows = self
             .conn
             .query(
-                "SELECT id, hoster, username, enabled, status, premium, expires_at, traffic_left, last_error
+                "SELECT id, hoster, username, enabled, status, premium, expires_at, traffic_left, last_error,
+                        hosts_json
                  FROM accounts
                  ORDER BY created_at ASC, rowid ASC",
                 (),
@@ -216,7 +221,8 @@ impl QueueStore {
         let mut rows = self
             .conn
             .query(
-                "SELECT id, hoster, username, enabled, status, premium, expires_at, traffic_left, last_error
+                "SELECT id, hoster, username, enabled, status, premium, expires_at, traffic_left, last_error,
+                        hosts_json
                  FROM accounts
                  WHERE id = ?1",
                 params_from_iter([Value::Text(id.to_owned())]),
@@ -318,6 +324,20 @@ impl QueueStore {
         self.get_account(id).await
     }
 
+    /// Replaces the multihost account's covered domains (refreshed on each login).
+    pub async fn set_account_hosts(&self, id: &str, hosts: &[String]) -> Result<(), StorageError> {
+        self.conn
+            .execute(
+                "UPDATE accounts SET hosts_json = ?1 WHERE id = ?2",
+                params_from_iter([
+                    Value::Text(serde_json::to_string(hosts)?),
+                    Value::Text(id.to_owned()),
+                ]),
+            )
+            .await?;
+        Ok(())
+    }
+
     pub async fn set_account_enabled(&self, id: &str, enabled: bool) -> Result<bool, StorageError> {
         let changed = self
             .conn
@@ -372,6 +392,10 @@ fn row_to_account_view(row: &Row) -> Result<AccountView, StorageError> {
         expires_at: col_opt_i64(row, 6)?,
         traffic_left_bytes,
         last_error: col_opt_text(row, 8)?,
+        hosts: col_opt_text(row, 9)?
+            .map(|json| serde_json::from_str(&json))
+            .transpose()?
+            .unwrap_or_default(),
     })
 }
 

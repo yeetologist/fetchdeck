@@ -22,7 +22,9 @@ use crate::linkgrabber::extract::{ExtractedLink, extract_urls};
 use crate::linkgrabber::filter::{FilterContext, FilterDecision, LinkFilterEngine};
 use crate::linkgrabber::naming::ParsedFilename;
 use crate::linkgrabber::rules::{PackageRuleEngine, group_into_packages};
-use crate::linkgrabber::{Availability, GrabbedLink, GrabbedPackage};
+use crate::linkgrabber::{
+    Availability, CoveredDomains, GrabbedLink, GrabbedPackage, domain_covers,
+};
 use fetchdeck_plugin_rt::{
     OnlineCheckResult, OnlineState, PluginError, PluginKind, QuickJsHost, ytdlp,
 };
@@ -61,6 +63,7 @@ pub struct LinkGrabberService {
     dlc_resolver: Option<Arc<dyn DlcKeyResolver + Send + Sync>>,
     dlc_key_service_url: Option<String>,
     plugins: Option<Arc<QuickJsHost>>,
+    covered: CoveredDomains,
     seen_urls: HashSet<String>,
 }
 
@@ -76,6 +79,7 @@ impl LinkGrabberService {
             dlc_resolver: None,
             dlc_key_service_url: None,
             plugins: None,
+            covered: CoveredDomains::default(),
             seen_urls: HashSet::new(),
         }
     }
@@ -115,6 +119,13 @@ impl LinkGrabberService {
     #[must_use]
     pub fn with_plugins(mut self, plugins: Arc<QuickJsHost>) -> Self {
         self.plugins = Some(plugins);
+        self
+    }
+
+    /// Plugin-less links on these domains skip the online probe (a multihost resolves them).
+    #[must_use]
+    pub fn with_covered_domains(mut self, covered: CoveredDomains) -> Self {
+        self.covered = covered;
         self
     }
 
@@ -251,6 +262,7 @@ impl LinkGrabberService {
             unique = check_links_online(
                 &self.engine,
                 self.plugins.clone(),
+                &self.covered,
                 unique,
                 self.max_concurrent_checks,
             )
@@ -356,6 +368,7 @@ fn links_from_container(doc: &ContainerDocument) -> Vec<GrabbedLink> {
 async fn check_links_online(
     engine: &HttpDownloadEngine,
     plugins: Option<Arc<QuickJsHost>>,
+    covered: &CoveredDomains,
     links: Vec<GrabbedLink>,
     max_concurrent: usize,
 ) -> Vec<GrabbedLink> {
@@ -371,12 +384,13 @@ async fn check_links_online(
         }
         let engine = engine.clone();
         let plugins = plugins.clone();
+        let covered = Arc::clone(covered);
         let sem = Arc::clone(&sem);
         join_set.spawn(async move {
             let Ok(_permit) = sem.acquire_owned().await else {
                 return (idx, link);
             };
-            check_one(&engine, plugins.as_deref(), &mut link).await;
+            check_one(&engine, plugins.as_deref(), &covered, &mut link).await;
             (idx, link)
         });
     }
@@ -391,10 +405,12 @@ async fn check_links_online(
     ordered.into_iter().flatten().collect()
 }
 
-/// Hoster plugin if one matches; otherwise an HTTP probe, handing web pages to `yt-dlp`.
+/// Hoster plugin if one matches; a multihost-covered domain stays `Unknown` unprobed;
+/// otherwise an HTTP probe, handing web pages to `yt-dlp`.
 async fn check_one(
     engine: &HttpDownloadEngine,
     plugins: Option<&QuickJsHost>,
+    covered: &CoveredDomains,
     link: &mut GrabbedLink,
 ) {
     if let Some(host) = plugins
@@ -407,6 +423,12 @@ async fn check_one(
                 link.availability = Availability::Unknown;
             }
         }
+        return;
+    }
+    if covered
+        .read()
+        .is_ok_and(|domains| domains.iter().any(|d| domain_covers(d, &link.host)))
+    {
         return;
     }
     match engine.probe(&link.url, &[]).await {

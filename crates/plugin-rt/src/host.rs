@@ -31,6 +31,7 @@ const HOST_GLOBAL: &str = "__fetchdeckHost";
 const WATCH_INTERVAL: Duration = Duration::from_secs(2);
 const ACCOUNT_ERR_INVALID: &str = "[fetchdeck-account:invalid]";
 const ACCOUNT_ERR_QUOTA: &str = "[fetchdeck-account:quota]";
+const ACCOUNT_ERR_HOST_UNAVAILABLE: &str = "[fetchdeck-account:host-unavailable]";
 const CAPTCHA_ERR: &str = "[fetchdeck-captcha]";
 const MAX_CAPTCHA_IMAGE_B64: usize = 1024 * 1024;
 const MAX_HTML_BYTES: usize = 8 * 1024 * 1024;
@@ -121,6 +122,10 @@ fn parse_account_error(message: &str) -> Option<(AccountErrorKind, String)> {
     for (tag, kind) in [
         (ACCOUNT_ERR_INVALID, AccountErrorKind::Invalid),
         (ACCOUNT_ERR_QUOTA, AccountErrorKind::Quota),
+        (
+            ACCOUNT_ERR_HOST_UNAVAILABLE,
+            AccountErrorKind::HostUnavailable,
+        ),
     ] {
         if let Some((_, rest)) = message.split_once(tag) {
             let line = rest.lines().next().unwrap_or("").trim().to_owned();
@@ -1053,32 +1058,57 @@ impl QuickJsHost {
         parse(&self.call(&plugin, "resolveDownload", args).await?)
     }
 
-    /// Calls the hoster plugin's `login` method with a per-account cookie jar.
+    /// Resolves `url` through the account plugin `plugin_id` (hoster or multihost) with that
+    /// account's own cookie jar; the core only passes an account to the plugin it belongs to.
+    pub async fn resolve_download_with(
+        &self,
+        plugin_id: &str,
+        url: &str,
+        account_id: &str,
+        creds: &Credentials,
+    ) -> Result<ResolvedDownload, PluginError> {
+        let plugin = self.account_plugin(plugin_id).await?;
+        let client = self.account_client(account_id).await?;
+        let args = CallArgs::AccountUrl { client, url, creds };
+        parse(&self.call(&plugin, "resolveDownload", args).await?)
+    }
+
+    /// Calls a hoster or multihost plugin's `login` method with a per-account cookie jar.
     pub async fn login(
         &self,
         hoster: &str,
         account_id: &str,
         creds: &Credentials,
     ) -> Result<AccountInfo, PluginError> {
+        let plugin = self.account_plugin(hoster).await?;
+        let client = self.account_client(account_id).await?;
+        let mut info: AccountInfo = parse(
+            &self
+                .call(&plugin, "login", CallArgs::AccountLogin { client, creds })
+                .await?,
+        )?;
+        if plugin.manifest.kind != PluginKind::Multihost {
+            info.hosts.clear();
+        }
+        Ok(info)
+    }
+
+    /// Loaded hoster or multihost plugin `id` that implements `login`.
+    async fn account_plugin(&self, id: &str) -> Result<Arc<Loaded>, PluginError> {
         let plugin = self
             .plugins
             .read()
             .await
             .iter()
-            .find(|p| p.manifest.kind == PluginKind::Hoster && p.manifest.id == hoster)
+            .find(|p| p.manifest.kind != PluginKind::Decrypter && p.manifest.id == id)
             .cloned()
-            .ok_or_else(|| PluginError::NoPlugin(hoster.to_owned()))?;
+            .ok_or_else(|| PluginError::NoPlugin(id.to_owned()))?;
         if !plugin.manifest.supports_accounts {
             return Err(PluginError::Execution(format!(
-                "plugin {hoster} does not support accounts"
+                "plugin {id} does not support accounts"
             )));
         }
-        let client = self.account_client(account_id).await?;
-        parse(
-            &self
-                .call(&plugin, "login", CallArgs::AccountLogin { client, creds })
-                .await?,
-        )
+        Ok(plugin)
     }
 
     pub async fn decrypt_links(&self, url: &str) -> Result<DecryptedLinks, PluginError> {

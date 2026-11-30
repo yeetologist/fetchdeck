@@ -9,6 +9,7 @@ const targets = [
   { pattern: "examples/*/index.ts", outdir: "dist/examples" },
   { pattern: "hosters/*/index.ts", outdir: "dist" },
   { pattern: "decrypters/*/index.ts", outdir: "dist" },
+  { pattern: "multihosters/*/index.ts", outdir: "dist" },
   { pattern: "fixtures/*/index.ts", outdir: "../crates/plugin-rt/tests/fixtures" },
 ];
 
