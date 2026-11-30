@@ -483,3 +483,477 @@ async fn wetransfer_free_account_uses_free_path() {
         .expect("resolve");
     assert_eq!(resolved.url, WETRANSFER_DL);
 }
+
+// ── onefichier: API key in the password field, paid keys download through the API ─────────
+
+const ONEFICHIER_URL: &str = "https://1fichier.com/?samplefile01";
+const ONEFICHIER_DL: &str = "https://download.example.invalid/dl/AAAAAAAA/sample-archive.zip";
+
+#[tokio::test]
+async fn onefichier_login_reports_premium() {
+    let host = hoster_host(
+        "onefichier",
+        only(account_replay("onefichier"), "\"offer\":1"),
+    )
+    .await;
+    let info = host
+        .login("onefichier", "acc-1", &creds("FAKEKEY0000"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(true));
+    assert_eq!(info.expires_at, Some(1_798_761_600_000));
+    assert_eq!(info.session.as_deref(), Some("FAKEKEY0000"));
+}
+
+#[tokio::test]
+async fn onefichier_premium_resolves_direct() {
+    let host = hoster_host(
+        "onefichier",
+        only_url(account_replay("onefichier"), "download/get_token.cgi"),
+    )
+    .await;
+    let resolved = host
+        .resolve_download_with(
+            "onefichier",
+            ONEFICHIER_URL,
+            "acc-1",
+            &creds_with("FAKEKEY0000", "FAKEKEY0000"),
+        )
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, ONEFICHIER_DL);
+}
+
+#[tokio::test]
+async fn onefichier_bad_credentials_are_invalid() {
+    let host = hoster_host(
+        "onefichier",
+        only(account_replay("onefichier"), "No such user"),
+    )
+    .await;
+    let info = host
+        .login("onefichier", "acc-1", &creds("BADKEY00000"))
+        .await
+        .expect("login");
+    assert!(!info.valid);
+}
+
+#[tokio::test]
+async fn onefichier_free_account_uses_free_path() {
+    let mut entries = only(account_replay("onefichier"), "\"offer\":0");
+    entries.extend(free_replay("onefichier"));
+    let host = hoster_host("onefichier", entries).await;
+
+    let info = host
+        .login("onefichier", "acc-1", &creds("FREEKEY0000"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(false));
+    assert_eq!(info.session, None);
+
+    // No session: the website path still trades the page form for the host link.
+    let resolved = host
+        .resolve_download_with("onefichier", ONEFICHIER_URL, "acc-1", &creds("FREEKEY0000"))
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, "https://a-1.example.invalid/c1234567890");
+}
+
+// ── sankakucomplex: OIDC login traded for an API token, premium posts need it ─────────────
+
+const SANSAKU_PREMIUM_URL: &str = "https://chan.sankakucomplex.com/post/show/900001";
+
+#[tokio::test]
+async fn sankakucomplex_login_reports_premium() {
+    let host = hoster_host(
+        "sankakucomplex",
+        account_replay("sankakucomplex")
+            .into_iter()
+            .filter(|e| {
+                !e.text.contains("\"success\":false")
+                    && !e.text.contains(">Free<")
+                    && !e.text.contains("id_range:900001")
+            })
+            .collect(),
+    )
+    .await;
+    let info = host
+        .login("sankakucomplex", "acc-1", &creds("sample-pass"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(true));
+    assert_eq!(info.session.as_deref(), Some("FAKEAPITOKEN0000"));
+}
+
+#[tokio::test]
+async fn sankakucomplex_premium_resolves_direct() {
+    let host = hoster_host(
+        "sankakucomplex",
+        only_url(account_replay("sankakucomplex"), "id_range:900001"),
+    )
+    .await;
+    let resolved = host
+        .resolve_download_with(
+            "sankakucomplex",
+            SANSAKU_PREMIUM_URL,
+            "acc-1",
+            &creds_with("sample-pass", "FAKEAPITOKEN0000"),
+        )
+        .await
+        .expect("resolve");
+    assert_eq!(
+        resolved.url,
+        "https://download.example.invalid/posts/900001.jpg"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("900001.jpg"));
+}
+
+#[tokio::test]
+async fn sankakucomplex_bad_credentials_are_invalid() {
+    let host = hoster_host(
+        "sankakucomplex",
+        account_replay("sankakucomplex")
+            .into_iter()
+            .filter(|e| e.method == "GET" || e.text.contains("\"success\":false"))
+            .collect(),
+    )
+    .await;
+    let info = host
+        .login("sankakucomplex", "acc-1", &creds("BADPASS0000"))
+        .await
+        .expect("login");
+    assert!(!info.valid);
+}
+
+#[tokio::test]
+async fn sankakucomplex_free_account_uses_free_path() {
+    let mut entries = account_replay("sankakucomplex")
+        .into_iter()
+        .filter(|e| {
+            !e.text.contains("\"success\":false")
+                && !e.text.contains(">Plus<")
+                && !e.text.contains("id_range:900001")
+        })
+        .collect::<Vec<_>>();
+    entries.extend(free_replay("sankakucomplex"));
+    let host = hoster_host("sankakucomplex", entries).await;
+
+    let info = host
+        .login("sankakucomplex", "acc-1", &creds("freepass000"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(false));
+    assert_eq!(info.session, None);
+
+    // No session: the post API is called anonymously and free posts still resolve.
+    let resolved = host
+        .resolve_download_with(
+            "sankakucomplex",
+            "https://chan.sankakucomplex.com/post/show/samplePost1",
+            "acc-1",
+            &creds("freepass000"),
+        )
+        .await
+        .expect("resolve");
+    assert_eq!(
+        resolved.url,
+        "https://s.example.invalid/data/samplePost1.png"
+    );
+}
+
+// ── depositfiles: website API login, Gold tokens resolve through the API ──────────────────
+
+const DEPOSITFILES_URL: &str = "https://depositfiles.com/en/files/sample01";
+
+#[tokio::test]
+async fn depositfiles_login_reports_premium() {
+    let host = hoster_host(
+        "depositfiles",
+        only_url(account_replay("depositfiles"), "password=sample-pass"),
+    )
+    .await;
+    let info = host
+        .login("depositfiles", "acc-1", &creds("sample-pass"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(true));
+    assert_eq!(info.expires_at, Some(1_798_761_600_000));
+    assert_eq!(info.session.as_deref(), Some("FAKETOKEN0000"));
+}
+
+#[tokio::test]
+async fn depositfiles_premium_resolves_direct() {
+    let host = hoster_host(
+        "depositfiles",
+        only_url(account_replay("depositfiles"), "file_id=sample01"),
+    )
+    .await;
+    let resolved = host
+        .resolve_download_with(
+            "depositfiles",
+            DEPOSITFILES_URL,
+            "acc-1",
+            &creds_with("sample-pass", "FAKETOKEN0000"),
+        )
+        .await
+        .expect("resolve");
+    assert_eq!(
+        resolved.url,
+        "https://download.example.invalid/dl/AAAAAAAA/sample-archive.zip"
+    );
+}
+
+#[tokio::test]
+async fn depositfiles_bad_credentials_are_invalid() {
+    let host = hoster_host(
+        "depositfiles",
+        account_replay("depositfiles")
+            .into_iter()
+            .filter(|e| e.url.contains("BADPASS0000") || e.url.contains("CAPTCHAPASS"))
+            .collect(),
+    )
+    .await;
+    let info = host
+        .login("depositfiles", "acc-1", &creds("BADPASS0000"))
+        .await
+        .expect("login");
+    assert!(!info.valid);
+    // A login captcha is not a credential problem: it must surface as a plain error.
+    let captcha = host
+        .login("depositfiles", "acc-1", &creds("CAPTCHAPASS"))
+        .await;
+    assert!(captcha.is_err(), "{captcha:?}");
+}
+
+#[tokio::test]
+async fn depositfiles_free_account_uses_free_path() {
+    let mut entries = only_url(account_replay("depositfiles"), "password=freepass000");
+    entries.extend(free_replay("depositfiles"));
+    let host = hoster_host("depositfiles", entries).await;
+
+    let info = host
+        .login("depositfiles", "acc-1", &creds("freepass000"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(false));
+    assert_eq!(info.session, None);
+
+    // The free path still runs its timer and captcha; no solver is configured here.
+    let err = host
+        .resolve_download_with(
+            "depositfiles",
+            DEPOSITFILES_URL,
+            "acc-1",
+            &creds("freepass000"),
+        )
+        .await;
+    assert!(matches!(err, Err(PluginError::Captcha(_))), "{err:?}");
+}
+
+// ── model-kartei: website form login, VIP session cookies unlock the media ────────────────
+
+const MODELKARTEI_PREMIUM_URL: &str = "https://www.model-kartei.de/photos/photo/54321/";
+
+#[tokio::test]
+async fn model_kartei_login_reports_premium() {
+    let host = hoster_host(
+        "model-kartei",
+        only_url(account_replay("model-kartei"), "login.model-kartei.de/"),
+    )
+    .await;
+    let info = host
+        .login("model-kartei", "acc-1", &creds("sample-pass"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(true));
+    assert_eq!(info.session.as_deref(), Some("PHPSESSID=FAKESESSION01"));
+}
+
+#[tokio::test]
+async fn model_kartei_premium_resolves_direct() {
+    let host = hoster_host(
+        "model-kartei",
+        only_url(account_replay("model-kartei"), "photo/54321"),
+    )
+    .await;
+    let resolved = host
+        .resolve_download_with(
+            "model-kartei",
+            MODELKARTEI_PREMIUM_URL,
+            "acc-1",
+            &creds_with("sample-pass", "PHPSESSID=FAKESESSION01"),
+        )
+        .await
+        .expect("resolve");
+    assert_eq!(
+        resolved.url,
+        "https://download.example.invalid/photos/54321.jpg"
+    );
+    assert_eq!(
+        resolved.filename.as_deref(),
+        Some("2025_02_03_54321_VIP Set.jpg")
+    );
+}
+
+#[tokio::test]
+async fn model_kartei_bad_credentials_are_invalid() {
+    let host = hoster_host(
+        "model-kartei",
+        account_replay("model-kartei")
+            .into_iter()
+            .filter(|e| !e.text.contains("VIP-Account") && !e.text.contains("class=\"logout\""))
+            .collect(),
+    )
+    .await;
+    let info = host
+        .login("model-kartei", "acc-1", &creds("BADPASS0000"))
+        .await
+        .expect("login");
+    assert!(!info.valid);
+}
+
+#[tokio::test]
+async fn model_kartei_free_account_uses_free_path() {
+    let mut entries = account_replay("model-kartei")
+        .into_iter()
+        .filter(|e| !e.text.contains("VIP-Account") && !e.text.contains("Login fehlgeschlagen"))
+        .collect::<Vec<_>>();
+    entries.extend(free_replay("model-kartei"));
+    let host = hoster_host("model-kartei", entries).await;
+
+    let info = host
+        .login("model-kartei", "acc-1", &creds("freepass000"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(false));
+    assert_eq!(info.session, None);
+
+    let resolved = host
+        .resolve_download_with(
+            "model-kartei",
+            "https://www.model-kartei.de/photos/photo/12345/",
+            "acc-1",
+            &creds("freepass000"),
+        )
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, "https://cdn.example.invalid/photos/12345.jpg");
+}
+
+// ── nitroflare: API key login, premium API downloads without timer or captcha ─────────────
+
+const NITROFLARE_URL: &str = "https://nitroflare.com/view/SAMPLEFILE123";
+
+#[tokio::test]
+async fn nitroflare_login_reports_premium() {
+    let host = hoster_host(
+        "nitroflare",
+        only_url(account_replay("nitroflare"), "premiumKey=FAKEKEY0000"),
+    )
+    .await;
+    let info = host
+        .login("nitroflare", "acc-1", &creds("FAKEKEY0000"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(true));
+    assert_eq!(info.expires_at, Some(1_798_761_600_000));
+    assert_eq!(info.traffic_left_bytes, Some(1_073_741_824));
+    assert_eq!(info.session.as_deref(), Some("FAKEKEY0000"));
+}
+
+#[tokio::test]
+async fn nitroflare_premium_resolves_direct() {
+    let host = hoster_host(
+        "nitroflare",
+        only_url(
+            account_replay("nitroflare"),
+            "getDownloadLink?user=sample-user",
+        ),
+    )
+    .await;
+    let resolved = host
+        .resolve_download_with(
+            "nitroflare",
+            NITROFLARE_URL,
+            "acc-1",
+            &creds_with("FAKEKEY0000", "FAKEKEY0000"),
+        )
+        .await
+        .expect("resolve");
+    assert_eq!(
+        resolved.url,
+        "https://download.example.invalid/dl/AAAAAAAA/sample-archive.zip"
+    );
+
+    // The daily volume cap clears by itself, so it is a plain error, not an account state.
+    let capped = host
+        .resolve_download_with(
+            "nitroflare",
+            "https://nitroflare.com/view/QUOTAFILE001",
+            "acc-1",
+            &creds_with("FAKEKEY0000", "FAKEKEY0000"),
+        )
+        .await;
+    assert!(
+        matches!(capped, Err(PluginError::Execution(_))),
+        "{capped:?}"
+    );
+}
+
+#[tokio::test]
+async fn nitroflare_bad_credentials_are_invalid() {
+    let host = hoster_host(
+        "nitroflare",
+        account_replay("nitroflare")
+            .into_iter()
+            .filter(|e| e.url.contains("BADKEY00000") || e.url.contains("STALE000000"))
+            .collect(),
+    )
+    .await;
+    let info = host
+        .login("nitroflare", "acc-1", &creds("BADKEY00000"))
+        .await
+        .expect("login");
+    assert!(!info.valid);
+    // A stale premium key is `invalid` during a download, so the core logs in once more.
+    assert_eq!(
+        resolve_kind(
+            &host,
+            "nitroflare",
+            NITROFLARE_URL,
+            &creds_with("FAKEKEY0000", "STALE000000"),
+        )
+        .await,
+        AccountErrorKind::Invalid
+    );
+}
+
+#[tokio::test]
+async fn nitroflare_free_account_uses_free_path() {
+    let mut entries = only_url(account_replay("nitroflare"), "premiumKey=FREEKEY0000");
+    entries.extend(free_replay("nitroflare"));
+    let host = hoster_host("nitroflare", entries).await;
+
+    let info = host
+        .login("nitroflare", "acc-1", &creds("FREEKEY0000"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(false));
+    assert_eq!(info.session, None);
+
+    // The free path still runs its timer and captcha; no solver is configured here.
+    let err = host
+        .resolve_download_with("nitroflare", NITROFLARE_URL, "acc-1", &creds("FREEKEY0000"))
+        .await;
+    assert!(matches!(err, Err(PluginError::Captcha(_))), "{err:?}");
+}

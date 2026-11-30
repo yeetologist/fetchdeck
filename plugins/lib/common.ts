@@ -189,3 +189,39 @@ export function headerValue(
   }
   return undefined;
 }
+
+/** `name=value` pairs of every `Set-Cookie` header, usable as a explicit `Cookie` request header. */
+export function cookieHeader(headers: Readonly<Record<string, string>>): string | undefined {
+  const raw = headerValue(headers, "set-cookie");
+  if (!raw) {
+    return undefined;
+  }
+  const pairs: string[] = [];
+  // A comma only starts a new cookie when it is followed by a `name=value` pair (not an expiry date).
+  for (const part of raw.split(/,\s*(?=[^;=]+=)/)) {
+    const pair = part.split(";")[0].trim();
+    if (pair.includes("=")) {
+      pairs.push(pair);
+    }
+  }
+  return pairs.length > 0 ? pairs.join("; ") : undefined;
+}
+
+/** `yyyy-MM-dd HH:mm:ss` (site-local but UTC-assumed) as epoch milliseconds. */
+export function parseUtcDateTime(raw: string | undefined): number | undefined {
+  if (!raw) {
+    return undefined;
+  }
+  const match = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/.exec(raw.trim());
+  if (!match) {
+    return undefined;
+  }
+  return Date.UTC(
+    Number.parseInt(match[1], 10),
+    Number.parseInt(match[2], 10) - 1,
+    Number.parseInt(match[3], 10),
+    Number.parseInt(match[4], 10),
+    Number.parseInt(match[5], 10),
+    Number.parseInt(match[6], 10),
+  );
+}

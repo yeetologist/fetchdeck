@@ -1,0 +1,78 @@
+[
+  {
+    "method": "GET",
+    "url": "https://login.sankakucomplex.com/oidc/auth?response_type=code&scope=openid&client_id=sankaku-channel-legacy&redirect_uri=https%3A%2F%2Fchan.sankakucomplex.com%2Fsso%2Fcallback&route=login",
+    "status": 200,
+    "finalUrl": "https://login.sankakucomplex.com/oidc/auth?response_type=code&scope=openid&client_id=sankaku-channel-legacy&redirect_uri=https%3A%2F%2Fchan.sankakucomplex.com%2Fsso%2Fcallback&route=login",
+    "headers": {
+      "content-type": "text/html",
+      "set-cookie": "_grant=FAKEGRANT0000; Path=/; HttpOnly"
+    },
+    "text": "<html><body><form><input name=\"login\" /><input name=\"password\" /></form></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://login.sankakucomplex.com/auth/token",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":true,\"access_token\":\"FAKETOKEN0000\",\"refresh_token\":\"FAKETOKEN0001\"}"
+  },
+  {
+    "method": "POST",
+    "url": "https://login.sankakucomplex.com/oidc/interaction/FAKEGRANT0000/login",
+    "bodyContains": ["access_token=FAKETOKEN0000"],
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>signed in</body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://chan.sankakucomplex.com/en/users/home",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><a href=\"/users/logout\">Logout</a><div>Subscription Level : <a href=\"/subscriptions\">Plus</a></div></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://sankakuapi.com/sso/token-exchange?lang=en",
+    "bodyContains": ["\"access_token\":\"FAKETOKEN0000\""],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":true,\"access_token\":\"FAKEAPITOKEN0000\",\"refresh_token\":\"FAKEAPITOKEN0001\"}"
+  },
+  {
+    "method": "POST",
+    "url": "https://login.sankakucomplex.com/auth/token",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":false,\"code\":\"snackbar-message__not_found\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://chan.sankakucomplex.com/en/users/home",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><a href=\"/users/logout\">Logout</a><div>Subscription Level : <a href=\"/subscriptions\">Free</a></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://sankakuapi.com/v2/posts?lang=en&page=1&limit=1&tags=id_range:900001",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "[{\"id\":\"900001\",\"file_type\":\"image/jpeg\",\"file_ext\":\"jpg\",\"file_size\":524288,\"file_url\":\"https://download.example.invalid/posts/900001.jpg\",\"is_premium\":true}]"
+  }
+]

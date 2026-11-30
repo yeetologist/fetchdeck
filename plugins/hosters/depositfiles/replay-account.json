@@ -1,0 +1,47 @@
+[
+  {
+    "method": "GET",
+    "url": "https://depositfiles.com/api/user/login?login=sample-user&password=sample-pass",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":\"OK\",\"data\":{\"token\":\"FAKETOKEN0000\",\"member_passkey\":\"FAKEPASSKEY00\",\"mode\":\"gold\",\"gold_expired\":\"2027-01-01 00:00:00\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://depositfiles.com/api/user/login?login=sample-user&password=freepass000",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":\"OK\",\"data\":{\"token\":\"FAKETOKEN0001\",\"member_passkey\":\"FAKEPASSKEY01\",\"mode\":\"free\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://depositfiles.com/api/user/login?login=sample-user&password=BADPASS0000",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":\"Error\",\"status_code\":0,\"error\":\"LoginInvalid\",\"error_code\":101}"
+  },
+  {
+    "method": "GET",
+    "url": "https://depositfiles.com/api/user/login?login=sample-user&password=CAPTCHAPASS",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":\"Error\",\"status_code\":0,\"error\":\"CaptchaRequired\",\"error_code\":12}"
+  },
+  {
+    "method": "GET",
+    "url": "https://depositfiles.com/api/download/file?token=FAKETOKEN0000&file_id=sample01",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":\"OK\",\"data\":{\"download_url\":\"https://download.example.invalid/dl/AAAAAAAA/sample-archive.zip\"}}"
+  }
+]

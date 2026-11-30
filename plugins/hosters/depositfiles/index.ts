@@ -1,10 +1,22 @@
-import { decodeHtmlEntities, parseHumanSize, resolveRelativeUrl } from "../../lib/common.ts";
 import {
+  decodeHtmlEntities,
+  parseHumanSize,
+  parseJsonObject,
+  parseUtcDateTime,
+  resolveRelativeUrl,
+} from "../../lib/common.ts";
+import { loginOrInvalid } from "../../lib/multihost.ts";
+import {
+  accountError,
   blockedError,
   defineHosterPlugin,
   type HostContext,
   isChallenge,
 } from "../../sdk/index.ts";
+
+const API_BASE = "https://depositfiles.com/api";
+const API_ERROR_INVALID_LOGIN = "LoginInvalid";
+const API_ERROR_CAPTCHA_REQUIRED = "CaptchaRequired";
 
 const HOSTS = "(?:depositfiles\\.com|depositfiles\\.org|dfiles\\.eu|dfiles\\.ru|dfiles\\.com)";
 const URL_PATTERN = `^https?://(?:www\\.)?${HOSTS}(?:/[a-z]{1,3})?/files/([A-Za-z0-9]+)/?(?:[?#].*)?$`;
@@ -113,17 +125,78 @@ function detectCaptcha(html: string): { provider: "turnstile" | "recaptcha"; sit
   return { provider: "turnstile", siteKey: DEFAULT_TURNSTILE_KEY };
 }
 
+interface ApiEnvelope<T> {
+  readonly status?: string;
+  readonly error?: string;
+  readonly data?: T;
+}
+
+interface ApiLogin {
+  readonly token?: string;
+  /** `gold` for a paid account, otherwise `free`. */
+  readonly mode?: string;
+  readonly gold_expired?: string;
+}
+
+interface ApiDownload {
+  readonly download_url?: string;
+}
+
+async function apiCall<T>(ctx: HostContext, path: string): Promise<ApiEnvelope<T>> {
+  const resp = await ctx.http.fetch(`${API_BASE}/${path}`, {
+    headers: { Accept: "application/json" },
+  });
+  if (isChallenge(resp)) {
+    throw blockedError();
+  }
+  if (resp.status < 200 || resp.status >= 300) {
+    throw new Error(`depositfiles api returned HTTP ${resp.status}`);
+  }
+  return parseJsonObject<ApiEnvelope<T>>(resp.text, "depositfiles api");
+}
+
+function apiError(data: ApiEnvelope<unknown>, action: string): Error {
+  return new Error(
+    data.error ? `depositfiles ${action}: ${data.error}` : `depositfiles ${action} failed`,
+  );
+}
+
 export default defineHosterPlugin({
   manifest: {
     id: "depositfiles",
     name: "DepositFiles",
-    version: "0.1.0",
+    version: "0.1.1",
     kind: "hoster",
     urlPatterns: [URL_PATTERN],
   },
 
   canHandle(url: string): boolean {
     return URL_RE.test(url);
+  },
+
+  // Username + password through the web API; the token is kept only for Gold accounts.
+  login(ctx, account) {
+    return loginOrInvalid(async () => {
+      const query = `user/login?login=${encodeURIComponent(account.username)}&password=${encodeURIComponent(account.password)}`;
+      const data = await apiCall<ApiLogin>(ctx, query);
+      if (data.error === API_ERROR_CAPTCHA_REQUIRED) {
+        // shortcut: a login captcha is out of scope; wait a while before the next attempt.
+        throw new Error("depositfiles login demands a captcha");
+      }
+      if (data.error === API_ERROR_INVALID_LOGIN) {
+        throw accountError("invalid", "depositfiles rejected the login");
+      }
+      if (data.status?.toUpperCase() !== "OK" || !data.data) {
+        throw apiError(data, "login");
+      }
+      const premium = data.data.mode?.toLowerCase() === "gold";
+      return {
+        valid: true,
+        premium,
+        expiresAt: premium ? parseUtcDateTime(data.data.gold_expired) : undefined,
+        session: premium && data.data.token ? data.data.token : undefined,
+      };
+    });
   },
 
   async checkOnline(ctx, url) {
@@ -152,10 +225,21 @@ export default defineHosterPlugin({
     };
   },
 
-  async resolveDownload(ctx, url) {
+  async resolveDownload(ctx, url, account) {
     const fileId = extractFileId(url);
     if (!fileId) {
       throw new Error("invalid depositfiles url");
+    }
+    if (account?.session !== undefined) {
+      // Gold: the API hands out a direct link, no gateway, timer or captcha.
+      const data = await apiCall<ApiDownload>(
+        ctx,
+        `download/file?token=${encodeURIComponent(account.session)}&file_id=${encodeURIComponent(fileId)}`,
+      );
+      if (data.status?.toUpperCase() !== "OK" || !data.data?.download_url) {
+        throw apiError(data, "download");
+      }
+      return { url: data.data.download_url };
     }
     const pageUrl = `https://depositfiles.com/en/files/${fileId}`;
     const resp = await ctx.http.fetch(pageUrl, {

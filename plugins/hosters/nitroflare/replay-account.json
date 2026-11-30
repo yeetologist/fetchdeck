@@ -1,0 +1,51 @@
+[
+  {
+    "method": "GET",
+    "url": "https://nitroflare.com/api/v2/getKeyInfo?user=sample-user&premiumKey=FAKEKEY0000",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"result\":{\"status\":\"active\",\"trafficLeft\":1073741824,\"trafficMax\":2147483648,\"expiryDate\":\"2027-01-01 00:00:00\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://nitroflare.com/api/v2/getKeyInfo?user=sample-user&premiumKey=FREEKEY0000",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"result\":{\"status\":\"free\",\"trafficLeft\":0,\"trafficMax\":0,\"expiryDate\":0}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://nitroflare.com/api/v2/getKeyInfo?user=sample-user&premiumKey=BADKEY00000",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"type\":\"error\",\"message\":\"Wrong login\",\"code\":8}"
+  },
+  {
+    "method": "GET",
+    "url": "https://nitroflare.com/api/v2/getKeyInfo?user=sample-user&premiumKey=CAPTCHAKEY0",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"type\":\"error\",\"message\":\"Captcha required\",\"code\":12}"
+  },
+  {
+    "method": "GET",
+    "url": "https://nitroflare.com/api/v2/getDownloadLink?user=sample-user&premiumKey=FAKEKEY0000&file=SAMPLEFILE123",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"result\":{\"url\":\"https://download.example.invalid/dl/AAAAAAAA/sample-archive.zip\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://nitroflare.com/api/v2/getDownloadLink?user=sample-user&premiumKey=STALE000000&file=SAMPLEFILE123",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"type\":\"error\",\"message\":\"Wrong login\",\"code\":8}"
+  },
+  {
+    "method": "GET",
+    "url": "https://nitroflare.com/api/v2/getDownloadLink?user=sample-user&premiumKey=FAKEKEY0000&file=QUOTAFILE001",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"type\":\"error\",\"message\":\"Your premium has reached the maximum volume for today\",\"code\":403}"
+  }
+]

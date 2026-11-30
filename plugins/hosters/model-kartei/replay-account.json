@@ -1,0 +1,53 @@
+[
+  {
+    "method": "GET",
+    "url": "https://login.model-kartei.de/",
+    "status": 200,
+    "finalUrl": "https://login.model-kartei.de/",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><form action=\"/in/\" method=\"post\"><input type=\"hidden\" name=\"step\" value=\"1\"><input name=\"lID\" value=\"\"><input name=\"lPW\" value=\"\"><input name=\"goto\" value=\"1\"></form></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://login.model-kartei.de/in/",
+    "bodyContains": ["lPW=sample-pass"],
+    "status": 200,
+    "finalUrl": "https://www.model-kartei.de/",
+    "headers": {
+      "content-type": "text/html",
+      "set-cookie": "PHPSESSID=FAKESESSION01; Path=/; HttpOnly"
+    },
+    "text": "<html><body><a class=\"logout\" href=\"/logout\">Logout</a><div>VIP-Account</div></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://login.model-kartei.de/in/",
+    "bodyContains": ["lPW=BADPASS0000"],
+    "status": 200,
+    "finalUrl": "https://login.model-kartei.de/in/",
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body><form action=\"/in/\" method=\"post\"><input name=\"lID\" value=\"\"><input name=\"lPW\" value=\"\"></form><div>Login fehlgeschlagen</div></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://login.model-kartei.de/in/",
+    "bodyContains": ["lPW=freepass000"],
+    "status": 200,
+    "finalUrl": "https://www.model-kartei.de/",
+    "headers": {
+      "content-type": "text/html",
+      "set-cookie": "PHPSESSID=FAKESESSION02; Path=/; HttpOnly"
+    },
+    "text": "<html><body><a class=\"logout\" href=\"/logout\">Logout</a><div>Member account</div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.model-kartei.de/photos/photo/54321/",
+    "status": 200,
+    "finalUrl": "https://www.model-kartei.de/photos/photo/54321/",
+    "headers": { "content-type": "text/html" },
+    "text": "<html><div class=\"p-title\"><a href=\"/x\" title=\"VIP Set\"></a></div><a href=\"/20250203/\"><span class=\"date\">03.02.2025</span></a><img id=\"gofullscreen\" src=\"https://download.example.invalid/photos/54321.jpg\" /></html>"
+  }
+]

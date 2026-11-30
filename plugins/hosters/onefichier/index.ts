@@ -2,14 +2,19 @@ import {
   collectFormFields,
   decodeHtmlEntities,
   encodeFormBody,
+  parseUtcDateTime,
   resolveRelativeUrl,
 } from "../../lib/common.ts";
+import { loginOrInvalid } from "../../lib/multihost.ts";
 import {
+  accountError,
   blockedError,
   defineHosterPlugin,
   type HostContext,
   isChallenge,
 } from "../../sdk/index.ts";
+
+const API_BASE = "https://api.1fichier.com/v1";
 
 const HOSTS =
   "(?:1fichier\\.com|alterupload\\.com|cjoint\\.net|desfichiers\\.net|desfichiers\\.com|dfichiers\\.com|megadl\\.fr|mesfichiers\\.org|piecejointe\\.net|pjointe\\.com|tenvoi\\.com|dl4free\\.com)";
@@ -107,17 +112,91 @@ function extractDownloadUrl(ctx: HostContext, html: string, baseUrl: string): st
   return direct ? decodeHtmlEntities(direct[1]) : null;
 }
 
+interface ApiAnswer {
+  readonly status?: string;
+  readonly message?: string;
+}
+
+interface ApiUserInfo extends ApiAnswer {
+  /** 0 = free, 1 = premium, 2 = access, 3 = gold. */
+  readonly offer?: number | string;
+  readonly subscription_end?: string;
+}
+
+interface ApiToken extends ApiAnswer {
+  readonly url?: string;
+}
+
+/** Posts one JSON API call authenticated with the account's API key. */
+async function apiPost<T extends ApiAnswer>(
+  ctx: HostContext,
+  path: string,
+  key: string,
+  body: string,
+): Promise<T> {
+  const resp = await ctx.http.fetch(`${API_BASE}/${path}`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${key}`,
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+    body,
+  });
+  if (isChallenge(resp)) {
+    throw blockedError();
+  }
+  let data: T | undefined;
+  try {
+    data = JSON.parse(resp.text) as T;
+  } catch {
+    data = undefined;
+  }
+  if (data === undefined || typeof data !== "object") {
+    throw new Error(`1fichier api returned HTTP ${resp.status}`);
+  }
+  return data;
+}
+
+/** Only a rejected API key is `invalid`; flood control, IP locks and bans stay plain errors. */
+function checkApiError(data: ApiAnswer): void {
+  if (data.status?.toUpperCase() !== "KO") {
+    return;
+  }
+  const message = data.message ?? "1fichier api error";
+  if (/^(?:Not authenticated|No such user|Owner locked)\s*#\d+/i.test(message)) {
+    throw accountError("invalid", message);
+  }
+  throw new Error(message);
+}
+
 export default defineHosterPlugin({
   manifest: {
     id: "onefichier",
     name: "1fichier",
-    version: "0.1.0",
+    version: "0.1.1",
     kind: "hoster",
     urlPatterns: [URL_PATTERN],
   },
 
   canHandle(url: string): boolean {
     return URL_RE.test(url);
+  },
+
+  // API-key login only (no website form): the paid API hands out direct links.
+  login(ctx, account) {
+    return loginOrInvalid(async () => {
+      const info = await apiPost<ApiUserInfo>(ctx, "user/info.cgi", account.password, "");
+      checkApiError(info);
+      const premium = info.offer !== undefined && Number(info.offer) !== 0;
+      return {
+        valid: true,
+        premium,
+        expiresAt: premium ? parseUtcDateTime(info.subscription_end) : undefined,
+        // The API key doubles as the premium marker: only paid keys may download via the API.
+        session: premium ? account.password : undefined,
+      };
+    });
   },
 
   async checkOnline(ctx, url) {
@@ -169,11 +248,26 @@ export default defineHosterPlugin({
     return { state: "unknown" };
   },
 
-  async resolveDownload(ctx, url) {
+  async resolveDownload(ctx, url, account) {
     const parsed = parseUrl(url);
     if (!parsed) {
       throw new Error("invalid 1fichier url");
     }
+    if (account?.session !== undefined) {
+      // Premium: the API trades the file for a direct link, no countdown and no captcha.
+      const token = await apiPost<ApiToken>(
+        ctx,
+        "download/get_token.cgi",
+        account.session,
+        JSON.stringify({ url: `https://${parsed.host}/?${parsed.fileId}`, pass: null, no_ssl: 0 }),
+      );
+      checkApiError(token);
+      if (!token.url) {
+        throw new Error(token.message ?? "1fichier api returned no download url");
+      }
+      return { url: token.url };
+    }
+
     const pageUrl = `https://${parsed.host}/?${parsed.fileId}&lg=en`;
     const resp = await ctx.http.fetch(pageUrl, {
       headers: { Cookie: "LG=en" },

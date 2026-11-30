@@ -1,5 +1,7 @@
-import { decodeHtmlEntities, parseJsonObject } from "../../lib/common.ts";
+import { decodeHtmlEntities, parseJsonObject, parseUtcDateTime } from "../../lib/common.ts";
+import { loginOrInvalid } from "../../lib/multihost.ts";
 import {
+  accountError,
   blockedError,
   defineHosterPlugin,
   type HostContext,
@@ -9,7 +11,50 @@ import {
 const HOSTS = "(?:nitroflare\\.com|nitroflare\\.net|nitro\\.download)";
 const URL_PATTERN = `^https?://(?:www\\.)?${HOSTS}/(?:view|watch)/([A-Za-z0-9]+)(?:/[^?#]*)?(?:[?#].*)?$`;
 const URL_RE = new RegExp(URL_PATTERN, "i");
+const API_BASE = "https://nitroflare.com/api/v2";
 const MAX_WAIT_SECS = 600;
+
+interface ApiEnvelope<T> {
+  readonly type?: string;
+  readonly message?: string;
+  readonly code?: number;
+  readonly result?: T;
+}
+
+interface KeyInfo {
+  readonly status?: string;
+  readonly trafficLeft?: number;
+  readonly trafficMax?: number;
+  readonly expiryDate?: string | number;
+}
+
+interface DownloadLink {
+  readonly url?: string;
+}
+
+/** API error codes: 8 = rejected login, 12 = captcha gate; a daily cap clears by itself, so it stays plain. */
+function apiFailure(data: ApiEnvelope<unknown>, action: string): Error {
+  const message = data.message ?? `nitroflare ${action} failed`;
+  if (data.code === 8) {
+    return accountError("invalid", message);
+  }
+  if (data.code === 12) {
+    // shortcut: the API captcha is a site-side bot gate; report it instead of solving it here.
+    return new Error("nitroflare api demands a captcha");
+  }
+  return new Error(message);
+}
+
+async function apiGet<T>(ctx: HostContext, path: string): Promise<ApiEnvelope<T>> {
+  const resp = await ctx.http.fetch(`${API_BASE}/${path}`);
+  if (isChallenge(resp)) {
+    throw blockedError();
+  }
+  if (resp.status < 200 || resp.status >= 300) {
+    throw new Error(`nitroflare api returned HTTP ${resp.status}`);
+  }
+  return parseJsonObject<ApiEnvelope<T>>(resp.text, "nitroflare api");
+}
 
 interface NitroFileEntry {
   readonly status?: string;
@@ -115,13 +160,40 @@ export default defineHosterPlugin({
   manifest: {
     id: "nitroflare",
     name: "NitroFlare",
-    version: "0.1.0",
+    version: "0.1.1",
     kind: "hoster",
     urlPatterns: [URL_PATTERN],
   },
 
   canHandle(url: string): boolean {
     return URL_RE.test(url);
+  },
+
+  // Email + premium key through the API; only a paid, unexpired key keeps the session.
+  login(ctx, account) {
+    return loginOrInvalid(async () => {
+      const data = await apiGet<KeyInfo>(
+        ctx,
+        `getKeyInfo?user=${encodeURIComponent(account.username)}&premiumKey=${encodeURIComponent(account.password)}`,
+      );
+      if (typeof data.code === "number") {
+        throw apiFailure(data, "login");
+      }
+      const info = data.result;
+      if (!info) {
+        throw new Error("nitroflare api returned no key info");
+      }
+      const active = info.status?.toLowerCase() === "active";
+      const expiry = info.expiryDate === undefined ? "" : String(info.expiryDate);
+      const premium = active && expiry.length > 0 && expiry !== "0";
+      return {
+        valid: true,
+        premium,
+        expiresAt: premium ? parseUtcDateTime(expiry) : undefined,
+        trafficLeftBytes: typeof info.trafficLeft === "number" ? info.trafficLeft : undefined,
+        session: premium ? account.password : undefined,
+      };
+    });
   },
 
   async checkOnline(ctx, url) {
@@ -147,10 +219,25 @@ export default defineHosterPlugin({
     };
   },
 
-  async resolveDownload(ctx, url) {
+  async resolveDownload(ctx, url, account) {
     const fileId = extractFileId(url);
     if (!fileId) {
       throw new Error("invalid nitroflare url");
+    }
+    if (account?.session !== undefined) {
+      // Premium: the API trades user + key for a direct link, no timer and no captcha.
+      const data = await apiGet<DownloadLink>(
+        ctx,
+        `getDownloadLink?user=${encodeURIComponent(account.username)}&premiumKey=${encodeURIComponent(account.session)}&file=${encodeURIComponent(fileId)}`,
+      );
+      if (typeof data.code === "number") {
+        throw apiFailure(data, "download");
+      }
+      const direct = data.result?.url;
+      if (!direct) {
+        throw new Error("nitroflare api returned no download url");
+      }
+      return { url: direct };
     }
     const info = await fetchFileInfo(ctx, fileId);
     if (!info.found) {

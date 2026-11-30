@@ -1,0 +1,39 @@
+[
+  {
+    "method": "POST",
+    "url": "https://api.1fichier.com/v1/user/info.cgi",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":\"OK\",\"email\":\"sample@example.invalid\",\"offer\":1,\"subscription_end\":\"2027-01-01 00:00:00\",\"cdn\":0,\"use_cdn\":0}"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.1fichier.com/v1/user/info.cgi",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":\"OK\",\"email\":\"sample@example.invalid\",\"offer\":0,\"cdn\":0,\"use_cdn\":0}"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.1fichier.com/v1/user/info.cgi",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"message\":\"No such user #1\",\"status\":\"KO\"}"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.1fichier.com/v1/download/get_token.cgi",
+    "bodyContains": ["\"url\":\"https://1fichier.com/?samplefile01\""],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":\"OK\",\"url\":\"https://download.example.invalid/dl/AAAAAAAA/sample-archive.zip\"}"
+  }
+]
