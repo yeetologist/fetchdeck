@@ -8301,3 +8301,92 @@ async fn streamflash_resolves_video_source() {
         .expect("streamflash offline");
     assert_eq!(offline.state, OnlineState::Offline);
 }
+
+#[tokio::test]
+async fn akirabox_uploadzap_resolve_with_captcha() {
+    let host = catalog_host(
+        &["akirabox"],
+        &plugin_replay("hosters/akirabox/replay.json"),
+    )
+    .await;
+    accept_captchas(&host);
+
+    let online = host
+        .check_online("https://uploadzap.com/SAMPLEZP/file")
+        .await
+        .expect("uploadzap check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-zap.bin"));
+    assert_eq!(online.size_bytes, Some(2_621_440));
+
+    let resolved = host
+        .resolve_download("https://uploadzap.com/SAMPLEZP/file")
+        .await
+        .expect("uploadzap resolve");
+    assert_eq!(
+        resolved.url,
+        "https://dl.example.invalid/uploadzap/SAMPLEZP/sample-zap.bin"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample-zap.bin"));
+
+    let offline = host
+        .check_online("https://uploadzap.com/MISSINGZP/file")
+        .await
+        .expect("uploadzap offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn akirabox_upload_city_preview_resolve() {
+    let host = catalog_host(
+        &["akirabox"],
+        &plugin_replay("hosters/akirabox/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://www.upload.city/SAMPLECITY/preview")
+        .await
+        .expect("upload.city check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-city.zip"));
+    assert_eq!(online.size_bytes, Some(92_274_688));
+
+    let resolved = host
+        .resolve_download("https://www.upload.city/SAMPLECITY/preview")
+        .await
+        .expect("upload.city resolve");
+    assert_eq!(
+        resolved.url,
+        "https://dl.example.invalid/uploadcity/SAMPLECITY/sample-city.zip"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample-city.zip"));
+}
+
+#[tokio::test]
+async fn pless_gallery_decrypts_images() {
+    let host = catalog_host(
+        &["pless-gallery"],
+        &plugin_replay("decrypters/pless-gallery/replay.json"),
+    )
+    .await;
+
+    let decrypted = host
+        .decrypt_links("https://www.pless.pl/galeria/1/1")
+        .await
+        .expect("pless decrypt");
+    assert_eq!(decrypted.package_name.as_deref(), Some("Sample Title"));
+    assert_eq!(decrypted.links.len(), 2);
+    assert_eq!(
+        decrypted.links[0].url,
+        "https://gal.pless.pl/2011/2011-02-24/slides/1.JPG"
+    );
+    assert_eq!(decrypted.links[0].filename.as_deref(), Some("1.JPG"));
+    assert_eq!(
+        decrypted.links[1].url,
+        "https://gal.pless.pl/2011/2011-02-24/slides/2.JPG"
+    );
+
+    let missing = host.decrypt_links("https://www.pless.pl/galeria/9/9").await;
+    assert!(missing.is_err(), "expected a 404 gallery to fail");
+}

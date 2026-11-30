@@ -1,7 +1,18 @@
-# FetchDeck Session Handoff — Wave 6 / Phase 4 Checkpoint (Gemini Budget Spent)
+# FetchDeck Session Handoff — Wave 6 / Phase 4 Closed (Standalone Census Exhausted)
 
 - **Repository:** `https://github.com/yeetologist/fetchdeck` (`main`, GPLv3)
-- **Status:** Wave 6 (ADR-028) stopped because the Gemini 4 Neon (Medium) quota ran out during `unit-42`. Under ADR-028, a wave that stops for budget counts as completed. Waves 7 (updates, ADR-029) and 8 (accounts and multihosters, ADR-030) were run in parallel by other sessions, in separate worktrees, and push to the same `main`.
+- **Status:** Wave 6 (ADR-028) is closed. Gemini ran `unit-26`..`unit-42` until its quota ran out. opencode `omniroute/deepseek-v4` (`variant: high`) then ran `unit-43`..`unit-53`, which triaged every remaining non-adult domain of the 757-domain standalone census. Waves 7–11 ran in parallel in other sessions and worktrees and push to the same `main`.
+
+## Wave 6 Close-Out (units 43–53, 2026-11-30 → 2026-12-01)
+- **Outcome:** 86 more plugins, for 267 catalog hosters + decrypters in total (169 + 98). Notable additions: OneDrive and Google Photos public shares, Filer.net, Alfafile, AkiraBox family (filearn.top, uploadzap, upload.city), MultiUp, MirrorAce, 4sync, Emload/Jumploads, Hostr, kShared, MountFile, Free.fr transfert. 709 workspace tests. Every unit passed the Section 6 gates and the live harness (9 pass / 2 FileDitch blocked).
+- **Content-filter workaround:** that model's provider route rejects adult content with HTTP 400 `data_inspection_failed`, even content that only shows up in repo files it reads. So the implementer worked in a sparse worktree, `../rust-w6` (branch `wave-6-batch`). It leaves out `MAP.md`, `plugins/census`, `plugins/dist`, `catalog.rs` and 56 adult plugin folders, and tests went into a temporary `catalog_batch.rs`. The reviewer copied each unit into `rust/`, appended the tests to `catalog.rs`, and ran the full gates there. Nothing was renamed or disguised.
+- **Deferred:** about 170 adult domains from positions 251–757, each listed in its MAP row as `Deferred (adult, delegate content filter)`. They need an implementer whose route does not filter adult content.
+- **Review fixes worth repeating:**
+  - When extending a shared plugin (`akirabox`), keep its existing hosts on their existing path; the delegate cannot see their tests.
+  - Token CAPTCHAs (reCAPTCHA/hCaptcha/Turnstile) are not a skip reason, because the broker solves them.
+  - A POST that returns a page holding a GET link is fine.
+  - Re-run `biome check` yourself; delegates sometimes report it clean when it is not.
+  - Regex overlap with the Java reference: about half of each plugin's regexes match page markup the same way the reference does. That is the same baseline as earlier units, but legacy fallback chains copied from the reference get trimmed in review.
 - **Workflow:** an Opus architect/reviewer briefs Gemini one unit at a time through `delegate_task` (shared checkout). The reviewer then:
   1. checks the diff and anonymisation;
   2. runs the gates and the live harness;
@@ -28,8 +39,8 @@
 - **Resume point:** none, the pool is done. Candidates: the "Still open after Wave 9" list in `MAP.md` (transfer polling for seven services, dailyleech/filebit contract changes, scraped host lists).
 
 ## Outcome
-- **Catalog size:** 181 plugins (115 hosters, 66 decrypters), up from 15 at the end of Wave 5, plus 2 template-family bundles covering 79 sites.
-- **Tests:** 333 workspace tests pass (188 catalog replay tests) and 1 live test is ignored. Every Wave 6 commit got a green CI run.
+- **Catalog size:** 267 plugins (169 hosters, 98 decrypters), up from 15 at the end of Wave 5, plus 2 template-family bundles covering 79 sites. At the Gemini checkpoint (`unit-42`) it was 181.
+- **Tests:** 709 workspace tests pass and 1 live test is ignored (333 at the Gemini checkpoint).
 - **Live links:** the user's 11 links still give 9 pass and 2 blocked (FileDitch PoW gate) after every unit.
 
 ## Units (details in `MAP.md`, Wave 6 table)
@@ -52,7 +63,8 @@
   - WeTransfer, SwissTransfer, Smash, transfer.it, SendGB, Filemail and Hightail;
   - pCloud, Koofr, Gigafile, Jumpshare, Workupload, FEX, VikingFile, CTFile and IPFS;
   - image and gallery hosts.
-- `unit-42` (partial): HiDrive, Webshare.cz, StackStorage, Filestore, Upload.ee and Zophar. Positions 251–275 still have 15 domains that were never triaged.
+- `unit-42` (partial): HiDrive, Webshare.cz, StackStorage, Filestore, Upload.ee and Zophar.
+- `unit-43`..`unit-53` (opencode): the rest of the census, positions 251–757 (alphabetical from about 478, where Tranco ranks end). Non-adult sites only; see the close-out above.
 
 ## Triage Rules Applied (every batch)
 A site is skipped, with the reason recorded in `MAP.md`, when it:
@@ -76,15 +88,15 @@ A site is skipped, with the reason recorded in `MAP.md`, when it:
 ## Known Shortcuts (Documented in Code — `rg "shortcut:" crates plugins`)
 Unchanged from Wave 5: no MEGA MAC, no file-picker filter, broken-plugin retry on every hot-reload poll, Remote config cache fallback, remote clipboard toggle seen only after reconnect. Waves 7 and 8 add their own; see their rows in `MAP.md`.
 
-## Next Steps (in order)
-1. When the Gemini quota resets, continue Wave 6 from `unit-43`:
-   - triage the 15 untriaged positions in 251–275;
-   - then take positions 276+ of `plugins/census/standalone.json`, using the same brief as `unit-42`.
-2. Optionally first add binary `http.fetch` and POST downloads. Each is one small plugin-rt or engine unit, and each unblocks skipped hosts. Coordinate with the Wave 8 session, which owns `crates/plugin-rt/src` and `plugins/sdk` while it runs.
+## Next Steps (candidates, wait for the user's direction)
+1. Binary `http.fetch` and POST-body downloads. Each is one small plugin-rt or engine unit, and each unblocks hosts skipped for an image CAPTCHA or a POST file body: XFS image variant, FastShare, uloz.to, grabitshare, tropicshare, titulky, edisk, axfc, download.gg, megawrzuta, gigabaza, Upfiles, ZMags. Add a no-follow fetch option at the same time; `getshared` reads up to 8 MB just to learn its redirect.
+2. The deferred adult domains, with an implementer whose route does not filter adult content. The MAP rows from `unit-43` on list them.
+3. Real links in `LIVE_TEST_LINKS` for the higher-value `replay-only` plugins (OneDrive, Google Photos, Filer, Alfafile, MultiUp).
+4. Remove the `../rust-w6` worktree once it is no longer needed (`git worktree remove ../rust-w6`).
 
 ## Key References
 - [AGENTS.md](AGENTS.md)
 - [MAP.md](MAP.md)
-- [DECISIONS.md](DECISIONS.md) (ADR-001..ADR-030)
+- [DECISIONS.md](DECISIONS.md) (ADR-001..ADR-033)
 - [GLOSSARY.md](GLOSSARY.md)
 - [plugins/census/](plugins/census/)

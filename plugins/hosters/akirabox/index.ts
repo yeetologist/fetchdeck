@@ -13,17 +13,29 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const HOSTS = "(?:akirabox\\.(?:com|to)|filearn\\.top)";
-const URL_PATTERN = `^https?://(?:www\\.)?${HOSTS}/([A-Za-z0-9]+)/file(?:[/?#].*)?$`;
+const HOSTS = "(?:akirabox\\.(?:com|to)|filearn\\.top|uploadzap\\.com|upload\\.city)";
+const URL_PATTERN = `^https?://(?:www\\.)?${HOSTS}/([A-Za-z0-9]+)/(?:file|preview)(?:[/?#].*)?$`;
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
-/** filearn.top runs the same software without the akirabox.com file API. */
-function isFilearn(rawUrl: string): boolean {
-  return /^https?:\/\/(?:www\.)?filearn\.top\//i.test(rawUrl);
+/**
+ * These run the same software without the akirabox.com file API, so their link check reads the
+ * page instead.
+ */
+function isWebsiteOnly(rawUrl: string): boolean {
+  return /^https?:\/\/(?:www\.)?(?:filearn\.top|uploadzap\.com|upload\.city)\//i.test(rawUrl);
 }
 
 function originOf(rawUrl: string): string {
-  return isFilearn(rawUrl) ? "https://www.filearn.top" : "https://www.akirabox.com";
+  const host = /^https?:\/\/(?:www\.)?([^/?#]+)/i.exec(rawUrl)?.[1].toLowerCase();
+  if (!host || host.startsWith("akirabox.")) {
+    return "https://www.akirabox.com";
+  }
+  return `https://www.${host}`;
+}
+
+/** upload.city shares links as `/preview`; the file page is `/file`. */
+function filePageUrl(rawUrl: string): string {
+  return rawUrl.replace(/\/preview(?=$|[?#])/i, "/file");
 }
 
 interface ApiFileInfo {
@@ -114,8 +126,8 @@ export default defineHosterPlugin({
   },
 
   async checkOnline(ctx, url) {
-    if (isFilearn(url)) {
-      const page = await ctx.http.fetch(url);
+    if (isWebsiteOnly(url)) {
+      const page = await ctx.http.fetch(filePageUrl(url));
       if (isChallenge(page)) {
         throw blockedError();
       }
@@ -166,7 +178,7 @@ export default defineHosterPlugin({
       throw new Error("invalid akirabox url");
     }
 
-    const page = await ctx.http.fetch(url);
+    const page = await ctx.http.fetch(filePageUrl(url));
     if (isChallenge(page)) {
       throw blockedError();
     }
@@ -239,7 +251,7 @@ export default defineHosterPlugin({
           "X-Requested-With": "XMLHttpRequest",
           "X-CSRF-TOKEN": csrf,
           Cookie: `rqf=${fid}`,
-          Origin: "https://www.akirabox.com",
+          Origin: originOf(url),
           Referer: pageUrl,
         },
         body: "",

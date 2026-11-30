@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.pless.pl/galeria/1/1",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Sample Title</title></head><body><section class=\"display\"><div class=\"suwnica\"><div class=\"item\" id=\"1\" data-url=\"https://gal.pless.pl/2011/2011-02-24/slides/1.JPG\" title=\"Sample Title\" autor=\"Sample Author\"></div><div class=\"item\" id=\"2\" data-url=\"https://gal.pless.pl/2011/2011-02-24/slides/2.JPG\" title=\"Sample Title\" autor=\"Sample Author\"></div><div class=\"item\" id=\"2b\" data-url=\"https://gal.pless.pl/2011/2011-02-24/slides/2.JPG\" title=\"Sample Title\" autor=\"Sample Author\"></div></div><a class=\"mini preload\" href=\"/galeria/1/?p=2\" data-img-src=\"https://gal.pless.pl/2011/2011-02-24/thumbs/1.JPG\"></a></section></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.pless.pl/galeria/9/9",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>404</title></head><body><p>Nie znaleziono galerii.</p></body></html>"
+  }
+]

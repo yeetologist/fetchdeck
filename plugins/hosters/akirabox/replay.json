@@ -102,5 +102,90 @@
       "content-type": "application/json"
     },
     "text": "{\"download_link\":\"https://dl.example.invalid/filearn/SAMPLEID/filearn-sample.bin\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://uploadzap.com/SAMPLEZP/file",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><span class=\"text-break h3 mb-2\">sample-zap.bin</span><p><span> Size : </span>2.5 MB</p><form method=\"POST\" action=\"/SAMPLEZP/file\"><input type=\"hidden\" name=\"method\" value=\"download\"><button type=\"submit\">Continue</button></form></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://uploadzap.com/MISSINGZP/file",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><h1>File not found</h1></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://uploadzap.com/SAMPLEZP/file",
+    "bodyContains": ["method=download"],
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><form id=\"down_2Form\" method=\"POST\" action=\"/SAMPLEZP/file\"><input type=\"hidden\" name=\"step\" value=\"two\"></form><script>const downloadConfig = {\"captcha\":1};</script><div class=\"h-captcha\" data-sitekey=\"sample-hcaptcha-key\"></div></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://uploadzap.com/SAMPLEZP/file",
+    "bodyContains": ["step=two", "h-captcha-response=SOLVED_TOKEN"],
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><meta name=\"csrf-token\" content=\"SAMPLE_CSRF\"></head><body></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://www.uploadzap.com/SAMPLEZP/file/generate",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"download_link\":\"https://dl.example.invalid/uploadzap/SAMPLEZP/sample-zap.bin\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.upload.city/SAMPLECITY/file",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><span class=\"text-break h3 mb-2\">sample-city.zip</span><p><span> Size : </span>88 MB</p><form method=\"POST\" action=\"/SAMPLECITY/file\"><input type=\"hidden\" name=\"method\" value=\"free\"><button type=\"submit\">Continue</button></form></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://www.upload.city/SAMPLECITY/file",
+    "bodyContains": ["method=free"],
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><form id=\"down_2Form\" method=\"POST\" action=\"/SAMPLECITY/file\"><input type=\"hidden\" name=\"step\" value=\"two\"></form><script>const downloadConfig = {\"captcha\":0};</script></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://www.upload.city/SAMPLECITY/file",
+    "bodyContains": ["step=two"],
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><meta name=\"csrf-token\" content=\"SAMPLE_CSRF\"></head><body></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://www.upload.city/SAMPLECITY/file/generate",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"download_link\":\"https://dl.example.invalid/uploadcity/SAMPLECITY/sample-city.zip\"}"
   }
 ]
