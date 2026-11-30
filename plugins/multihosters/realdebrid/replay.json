@@ -1,0 +1,62 @@
+[
+  {
+    "method": "GET",
+    "url": "https://api.real-debrid.com/rest/1.0/user",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"id\":1000001,\"username\":\"sample-user\",\"email\":\"user@example.com\",\"points\":100,\"locale\":\"en\",\"avatar\":\"\",\"type\":\"premium\",\"premium\":2592000,\"expiration\":\"2027-01-01T00:00:00.000Z\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.real-debrid.com/rest/1.0/hosts/domains",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "[\"example.com\",\"example.net\",\"files.example.org\"]"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.real-debrid.com/rest/1.0/unrestrict/link",
+    "bodyContains": ["link=https%3A%2F%2Fexample.com%2Ffile%2FAAAAAAAA"],
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"id\":\"ABCDEF123456\",\"filename\":\"sample-file.bin\",\"mimeType\":\"application/octet-stream\",\"filesize\":4096,\"link\":\"https://example.com/file/AAAAAAAA\",\"host\":\"example.com\",\"chunks\":16,\"crc\":1,\"download\":\"https://download.example.invalid/d/ABCDEF123456/sample-file.bin\",\"streamable\":0}"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.real-debrid.com/rest/1.0/unrestrict/link",
+    "bodyContains": ["link=https%3A%2F%2Fexample.net%2Ffile%2FDOWN0001"],
+    "status": 503,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"error\":\"hoster_unavailable\",\"error_code\":19}"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.real-debrid.com/rest/1.0/unrestrict/link",
+    "bodyContains": ["link=https%3A%2F%2Funknown.example%2Ffile%2FUNSUP001"],
+    "status": 503,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"error\":\"hoster_unsupported\",\"error_code\":16}"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.real-debrid.com/rest/1.0/unrestrict/link",
+    "bodyContains": ["link=https%3A%2F%2Fexample.com%2Ffile%2FGONE0001"],
+    "status": 503,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body>Service Unavailable</body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.real-debrid.com/rest/1.0/user",
+    "status": 401,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"error\":\"bad_token\",\"error_code\":8}"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.real-debrid.com/rest/1.0/unrestrict/link",
+    "status": 401,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"error\":\"bad_token\",\"error_code\":8}"
+  }
+]
