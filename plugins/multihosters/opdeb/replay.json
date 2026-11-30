@@ -1,0 +1,51 @@
+[
+  {
+    "method": "GET",
+    "url": "https://opdeb.com/apiv1/account?key=FAKEKEY0000",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"account\":{\"0\":{\"username\":\"sample-user\",\"plan_name\":\"Premium\",\"plan_expire\":1798761600,\"account_create\":1700000000,\"ip_linked\":\"1.2.3.4\"}}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://opdeb.com/apiv1/hosters?key=FAKEKEY0000",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"hosters\":[{\"name\":\"example.com\",\"status\":\"Online\",\"premium_maxlinks_limit_per_day\":\"∞\"},{\"name\":\"ex.example.com\",\"status\":\"Online\",\"premium_maxlinks_limit_per_day\":\"∞\"},{\"name\":\"down.example\",\"status\":\"down\",\"downsincedate\":\"2026-01-01\"}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://opdeb.com/apiv1/generator?key=FAKEKEY0000&link=https%3A%2F%2Fexample.com%2Ffile%2FAAAAAAAA",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"generator\":{\"0\":{\"link\":\"https://download.example.invalid/dl/ABC123/sample-file.bin\"}}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://opdeb.com/apiv1/generator?key=FAKEKEY0000&link=https%3A%2F%2Fexample.net%2Ffile%2FDOWN0001",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"message\":\"GEN_LIMIT\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://opdeb.com/apiv1/account?key=BADKEY00000",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"message\":\"AUTH_KEY_BAD\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://opdeb.com/apiv1/hosters?key=BADKEY00000",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"message\":\"AUTH_KEY_BAD\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://opdeb.com/apiv1/generator?key=BADKEY00000&link=https%3A%2F%2Fexample.com%2Ffile%2FAAAAAAAA",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"message\":\"AUTH_KEY_BAD\"}"
+  }
+]

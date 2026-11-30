@@ -1,0 +1,51 @@
+[
+  {
+    "method": "GET",
+    "url": "https://neodebrid.com/api/v2/login?email=sample-user&password=sample-pass",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"status\":\"success\",\"api_token\":\"FAKETOKEN0000\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://neodebrid.com/api/v2/info?token=FAKETOKEN0000",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"status\":\"success\",\"timestamp\":1798761600,\"traffic_left\":\"Unlimited\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://neodebrid.com/api/v2/status",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"result\":[{\"host\":\"example.com\",\"status\":\"Online\"},{\"host\":\"ex.example.com\",\"status\":\"Online\"},{\"host\":\"down.example\",\"status\":\"Offline\"}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://neodebrid.com/api/v2/download?token=FAKETOKEN0000&link=https%3A%2F%2Fexample.com%2Ffile%2FAAAAAAAA",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"status\":\"success\",\"download\":\"https://download.example.invalid/dl/ABC123/sample-file.bin\",\"filename\":\"sample-file.bin\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://neodebrid.com/api/v2/download?token=FAKETOKEN0000&link=https%3A%2F%2Fexample.net%2Ffile%2FDOWN0001",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"status\":\"error\",\"reason\":\"Filehost not supported\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://neodebrid.com/api/v2/login?email=sample-user&password=BADPASS0000",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"status\":\"error\",\"reason\":\"Wrong credentials\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://neodebrid.com/api/v2/info?token=EXPIREDTOKEN",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"status\":\"error\",\"reason\":\"Token not found.\"}"
+  }
+]

@@ -1,0 +1,66 @@
+[
+  {
+    "method": "POST",
+    "url": "https://api.mydebrid.com/v1/login",
+    "bodyContains": ["username=sample-user", "password=sample-pass"],
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"success\":true,\"token\":\"FAKETOKEN0000\"}"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.mydebrid.com/v1/account-status",
+    "bodyContains": ["token=FAKETOKEN0000"],
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"success\":true,\"accountType\":\"premium\",\"expiryDate\":\"01-01-2027\",\"remainingTraffic\":1234567890}"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.mydebrid.com/v1/get-hosts",
+    "bodyContains": ["token=FAKETOKEN0000"],
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"success\":true,\"hosts\":[{\"name\":\"example.com\",\"dailyLimit\":\"unlimited\",\"remaining\":\"unlimited\",\"maxChunks\":1,\"resumable\":true,\"maxDownloads\":-1},{\"name\":\"example.net\",\"dailyLimit\":\"unlimited\",\"remaining\":\"unlimited\",\"maxChunks\":1,\"resumable\":true,\"maxDownloads\":-1}]}"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.mydebrid.com/v1/get-download-url",
+    "bodyContains": ["token=FAKETOKEN0000", "fileUrl=https%3A%2F%2Fexample.com%2Ffile%2FAAAAAAAA"],
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"success\":true,\"downloadUrl\":\"https://download.example.invalid/dl/ABC123/sample-file.bin\"}"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.mydebrid.com/v1/get-download-url",
+    "bodyContains": ["token=FAKETOKEN0000", "fileUrl=https%3A%2F%2Fexample.net%2Ffile%2FDOWN0001"],
+    "status": 400,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"success\":false,\"error\":\"LIMIT_EXCEEDED\"}"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.mydebrid.com/v1/get-download-url",
+    "bodyContains": ["token=FAKETOKEN0000", "fileUrl=https%3A%2F%2Fexample.org%2Ffile%2FSLOW0001"],
+    "status": 400,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"success\":false,\"error\":\"HOST_UNAVAILABLE\"}"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.mydebrid.com/v1/login",
+    "bodyContains": ["password=BADPASS0000"],
+    "status": 400,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"success\":false,\"error\":\"INVALID_CREDENTIALS\"}"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.mydebrid.com/v1/account-status",
+    "bodyContains": ["token=EXPIREDTOKEN"],
+    "status": 400,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"success\":false,\"error\":\"INVALID_TOKEN\"}"
+  }
+]

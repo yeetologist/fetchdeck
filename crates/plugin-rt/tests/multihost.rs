@@ -872,3 +872,247 @@ async fn linksvip_stored_session_skips_login() {
         .expect("resolve");
     assert_eq!(resolved.url, DL_URL);
 }
+
+// MyDebrid takes username + password, trades them for a token and keeps that token as the session.
+#[tokio::test]
+async fn mydebrid_login_reports_premium_and_hosts() {
+    let host = multihost_host("mydebrid", replay("mydebrid/replay.json")).await;
+    let info = host
+        .login("mydebrid", "acc-1", &token("sample-pass"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(true));
+    assert_eq!(info.expires_at, Some(1_798_761_600_000));
+    assert_eq!(info.traffic_left_bytes, Some(1_234_567_890));
+    assert_eq!(info.session.as_deref(), Some("FAKETOKEN0000"));
+    for domain in ["example.com", "example.net"] {
+        assert!(info.hosts.contains(&domain.to_owned()), "{:?}", info.hosts);
+    }
+}
+
+#[tokio::test]
+async fn mydebrid_resolves_download_url() {
+    let host = multihost_host("mydebrid", replay("mydebrid/replay.json")).await;
+    let resolved = host
+        .resolve_download_with("mydebrid", OK_URL, "acc-1", &token("sample-pass"))
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, DL_URL);
+    assert_eq!(resolved.filename, None);
+}
+
+#[tokio::test]
+async fn mydebrid_bad_password_is_invalid() {
+    // The bad-credential answers: the rejected login and the rejected session.
+    let host = only("mydebrid", |r| {
+        r.text.contains("INVALID_CREDENTIALS") || r.text.contains("INVALID_TOKEN")
+    })
+    .await;
+    let info = host
+        .login("mydebrid", "acc-1", &token("BADPASS0000"))
+        .await
+        .expect("login");
+    assert!(!info.valid);
+    assert_eq!(
+        resolve_kind(&host, "mydebrid", "BADPASS0000", OK_URL).await,
+        AccountErrorKind::Invalid
+    );
+}
+
+#[tokio::test]
+async fn mydebrid_host_limit_or_down_is_host_unavailable() {
+    let host = multihost_host("mydebrid", replay("mydebrid/replay.json")).await;
+    check_host_errors(&host, "mydebrid", "sample-pass", &[DOWN_URL, SLOW_URL]).await;
+}
+
+/// A stored session must resolve without any login request (the replay has only the download URL call).
+#[tokio::test]
+async fn mydebrid_stored_session_skips_login() {
+    let host = only("mydebrid", |r| r.url.ends_with("/get-download-url")).await;
+    let creds = Credentials {
+        username: "sample-user".to_owned(),
+        password: "sample-pass".to_owned(),
+        session: Some("FAKETOKEN0000".to_owned()),
+    };
+    let resolved = host
+        .resolve_download_with("mydebrid", OK_URL, "acc-1", &creds)
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, DL_URL);
+}
+
+// NeoDebrid takes e-mail + password, returns an API token and keeps it as the session.
+#[tokio::test]
+async fn neodebrid_login_reports_premium_and_hosts() {
+    let host = multihost_host("neodebrid", replay("neodebrid/replay.json")).await;
+    let info = host
+        .login("neodebrid", "acc-1", &token("sample-pass"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(true));
+    assert_eq!(info.expires_at, Some(1_798_761_600_000));
+    assert_eq!(info.session.as_deref(), Some("FAKETOKEN0000"));
+    for domain in ["example.com", "ex.example.com"] {
+        assert!(info.hosts.contains(&domain.to_owned()), "{:?}", info.hosts);
+    }
+    // Offline hosts are dropped from the account's host list.
+    assert!(!info.hosts.contains(&"down.example".to_owned()));
+}
+
+#[tokio::test]
+async fn neodebrid_resolves_download_link() {
+    let host = multihost_host("neodebrid", replay("neodebrid/replay.json")).await;
+    let resolved = host
+        .resolve_download_with("neodebrid", OK_URL, "acc-1", &token("sample-pass"))
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, DL_URL);
+    assert_eq!(resolved.filename.as_deref(), Some("sample-file.bin"));
+}
+
+#[tokio::test]
+async fn neodebrid_bad_password_is_invalid() {
+    let host = only("neodebrid", |r| r.text.contains("Wrong credentials")).await;
+    let info = host
+        .login("neodebrid", "acc-1", &token("BADPASS0000"))
+        .await
+        .expect("login");
+    assert!(!info.valid);
+    assert_eq!(
+        resolve_kind(&host, "neodebrid", "BADPASS0000", OK_URL).await,
+        AccountErrorKind::Invalid
+    );
+}
+
+#[tokio::test]
+async fn neodebrid_unsupported_host_is_host_unavailable() {
+    let host = multihost_host("neodebrid", replay("neodebrid/replay.json")).await;
+    check_host_errors(&host, "neodebrid", "sample-pass", &[DOWN_URL]).await;
+}
+
+/// A stored session must resolve without any login request (the replay has only the download call).
+#[tokio::test]
+async fn neodebrid_stored_session_skips_login() {
+    let host = only("neodebrid", |r| r.url.contains("/api/v2/download")).await;
+    let creds = Credentials {
+        username: "sample-user".to_owned(),
+        password: "sample-pass".to_owned(),
+        session: Some("FAKETOKEN0000".to_owned()),
+    };
+    let resolved = host
+        .resolve_download_with("neodebrid", OK_URL, "acc-1", &creds)
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, DL_URL);
+}
+
+// Opdeb takes the API key in the password field and puts it in every URL, so it keeps no session.
+#[tokio::test]
+async fn opdeb_login_reports_premium_and_hosts() {
+    let host = only("opdeb", |r| !r.url.contains("BADKEY00000")).await;
+    let info = host
+        .login("opdeb", "acc-1", &token("FAKEKEY0000"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(true));
+    assert_eq!(info.expires_at, Some(1_798_761_600_000));
+    assert_eq!(info.session, None);
+    for domain in ["example.com", "ex.example.com"] {
+        assert!(info.hosts.contains(&domain.to_owned()), "{:?}", info.hosts);
+    }
+    // A host the API reports as down is not offered.
+    assert!(!info.hosts.contains(&"down.example".to_owned()));
+}
+
+#[tokio::test]
+async fn opdeb_resolves_generated_link() {
+    let host = only("opdeb", |r| !r.url.contains("BADKEY00000")).await;
+    let resolved = host
+        .resolve_download_with("opdeb", OK_URL, "acc-1", &token("FAKEKEY0000"))
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, DL_URL);
+    assert_eq!(resolved.filename, None);
+}
+
+#[tokio::test]
+async fn opdeb_bad_key_is_invalid() {
+    let host = only("opdeb", |r| r.url.contains("BADKEY00000")).await;
+    check_bad_key(&host, "opdeb", "BADKEY00000").await;
+}
+
+#[tokio::test]
+async fn opdeb_host_limit_is_host_unavailable() {
+    let host = only("opdeb", |r| !r.url.contains("BADKEY00000")).await;
+    check_host_errors(&host, "opdeb", "FAKEKEY0000", &[DOWN_URL]).await;
+}
+
+// Pliko.pl takes username + password and keeps the short-lived API key it returns as the session.
+#[tokio::test]
+async fn pliko_login_reports_premium_and_hosts() {
+    let host = multihost_host("pliko", replay("pliko/replay.json")).await;
+    let info = host
+        .login("pliko", "acc-1", &token("sample-pass"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(true));
+    assert!(info.expires_at.is_some_and(|at| at > 1_700_000_000_000));
+    assert_eq!(info.traffic_left_bytes, Some(123_456_789));
+    assert_eq!(info.session.as_deref(), Some("FAKETOKEN0000"));
+    for domain in ["example.com", "ex.example.com", "example.net"] {
+        assert!(info.hosts.contains(&domain.to_owned()), "{:?}", info.hosts);
+    }
+    // A host flagged as not currently working is not offered.
+    assert!(!info.hosts.contains(&"down.example".to_owned()));
+}
+
+#[tokio::test]
+async fn pliko_resolves_storage_link() {
+    let host = multihost_host("pliko", replay("pliko/replay.json")).await;
+    let resolved = host
+        .resolve_download_with("pliko", OK_URL, "acc-1", &token("sample-pass"))
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, DL_URL);
+    assert_eq!(resolved.filename.as_deref(), Some("sample-file.bin"));
+}
+
+#[tokio::test]
+async fn pliko_bad_password_is_invalid() {
+    let host = only("pliko", |r| r.text.contains("Invalid login or password")).await;
+    let info = host
+        .login("pliko", "acc-1", &token("BADPASS0000"))
+        .await
+        .expect("login");
+    assert!(!info.valid);
+    assert_eq!(
+        resolve_kind(&host, "pliko", "BADPASS0000", OK_URL).await,
+        AccountErrorKind::Invalid
+    );
+}
+
+#[tokio::test]
+async fn pliko_unsupported_host_is_host_unavailable() {
+    let host = multihost_host("pliko", replay("pliko/replay.json")).await;
+    check_host_errors(&host, "pliko", "sample-pass", &[DOWN_URL]).await;
+}
+
+/// A stored session must resolve without any login request (the replay has only `download.php`).
+#[tokio::test]
+async fn pliko_stored_session_skips_login() {
+    let host = only("pliko", |r| r.url.contains("/jd2/download.php")).await;
+    let creds = Credentials {
+        username: "sample-user".to_owned(),
+        password: "sample-pass".to_owned(),
+        session: Some("FAKETOKEN0000".to_owned()),
+    };
+    let resolved = host
+        .resolve_download_with("pliko", OK_URL, "acc-1", &creds)
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, DL_URL);
+}

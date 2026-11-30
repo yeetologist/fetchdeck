@@ -1,0 +1,48 @@
+[
+  {
+    "method": "POST",
+    "url": "https://pliko.pl/jd2/account.php",
+    "bodyContains": ["login=sample-user", "password=sample-pass"],
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"success\":true,\"status\":0,\"msg\":\"OK\",\"data\":{\"apikey\":\"FAKETOKEN0000\",\"premium\":true,\"trafficleft\":123456789,\"trafficmax\":10737418240,\"timeleft\":876543210,\"supportedhosts\":[{\"host\":\"example.com\",\"domains\":[\"ex.example.com\"],\"maxChunks\":1,\"maxDownloads\":8,\"resumable\":true,\"trafficleft\":10737418240,\"currently_working\":true},{\"host\":\"example.net\",\"domains\":[],\"maxChunks\":1,\"maxDownloads\":8,\"resumable\":true,\"trafficleft\":10737418240,\"currently_working\":true},{\"host\":\"down.example\",\"domains\":[],\"maxChunks\":0,\"resumable\":false,\"trafficleft\":0,\"currently_working\":false}]}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://pliko.pl/jd2/account.php?apikey=FAKETOKEN0000",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"success\":true,\"status\":0,\"msg\":\"OK\",\"data\":{\"apikey\":\"FAKETOKEN0000\",\"premium\":true,\"trafficleft\":123456789,\"trafficmax\":10737418240,\"timeleft\":876543210,\"supportedhosts\":[{\"host\":\"example.com\",\"domains\":[\"ex.example.com\"],\"maxChunks\":1,\"maxDownloads\":8,\"resumable\":true,\"trafficleft\":10737418240,\"currently_working\":true},{\"host\":\"example.net\",\"domains\":[],\"maxChunks\":1,\"maxDownloads\":8,\"resumable\":true,\"trafficleft\":10737418240,\"currently_working\":true}]}}"
+  },
+  {
+    "method": "POST",
+    "url": "https://pliko.pl/jd2/download.php",
+    "bodyContains": ["apikey=FAKETOKEN0000", "link=https%3A%2F%2Fexample.com%2Ffile%2FAAAAAAAA"],
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"success\":true,\"status\":0,\"msg\":\"OK\",\"data\":{\"job_id\":123,\"message\":\"Gotowe - pobieram z serwera PLIKO\",\"ready\":true,\"progress_percent\":100,\"direct_url\":\"https://download.example.invalid/dl/ABC123/sample-file.bin\",\"filename\":\"sample-file.bin\",\"filesize\":1073741824,\"resumable\":true,\"maxchunks\":1}}"
+  },
+  {
+    "method": "POST",
+    "url": "https://pliko.pl/jd2/download.php",
+    "bodyContains": ["apikey=FAKETOKEN0000", "link=https%3A%2F%2Fexample.net%2Ffile%2FDOWN0001"],
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"success\":false,\"status\":103,\"msg\":\"Nieobslugiwany serwis\"}"
+  },
+  {
+    "method": "POST",
+    "url": "https://pliko.pl/jd2/account.php",
+    "bodyContains": ["password=BADPASS0000"],
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"success\":false,\"status\":1,\"msg\":\"Invalid login or password\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://pliko.pl/jd2/account.php?apikey=EXPIREDTOKEN",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"success\":false,\"status\":4,\"msg\":\"API token invalid or expired\"}"
+  }
+]
