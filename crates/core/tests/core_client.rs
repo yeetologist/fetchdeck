@@ -531,3 +531,196 @@ async fn remove_finished_only_drops_completed_items() {
     assert_eq!(statuses(&core).await, [DownloadStatus::Failed]);
     assert!(dir.join("out/ok.bin").exists(), "files stay on disk");
 }
+
+#[tokio::test]
+async fn update_staged_and_download_properties_and_confirm_links() {
+    use fetchdeck_core::client::PropertiesUpdate;
+    use fetchdeck_core::linkgrabber::naming::FileType;
+
+    let base = file_server(HashMap::from([
+        ("/f/clip.part1.rar".to_owned(), body(100, 1)),
+        ("/f/clip.part2.rar".to_owned(), body(100, 2)),
+    ]))
+    .await;
+    let dir = temp_dir("props");
+    let core = open_core(&dir.join("q.db"), &dir.join("out"), None).await;
+    core.add_links(&format!("{base}/f/clip.part1.rar\n{base}/f/clip.part2.rar"))
+        .await
+        .expect("add");
+    let staged = core.link_grabber().await.expect("staged");
+    assert_eq!(staged.len(), 2);
+    let pkg_name = staged[0].package_name.clone();
+    let first_id = staged[0].id.clone();
+    let second_id = staged[1].id.clone();
+
+    // Reject path traversal filename.
+    let bad = core
+        .update_staged_properties(
+            &pkg_name,
+            Some(&first_id),
+            PropertiesUpdate {
+                package_name: "Renamed".into(),
+                download_folder: dir.join("custom").display().to_string(),
+                filename: Some("../evil.mp4".into()),
+                passwords: vec![],
+                auto_extract: None,
+            },
+        )
+        .await;
+    assert!(bad.is_err());
+
+    // Edit single link: renames package, folder, passwords, filename (updates file_type), and link auto_extract.
+    let custom_folder = dir.join("custom").display().to_string();
+    core.update_staged_properties(
+        &pkg_name,
+        Some(&first_id),
+        PropertiesUpdate {
+            package_name: "Renamed".into(),
+            download_folder: custom_folder.clone(),
+            filename: Some("video.mp4".into()),
+            passwords: vec!["s3cr3t".into()],
+            auto_extract: Some(false),
+        },
+    )
+    .await
+    .expect("update staged");
+
+    let updated = core.link_grabber().await.expect("staged after update");
+    assert!(updated.iter().all(|r| r.package_name == "Renamed"));
+    assert!(updated.iter().all(|r| r.download_folder == custom_folder));
+    assert!(updated.iter().all(|r| r.link.passwords == ["s3cr3t"]));
+    let first = updated.iter().find(|r| r.id == first_id).expect("first");
+    assert_eq!(first.link.filename, "video.mp4");
+    assert_eq!(first.link.file_type, FileType::Video);
+    assert_eq!(first.link.auto_extract, Some(false));
+    let second = updated.iter().find(|r| r.id == second_id).expect("second");
+    assert_eq!(second.link.auto_extract, None);
+
+    // Confirm only the first link; the second stays staged.
+    let pkg_ids = core
+        .confirm_links(std::slice::from_ref(&first_id))
+        .await
+        .expect("confirm_links");
+    assert_eq!(pkg_ids.len(), 1);
+    let remaining = core.link_grabber().await.expect("remaining");
+    assert_eq!(remaining.len(), 1);
+    assert_eq!(remaining[0].id, second_id);
+
+    // Update download properties on the confirmed package + item.
+    let dl = core.downloads().await.expect("downloads");
+    assert_eq!(dl.len(), 1);
+    let dl_pkg_id = dl[0].package.id.clone();
+    let dl_item_id = dl[0].items[0].id.clone();
+    let new_folder = dir.join("final").display().to_string();
+    core.update_download_properties(
+        &dl_pkg_id,
+        Some(&dl_item_id),
+        PropertiesUpdate {
+            package_name: "FinalPkg".into(),
+            download_folder: new_folder.clone(),
+            filename: Some("final.mp4".into()),
+            passwords: vec!["pw2".into()],
+            auto_extract: Some(true),
+        },
+    )
+    .await
+    .expect("update download props");
+
+    let dl = core.downloads().await.expect("downloads after update");
+    assert_eq!(dl[0].package.name, "FinalPkg");
+    assert_eq!(dl[0].package.download_folder, new_folder);
+    assert_eq!(dl[0].package.passwords, ["pw2"]);
+    assert_eq!(dl[0].items[0].filename, "final.mp4");
+    assert_eq!(dl[0].items[0].auto_extract, Some(true));
+}
+
+#[tokio::test]
+async fn item_auto_extract_override_suppresses_or_forces_extraction() {
+    use fetchdeck_core::client::PropertiesUpdate;
+    use std::io::Write;
+
+    let mut buf = Vec::new();
+    {
+        let mut zip = zip::ZipWriter::new(std::io::Cursor::new(&mut buf));
+        zip.start_file::<_, ()>("hello.txt", zip::write::SimpleFileOptions::default())
+            .expect("zip entry");
+        zip.write_all(b"hi").expect("write");
+        zip.finish().expect("finish zip");
+    }
+    let base = file_server(HashMap::from([
+        ("/f/a.zip".to_owned(), buf.clone()),
+        ("/f/b.zip".to_owned(), buf),
+    ]))
+    .await;
+    let dir = temp_dir("autoextract");
+    let out = dir.join("out");
+    let core = open_core(&dir.join("q.db"), &out, None).await;
+    let mut events = core.subscribe();
+
+    // Case 1: global enabled, per-item disabled -> should NOT extract.
+    core.add_links(&format!("{base}/f/a.zip"))
+        .await
+        .expect("add a");
+    core.confirm_all().await.expect("confirm a");
+    let dl = core.downloads().await.expect("dl a");
+    core.update_download_properties(
+        &dl[0].package.id,
+        None,
+        PropertiesUpdate {
+            package_name: dl[0].package.name.clone(),
+            download_folder: dl[0].package.download_folder.clone(),
+            filename: None,
+            passwords: vec![],
+            auto_extract: Some(false),
+        },
+    )
+    .await
+    .expect("disable extract");
+    core.start_all().await.expect("start a");
+    wait_for(&mut events, |e| {
+        matches!(
+            e,
+            CoreEvent::ItemState {
+                status: DownloadStatus::Completed,
+                ..
+            }
+        )
+    })
+    .await;
+    tokio::time::sleep(Duration::from_millis(150)).await;
+    assert!(!out.join("hello.txt").exists());
+    assert!(!out.join("a/hello.txt").exists());
+
+    // Case 2: global disabled, per-item enabled -> MUST extract.
+    let mut cfg = core.config().await;
+    cfg.extraction.auto_extract_enabled = false;
+    core.update_config(cfg).await.expect("disable global");
+    core.add_links(&format!("{base}/f/b.zip"))
+        .await
+        .expect("add b");
+    core.confirm_all().await.expect("confirm b");
+    let dl = core.downloads().await.expect("dl b");
+    let pkg_b = dl
+        .iter()
+        .find(|p| p.items.iter().any(|i| i.filename == "b.zip"))
+        .expect("pkg b");
+    core.update_download_properties(
+        &pkg_b.package.id,
+        None,
+        PropertiesUpdate {
+            package_name: pkg_b.package.name.clone(),
+            download_folder: pkg_b.package.download_folder.clone(),
+            filename: None,
+            passwords: vec![],
+            auto_extract: Some(true),
+        },
+    )
+    .await
+    .expect("force extract");
+    core.start_all().await.expect("start b");
+    wait_for(&mut events, |e| {
+        matches!(e, CoreEvent::PackageExtracted { result: Ok(_), .. })
+    })
+    .await;
+    assert!(out.join("hello.txt").exists() || out.join("b/hello.txt").exists());
+}

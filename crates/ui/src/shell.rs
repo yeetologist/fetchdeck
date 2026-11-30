@@ -8,31 +8,33 @@ use std::sync::Arc;
 
 use base64::Engine;
 use fetchdeck_core::client::{CaptchaChallenge, CaptchaRequest, CoreClient, CoreError, CoreEvent};
-use fetchdeck_core::storage::AppConfig;
+use fetchdeck_core::storage::{AppConfig, StagedLinkRecord};
 use fetchdeck_core::updater::{PRODUCTION_RELEASES_URL, latest_release};
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::checkbox::Checkbox;
-use gpui_kit::component::input::{Input, InputState, Textarea, TextareaState};
+use gpui_kit::component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
 use gpui_kit::component::label::Label;
 use gpui_kit::component::menu::{DropdownMenu, PopupMenuItem};
 use gpui_kit::component::status_bar::StatusBar;
 use gpui_kit::component::switch::Switch;
 use gpui_kit::component::tab::TabBar;
-use gpui_kit::component::table::{DataTable, TableState};
-use gpui_kit::component::{Disableable, WindowExt, h_flex, v_flex};
+use gpui_kit::component::table::{DataTable, TableEvent, TableState};
+use gpui_kit::component::theme::ActiveTheme;
+use gpui_kit::component::{Disableable, Sizable, WindowExt, h_flex, v_flex};
 use gpui_kit::{
     AppContext, ClipboardItem, Context, Entity, ExternalPaths, Image, ImageFormat,
-    InteractiveElement, IntoElement, ParentElement, PathPromptOptions, Render, Styled, Window, div,
-    img, px,
+    InteractiveElement, IntoElement, ParentElement, PathPromptOptions, Render, Styled,
+    Subscription, Window, div, img, px,
 };
 use tokio::runtime::Handle;
 use tokio::sync::broadcast::error::RecvError;
 
 use crate::state::{
-    ACCOUNTS_TAB, COLLISION_POLICIES, Group, LINKGRABBER_TAB, SPEED_PRESETS, SettingsForm,
-    ShellState, TABS, Update, collision_label, custom_limit, download_groups, format_rate,
-    grabber_groups, is_container, limit_label, next_image_captcha, pending_token_captchas,
-    validate_add_account,
+    ACCOUNTS_TAB, AUTO_EXTRACT_CHOICES, COLLISION_POLICIES, GrabberViews, Group, LINKGRABBER_TAB,
+    PropertiesForm, PropertiesTarget, SPEED_PRESETS, SettingsForm, ShellState, TABS, Update,
+    auto_extract_label, collision_label, custom_limit, download_groups, file_type_label,
+    format_rate, grabber_groups, is_container, limit_label, next_image_captcha,
+    pending_token_captchas, validate_add_account,
 };
 use crate::tables::{AccountAction, AccountTable, Kind, RowAction, Target, TreeTable};
 
@@ -55,6 +57,7 @@ pub struct Shell {
     state: ShellState,
     downloads: Table,
     grabber: Table,
+    staged: Vec<StagedLinkRecord>,
     accounts: AccountsTable,
     account_hosters: Vec<String>,
     selected_hoster: Option<String>,
@@ -69,6 +72,15 @@ pub struct Shell {
     passwords: Entity<TextareaState>,
     dlc_url: Entity<InputState>,
     api_bind: Entity<InputState>,
+    prop_package: Entity<InputState>,
+    prop_filename: Entity<InputState>,
+    prop_folder: Entity<InputState>,
+    prop_password: Entity<InputState>,
+    prop_target: Option<PropertiesTarget>,
+    prop_form: Option<PropertiesForm>,
+    show_properties: bool,
+    show_views: bool,
+    _subscriptions: Vec<Subscription>,
     token_path: Option<PathBuf>,
     /// Settings choices without an input entity; only loaded at start and after Save.
     form: SettingsForm,
@@ -99,9 +111,40 @@ impl Shell {
             input.set_masked(true, window, cx);
             input
         });
+        let downloads = table(Kind::Downloads, window, cx);
+        let grabber = table(Kind::Grabber, window, cx);
+        let prop_package = cx.new(|cx| InputState::new(window, cx));
+        let prop_filename = cx.new(|cx| InputState::new(window, cx));
+        let prop_folder = cx.new(|cx| InputState::new(window, cx));
+        let prop_password = cx.new(|cx| InputState::new(window, cx));
+        let mut subscriptions = Vec::new();
+        for tbl in [&downloads, &grabber] {
+            subscriptions.push(cx.subscribe_in(
+                tbl,
+                window,
+                |this, _, event: &TableEvent, window, cx| {
+                    if matches!(event, TableEvent::SelectRow(_) | TableEvent::ClearSelection) {
+                        this.sync_properties_if_needed(window, cx);
+                        cx.notify();
+                    }
+                },
+            ));
+        }
+        for input in [&prop_package, &prop_filename, &prop_folder, &prop_password] {
+            subscriptions.push(cx.subscribe_in(
+                input,
+                window,
+                |this, _, event: &InputEvent, window, cx| {
+                    if matches!(event, InputEvent::PressEnter { .. }) {
+                        this.save_properties(window, cx);
+                    }
+                },
+            ));
+        }
         let mut shell = Self {
-            downloads: table(Kind::Downloads, window, cx),
-            grabber: table(Kind::Grabber, window, cx),
+            downloads,
+            grabber,
+            staged: Vec::new(),
             accounts,
             account_hosters: Vec::new(),
             selected_hoster: None,
@@ -116,6 +159,15 @@ impl Shell {
             passwords: cx.new(|cx| TextareaState::new(window, cx).rows(4)),
             dlc_url: cx.new(|cx| InputState::new(window, cx)),
             api_bind: cx.new(|cx| InputState::new(window, cx)),
+            prop_package,
+            prop_filename,
+            prop_folder,
+            prop_password,
+            prop_target: None,
+            prop_form: None,
+            show_properties: true,
+            show_views: true,
+            _subscriptions: subscriptions,
             token_path,
             form: initial_form.clone(),
             core,
@@ -220,8 +272,10 @@ impl Shell {
             |this, (downloads, staged, accounts, hosters, captchas, config), cx| {
                 this.state.load(&config);
                 this.state.captchas = captchas;
+                this.staged = staged;
+                this.state.views.prune(&this.staged);
                 load_table(&this.downloads, download_groups(&downloads), cx);
-                load_table(&this.grabber, grabber_groups(&staged), cx);
+                this.reload_grabber(cx);
                 this.accounts.update(cx, |table, cx| {
                     let selected = table.selected_row();
                     table.delegate_mut().accounts = accounts;
@@ -545,9 +599,9 @@ impl Shell {
                     RowAction::Remove if item => core.remove_items(&ids).await,
                     RowAction::Remove => core.remove(&package).await,
                     RowAction::RemoveFinished => core.remove_finished().await,
-                    RowAction::Confirm => core.confirm(&[package]).await.map(|_| ()),
+                    RowAction::Confirm => core.confirm_links(&ids).await.map(|_| ()),
                     RowAction::ConfirmAndStart => {
-                        for id in core.confirm(&[package]).await? {
+                        for id in core.confirm_links(&ids).await? {
                             core.start(&id).await?;
                         }
                         Ok(())
@@ -708,21 +762,195 @@ impl Shell {
         );
     }
 
-    fn confirm_selected(&mut self, cx: &mut Context<Self>) {
-        let grabber = self.grabber.read(cx);
-        let package = grabber
-            .selected_row()
-            .and_then(|row| grabber.delegate().tree.group_of(row))
-            .map(|g| g.key.clone());
-        let Some(package) = package else {
-            self.state.last_error = Some("Select a LinkGrabber row first".to_owned());
-            cx.notify();
+    fn reload_grabber(&self, cx: &mut Context<Self>) {
+        let visible = self.state.views.visible_links(&self.staged);
+        load_table(&self.grabber, grabber_groups(&visible), cx);
+    }
+
+    fn selected_properties(
+        &self,
+        cx: &Context<Self>,
+    ) -> Option<(PropertiesTarget, PropertiesForm)> {
+        match self.state.tab {
+            0 => {
+                let table = self.downloads.read(cx);
+                table
+                    .selected_row()
+                    .and_then(|row| table.delegate().tree.download_target(row))
+            }
+            LINKGRABBER_TAB => {
+                let table = self.grabber.read(cx);
+                table
+                    .selected_row()
+                    .and_then(|row| table.delegate().tree.grabber_target(row))
+            }
+            _ => None,
+        }
+    }
+
+    fn fill_prop_inputs(&self, form: &PropertiesForm, window: &mut Window, cx: &mut Context<Self>) {
+        for (input, value) in [
+            (&self.prop_package, &form.package_name),
+            (&self.prop_filename, &form.filename),
+            (&self.prop_folder, &form.download_folder),
+            (&self.prop_password, &form.archive_password),
+        ] {
+            input.update(cx, |input, cx| input.set_value(value.clone(), window, cx));
+        }
+    }
+
+    fn sync_properties_if_needed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let current = self.selected_properties(cx);
+        let next_target = current.as_ref().map(|(t, _)| t.clone());
+        if self.prop_target == next_target {
+            return;
+        }
+        self.prop_target = next_target;
+        let next_form = current.map(|(_, f)| f);
+        self.prop_form.clone_from(&next_form);
+        if let Some(form) = next_form {
+            let shell = cx.weak_entity();
+            window.defer(cx, move |window, cx| {
+                shell
+                    .update(cx, |this, cx| {
+                        this.fill_prop_inputs(&form, window, cx);
+                        cx.notify();
+                    })
+                    .ok();
+            });
+        }
+    }
+
+    fn save_properties(&mut self, _: &mut Window, cx: &mut Context<Self>) {
+        let (Some(target), Some(base)) = (self.prop_target.clone(), self.prop_form.clone()) else {
             return;
         };
+        let form = PropertiesForm {
+            package_name: self.prop_package.read(cx).value().to_string(),
+            filename: self.prop_filename.read(cx).value().to_string(),
+            download_folder: self.prop_folder.read(cx).value().to_string(),
+            archive_password: self.prop_password.read(cx).value().to_string(),
+            ..base
+        };
+        let update = match form.to_update() {
+            Ok(update) => update,
+            Err(err) => {
+                self.state.last_error = Some(err);
+                cx.notify();
+                return;
+            }
+        };
+        let saved = update.clone();
+        let target_after = target.clone();
         let core = self.core.clone();
         self.call(
             cx,
-            async move { core.confirm(&[package]).await },
+            async move {
+                match target {
+                    PropertiesTarget::DownloadPackage { package_id } => {
+                        core.update_download_properties(&package_id, None, update)
+                            .await
+                    }
+                    PropertiesTarget::DownloadItem {
+                        package_id,
+                        item_id,
+                    } => {
+                        core.update_download_properties(&package_id, Some(&item_id), update)
+                            .await
+                    }
+                    PropertiesTarget::GrabberPackage { package_name } => {
+                        core.update_staged_properties(&package_name, None, update)
+                            .await
+                    }
+                    PropertiesTarget::GrabberLink {
+                        package_name,
+                        link_id,
+                    } => {
+                        core.update_staged_properties(&package_name, Some(&link_id), update)
+                            .await
+                    }
+                }
+            },
+            move |this, (), _| {
+                this.state.last_error = None;
+                if let Some(ref mut current) = this.prop_form {
+                    current.package_name.clone_from(&saved.package_name);
+                    current.download_folder.clone_from(&saved.download_folder);
+                    if let Some(ref fname) = saved.filename {
+                        current.filename.clone_from(fname);
+                        current.title = format!("File Properties: {fname}");
+                    } else {
+                        current.title = format!("Package Properties: {}", saved.package_name);
+                    }
+                    current.original_passwords.clone_from(&saved.passwords);
+                    current.archive_password = saved.passwords.first().cloned().unwrap_or_default();
+                    current.auto_extract = saved.auto_extract;
+                }
+                this.prop_target = Some(match target_after {
+                    PropertiesTarget::GrabberPackage { .. } => PropertiesTarget::GrabberPackage {
+                        package_name: saved.package_name,
+                    },
+                    PropertiesTarget::GrabberLink { link_id, .. } => {
+                        PropertiesTarget::GrabberLink {
+                            package_name: saved.package_name,
+                            link_id,
+                        }
+                    }
+                    other => other,
+                });
+            },
+        );
+    }
+
+    fn browse_prop_folder(window: &mut Window, cx: &mut Context<Self>) {
+        let picked = cx.prompt_for_paths(PathPromptOptions {
+            files: false,
+            directories: true,
+            multiple: false,
+            prompt: Some("Save to folder".into()),
+        });
+        cx.spawn_in(window, async move |this, cx| {
+            if let Ok(Ok(Some(paths))) = picked.await
+                && let Some(dir) = paths.into_iter().next()
+            {
+                this.update_in(cx, |this, window, cx| {
+                    let dir = dir.display().to_string();
+                    this.prop_folder
+                        .update(cx, |input, cx| input.set_value(dir, window, cx));
+                })
+                .ok();
+            }
+        })
+        .detach();
+    }
+
+    fn confirm_selected(&mut self, cx: &mut Context<Self>) {
+        let grabber = self.grabber.read(cx);
+        let ids = grabber
+            .selected_row()
+            .map_or_default(|row| grabber.delegate().tree.group_item_ids(row));
+        if ids.is_empty() {
+            self.state.last_error = Some("Select a LinkGrabber row first".to_owned());
+            cx.notify();
+            return;
+        }
+        let core = self.core.clone();
+        self.call(
+            cx,
+            async move { core.confirm_links(&ids).await },
+            |_, _, _| {},
+        );
+    }
+
+    fn confirm_visible(&self, cx: &mut Context<Self>) {
+        let ids = self.grabber.read(cx).delegate().tree.all_item_ids();
+        if ids.is_empty() {
+            return;
+        }
+        let core = self.core.clone();
+        self.call(
+            cx,
+            async move { core.confirm_links(&ids).await },
             |_, _, _| {},
         );
     }
@@ -974,13 +1202,278 @@ impl Shell {
             .child(div().flex_1().child(DataTable::new(&self.accounts)))
     }
 
+    fn auto_extract_menu(current: Option<bool>, cx: &mut Context<Self>) -> impl IntoElement {
+        let entity = cx.entity();
+        Button::new("prop-auto-extract")
+            .small()
+            .label(auto_extract_label(current))
+            .dropdown_menu(move |mut menu, _, _| {
+                for choice in AUTO_EXTRACT_CHOICES {
+                    let entity = entity.clone();
+                    menu = menu.item(
+                        PopupMenuItem::new(auto_extract_label(choice))
+                            .checked(choice == current)
+                            .on_click(move |_, _, cx| {
+                                entity.update(cx, |this, cx| {
+                                    if let Some(ref mut f) = this.prop_form {
+                                        f.auto_extract = choice;
+                                    }
+                                    cx.notify();
+                                });
+                            }),
+                    );
+                }
+                menu
+            })
+    }
+
+    fn properties_panel(
+        &self,
+        for_downloads: bool,
+        cx: &mut Context<Self>,
+    ) -> Option<impl IntoElement> {
+        if !self.show_properties {
+            return None;
+        }
+        let (Some(target), Some(form)) = (&self.prop_target, &self.prop_form) else {
+            return None;
+        };
+        if target.is_downloads() != for_downloads {
+            return None;
+        }
+        let row = |label: &'static str, content: gpui_kit::AnyElement| {
+            h_flex()
+                .gap_2()
+                .items_center()
+                .child(div().w(px(130.)).child(Label::new(label)))
+                .child(div().flex_1().min_w_0().child(content))
+        };
+        let mut folder_row = h_flex().gap_2().items_center().child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .child(Input::new(&self.prop_folder)),
+        );
+        if !self.state.remote {
+            folder_row = folder_row.child(
+                Button::new("prop-browse")
+                    .small()
+                    .label("Browse…")
+                    .on_click(cx.listener(|_, _, window, cx| Self::browse_prop_folder(window, cx))),
+            );
+        }
+        let mut panel = v_flex()
+            .gap_2()
+            .pt_2()
+            .border_t_1()
+            .border_color(cx.theme().border)
+            .child(
+                h_flex()
+                    .justify_between()
+                    .items_center()
+                    .child(Label::new(form.title.clone()))
+                    .child(
+                        h_flex()
+                            .gap_1()
+                            .child(
+                                Button::new("save-props")
+                                    .primary()
+                                    .small()
+                                    .label("Save")
+                                    .on_click(cx.listener(|this, _, window, cx| {
+                                        this.save_properties(window, cx);
+                                    })),
+                            )
+                            .child(
+                                Button::new("close-props")
+                                    .ghost()
+                                    .xsmall()
+                                    .label("×")
+                                    .on_click(cx.listener(|this, _, _, cx| {
+                                        this.show_properties = false;
+                                        cx.notify();
+                                    })),
+                            ),
+                    ),
+            )
+            .child(row(
+                "Package name:",
+                Input::new(&self.prop_package).into_any_element(),
+            ));
+        if form.is_file {
+            panel = panel.child(row(
+                "File name:",
+                Input::new(&self.prop_filename).into_any_element(),
+            ));
+        }
+        panel = panel
+            .child(row("Save to:", folder_row.into_any_element()))
+            .child(row(
+                "Archive Password:",
+                h_flex()
+                    .gap_2()
+                    .items_center()
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .child(Input::new(&self.prop_password)),
+                    )
+                    .child(Self::auto_extract_menu(form.auto_extract, cx))
+                    .into_any_element(),
+            ));
+        Some(panel)
+    }
+
+    fn views_sidebar(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let types = GrabberViews::file_type_counts(&self.staged);
+        let hosters = GrabberViews::hoster_counts(&self.staged);
+        let mut panel = v_flex()
+            .w(px(230.))
+            .gap_3()
+            .pl_3()
+            .border_l_1()
+            .border_color(cx.theme().border)
+            .child(
+                h_flex()
+                    .justify_between()
+                    .items_center()
+                    .child(Label::new("Views"))
+                    .child(
+                        Button::new("close-views")
+                            .ghost()
+                            .xsmall()
+                            .label("×")
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.show_views = false;
+                                cx.notify();
+                            })),
+                    ),
+            );
+        let mut type_section = v_flex().gap_1().child(
+            Checkbox::new("views-file-types")
+                .label("File Types")
+                .checked(self.state.views.file_types_enabled)
+                .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                    this.state.views.file_types_enabled = *checked;
+                    this.reload_grabber(cx);
+                    cx.notify();
+                })),
+        );
+        if self.state.views.file_types_enabled {
+            for (ix, (ft, count)) in types.into_iter().enumerate() {
+                let visible = self.state.views.is_type_visible(ft);
+                type_section = type_section.child(
+                    h_flex()
+                        .pl_4()
+                        .justify_between()
+                        .items_center()
+                        .gap_2()
+                        .child(
+                            Checkbox::new(("views-ft", ix))
+                                .label(file_type_label(ft))
+                                .checked(visible)
+                                .on_click(cx.listener(move |this, checked: &bool, _, cx| {
+                                    this.state.views.set_type_visible(ft, *checked);
+                                    this.reload_grabber(cx);
+                                    cx.notify();
+                                })),
+                        )
+                        .child(Label::new(count.to_string())),
+                );
+            }
+        }
+        let mut host_section = v_flex().gap_1().child(
+            Checkbox::new("views-hosters")
+                .label("Hoster")
+                .checked(self.state.views.hosters_enabled)
+                .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                    this.state.views.hosters_enabled = *checked;
+                    this.reload_grabber(cx);
+                    cx.notify();
+                })),
+        );
+        if self.state.views.hosters_enabled {
+            for (ix, (host, count)) in hosters.into_iter().enumerate() {
+                let visible = self.state.views.is_hoster_visible(&host);
+                let host_click = host.clone();
+                host_section = host_section.child(
+                    h_flex()
+                        .pl_4()
+                        .justify_between()
+                        .items_center()
+                        .gap_2()
+                        .child(
+                            Checkbox::new(("views-host", ix))
+                                .label(host)
+                                .checked(visible)
+                                .on_click(cx.listener(move |this, checked: &bool, _, cx| {
+                                    this.state.views.set_hoster_visible(&host_click, *checked);
+                                    this.reload_grabber(cx);
+                                    cx.notify();
+                                })),
+                        )
+                        .child(Label::new(count.to_string())),
+                );
+            }
+        }
+        panel = panel.child(type_section).child(host_section);
+        panel
+    }
+
+    fn downloads_view(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let mut view = v_flex()
+            .size_full()
+            .gap_2()
+            .child(
+                h_flex().justify_end().child(
+                    Button::new("toggle-dl-props")
+                        .ghost()
+                        .small()
+                        .label(if self.show_properties {
+                            "Hide Properties"
+                        } else {
+                            "Show Properties"
+                        })
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.show_properties = !this.show_properties;
+                            cx.notify();
+                        })),
+                ),
+            )
+            .child(
+                div()
+                    .flex_1()
+                    .min_h_0()
+                    .child(DataTable::new(&self.downloads)),
+            );
+        if let Some(panel) = self.properties_panel(true, cx) {
+            view = view.child(panel);
+        }
+        view
+    }
+
     fn grabber_view(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let mut left = v_flex().flex_1().min_w_0().min_h_0().gap_2().child(
+            div()
+                .flex_1()
+                .min_h_0()
+                .child(DataTable::new(&self.grabber)),
+        );
+        if let Some(panel) = self.properties_panel(false, cx) {
+            left = left.child(panel);
+        }
+        let mut content = h_flex().flex_1().min_h_0().gap_3().child(left);
+        if self.show_views {
+            content = content.child(self.views_sidebar(cx));
+        }
         v_flex()
             .size_full()
             .gap_2()
             .child(
                 h_flex()
                     .gap_2()
+                    .items_center()
                     .child(
                         Button::new("confirm-selected")
                             .label("Confirm selected")
@@ -990,17 +1483,39 @@ impl Shell {
                         Button::new("confirm-all")
                             .primary()
                             .label("Confirm all")
+                            .on_click(cx.listener(|this, _, _, cx| this.confirm_visible(cx))),
+                    )
+                    .child(div().flex_1())
+                    .child(
+                        Button::new("toggle-lg-props")
+                            .ghost()
+                            .small()
+                            .label(if self.show_properties {
+                                "Hide Properties"
+                            } else {
+                                "Show Properties"
+                            })
                             .on_click(cx.listener(|this, _, _, cx| {
-                                let core = this.core.clone();
-                                this.call(
-                                    cx,
-                                    async move { core.confirm_all().await },
-                                    |_, _, _| {},
-                                );
+                                this.show_properties = !this.show_properties;
+                                cx.notify();
+                            })),
+                    )
+                    .child(
+                        Button::new("toggle-views")
+                            .ghost()
+                            .small()
+                            .label(if self.show_views {
+                                "Hide Views"
+                            } else {
+                                "Show Views"
+                            })
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.show_views = !this.show_views;
+                                cx.notify();
                             })),
                     ),
             )
-            .child(div().flex_1().child(DataTable::new(&self.grabber)))
+            .child(content)
     }
 
     fn plugin_section(&self, cx: &mut Context<Self>) -> impl IntoElement {
@@ -1224,8 +1739,9 @@ fn load_table(table: &Table, groups: Vec<Group>, cx: &mut Context<Shell>) {
 impl Render for Shell {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.sync_captcha_dialog(window, cx);
+        self.sync_properties_if_needed(window, cx);
         let body = match self.state.tab {
-            0 => DataTable::new(&self.downloads).into_any_element(),
+            0 => self.downloads_view(cx).into_any_element(),
             LINKGRABBER_TAB => self.grabber_view(cx).into_any_element(),
             ACCOUNTS_TAB => self.accounts_view(cx).into_any_element(),
             _ => self.settings_view(cx).into_any_element(),

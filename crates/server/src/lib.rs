@@ -15,7 +15,9 @@ use axum::response::sse::{Event, KeepAlive, Sse};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, post};
 use axum::{Json, Router};
-use fetchdeck_core::client::{CaptchaRequest, CoreClient, CoreError, PackageSnapshot};
+use fetchdeck_core::client::{
+    CaptchaRequest, CoreClient, CoreError, PackageSnapshot, PropertiesUpdate,
+};
 use fetchdeck_core::linkgrabber::service::IngestReport;
 use fetchdeck_core::storage::{AccountView, AppConfig, StagedLinkRecord};
 use fetchdeck_core::updater::UpdateReport;
@@ -45,7 +47,25 @@ struct LinksRequest {
 
 #[derive(Deserialize)]
 struct ConfirmRequest {
+    #[serde(default)]
     packages: Vec<String>,
+    #[serde(default)]
+    links: Vec<String>,
+}
+
+#[derive(Deserialize)]
+struct StagedPropertiesRequest {
+    package_name: String,
+    #[serde(default)]
+    link_id: Option<String>,
+    update: PropertiesUpdate,
+}
+
+#[derive(Deserialize)]
+struct DownloadPropertiesRequest {
+    #[serde(default)]
+    item_id: Option<String>,
+    update: PropertiesUpdate,
 }
 
 #[derive(Deserialize)]
@@ -176,11 +196,16 @@ pub fn router(core: CoreClient, token: String) -> Router {
         .route("/downloads/remove-finished", post(remove_finished))
         .route("/linkgrabber", get(list_linkgrabber))
         .route("/linkgrabber/confirm", post(confirm_packages))
+        .route("/linkgrabber/properties", post(update_staged_properties))
         .route("/linkgrabber/remove", post(remove_staged))
         .route("/links", post(add_links))
         .route("/containers", post(add_container))
         .route("/packages/{id}/start", post(start_package))
         .route("/packages/{id}/pause", post(pause_package))
+        .route(
+            "/packages/{id}/properties",
+            post(update_download_properties),
+        )
         .route("/packages/{id}", delete(remove_package))
         .route("/config", get(get_config).put(put_config))
         .route("/accounts", get(list_accounts).post(add_account))
@@ -269,7 +294,35 @@ async fn confirm_packages(
     State(state): State<AppState>,
     Json(body): Json<ConfirmRequest>,
 ) -> Result<Json<Vec<String>>, ApiError> {
-    Ok(Json(state.core.confirm(&body.packages).await?))
+    let ids = if body.links.is_empty() {
+        state.core.confirm(&body.packages).await?
+    } else {
+        state.core.confirm_links(&body.links).await?
+    };
+    Ok(Json(ids))
+}
+
+async fn update_staged_properties(
+    State(state): State<AppState>,
+    Json(body): Json<StagedPropertiesRequest>,
+) -> Result<StatusCode, ApiError> {
+    state
+        .core
+        .update_staged_properties(&body.package_name, body.link_id.as_deref(), body.update)
+        .await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn update_download_properties(
+    State(state): State<AppState>,
+    AxumPath(id): AxumPath<String>,
+    Json(body): Json<DownloadPropertiesRequest>,
+) -> Result<StatusCode, ApiError> {
+    state
+        .core
+        .update_download_properties(&id, body.item_id.as_deref(), body.update)
+        .await?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 async fn start_all(State(state): State<AppState>) -> Result<StatusCode, ApiError> {

@@ -10,7 +10,9 @@ use tokio::sync::{RwLock, broadcast, watch};
 use tokio::task::JoinHandle;
 use url::Url;
 
-use super::{CaptchaRequest, CoreError, CoreEvent, EVENT_CAPACITY, PackageSnapshot};
+use super::{
+    CaptchaRequest, CoreError, CoreEvent, EVENT_CAPACITY, PackageSnapshot, PropertiesUpdate,
+};
 use crate::linkgrabber::service::IngestReport;
 use crate::storage::{AccountView, AppConfig, StagedLinkRecord};
 use crate::updater::UpdateReport;
@@ -134,6 +136,53 @@ impl RemoteCore {
             .send_json_post(&["linkgrabber", "confirm"], body)
             .await?;
         decode_json(resp).await
+    }
+
+    pub(super) async fn confirm_links(
+        &self,
+        link_ids: &[String],
+    ) -> Result<Vec<String>, CoreError> {
+        let body = serde_json::to_vec(&serde_json::json!({ "links": link_ids }))
+            .map_err(|err| CoreError::Remote(err.to_string()))?;
+        let resp = self
+            .send_json_post(&["linkgrabber", "confirm"], body)
+            .await?;
+        decode_json(resp).await
+    }
+
+    pub(super) async fn update_staged_properties(
+        &self,
+        package_name: &str,
+        link_id: Option<&str>,
+        update: PropertiesUpdate,
+    ) -> Result<(), CoreError> {
+        let body = serde_json::to_vec(&serde_json::json!({
+            "package_name": package_name,
+            "link_id": link_id,
+            "update": update,
+        }))
+        .map_err(|err| CoreError::Remote(err.to_string()))?;
+        let _ = self
+            .send_json_post(&["linkgrabber", "properties"], body)
+            .await?;
+        Ok(())
+    }
+
+    pub(super) async fn update_download_properties(
+        &self,
+        package_id: &str,
+        item_id: Option<&str>,
+        update: PropertiesUpdate,
+    ) -> Result<(), CoreError> {
+        let body = serde_json::to_vec(&serde_json::json!({
+            "item_id": item_id,
+            "update": update,
+        }))
+        .map_err(|err| CoreError::Remote(err.to_string()))?;
+        let _ = self
+            .send_json_post(&["packages", package_id, "properties"], body)
+            .await?;
+        Ok(())
     }
 
     pub(super) async fn start_all(&self) -> Result<(), CoreError> {

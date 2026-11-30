@@ -4,9 +4,12 @@ use std::collections::{HashMap, HashSet};
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 
-use fetchdeck_core::client::{CaptchaChallenge, CaptchaRequest, CoreEvent, PackageSnapshot};
+use fetchdeck_core::client::{
+    CaptchaChallenge, CaptchaRequest, CoreEvent, PackageSnapshot, PropertiesUpdate,
+};
 use fetchdeck_core::engine::byte_map::ByteRangeSnapshot;
 use fetchdeck_core::linkgrabber::Availability;
+use fetchdeck_core::linkgrabber::naming::FileType;
 use fetchdeck_core::storage::{
     AccountView, AppConfig, CollisionPolicy, DownloadStatus, StagedLinkRecord,
 };
@@ -42,6 +45,7 @@ pub const COLLISION_POLICIES: [CollisionPolicy; 3] = [
     CollisionPolicy::Skip,
     CollisionPolicy::Overwrite,
 ];
+pub const AUTO_EXTRACT_CHOICES: [Option<bool>; 3] = [None, Some(true), Some(false)];
 
 /// What the shell must do after an event.
 #[derive(Debug, PartialEq, Eq)]
@@ -65,6 +69,7 @@ pub struct ShellState {
     pub captchas: Vec<CaptchaRequest>,
     /// Newer app release found at startup (ADR-029).
     pub release: Option<AppRelease>,
+    pub views: GrabberViews,
 }
 
 impl ShellState {
@@ -122,6 +127,7 @@ pub struct ItemRow {
     pub online: Availability,
     pub folder: String,
     pub url: String,
+    pub auto_extract: Option<bool>,
 }
 
 impl ItemRow {
@@ -142,10 +148,20 @@ impl ItemRow {
 pub struct Group {
     pub key: String,
     pub name: String,
+    pub folder: String,
+    pub passwords: Vec<String>,
     pub items: Vec<ItemRow>,
 }
 
 impl Group {
+    fn shared_auto_extract(&self) -> Option<bool> {
+        let first = self.items.first()?.auto_extract;
+        if self.items.iter().all(|i| i.auto_extract == first) {
+            first
+        } else {
+            None
+        }
+    }
     fn size(&self) -> Option<u64> {
         self.items.iter().map(|i| i.size).sum()
     }
@@ -367,6 +383,304 @@ impl Tree {
             None => String::new(),
         }
     }
+    pub fn download_target(&self, row: usize) -> Option<(PropertiesTarget, PropertiesForm)> {
+        match self.rows.get(row)? {
+            Row::Package(g) => {
+                let group = &self.groups[*g];
+                Some((
+                    PropertiesTarget::DownloadPackage {
+                        package_id: group.key.clone(),
+                    },
+                    PropertiesForm::for_package(group),
+                ))
+            }
+            Row::Item(g, i) => {
+                let group = &self.groups[*g];
+                let item = &group.items[*i];
+                Some((
+                    PropertiesTarget::DownloadItem {
+                        package_id: group.key.clone(),
+                        item_id: item.id.clone(),
+                    },
+                    PropertiesForm::for_item(group, item),
+                ))
+            }
+        }
+    }
+
+    pub fn grabber_target(&self, row: usize) -> Option<(PropertiesTarget, PropertiesForm)> {
+        match self.rows.get(row)? {
+            Row::Package(g) => {
+                let group = &self.groups[*g];
+                Some((
+                    PropertiesTarget::GrabberPackage {
+                        package_name: group.key.clone(),
+                    },
+                    PropertiesForm::for_package(group),
+                ))
+            }
+            Row::Item(g, i) => {
+                let group = &self.groups[*g];
+                let item = &group.items[*i];
+                Some((
+                    PropertiesTarget::GrabberLink {
+                        package_name: group.key.clone(),
+                        link_id: item.id.clone(),
+                    },
+                    PropertiesForm::for_item(group, item),
+                ))
+            }
+        }
+    }
+
+    /// All visible item ids across every group in display order.
+    #[must_use]
+    pub fn all_item_ids(&self) -> Vec<String> {
+        self.groups
+            .iter()
+            .flat_map(|g| g.items.iter().map(|i| i.id.clone()))
+            .collect()
+    }
+
+    /// Visible item ids in the package containing `row`.
+    #[must_use]
+    pub fn group_item_ids(&self, row: usize) -> Vec<String> {
+        self.group_of(row)
+            .map_or_default(|g| g.items.iter().map(|i| i.id.clone()).collect())
+    }
+}
+
+/// Identifies the selected package or file row for the File Properties panel.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PropertiesTarget {
+    DownloadPackage {
+        package_id: String,
+    },
+    DownloadItem {
+        package_id: String,
+        item_id: String,
+    },
+    GrabberPackage {
+        package_name: String,
+    },
+    GrabberLink {
+        package_name: String,
+        link_id: String,
+    },
+}
+
+impl PropertiesTarget {
+    #[must_use]
+    pub const fn is_downloads(&self) -> bool {
+        matches!(
+            self,
+            Self::DownloadPackage { .. } | Self::DownloadItem { .. }
+        )
+    }
+}
+
+/// Editable fields shown in the File Properties bottom panel.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PropertiesForm {
+    pub title: String,
+    pub is_file: bool,
+    pub package_name: String,
+    pub filename: String,
+    pub download_folder: String,
+    pub archive_password: String,
+    pub original_passwords: Vec<String>,
+    pub auto_extract: Option<bool>,
+}
+
+impl PropertiesForm {
+    fn for_package(group: &Group) -> Self {
+        Self {
+            title: format!("Package Properties: {}", group.name),
+            is_file: false,
+            package_name: group.name.clone(),
+            filename: String::new(),
+            download_folder: group.folder.clone(),
+            archive_password: group.passwords.first().cloned().unwrap_or_default(),
+            original_passwords: group.passwords.clone(),
+            auto_extract: group.shared_auto_extract(),
+        }
+    }
+
+    fn for_item(group: &Group, item: &ItemRow) -> Self {
+        Self {
+            title: format!("File Properties: {}", item.name),
+            is_file: true,
+            package_name: group.name.clone(),
+            filename: item.name.clone(),
+            download_folder: if item.folder.is_empty() {
+                group.folder.clone()
+            } else {
+                item.folder.clone()
+            },
+            archive_password: group.passwords.first().cloned().unwrap_or_default(),
+            original_passwords: group.passwords.clone(),
+            auto_extract: item.auto_extract,
+        }
+    }
+
+    /// Validates form inputs and builds a [`PropertiesUpdate`] payload.
+    pub fn to_update(&self) -> Result<PropertiesUpdate, String> {
+        let package_name = self.package_name.trim();
+        if package_name.is_empty() {
+            return Err("Package name must not be empty".to_owned());
+        }
+        let download_folder = self.download_folder.trim();
+        if download_folder.is_empty() {
+            return Err("Save to folder must not be empty".to_owned());
+        }
+        let filename = if self.is_file {
+            let name = self.filename.trim();
+            if name.is_empty()
+                || name == "."
+                || name == ".."
+                || name.contains(['/', '\\', ':'])
+                || name.bytes().any(|b| b < 0x20 || b == 0x7f)
+            {
+                return Err("File name must be a valid single file name".to_owned());
+            }
+            Some(name.to_owned())
+        } else {
+            None
+        };
+        let pw = self.archive_password.trim();
+        let passwords = if pw.is_empty() {
+            Vec::new()
+        } else if self.original_passwords.first().map(String::as_str) == Some(pw) {
+            self.original_passwords.clone()
+        } else {
+            vec![pw.to_owned()]
+        };
+        Ok(PropertiesUpdate {
+            package_name: package_name.to_owned(),
+            download_folder: download_folder.to_owned(),
+            filename,
+            passwords,
+            auto_extract: self.auto_extract,
+        })
+    }
+}
+
+#[must_use]
+pub const fn auto_extract_label(choice: Option<bool>) -> &'static str {
+    match choice {
+        None => "Auto Extract: Default",
+        Some(true) => "Auto Extract: Enabled",
+        Some(false) => "Auto Extract: Disabled",
+    }
+}
+
+#[must_use]
+pub const fn file_type_label(ft: FileType) -> &'static str {
+    match ft {
+        FileType::Audio => "Audio File",
+        FileType::Archive => "Archive File",
+        FileType::Video => "Video File",
+        FileType::Document => "Document File",
+        FileType::Executable => "Executable",
+        FileType::Subtitle => "Subtitle File",
+        FileType::Hash => "Hash File",
+        FileType::Image => "Image File",
+        FileType::Unknown => "Other",
+    }
+}
+
+/// Filter state for the `LinkGrabber` Views sidebar.
+#[derive(Debug, Clone)]
+pub struct GrabberViews {
+    pub file_types_enabled: bool,
+    pub hosters_enabled: bool,
+    pub hidden_types: HashSet<FileType>,
+    pub hidden_hosters: HashSet<String>,
+}
+
+impl Default for GrabberViews {
+    fn default() -> Self {
+        Self {
+            file_types_enabled: true,
+            hosters_enabled: true,
+            hidden_types: HashSet::new(),
+            hidden_hosters: HashSet::new(),
+        }
+    }
+}
+
+impl GrabberViews {
+    #[must_use]
+    pub fn matches(&self, record: &StagedLinkRecord) -> bool {
+        let type_ok =
+            !self.file_types_enabled || !self.hidden_types.contains(&record.link.file_type);
+        let host_ok = !self.hosters_enabled || !self.hidden_hosters.contains(&record.link.host);
+        type_ok && host_ok
+    }
+
+    #[must_use]
+    pub fn visible_links(&self, staged: &[StagedLinkRecord]) -> Vec<StagedLinkRecord> {
+        staged.iter().filter(|r| self.matches(r)).cloned().collect()
+    }
+
+    #[must_use]
+    pub fn file_type_counts(staged: &[StagedLinkRecord]) -> Vec<(FileType, usize)> {
+        let mut counts: HashMap<FileType, usize> = HashMap::new();
+        for record in staged {
+            *counts.entry(record.link.file_type).or_insert(0) += 1;
+        }
+        let mut out: Vec<(FileType, usize)> = counts.into_iter().collect();
+        out.sort_by_key(|(ft, _)| file_type_label(*ft));
+        out
+    }
+
+    #[must_use]
+    pub fn hoster_counts(staged: &[StagedLinkRecord]) -> Vec<(String, usize)> {
+        let mut counts: HashMap<&str, usize> = HashMap::new();
+        for record in staged {
+            *counts.entry(record.link.host.as_str()).or_insert(0) += 1;
+        }
+        let mut out: Vec<(String, usize)> = counts
+            .into_iter()
+            .map(|(host, count)| (host.to_owned(), count))
+            .collect();
+        out.sort_by(|a, b| a.0.cmp(&b.0));
+        out
+    }
+
+    #[must_use]
+    pub fn is_type_visible(&self, ft: FileType) -> bool {
+        !self.hidden_types.contains(&ft)
+    }
+
+    pub fn set_type_visible(&mut self, ft: FileType, visible: bool) {
+        if visible {
+            self.hidden_types.remove(&ft);
+        } else {
+            self.hidden_types.insert(ft);
+        }
+    }
+
+    #[must_use]
+    pub fn is_hoster_visible(&self, host: &str) -> bool {
+        !self.hidden_hosters.contains(host)
+    }
+
+    pub fn set_hoster_visible(&mut self, host: &str, visible: bool) {
+        if visible {
+            self.hidden_hosters.remove(host);
+        } else {
+            self.hidden_hosters.insert(host.to_owned());
+        }
+    }
+
+    /// Drops hidden entries that no longer exist in `staged` so later batches are not silently hidden.
+    pub fn prune(&mut self, staged: &[StagedLinkRecord]) {
+        self.hidden_types
+            .retain(|ft| staged.iter().any(|r| r.link.file_type == *ft));
+        self.hidden_hosters
+            .retain(|host| staged.iter().any(|r| &r.link.host == host));
+    }
 }
 
 pub fn download_groups(packages: &[PackageSnapshot]) -> Vec<Group> {
@@ -375,6 +689,8 @@ pub fn download_groups(packages: &[PackageSnapshot]) -> Vec<Group> {
         .map(|p| Group {
             key: p.package.id.clone(),
             name: p.package.name.clone(),
+            folder: p.package.download_folder.clone(),
+            passwords: p.package.passwords.clone(),
             items: p
                 .items
                 .iter()
@@ -387,6 +703,7 @@ pub fn download_groups(packages: &[PackageSnapshot]) -> Vec<Group> {
                     status: Some(i.status),
                     folder: p.package.download_folder.clone(),
                     url: i.url.clone(),
+                    auto_extract: i.auto_extract,
                     ..ItemRow::default()
                 })
                 .collect(),
@@ -406,13 +723,23 @@ pub fn grabber_groups(staged: &[StagedLinkRecord]) -> Vec<Group> {
             online: record.link.availability,
             folder: record.download_folder.clone(),
             url: record.link.url.clone(),
+            auto_extract: record.link.auto_extract,
             ..ItemRow::default()
         };
         match groups.iter_mut().find(|g| g.key == record.package_name) {
-            Some(group) => group.items.push(item),
+            Some(group) => {
+                for pw in &record.link.passwords {
+                    if !group.passwords.contains(pw) {
+                        group.passwords.push(pw.clone());
+                    }
+                }
+                group.items.push(item);
+            }
             None => groups.push(Group {
                 key: record.package_name.clone(),
                 name: record.package_name.clone(),
+                folder: record.download_folder.clone(),
+                passwords: record.link.passwords.clone(),
                 items: vec![item],
             }),
         }
@@ -721,6 +1048,7 @@ mod tests {
             key: key.into(),
             name: key.into(),
             items,
+            ..Group::default()
         }
     }
 
@@ -1181,5 +1509,154 @@ mod tests {
             validate_add_account(Some(" h "), " alice ", "pw"),
             Ok(("h", "alice", "pw"))
         );
+    }
+
+    #[test]
+    fn properties_form_validates_and_preserves_extra_passwords() {
+        let mut form = PropertiesForm {
+            title: "File Properties: clip.mp4".into(),
+            is_file: true,
+            package_name: " MyPkg ".into(),
+            filename: " clip.mp4 ".into(),
+            download_folder: " /downloads ".into(),
+            archive_password: "secret1".into(),
+            original_passwords: vec!["secret1".into(), "secret2".into()],
+            auto_extract: Some(false),
+        };
+        let unchanged = form.to_update().expect("valid");
+        assert_eq!(unchanged.package_name, "MyPkg");
+        assert_eq!(unchanged.download_folder, "/downloads");
+        assert_eq!(unchanged.filename.as_deref(), Some("clip.mp4"));
+        assert_eq!(unchanged.passwords, ["secret1", "secret2"]);
+        assert_eq!(unchanged.auto_extract, Some(false));
+
+        form.archive_password = "newpw".into();
+        assert_eq!(form.to_update().expect("valid").passwords, ["newpw"]);
+
+        form.archive_password = "   ".into();
+        assert_eq!(
+            form.to_update().expect("valid").passwords,
+            Vec::<String>::new()
+        );
+
+        form.filename = "../escape.mp4".into();
+        assert!(form.to_update().is_err());
+
+        form.is_file = false;
+        assert_eq!(
+            form.to_update().expect("package ignores filename").filename,
+            None
+        );
+
+        form.package_name = " ".into();
+        assert!(form.to_update().is_err());
+    }
+
+    #[test]
+    fn tree_targets_cover_package_and_file_rows() {
+        let mut tree = Tree::default();
+        let pkg = Group {
+            key: "pkg-1".into(),
+            name: "Album".into(),
+            folder: "/dl".into(),
+            passwords: vec!["pw".into()],
+            items: vec![
+                ItemRow {
+                    id: "i1".into(),
+                    name: "a.mp4".into(),
+                    folder: "/dl".into(),
+                    auto_extract: Some(true),
+                    ..ItemRow::default()
+                },
+                ItemRow {
+                    id: "i2".into(),
+                    name: "b.mp4".into(),
+                    folder: "/dl".into(),
+                    auto_extract: Some(true),
+                    ..ItemRow::default()
+                },
+            ],
+        };
+        tree.set_groups(vec![pkg], None);
+
+        let (pkg_target, pkg_form) = tree.download_target(0).expect("package row");
+        assert_eq!(
+            pkg_target,
+            PropertiesTarget::DownloadPackage {
+                package_id: "pkg-1".into()
+            }
+        );
+        assert!(!pkg_form.is_file);
+        assert_eq!(pkg_form.auto_extract, Some(true));
+        assert_eq!(pkg_form.archive_password, "pw");
+
+        let (item_target, item_form) = tree.download_target(1).expect("item row");
+        assert_eq!(
+            item_target,
+            PropertiesTarget::DownloadItem {
+                package_id: "pkg-1".into(),
+                item_id: "i1".into(),
+            }
+        );
+        assert!(item_form.is_file);
+        assert_eq!(item_form.filename, "a.mp4");
+        assert_eq!(tree.all_item_ids(), ["i1", "i2"]);
+        assert_eq!(tree.group_item_ids(1), ["i1", "i2"]);
+    }
+
+    #[test]
+    fn grabber_views_filters_counts_master_toggles_and_prunes() {
+        use fetchdeck_core::linkgrabber::GrabbedLink;
+
+        let mk = |id: &str, pkg: &str, host: &str, name: &str| StagedLinkRecord {
+            id: id.into(),
+            package_name: pkg.into(),
+            download_folder: "/dl".into(),
+            link: GrabbedLink::new(format!("https://{host}/{name}"), host.into(), name.into()),
+            created_at: 0,
+        };
+        let staged = vec![
+            mk("1", "P1", "bunkr.si", "a.mp4"),
+            mk("2", "P1", "gofile.io", "b.mp4"),
+            mk("3", "P2", "bunkr.si", "c.zip"),
+        ];
+        let mut views = GrabberViews::default();
+        assert_eq!(
+            GrabberViews::file_type_counts(&staged),
+            vec![(FileType::Archive, 1), (FileType::Video, 2)]
+        );
+        assert_eq!(
+            GrabberViews::hoster_counts(&staged),
+            vec![("bunkr.si".to_owned(), 2), ("gofile.io".to_owned(), 1)]
+        );
+
+        views.set_hoster_visible("gofile.io", false);
+        let vis = views.visible_links(&staged);
+        assert_eq!(
+            vis.iter().map(|r| r.id.as_str()).collect::<Vec<_>>(),
+            ["1", "3"]
+        );
+
+        views.set_type_visible(FileType::Archive, false);
+        let vis = views.visible_links(&staged);
+        assert_eq!(vis.iter().map(|r| r.id.as_str()).collect::<Vec<_>>(), ["1"]);
+        // Empty package P2 disappears from grabber_groups.
+        let groups = grabber_groups(&vis);
+        assert_eq!(groups.len(), 1);
+        assert_eq!(groups[0].key, "P1");
+
+        // Disabling section master toggle restores that section's links.
+        views.file_types_enabled = false;
+        let vis = views.visible_links(&staged);
+        assert_eq!(
+            vis.iter().map(|r| r.id.as_str()).collect::<Vec<_>>(),
+            ["1", "3"]
+        );
+
+        // Pruning drops hidden hosters/types no longer present.
+        let subset = vec![staged[0].clone()];
+        views.prune(&subset);
+        assert!(views.is_hoster_visible("gofile.io"));
+        assert!(views.is_type_visible(FileType::Archive));
     }
 }

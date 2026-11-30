@@ -609,3 +609,75 @@ async fn remote_remove_staged_items_and_finished() {
     file_server.abort();
     core.shutdown().await;
 }
+
+#[tokio::test]
+async fn remote_properties_and_confirm_links_round_trip() {
+    use fetchdeck_core::client::PropertiesUpdate;
+
+    let (file_url, file_server) = spawn_payload_server(vec![1u8; 64]).await;
+    let core = make_core().await;
+    let (base, server) = spawn_server(core.clone(), TEST_TOKEN).await;
+    let remote = CoreClient::connect(base, TEST_TOKEN.to_owned())
+        .await
+        .expect("connect");
+
+    remote
+        .add_links(&format!("{file_url}?part1\n{file_url}?part2"))
+        .await
+        .expect("add links");
+    let staged = remote.link_grabber().await.expect("staged");
+    assert_eq!(staged.len(), 2);
+
+    remote
+        .update_staged_properties(
+            &staged[0].package_name,
+            Some(&staged[0].id),
+            PropertiesUpdate {
+                package_name: "RemotePkg".into(),
+                download_folder: staged[0].download_folder.clone(),
+                filename: Some("renamed.mp4".into()),
+                passwords: vec!["pass".into()],
+                auto_extract: Some(false),
+            },
+        )
+        .await
+        .expect("update staged remote");
+
+    let ids = remote
+        .confirm_links(std::slice::from_ref(&staged[0].id))
+        .await
+        .expect("confirm_links remote");
+    assert_eq!(ids.len(), 1);
+    assert_eq!(remote.link_grabber().await.expect("left").len(), 1);
+
+    let downloads = remote.downloads().await.expect("downloads");
+    assert_eq!(downloads.len(), 1);
+    assert_eq!(downloads[0].package.name, "RemotePkg");
+    assert_eq!(downloads[0].items[0].filename, "renamed.mp4");
+
+    remote
+        .update_download_properties(
+            &downloads[0].package.id,
+            Some(&downloads[0].items[0].id),
+            PropertiesUpdate {
+                package_name: "RemotePkg2".into(),
+                download_folder: downloads[0].package.download_folder.clone(),
+                filename: Some("renamed2.mp4".into()),
+                passwords: vec!["pass2".into()],
+                auto_extract: Some(true),
+            },
+        )
+        .await
+        .expect("update download remote");
+
+    let downloads = remote.downloads().await.expect("downloads after");
+    assert_eq!(downloads[0].package.name, "RemotePkg2");
+    assert_eq!(downloads[0].package.passwords, ["pass2"]);
+    assert_eq!(downloads[0].items[0].filename, "renamed2.mp4");
+    assert_eq!(downloads[0].items[0].auto_extract, Some(true));
+
+    remote.shutdown().await;
+    server.abort();
+    file_server.abort();
+    core.shutdown().await;
+}

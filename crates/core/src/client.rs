@@ -116,6 +116,19 @@ pub struct PackageSnapshot {
     pub items: Vec<DownloadItemRecord>,
 }
 
+/// Editable properties for a package or a single file/staged link.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PropertiesUpdate {
+    pub package_name: String,
+    pub download_folder: String,
+    /// Present when editing a single file/link row; `None` when editing a package row.
+    #[serde(default)]
+    pub filename: Option<String>,
+    #[serde(default)]
+    pub passwords: Vec<String>,
+    pub auto_extract: Option<bool>,
+}
+
 /// Cheap-to-clone handle to the download core (in-process or remote HTTP/SSE).
 #[derive(Clone)]
 pub struct CoreClient {
@@ -314,6 +327,59 @@ impl CoreClient {
         match &self.inner {
             Inner::Remote(remote) => remote.confirm(package_names).await,
             Inner::Local(local) => local.confirm(package_names).await,
+        }
+    }
+
+    /// Moves only the specified staged link ids into the download queue; returns the new package ids.
+    pub async fn confirm_links(&self, link_ids: &[String]) -> Result<Vec<String>, CoreError> {
+        if link_ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        match &self.inner {
+            Inner::Remote(remote) => remote.confirm_links(link_ids).await,
+            Inner::Local(local) => local.confirm_links(link_ids).await,
+        }
+    }
+
+    /// Updates editable properties of a staged `LinkGrabber` package or single link.
+    pub async fn update_staged_properties(
+        &self,
+        package_name: &str,
+        link_id: Option<&str>,
+        update: PropertiesUpdate,
+    ) -> Result<(), CoreError> {
+        match &self.inner {
+            Inner::Remote(remote) => {
+                remote
+                    .update_staged_properties(package_name, link_id, update)
+                    .await
+            }
+            Inner::Local(local) => {
+                local
+                    .update_staged_properties(package_name, link_id, update)
+                    .await
+            }
+        }
+    }
+
+    /// Updates editable properties of a queued download package or single item.
+    pub async fn update_download_properties(
+        &self,
+        package_id: &str,
+        item_id: Option<&str>,
+        update: PropertiesUpdate,
+    ) -> Result<(), CoreError> {
+        match &self.inner {
+            Inner::Remote(remote) => {
+                remote
+                    .update_download_properties(package_id, item_id, update)
+                    .await
+            }
+            Inner::Local(local) => {
+                local
+                    .update_download_properties(package_id, item_id, update)
+                    .await
+            }
         }
     }
 
@@ -965,10 +1031,23 @@ impl LocalCore {
     }
 
     async fn confirm(&self, names: &[String]) -> Result<Vec<String>, CoreError> {
+        self.confirm_matching(|record| names.contains(&record.package_name))
+            .await
+    }
+
+    async fn confirm_links(&self, link_ids: &[String]) -> Result<Vec<String>, CoreError> {
+        self.confirm_matching(|record| link_ids.contains(&record.id))
+            .await
+    }
+
+    async fn confirm_matching(
+        &self,
+        matches: impl Fn(&StagedLinkRecord) -> bool,
+    ) -> Result<Vec<String>, CoreError> {
         let store = self.store.lock().await;
         let mut groups: Vec<((String, String), Vec<StagedLinkRecord>)> = Vec::new();
         for record in store.list_staged_links().await? {
-            if !names.contains(&record.package_name) {
+            if !matches(&record) {
                 continue;
             }
             let key = (record.package_name.clone(), record.download_folder.clone());
@@ -1010,6 +1089,126 @@ impl LocalCore {
         self.emit(CoreEvent::DownloadsChanged);
         self.wake.notify_one();
         Ok(ids)
+    }
+
+    async fn update_staged_properties(
+        &self,
+        package_name: &str,
+        link_id: Option<&str>,
+        update: PropertiesUpdate,
+    ) -> Result<(), CoreError> {
+        let clean = validate_properties(&update)?;
+        let store = self.store.lock().await;
+        let mut records: Vec<StagedLinkRecord> = store
+            .list_staged_links()
+            .await?
+            .into_iter()
+            .filter(|r| r.package_name == package_name)
+            .collect();
+        if records.is_empty() {
+            return Err(CoreError::NotFound(format!(
+                "staged package '{package_name}' not found"
+            )));
+        }
+        if let Some(id) = link_id
+            && !records.iter().any(|r| r.id == id)
+        {
+            return Err(CoreError::NotFound(format!("staged link '{id}' not found")));
+        }
+        for record in &mut records {
+            record.package_name.clone_from(&clean.package_name);
+            record.download_folder.clone_from(&clean.download_folder);
+            record.link.desired_package = Some(clean.package_name.clone());
+            record.link.download_folder = Some(clean.download_folder.clone());
+            record.link.passwords.clone_from(&clean.passwords);
+            if link_id.is_none() {
+                record.link.auto_extract = clean.auto_extract;
+            } else if link_id == Some(record.id.as_str()) {
+                record.link.auto_extract = clean.auto_extract;
+                if let Some(ref fname) = clean.filename {
+                    record.link.filename.clone_from(fname);
+                    record.link.file_type =
+                        crate::linkgrabber::naming::ParsedFilename::parse(fname).file_type();
+                }
+            }
+            store.upsert_staged_link(record).await?;
+        }
+        drop(store);
+        self.emit(CoreEvent::LinkGrabberChanged);
+        Ok(())
+    }
+
+    async fn update_download_properties(
+        &self,
+        package_id: &str,
+        item_id: Option<&str>,
+        update: PropertiesUpdate,
+    ) -> Result<(), CoreError> {
+        let clean = validate_properties(&update)?;
+        {
+            let state = self.state.lock().await;
+            let store = self.store.lock().await;
+            let Some(mut package) = store
+                .list_packages()
+                .await?
+                .into_iter()
+                .find(|p| p.id == package_id)
+            else {
+                return Err(CoreError::NotFound(format!(
+                    "package '{package_id}' not found"
+                )));
+            };
+            let mut items = store.list_items_by_package(package_id).await?;
+            if let Some(id) = item_id
+                && !items.iter().any(|i| i.id == id)
+            {
+                return Err(CoreError::NotFound(format!("item '{id}' not found")));
+            }
+            let is_active = |item: &DownloadItemRecord| {
+                state.active.contains_key(&item.id)
+                    || matches!(
+                        item.status,
+                        DownloadStatus::Running | DownloadStatus::Extracting
+                    )
+            };
+            if clean.download_folder != package.download_folder && items.iter().any(is_active) {
+                return Err(CoreError::InvalidInput(
+                    "cannot change folder while package is active".to_owned(),
+                ));
+            }
+            if let Some(id) = item_id
+                && let Some(ref fname) = clean.filename
+                && items
+                    .iter()
+                    .any(|i| i.id == id && &i.filename != fname && is_active(i))
+            {
+                return Err(CoreError::InvalidInput(
+                    "cannot rename an active download".to_owned(),
+                ));
+            }
+            // shortcut: completed files on disk are not moved or renamed when metadata is edited; upgrade if post-download file management is added.
+            package.name = clean.package_name;
+            package.download_folder = clean.download_folder;
+            package.passwords = clean.passwords;
+            store.upsert_package(&package).await?;
+            let ts = now();
+            for item in &mut items {
+                if item_id.is_none() {
+                    item.auto_extract = clean.auto_extract;
+                    item.updated_at = ts;
+                    store.upsert_item(item).await?;
+                } else if item_id == Some(item.id.as_str()) {
+                    item.auto_extract = clean.auto_extract;
+                    if let Some(ref fname) = clean.filename {
+                        item.filename.clone_from(fname);
+                    }
+                    item.updated_at = ts;
+                    store.upsert_item(item).await?;
+                }
+            }
+        }
+        self.emit(CoreEvent::DownloadsChanged);
+        Ok(())
     }
 
     /// Sets matching items (one package or all) back to `Queued` and turns downloading on.
@@ -1605,10 +1804,10 @@ impl LocalCore {
     /// Once every item of the package is done, extracts each archive set it contains.
     async fn maybe_extract(&self, package_id: &str) {
         let config = self.config.read().await.clone();
-        if !config.extraction.auto_extract_enabled {
-            return;
-        }
-        let Ok(Some((package, members))) = self.claim_archives(package_id).await else {
+        let Ok(Some((package, members))) = self
+            .claim_archives(package_id, config.extraction.auto_extract_enabled)
+            .await
+        else {
             return;
         };
         let folder = PathBuf::from(&package.download_folder);
@@ -1658,11 +1857,12 @@ impl LocalCore {
         }
     }
 
-    /// If the package is fully downloaded, marks its archive items `Extracting` (under one store
-    /// lock, so concurrent completions extract once) and returns them with their full paths.
+    /// If the package is fully downloaded, marks its eligible archive items `Extracting` (under
+    /// one store lock, so concurrent completions extract once) and returns them with their paths.
     async fn claim_archives(
         &self,
         package_id: &str,
+        default_enabled: bool,
     ) -> Result<Option<(DownloadPackageRecord, Vec<(String, DownloadItemRecord)>)>, StorageError>
     {
         let store = self.store.lock().await;
@@ -1684,9 +1884,19 @@ impl LocalCore {
             .iter()
             .map(|i| folder.join(&i.filename).display().to_string())
             .collect();
+        let enabled_by_path: HashMap<&str, bool> = paths
+            .iter()
+            .zip(&items)
+            .map(|(path, item)| (path.as_str(), item.auto_extract.unwrap_or(default_enabled)))
+            .collect();
         let refs: Vec<&str> = paths.iter().map(String::as_str).collect();
         let in_sets: Vec<String> = group_archive_sets(&refs)
             .into_iter()
+            .filter(|set| {
+                set.parts
+                    .iter()
+                    .all(|part| enabled_by_path.get(part.as_str()).copied().unwrap_or(false))
+            })
             .flat_map(|s| s.parts)
             .collect();
         let members: Vec<(String, DownloadItemRecord)> = paths
@@ -1709,6 +1919,52 @@ impl LocalCore {
         }
         Ok(Some((package, members)))
     }
+}
+
+fn validate_properties(update: &PropertiesUpdate) -> Result<PropertiesUpdate, CoreError> {
+    let package_name = update.package_name.trim();
+    if package_name.is_empty() {
+        return Err(CoreError::InvalidInput(
+            "package name must not be empty".to_owned(),
+        ));
+    }
+    let download_folder = update.download_folder.trim();
+    if download_folder.is_empty() {
+        return Err(CoreError::InvalidInput(
+            "download folder must not be empty".to_owned(),
+        ));
+    }
+    let filename = match update.filename.as_deref() {
+        Some(raw) => {
+            let name = raw.trim();
+            if name.is_empty()
+                || name == "."
+                || name == ".."
+                || name.contains(['/', '\\', ':'])
+                || name.bytes().any(|b| b < 0x20 || b == 0x7f)
+            {
+                return Err(CoreError::InvalidInput(
+                    "filename must be a valid single file name".to_owned(),
+                ));
+            }
+            Some(name.to_owned())
+        }
+        None => None,
+    };
+    let mut passwords = Vec::new();
+    for pw in &update.passwords {
+        let trimmed = pw.trim();
+        if !trimmed.is_empty() && !passwords.iter().any(|existing| existing == trimmed) {
+            passwords.push(trimmed.to_owned());
+        }
+    }
+    Ok(PropertiesUpdate {
+        package_name: package_name.to_owned(),
+        download_folder: download_folder.to_owned(),
+        filename,
+        passwords,
+        auto_extract: update.auto_extract,
+    })
 }
 
 fn parse_content_cipher(cipher: &ContentCipher) -> Result<CtrCipher, &'static str> {
