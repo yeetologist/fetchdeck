@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://hostr.co/SAMPLEID",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Download sample-file.zip - Hostr</title></head><body><span class=\"filename\">sample-file.zip</span><span class=\"filesize\">12.5 MB</span><a href=\"/file/SAMPLEID?key=sample\">Download</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://hostr.co/MISSING9",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Hostr - File Not Found</title></head><body><p>We can't find the file you're looking for.</p></body></html>"
+  }
+]

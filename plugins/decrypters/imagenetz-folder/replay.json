@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.imagenetz.de/filesgroup/0123456789abcdef0123456789abcdef.html",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><h3 class='panel-title text-strong'>Sample Folder</h3><a href=\"#file1\">sample-one.zip<small>1.5 MB</small></a><a href=\"#file2\">sample-two.zip<small>2.5 MB</small></a><input name='gDownloadLink' value='https://www.imagenetz.de/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'><input name='gDownloadLink' value='https://www.imagenetz.de/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.imagenetz.de/filesgroup/ffffffffffffffffffffffffffffffff.html",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>Diese Datei existiert nicht mehr.</body></html>"
+  }
+]

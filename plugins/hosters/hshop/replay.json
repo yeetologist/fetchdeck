@@ -1,0 +1,29 @@
+[
+  {
+    "method": "GET",
+    "url": "https://hshop.erista.me/t/0004000000000000",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Sample Title</title></head><body><div class=\"title-name\"><h2>Sample Title</h2></div><p>Title ID : <span>0004000000000000</span></p><p>Size : <span>1.2 GB</span></p><div class=\"h-captcha\" data-sitekey=\"sample-hcaptcha-key\"></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://hshop.erista.me/t/0004000000000000/download-widget?captcha_token=SOLVED_TOKEN",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><a class=\"btn\" href=\"https://download2.erista.me/content/0004000000000000/sample-title.cia?token=abcdef0123\">Download</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://hshop.erista.me/t/9999999999999999",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><h2>Failed loading Title</h2><div class=\"err-container\"></div></body></html>"
+  }
+]

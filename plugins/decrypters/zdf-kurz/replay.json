@@ -1,0 +1,21 @@
+[
+  {
+    "method": "GET",
+    "url": "https://kurz.zdf.de/abc/",
+    "status": 200,
+    "finalUrl": "https://www.zdf.de/dokumentation/terra-x/sample-100.html",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Sample</title></head><body></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://kurz.zdf.de/missing/",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>Not found</body></html>"
+  }
+]

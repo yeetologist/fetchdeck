@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://moguwp.com/file/SAMPLEID",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Mogu Cloud</title></head><body><h1 id=\"filename\">sample-file.zip</h1><span class=\"label\">文件大小</span> 12.5 MB <script>var cfg = {comm_link : 'https://dl.example.invalid/f/SAMPLEID'};</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://moguwp.com/file/GONE1",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>PHPDisk 403</title></head><body></body></html>"
+  }
+]

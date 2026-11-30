@@ -1,0 +1,47 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.kshared.com/file/SAMPLEID",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><script>window.___ha=\"eySAMPLE\"</script></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://www.kshared.com/v1/drive/get_download",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":false,\"file\":{\"name\":\"sample-file.zip\",\"size\":13107200}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.kshared.com/zuz-assets/themes/drive/js/bct.js",
+    "status": 200,
+    "headers": {
+      "content-type": "application/javascript"
+    },
+    "text": "var challenge = {sitekey:\"sample-key\"};"
+  },
+  {
+    "method": "POST",
+    "url": "https://www.kshared.com/v1/drive/get_download_link",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":false,\"link\":\"https://dl.example.invalid/dl/SAMPLEID\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.kshared.com/file/MISSING9",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>Not found</body></html>"
+  }
+]

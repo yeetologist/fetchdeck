@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://loadme.cc/file/0123456789abcdef0123",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><p>File name: </strong>sample-file.zip</p><p>Size: </strong>12.5 MB</p><a href=\"/download/0123456789abcdef0123\">Download</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://loadme.cc/file/ffffffffffffffffffff",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><h1>404</h1><p>File not found</p></body></html>"
+  }
+]

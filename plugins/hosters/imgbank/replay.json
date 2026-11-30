@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://imgbank.cz/image/SAMPLE1",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><link rel=\"image_src\" href=\"https://cdn.example.invalid/i/SAMPLE1.jpg\"></head><body><p>sample image</p></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://imgbank.cz/image/MISSING9",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><h1>404</h1><p>Obrazek neexistuje</p></body></html>"
+  }
+]

@@ -1,0 +1,29 @@
+[
+  {
+    "method": "GET",
+    "url": "https://hubcloud.foo/drive/abcdef1234",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><script>var url = 'https://hubcloud.foo/drive/file123456';</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://hubcloud.foo/drive/file123456",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>sample-file.mkv</title></head><body><i>File Size <i>1.2 GB</i></i><a href=\"https://fsl.example.invalid/abc\" id=\"fsl\">FSL Server</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://hubcloud.foo/drive/GONE123456",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>Not found</body></html>"
+  }
+]

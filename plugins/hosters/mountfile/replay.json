@@ -1,0 +1,40 @@
+[
+  {
+    "method": "GET",
+    "url": "https://mountfile.net/SAMPLEID",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><h2 style=\"margin:0\">sample-file.zip</h2><div class=\"comment\">12.5 MB</div><div class=\"downloadPageTableV2\"></div></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://mountfile.net/SAMPLEID",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "bodyContains": ["free=Slow+download&hash=SAMPLEID"],
+    "text": "<html><body><div id=\"captcha1\" class=\"g-recaptcha\"></div><script>grecaptcha.render('sample-key', {}); var sec = 0;</script></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://mountfile.net/SAMPLEID",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "bodyContains": ["free=Get+download+link&hash=SAMPLEID", "g-recaptcha-response=SOLVED_TOKEN"],
+    "text": "<html><body><div style=\"margin: 10px auto 20px\" class=\"center\">\n<a href=\"https://d1.mountfile.net/dl/SAMPLEID/sample-file.zip\">Download</a></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://mountfile.net/MISSING9",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><p>File not found</p></body></html>"
+  }
+]

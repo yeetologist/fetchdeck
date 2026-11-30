@@ -7499,3 +7499,353 @@ async fn gfile_check_and_resolve() {
         .expect("gfile offline");
     assert_eq!(offline.state, OnlineState::Offline);
 }
+
+#[tokio::test]
+async fn imgbank_resolve_and_offline() {
+    let host = catalog_host(&["imgbank"], &plugin_replay("hosters/imgbank/replay.json")).await;
+
+    let online = host
+        .check_online("https://imgbank.cz/image/SAMPLE1")
+        .await
+        .expect("imgbank check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("SAMPLE1.jpg"));
+
+    let resolved = host
+        .resolve_download("https://imgbank.cz/image/SAMPLE1")
+        .await
+        .expect("imgbank resolve");
+    assert_eq!(resolved.url, "https://cdn.example.invalid/i/SAMPLE1.jpg");
+    assert_eq!(resolved.filename.as_deref(), Some("SAMPLE1.jpg"));
+
+    let offline = host
+        .check_online("https://imgbank.cz/image/MISSING9")
+        .await
+        .expect("imgbank offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn hostr_resolve_and_offline() {
+    let host = catalog_host(&["hostr"], &plugin_replay("hosters/hostr/replay.json")).await;
+
+    let online = host
+        .check_online("https://hostr.co/SAMPLEID")
+        .await
+        .expect("hostr check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-file.zip"));
+
+    let resolved = host
+        .resolve_download("https://hostr.co/SAMPLEID")
+        .await
+        .expect("hostr resolve");
+    assert_eq!(resolved.url, "https://hostr.co/file/SAMPLEID?key=sample");
+
+    let offline = host
+        .check_online("https://hostr.co/MISSING9")
+        .await
+        .expect("hostr offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn loadme_resolve_and_offline() {
+    let host = catalog_host(&["loadme"], &plugin_replay("hosters/loadme/replay.json")).await;
+
+    let online = host
+        .check_online("https://loadme.cc/file/0123456789abcdef0123")
+        .await
+        .expect("loadme check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-file.zip"));
+
+    let resolved = host
+        .resolve_download("https://loadme.cc/file/0123456789abcdef0123")
+        .await
+        .expect("loadme resolve");
+    assert_eq!(
+        resolved.url,
+        "https://loadme.cc/download/0123456789abcdef0123"
+    );
+
+    let offline = host
+        .check_online("https://loadme.cc/file/ffffffffffffffffffff")
+        .await
+        .expect("loadme offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn hshop_captcha_resolve_and_offline() {
+    let host = catalog_host(&["hshop"], &plugin_replay("hosters/hshop/replay.json")).await;
+    accept_captchas(&host);
+
+    let online = host
+        .check_online("https://hshop.erista.me/t/0004000000000000")
+        .await
+        .expect("hshop check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(
+        online.filename.as_deref(),
+        Some("0004000000000000 Sample Title.cia")
+    );
+
+    let resolved = host
+        .resolve_download("https://hshop.erista.me/t/0004000000000000")
+        .await
+        .expect("hshop resolve");
+    assert_eq!(
+        resolved.url,
+        "https://download2.erista.me/content/0004000000000000/sample-title.cia?token=abcdef0123"
+    );
+
+    let offline = host
+        .check_online("https://hshop.erista.me/t/9999999999999999")
+        .await
+        .expect("hshop offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn kshared_captcha_resolve_and_offline() {
+    let host = catalog_host(&["kshared"], &plugin_replay("hosters/kshared/replay.json")).await;
+    accept_captchas(&host);
+
+    let online = host
+        .check_online("https://www.kshared.com/file/SAMPLEID")
+        .await
+        .expect("kshared check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-file.zip"));
+    assert_eq!(online.size_bytes, Some(13_107_200));
+
+    let resolved = host
+        .resolve_download("https://www.kshared.com/file/SAMPLEID")
+        .await
+        .expect("kshared resolve");
+    assert_eq!(resolved.url, "https://dl.example.invalid/dl/SAMPLEID");
+
+    let offline = host
+        .check_online("https://www.kshared.com/file/MISSING9")
+        .await
+        .expect("kshared offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn moguwp_resolve_and_offline() {
+    let host = catalog_host(&["moguwp"], &plugin_replay("hosters/moguwp/replay.json")).await;
+
+    let online = host
+        .check_online("https://moguwp.com/file/SAMPLEID")
+        .await
+        .expect("moguwp check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-file.zip"));
+    assert_eq!(online.size_bytes, Some(13_107_200));
+
+    let resolved = host
+        .resolve_download("https://moguwp.com/file/SAMPLEID")
+        .await
+        .expect("moguwp resolve");
+    assert_eq!(resolved.url, "https://dl.example.invalid/f/SAMPLEID");
+
+    let offline = host
+        .check_online("https://moguwp.com/file/GONE1")
+        .await
+        .expect("moguwp offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn mountfile_captcha_resolve_and_offline() {
+    let host = catalog_host(
+        &["mountfile"],
+        &plugin_replay("hosters/mountfile/replay.json"),
+    )
+    .await;
+    accept_captchas(&host);
+
+    let online = host
+        .check_online("https://mountfile.net/SAMPLEID")
+        .await
+        .expect("mountfile check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-file.zip"));
+    assert_eq!(online.size_bytes, Some(13_107_200));
+
+    let resolved = host
+        .resolve_download("https://mountfile.net/SAMPLEID")
+        .await
+        .expect("mountfile resolve");
+    assert_eq!(
+        resolved.url,
+        "https://d1.mountfile.net/dl/SAMPLEID/sample-file.zip"
+    );
+
+    let offline = host
+        .check_online("https://mountfile.net/MISSING9")
+        .await
+        .expect("mountfile offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn hubcloud_decrypt_and_offline() {
+    let host = catalog_host(
+        &["hubcloud"],
+        &plugin_replay("decrypters/hubcloud/replay.json"),
+    )
+    .await;
+
+    let decrypted = host
+        .decrypt_links("https://hubcloud.foo/drive/abcdef1234")
+        .await
+        .expect("hubcloud decrypt");
+    assert_eq!(decrypted.links.len(), 1);
+    assert_eq!(decrypted.links[0].url, "https://fsl.example.invalid/abc");
+    assert_eq!(decrypted.package_name.as_deref(), Some("sample-file.mkv"));
+
+    let offline = host
+        .decrypt_links("https://hubcloud.foo/drive/GONE123456")
+        .await;
+    assert!(offline.is_err(), "expected offline hubcloud page to fail");
+}
+
+#[tokio::test]
+async fn khsm_decrypt_and_offline() {
+    let host = catalog_host(&["khsm"], &plugin_replay("decrypters/khsm/replay.json")).await;
+
+    let decrypted = host
+        .decrypt_links("https://khsm.io/link/1234")
+        .await
+        .expect("khsm decrypt");
+    assert_eq!(decrypted.links.len(), 1);
+    assert_eq!(
+        decrypted.links[0].url,
+        "https://dl.example.invalid/download/abc"
+    );
+    assert_eq!(decrypted.package_name.as_deref(), Some("Sample Title"));
+
+    let offline = host.decrypt_links("https://khsm.io/link/9999").await;
+    assert!(offline.is_err(), "expected offline khsm page to fail");
+}
+
+#[tokio::test]
+async fn zdf_kurz_decrypt_and_offline() {
+    let host = catalog_host(
+        &["zdf-kurz"],
+        &plugin_replay("decrypters/zdf-kurz/replay.json"),
+    )
+    .await;
+
+    let decrypted = host
+        .decrypt_links("https://kurz.zdf.de/abc/")
+        .await
+        .expect("zdf kurz decrypt");
+    assert_eq!(decrypted.links.len(), 1);
+    assert_eq!(
+        decrypted.links[0].url,
+        "https://www.zdf.de/dokumentation/terra-x/sample-100.html"
+    );
+
+    let offline = host.decrypt_links("https://kurz.zdf.de/missing/").await;
+    assert!(offline.is_err(), "expected offline zdf short url to fail");
+}
+
+#[tokio::test]
+async fn hi10anime_decrypt_and_offline() {
+    let host = catalog_host(
+        &["hi10anime"],
+        &plugin_replay("decrypters/hi10anime/replay.json"),
+    )
+    .await;
+
+    let decrypted = host
+        .decrypt_links("https://hi10anime.com/?page_id=1234")
+        .await
+        .expect("hi10anime decrypt");
+    assert_eq!(decrypted.links.len(), 1);
+    assert_eq!(decrypted.links[0].url, "https://pixeldrain.com/u/ABC123");
+    assert_eq!(decrypted.package_name.as_deref(), Some("Sample Release"));
+
+    let offline = host
+        .decrypt_links("https://hi10anime.com/?page_id=9999")
+        .await;
+    assert!(offline.is_err(), "expected offline hi10anime page to fail");
+}
+
+#[tokio::test]
+async fn imagenetz_resolve_and_offline() {
+    let host = catalog_host(
+        &["imagenetz"],
+        &plugin_replay("hosters/imagenetz/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://www.imagenetz.de/download/0123456789abcdef0123456789abcdef.html")
+        .await
+        .expect("imagenetz check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-file.zip"));
+    assert_eq!(online.size_bytes, Some(13_107_200));
+
+    let resolved = host
+        .resolve_download("https://www.imagenetz.de/download/0123456789abcdef0123456789abcdef.html")
+        .await
+        .expect("imagenetz resolve");
+    assert_eq!(
+        resolved.url,
+        "https://www.imagenetz.de/files/0123456789abcdef/sample-file.zip"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample-file.zip"));
+
+    let offline = host
+        .check_online("https://www.imagenetz.de/MISSING1")
+        .await
+        .expect("imagenetz offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn imagenetz_folder_decrypt_and_offline() {
+    let host = catalog_host(
+        &["imagenetz-folder"],
+        &plugin_replay("decrypters/imagenetz-folder/replay.json"),
+    )
+    .await;
+
+    let decrypted = host
+        .decrypt_links("https://www.imagenetz.de/filesgroup/0123456789abcdef0123456789abcdef.html")
+        .await
+        .expect("imagenetz folder decrypt");
+    assert_eq!(decrypted.links.len(), 2);
+    assert_eq!(
+        decrypted.links[0].url,
+        "https://www.imagenetz.de/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    );
+    assert_eq!(
+        decrypted.links[0].filename.as_deref(),
+        Some("sample-one.zip")
+    );
+    assert_eq!(decrypted.links[0].size_bytes, Some(1_572_864));
+    assert_eq!(
+        decrypted.links[1].url,
+        "https://www.imagenetz.de/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    );
+    assert_eq!(
+        decrypted.links[1].filename.as_deref(),
+        Some("sample-two.zip")
+    );
+    assert_eq!(decrypted.package_name.as_deref(), Some("Sample Folder"));
+
+    let offline = host
+        .decrypt_links("https://www.imagenetz.de/filesgroup/ffffffffffffffffffffffffffffffff.html")
+        .await;
+    assert!(
+        offline.is_err(),
+        "expected offline imagenetz folder to fail"
+    );
+}

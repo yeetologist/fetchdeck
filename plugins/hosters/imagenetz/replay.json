@@ -1,0 +1,29 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.imagenetz.de/download/0123456789abcdef0123456789abcdef.html",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><h2 class='dfname'>sample-file.zip</h2><small>12.5 MB</small><a class=\"ig-gate-btn\" href=\"/vor-download.php?shortkey=AbC123\">Weiter</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.imagenetz.de/vor-download.php?shortkey=AbC123",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><div class=\"ig-file-name\">sample-file.zip</div><div class=\"ig-file-meta\">12.5 MB</div><span id='dlCD'><span>0</span></span><a href=\"/files/0123456789abcdef/sample-file.zip\">Download</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.imagenetz.de/MISSING1",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>Diese Datei existiert nicht mehr.</body></html>"
+  }
+]

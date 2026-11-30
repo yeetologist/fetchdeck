@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://hi10anime.com/?page_id=1234",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Sample Release</title></head><body><div class=\"entry-content\"><p><a href=\"https://pixeldrain.com/u/ABC123\">Mirror</a> <a href=\"https://hi10anime.com/?page_id=9999\">Other release</a> <a href=\"https://cdn.example.invalid/style.css\">css</a></p></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://hi10anime.com/?page_id=9999",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>Not found</body></html>"
+  }
+]
