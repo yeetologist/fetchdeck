@@ -1,7 +1,10 @@
-//! Paid CAPTCHA solver services, configured as accounts: `password` is the API key and
-//! `username` may override the API base URL (ADR-032).
+//! Paid CAPTCHA solver services, configured as accounts: `password` is the API key or
+//! account password, `username` may override the API base URL (ADR-032).
 
 mod createtask;
+mod deathbycaptcha;
+mod endcaptcha;
+mod imagetyperz;
 #[cfg(test)]
 mod tests;
 mod twocaptcha;
@@ -13,7 +16,16 @@ use fetchdeck_plugin_rt::CaptchaChallenge;
 use thiserror::Error;
 
 /// Solver services the account manager offers; the broker tries them in insertion order.
-pub const SOLVER_SERVICES: &[&str] = &["2captcha", "anti-captcha", "capmonster", "capsolver"];
+pub const SOLVER_SERVICES: &[&str] = &[
+    "2captcha",
+    "anti-captcha",
+    "capmonster",
+    "capsolver",
+    "rucaptcha",
+    "deathbycaptcha",
+    "imagetyperz",
+    "endcaptcha",
+];
 
 /// Delay between result polls.
 pub const POLL: Duration = Duration::from_secs(5);
@@ -55,6 +67,12 @@ pub enum Protocol {
     TwoCaptcha,
     /// JSON `/createTask`, `/getTaskResult`, `/getBalance` with `clientKey`.
     CreateTask,
+    /// `/captcha` multipart upload and `/captcha/{id}` poll with `authtoken`.
+    DeathByCaptcha,
+    /// `*.ashx` endpoints authenticated with a `token` form field.
+    ImageTyperz,
+    /// Plain-text answers with `username` + `password` forms.
+    EndCaptcha,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -64,7 +82,7 @@ pub struct Service {
     pub default_base: &'static str,
 }
 
-const SERVICES: [Service; 4] = [
+const SERVICES: [Service; 8] = [
     Service {
         id: "2captcha",
         protocol: Protocol::TwoCaptcha,
@@ -85,6 +103,27 @@ const SERVICES: [Service; 4] = [
         protocol: Protocol::CreateTask,
         default_base: "https://api.capsolver.com",
     },
+    Service {
+        id: "rucaptcha",
+        protocol: Protocol::TwoCaptcha,
+        default_base: "https://rucaptcha.com",
+    },
+    Service {
+        id: "deathbycaptcha",
+        protocol: Protocol::DeathByCaptcha,
+        default_base: "https://api.dbcapi.me/api",
+    },
+    Service {
+        id: "imagetyperz",
+        protocol: Protocol::ImageTyperz,
+        default_base: "https://captchatypers.com",
+    },
+    Service {
+        id: "endcaptcha",
+        protocol: Protocol::EndCaptcha,
+        // shortcut: the service has no working HTTPS endpoint, so its password travels in clear text; switch to https when it ships TLS
+        default_base: "http://api.endcaptcha.com",
+    },
 ];
 
 /// Looks up a solver service by its account hoster id.
@@ -94,7 +133,8 @@ pub fn service(id: &str) -> Option<Service> {
 }
 
 /// Account `username` is an optional API base override; anything that is not an http(s)
-/// URL (empty included) means the service default.
+/// URL (empty included) means the service default. [`Protocol::EndCaptcha`] has no key
+/// authentication, so its `username` is the login and always falls back to the default.
 #[must_use]
 pub fn base_url(service: &Service, override_url: &str) -> String {
     let trimmed = override_url.trim().trim_end_matches('/');
@@ -117,16 +157,30 @@ pub fn client() -> &'static reqwest::Client {
     })
 }
 
+/// Account credentials for the protocol modules: `username` is the base override for key
+/// services and the login for [`Protocol::EndCaptcha`]; `password` is the API key or the
+/// account password.
+#[derive(Debug, Clone, Copy)]
+pub struct Credentials<'a> {
+    pub username: &'a str,
+    pub password: &'a str,
+}
+
 /// Reads the account balance; also the account's login check, as it proves key and funds.
 pub async fn balance(
     client: &reqwest::Client,
     service: &Service,
     base: &str,
-    key: &str,
+    creds: Credentials<'_>,
 ) -> Result<f64, SolverError> {
     match service.protocol {
-        Protocol::TwoCaptcha => twocaptcha::balance(client, base, key).await,
-        Protocol::CreateTask => createtask::balance(client, base, key).await,
+        Protocol::TwoCaptcha => twocaptcha::balance(client, base, creds.password).await,
+        Protocol::CreateTask => createtask::balance(client, base, creds.password).await,
+        Protocol::DeathByCaptcha => deathbycaptcha::balance(client, base, creds.password).await,
+        Protocol::ImageTyperz => imagetyperz::balance(client, base, creds.password).await,
+        Protocol::EndCaptcha => {
+            endcaptcha::balance(client, base, creds.username, creds.password).await
+        }
     }
 }
 
@@ -135,11 +189,11 @@ pub async fn solve(
     client: &reqwest::Client,
     service: &Service,
     base: &str,
-    key: &str,
+    creds: Credentials<'_>,
     challenge: &CaptchaChallenge,
     deadline: Instant,
 ) -> Result<String, SolverError> {
-    solve_with_poll(client, service, base, key, challenge, deadline, POLL).await
+    solve_with_poll(client, service, base, creds, challenge, deadline, POLL).await
 }
 
 /// [`solve`] with an explicit poll interval; tests use a short one.
@@ -147,16 +201,45 @@ pub(crate) async fn solve_with_poll(
     client: &reqwest::Client,
     service: &Service,
     base: &str,
-    key: &str,
+    creds: Credentials<'_>,
     challenge: &CaptchaChallenge,
     deadline: Instant,
     poll: Duration,
 ) -> Result<String, SolverError> {
     let task = task(challenge)?;
     match service.protocol {
-        Protocol::TwoCaptcha => twocaptcha::solve(client, base, key, task, deadline, poll).await,
+        Protocol::TwoCaptcha => {
+            twocaptcha::solve(client, base, creds.password, task, deadline, poll).await
+        }
         Protocol::CreateTask => {
-            createtask::solve(client, service.id, base, key, task, deadline, poll).await
+            createtask::solve(
+                client,
+                service.id,
+                base,
+                creds.password,
+                task,
+                deadline,
+                poll,
+            )
+            .await
+        }
+        Protocol::DeathByCaptcha => {
+            deathbycaptcha::solve(client, base, creds.password, &task, deadline, poll).await
+        }
+        Protocol::ImageTyperz => {
+            imagetyperz::solve(client, base, creds.password, &task, deadline, poll).await
+        }
+        Protocol::EndCaptcha => {
+            endcaptcha::solve(
+                client,
+                base,
+                creds.username,
+                creds.password,
+                &task,
+                deadline,
+                poll,
+            )
+            .await
         }
     }
 }
@@ -226,4 +309,24 @@ async fn poll_wait(deadline: Instant, poll: Duration) -> Result<(), SolverError>
         return Err(SolverError::Timeout);
     }
     Ok(())
+}
+
+/// `multipart/form-data` body and content type for text fields only: captcha images travel
+/// base64-encoded, so no binary parts or filenames are involved.
+fn multipart(fields: &[(String, String)]) -> (String, String) {
+    const BOUNDARY: &str = "fetchdeck-solver-boundary";
+    let mut body = String::new();
+    for (name, value) in fields {
+        body.push_str("--");
+        body.push_str(BOUNDARY);
+        body.push_str("\r\nContent-Disposition: form-data; name=\"");
+        body.push_str(name);
+        body.push_str("\"\r\n\r\n");
+        body.push_str(value);
+        body.push_str("\r\n");
+    }
+    body.push_str("--");
+    body.push_str(BOUNDARY);
+    body.push_str("--\r\n");
+    (format!("multipart/form-data; boundary={BOUNDARY}"), body)
 }

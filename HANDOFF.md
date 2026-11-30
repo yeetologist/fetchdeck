@@ -9,6 +9,12 @@
   4. pulls with `--rebase`, because other sessions push to the same `main`;
   5. commits and pushes.
 
+## Wave 10 / Phase 8 Checkpoint (ADR-032, done)
+- Ran in worktree `../rust-features` (branch `wave-10-features`, pushed as `HEAD:main`) next to the Wave 6, 9 and 11 sessions; opencode `omniroute/deepseek-v4` (`variant: high`) implemented, Opus planned each unit, reviewed and ran the gates. Scope came from a grilling session with the user (Rust features that do not touch `plugins/`).
+- **Outcome:** `f-01` Click'n'Load (`127.0.0.1:9666`, `jk` in a bare QuickJS context), `f-02` folder watch, `f-03` hoster rules, `f-04` scheduler, `f-05` keep-awake + shutdown when done, `f-06` per-domain HTTP/SOCKS5 proxies for the engine and plugins, `cs-01`/`cs-02` 8 CAPTCHA solver services configured as accounts. 671 workspace tests; every unit passed the Section 6 gates and the live harness (9 pass / 2 FileDitch blocked).
+- **Review fixes worth repeating:** an armed shutdown must only fire after a transfer *ends*, never after a pause or cancel (regression test in `tests/power.rs`); keep OS power guards on one dedicated thread.
+- **Resume point:** none, the unit list and the solver pool are done. Candidates: the "Still open after Wave 10" list in `MAP.md`.
+
 ## Wave 11 / Phase 9 Checkpoint (ADR-033, list done)
 - Ran in worktree `../rust-hostaccounts` (branch `wave-11-host-accounts`, pushed as `HEAD:main`) next to the Wave 6 and Wave 10 sessions; opencode `omniroute/deepseek-v4` (`variant: high`) implemented `ha-01`..`ha-04`, Opus reviewed. Scope came from a grilling session with the user (template families deferred, CAPTCHA-on-login skipped, free accounts use the free path, stale session → `invalid`).
 - **Outcome:** 17 of 23 premium-capable catalog hosters have `login` and a premium path (Pixeldrain, pCloud, Rapidgator, WeTransfer, 1fichier, Sankaku, DepositFiles, Model-Kartei, Nitroflare, UploadHaven, Filestore, Cyberfile, Emload, Alfafile, Old-Games, Filer, Jumploads); 68 replay tests in `tests/accounts.rs`, free `catalog.rs` tests unchanged. Every unit passed the Section 6 gates and the live harness (9 pass / 2 FileDitch blocked).

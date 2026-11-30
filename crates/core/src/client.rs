@@ -1103,11 +1103,15 @@ async fn solve_with_account(
         .ok()??;
     let deadline = Instant::now().checked_add(Duration::from_secs(secs))?;
     let base = solvers::base_url(&service, &creds.username);
+    let creds = solvers::Credentials {
+        username: &creds.username,
+        password: &creds.password,
+    };
     let outcome = solvers::solve(
         solvers::client(),
         &service,
         &base,
-        &creds.password,
+        creds,
         challenge,
         deadline,
     )
@@ -1984,7 +1988,16 @@ impl LocalCore {
         creds: &Credentials,
     ) -> Result<AccountView, CoreError> {
         let base = solvers::base_url(service, &creds.username);
-        let outcome = solvers::balance(solvers::client(), service, &base, &creds.password).await;
+        let outcome = solvers::balance(
+            solvers::client(),
+            service,
+            &base,
+            solvers::Credentials {
+                username: &creds.username,
+                password: &creds.password,
+            },
+        )
+        .await;
         let (status, premium, last_error) = match outcome {
             Ok(_) => (AccountStatus::Valid, Some(true), None),
             Err(solvers::SolverError::InvalidKey) => (
