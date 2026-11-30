@@ -169,6 +169,8 @@ fn run(mode: LaunchMode) -> Result<(), BoxError> {
         }
         LaunchMode::Remote { url, token } => {
             let core = rt.block_on(CoreClient::connect(url, token))?;
+            // The monitor tokio::spawns, which panics outside the runtime.
+            let _rt = rt.enter();
             drop(core.spawn_clipboard_monitor());
             (core, true, None, Some(data_dir().join("favicons")))
         }
