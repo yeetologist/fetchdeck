@@ -1,0 +1,56 @@
+[
+  {
+    "method": "GET",
+    "url": "https://debriditalia.com/api.php?check=on&u=sample-user&p=sample-pass",
+    "status": 200,
+    "headers": {
+      "content-type": "application/xml"
+    },
+    "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<account>\n<status>valid</status>\n<expiration>1798761600</expiration>\n<username>sample-user</username>\n</account>"
+  },
+  {
+    "method": "GET",
+    "url": "https://debriditalia.com/api.php?hosts",
+    "status": 200,
+    "headers": {
+      "content-type": "text/plain"
+    },
+    "text": "\"example.com\",\"ex.example.com\",\"down.example\""
+  },
+  {
+    "method": "GET",
+    "url": "https://debriditalia.com/api.php?generate=on&u=sample-user&p=sample-pass&link=https%3A%2F%2Fexample.com%2Ffile%2FAAAAAAAA",
+    "status": 200,
+    "headers": {
+      "content-type": "text/plain"
+    },
+    "text": "https://download.example.invalid/dl/ABC123/sample-file.bin"
+  },
+  {
+    "method": "GET",
+    "url": "https://debriditalia.com/api.php?check=on&u=sample-user&p=BADPASS0000",
+    "status": 200,
+    "headers": {
+      "content-type": "application/xml"
+    },
+    "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<account>\n<status>invalid</status>\n</account>"
+  },
+  {
+    "method": "GET",
+    "url": "https://debriditalia.com/api.php?generate=on&u=sample-user&p=BADPASS0000&link=https%3A%2F%2Fexample.com%2Ffile%2FAAAAAAAA",
+    "status": 401,
+    "headers": {
+      "content-type": "text/plain"
+    },
+    "text": "ERROR: login_error"
+  },
+  {
+    "method": "GET",
+    "url": "https://debriditalia.com/api.php?generate=on&u=sample-user&p=sample-pass&link=https%3A%2F%2Fexample.net%2Ffile%2FDOWN0001",
+    "status": 200,
+    "headers": {
+      "content-type": "text/plain"
+    },
+    "text": "ERROR: not_supported"
+  }
+]

@@ -1,0 +1,68 @@
+[
+  {
+    "method": "GET",
+    "url": "https://api.fakirdebrid.net/account/FAKEKEY0000",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":\"success\",\"success\":true,\"message\":\"Active plan\",\"server_time\":1796000000,\"account\":{\"username\":\"sample-user\",\"plan\":\"sample\",\"premium_until\":1798761600,\"traffic\":{\"left\":53687091200,\"limit\":107374182400}}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.fakirdebrid.net/hosts/FAKEKEY0000",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":true,\"supportedhosts\":[{\"host\":\"example.com\",\"currently_working\":true,\"resumable\":true,\"maxChunks\":8,\"maxDownloads\":2,\"traffixmax_daily\":107374182400,\"trafficleft\":53687091200},{\"host\":\"ex.example.com\",\"currently_working\":true,\"resumable\":true,\"maxChunks\":8,\"maxDownloads\":2,\"traffixmax_daily\":107374182400,\"trafficleft\":53687091200},{\"host\":\"down.example\",\"currently_working\":false,\"resumable\":false,\"maxChunks\":1,\"maxDownloads\":1,\"traffixmax_daily\":107374182400,\"trafficleft\":0}]}"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.fakirdebrid.net/generate/FAKEKEY0000",
+    "bodyContains": ["example.com%2Ffile%2FAAAAAAAA"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":true,\"data\":{\"resumable\":true,\"maxchunks\":8,\"link\":\"https://api.fakirdebrid.net/download/AAAAAAAA\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.fakirdebrid.net/download/AAAAAAAA",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":true,\"data\":{\"state\":\"completed\",\"link\":\"https://download.example.invalid/dl/ABC123/sample-file.bin\",\"resumable\":true,\"maxchunks\":8}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.fakirdebrid.net/account/BADKEY00000",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":\"error\",\"success\":false,\"code\":\"CODE34\",\"message\":\"The provided PIN is invalid.\",\"server_time\":1796000000}"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.fakirdebrid.net/generate/BADKEY00000",
+    "bodyContains": ["example.com%2Ffile%2FAAAAAAAA"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":\"error\",\"success\":false,\"code\":\"CODE34\",\"message\":\"The provided PIN is invalid.\",\"server_time\":1796000000}"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.fakirdebrid.net/generate/FAKEKEY0000",
+    "bodyContains": ["example.net%2Ffile%2FDOWN0001"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":\"error\",\"success\":false,\"code\":\"CODE30\",\"message\":\"Host not supported.\",\"server_time\":1796000000}"
+  }
+]

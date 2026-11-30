@@ -600,3 +600,121 @@ async fn cooldebrid_host_not_supported_is_host_unavailable() {
     let host = multihost_host("cooldebrid", replay("cooldebrid/replay.json")).await;
     check_host_errors(&host, "cooldebrid", "FAKEKEY0000", &[DOWN_URL]).await;
 }
+
+// Debrid Italia sends the username and password with every call, so it keeps no session.
+#[tokio::test]
+async fn debriditalia_login_reports_premium_and_hosts() {
+    let host = multihost_host("debriditalia", replay("debriditalia/replay.json")).await;
+    let info = host
+        .login("debriditalia", "acc-1", &token("sample-pass"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(true));
+    assert_eq!(info.expires_at, Some(1_798_761_600_000));
+    assert_eq!(info.session, None);
+    for domain in ["example.com", "ex.example.com", "down.example"] {
+        assert!(info.hosts.contains(&domain.to_owned()), "{:?}", info.hosts);
+    }
+}
+
+#[tokio::test]
+async fn debriditalia_resolves_generated_link() {
+    let host = multihost_host("debriditalia", replay("debriditalia/replay.json")).await;
+    let resolved = host
+        .resolve_download_with("debriditalia", OK_URL, "acc-1", &token("sample-pass"))
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, DL_URL);
+    assert_eq!(resolved.filename, None);
+}
+
+#[tokio::test]
+async fn debriditalia_bad_password_is_invalid() {
+    let host = multihost_host("debriditalia", replay("debriditalia/replay.json")).await;
+    let info = host
+        .login("debriditalia", "acc-1", &token("BADPASS0000"))
+        .await
+        .expect("login");
+    assert!(!info.valid);
+    assert_eq!(
+        resolve_kind(&host, "debriditalia", "BADPASS0000", OK_URL).await,
+        AccountErrorKind::Invalid
+    );
+}
+
+#[tokio::test]
+async fn debriditalia_unsupported_host_is_host_unavailable() {
+    let host = multihost_host("debriditalia", replay("debriditalia/replay.json")).await;
+    check_host_errors(&host, "debriditalia", "sample-pass", &[DOWN_URL]).await;
+}
+
+// DropX answers a rejected key with `status: 1` and HTTP 200, so the bad-key fixture is picked by status.
+#[tokio::test]
+async fn dropx_login_reports_premium_and_hosts() {
+    let host = multihost_host("dropx", replay("dropx/replay.json")).await;
+    check_login(&host, "dropx", "FAKEKEY0000", None).await;
+    let info = host
+        .login("dropx", "acc-1", &token("FAKEKEY0000"))
+        .await
+        .expect("login");
+    assert!(!info.hosts.contains(&"down.example".to_owned()));
+}
+
+#[tokio::test]
+async fn dropx_resolves_download_with_filename() {
+    let host = multihost_host("dropx", replay("dropx/replay.json")).await;
+    let resolved = host
+        .resolve_download_with("dropx", OK_URL, "acc-1", &token("FAKEKEY0000"))
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, DL_URL);
+    assert_eq!(resolved.filename.as_deref(), Some("sample-file.bin"));
+}
+
+#[tokio::test]
+async fn dropx_bad_key_is_invalid() {
+    let host = only("dropx", |r| r.text.contains("\"status\":1")).await;
+    check_bad_key(&host, "dropx", "BADKEY00000").await;
+}
+
+#[tokio::test]
+async fn dropx_host_not_supported_is_host_unavailable() {
+    let host = multihost_host("dropx", replay("dropx/replay.json")).await;
+    check_host_errors(&host, "dropx", "FAKEKEY0000", &[DOWN_URL]).await;
+}
+
+#[tokio::test]
+async fn fakirdebrid_login_reports_premium_and_hosts() {
+    let host = multihost_host("fakirdebrid", replay("fakirdebrid/replay.json")).await;
+    check_login(&host, "fakirdebrid", "FAKEKEY0000", None).await;
+    let info = host
+        .login("fakirdebrid", "acc-1", &token("FAKEKEY0000"))
+        .await
+        .expect("login");
+    assert_eq!(info.traffic_left_bytes, Some(53_687_091_200));
+    assert!(!info.hosts.contains(&"down.example".to_owned()));
+}
+
+#[tokio::test]
+async fn fakirdebrid_resolves_completed_api_link() {
+    let host = multihost_host("fakirdebrid", replay("fakirdebrid/replay.json")).await;
+    let resolved = host
+        .resolve_download_with("fakirdebrid", OK_URL, "acc-1", &token("FAKEKEY0000"))
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, DL_URL);
+    assert_eq!(resolved.filename, None);
+}
+
+#[tokio::test]
+async fn fakirdebrid_bad_key_is_invalid() {
+    let host = multihost_host("fakirdebrid", replay("fakirdebrid/replay.json")).await;
+    check_bad_key(&host, "fakirdebrid", "BADKEY00000").await;
+}
+
+#[tokio::test]
+async fn fakirdebrid_unsupported_host_is_host_unavailable() {
+    let host = multihost_host("fakirdebrid", replay("fakirdebrid/replay.json")).await;
+    check_host_errors(&host, "fakirdebrid", "FAKEKEY0000", &[DOWN_URL]).await;
+}

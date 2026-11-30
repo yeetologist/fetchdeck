@@ -1,0 +1,68 @@
+[
+  {
+    "method": "POST",
+    "url": "https://dropx.to/api/jd/account",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":true,\"account\":{\"type\":\"premium\",\"type_label\":\"Premium\",\"trafficmax_daily\":107374182400,\"trafficleft\":53687091200,\"timeleft\":86400000}}"
+  },
+  {
+    "method": "POST",
+    "url": "https://dropx.to/api/jd/hosts",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":true,\"supportedhosts\":[{\"host\":\"example.com\",\"currently_working\":true,\"maxChunks\":8,\"maxDownloads\":2,\"resumable\":true},{\"host\":\"ex.example.com\",\"currently_working\":true,\"maxChunks\":8,\"maxDownloads\":2,\"resumable\":true},{\"host\":\"down.example\",\"currently_working\":false,\"maxChunks\":1,\"maxDownloads\":1,\"resumable\":false}]}"
+  },
+  {
+    "method": "POST",
+    "url": "https://dropx.to/api/jd/download",
+    "bodyContains": ["example.com%2Ffile%2FAAAAAAAA"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":true,\"data\":{\"link\":\"https://download.example.invalid/dl/ABC123/sample-file.bin\",\"filename\":\"sample-file.bin\",\"filesize\":1048576,\"maxchunks\":8,\"resumable\":true}}"
+  },
+  {
+    "method": "POST",
+    "url": "https://dropx.to/api/jd/download",
+    "bodyContains": ["example.net%2Ffile%2FDOWN0001"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":false,\"status\":105,\"msg\":\"Host not supported\",\"retry_in_seconds\":300}"
+  },
+  {
+    "method": "POST",
+    "url": "https://dropx.to/api/jd/account",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":false,\"status\":1,\"msg\":\"Invalid API key\"}"
+  },
+  {
+    "method": "POST",
+    "url": "https://dropx.to/api/jd/hosts",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":false,\"status\":1,\"msg\":\"Invalid API key\"}"
+  },
+  {
+    "method": "POST",
+    "url": "https://dropx.to/api/jd/download",
+    "bodyContains": ["example.com%2Ffile%2FAAAAAAAA"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":false,\"status\":1,\"msg\":\"Invalid API key\"}"
+  }
+]
