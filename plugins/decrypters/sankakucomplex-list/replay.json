@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://sankakuapi.com/pools/book001?lang=en&includes[]=series&exceptStatuses[]=deleted",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"name_en\":\"Sample Book\",\"posts\":[{\"id\":\"p001\",\"file_ext\":\"jpg\",\"file_size\":102400},{\"id\":\"p002\",\"file_ext\":\"png\",\"file_size\":204800}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://sankakuapi.com/posts/keyset?lang=en&limit=40&hide_posts_in_books=in-larger-tags&tags=sample_tag",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":true,\"meta\":{\"next\":null},\"data\":[{\"id\":\"t001\",\"file_ext\":\"jpg\",\"file_size\":51200}]}"
+  }
+]

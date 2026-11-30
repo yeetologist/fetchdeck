@@ -1,0 +1,22 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.majorgeeks.com/files/details/sample_tool.html",
+    "status": 200,
+    "finalUrl": "https://www.majorgeeks.com/files/details/sample_tool.html",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><strong>Sample Tool 1.0</strong><!-- Template: files_details_nav_next --><meta itemprop=\"fileSize\" content=\"12.5 MB\" /><a href=\"/mg/getmirror/sample_tool,1.html\"><strong>Download Mirror 1</strong></a><a href=\"/mg/getmirror/sample_tool,2.html\"><strong>Download Mirror 2</strong></a><a href=\"/report_a_bad_link.html\">Report</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.majorgeeks.com/files/details/missing_tool.html",
+    "status": 404,
+    "finalUrl": "https://www.majorgeeks.com/files/details/missing_tool.html",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

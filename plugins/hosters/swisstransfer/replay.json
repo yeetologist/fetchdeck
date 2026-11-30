@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.swisstransfer.com/api/1/links/uuid-0001/files/file-0001",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"result\":\"success\",\"data\":{\"url\":\"https://dl.example.invalid/signed/file-0001?sig=abc\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.swisstransfer.com/api/1/links/uuid-0001/files/missing-1",
+    "status": 404,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"result\":\"error\",\"message\":\"Not Found\"}"
+  }
+]

@@ -1,0 +1,29 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.filemail.com/api/transfer/get?filesLimit=100&skipreg=false&transferid=sample01",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"transfer\":{\"message\":\"Sample\",\"isexpired\":false,\"size\":2048,\"files\":[{\"filename\":\"sample-report.pdf\",\"filesize\":2048,\"downloadurl\":\"https://dl.example.invalid/sample01/sample-report.pdf\"}]}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.filemail.com/api/transfer/get?filesLimit=100&skipreg=false&transferid=multi001",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"transfer\":{\"message\":\"Bundle\",\"isexpired\":false,\"size\":8192,\"compressedfileurl\":\"https://dl.example.invalid/multi001/bundle.zip\",\"files\":[{\"filename\":\"a.txt\",\"filesize\":4096},{\"filename\":\"b.txt\",\"filesize\":4096}]}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.filemail.com/api/transfer/get?filesLimit=100&skipreg=false&transferid=expired1",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"transfer\":{\"message\":\"Old\",\"isexpired\":true,\"files\":[]}}"
+  }
+]

@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://sankakuapi.com/v2/posts?lang=en&page=1&limit=1&tags=id_range:samplePost1",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "[{\"id\":\"samplePost1\",\"file_type\":\"image/png\",\"file_ext\":\"png\",\"file_size\":524288,\"file_url\":\"https://s.example.invalid/data/samplePost1.png\",\"is_premium\":false}]"
+  },
+  {
+    "method": "GET",
+    "url": "https://sankakuapi.com/v2/posts?lang=en&page=1&limit=1&tags=id_range:missingPost1",
+    "status": 400,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":false,\"code\":\"invalid id\"}"
+  }
+]

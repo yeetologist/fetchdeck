@@ -1,0 +1,30 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.swisstransfer.com/api/links/legacy-uuid-01",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"data\":{\"downloadHost\":\"dl.example.invalid\",\"downloadCounterCredit\":10,\"deletedDate\":null,\"containerUUID\":\"cont-01\",\"container\":{\"message\":\"Sample Transfer\",\"sizeUploaded\":3072,\"files\":[{\"UUID\":\"f-01\",\"fileName\":\"doc1.pdf\",\"fileSizeInBytes\":1024},{\"UUID\":\"f-02\",\"fileName\":\"doc2.pdf\",\"fileSizeInBytes\":2048}]}}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.swisstransfer.com/dl/inertia-uuid-01",
+    "status": 200,
+    "finalUrl": "https://www.swisstransfer.com/dl/inertia-uuid-01",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><script data-page=\"app\" type=\"application/json\">{\"component\":\"transfer/show\",\"props\":{\"transfer\":{\"id\":\"cont-02\",\"title\":\"New Transfer\",\"files\":[{\"id\":\"file-0001\",\"path\":\"archive.zip\",\"size\":4096}]}}}</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.swisstransfer.com/api/links/expired-uuid-01",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"data\":{\"type\":\"expired\",\"downloadCounterCredit\":0}}"
+  }
+]

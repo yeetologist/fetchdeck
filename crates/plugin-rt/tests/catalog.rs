@@ -1023,6 +1023,12 @@ async fn redirector_decrypt_and_offline() {
         "https://target.example.invalid/tiny-dest"
     );
 
+    let vkcc = host
+        .decrypt_links("https://vk.cc/SAMPLE1")
+        .await
+        .expect("vk.cc decrypt");
+    assert_eq!(vkcc.links[0].url, "https://target.example.invalid/vk-dest");
+
     let err = host
         .decrypt_links("https://bit.ly/MISSING1")
         .await
@@ -2805,4 +2811,413 @@ async fn tokyvideo_resolve_and_offline() {
         .await
         .expect("tokyvideo offline");
     assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn imagebam_single_gallery_and_offline() {
+    let host = catalog_host(
+        &["imagebam"],
+        &plugin_replay("decrypters/imagebam/replay.json"),
+    )
+    .await;
+
+    let single = host
+        .decrypt_links("https://www.imagebam.com/view/SAMPLE01")
+        .await
+        .expect("imagebam single decrypt");
+    assert_eq!(single.links.len(), 1);
+    assert_eq!(
+        single.links[0].url,
+        "https://images4.example.invalid/aa/bb/cc/SAMPLE01.jpg"
+    );
+    assert_eq!(
+        single.links[0].filename.as_deref(),
+        Some("sample-photo.jpg")
+    );
+    assert_eq!(single.links[0].size_bytes, Some(1_572_864));
+
+    let gallery = host
+        .decrypt_links("https://www.imagebam.com/view/GAL0001")
+        .await
+        .expect("imagebam gallery decrypt");
+    assert_eq!(
+        gallery.package_name.as_deref(),
+        Some("GAL0001 - Sample Gallery")
+    );
+    assert_eq!(gallery.links.len(), 2);
+    assert_eq!(
+        gallery.links[0].url,
+        "https://www.imagebam.com/view/ITEM001"
+    );
+    assert_eq!(
+        gallery.links[1].url,
+        "https://www.imagebam.com/view/ITEM002"
+    );
+
+    let thumb = host
+        .decrypt_links("https://thumbs4.imagebam.com/12/ab/cd/SAMPLE01_t.jpg")
+        .await
+        .expect("imagebam thumb rewrite");
+    assert_eq!(thumb.links[0].url, "https://www.imagebam.com/view/SAMPLE01");
+
+    let err = host
+        .decrypt_links("https://www.imagebam.com/view/MISSING1")
+        .await
+        .expect_err("offline imagebam should fail");
+    assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
+}
+
+#[tokio::test]
+async fn filemail_single_multi_and_offline() {
+    let host = catalog_host(
+        &["filemail"],
+        &plugin_replay("hosters/filemail/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://www.filemail.com/d/sample01")
+        .await
+        .expect("filemail check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-report.pdf"));
+    assert_eq!(online.size_bytes, Some(2048));
+
+    let resolved = host
+        .resolve_download("https://www.filemail.com/d/sample01")
+        .await
+        .expect("filemail single resolve");
+    assert_eq!(
+        resolved.url,
+        "https://dl.example.invalid/sample01/sample-report.pdf"
+    );
+
+    let multi = host
+        .resolve_download("https://www.filemail.com/d/multi001")
+        .await
+        .expect("filemail multi resolve");
+    assert_eq!(multi.url, "https://dl.example.invalid/multi001/bundle.zip");
+    assert_eq!(multi.filename.as_deref(), Some("multi001_Bundle.zip"));
+
+    let offline = host
+        .check_online("https://www.filemail.com/d/expired1")
+        .await
+        .expect("filemail expired");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn trannyone_resolve_and_offline() {
+    let host = catalog_host(
+        &["trannyone"],
+        &plugin_replay("hosters/trannyone/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://www.tranny.one/view/123456")
+        .await
+        .expect("trannyone check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("Sample Clip.mp4"));
+
+    let resolved = host
+        .resolve_download("https://www.tranny.one/view/123456")
+        .await
+        .expect("trannyone resolve");
+    assert_eq!(
+        resolved.url,
+        "https://cdn.example.invalid/videos/123456.mp4"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("Sample Clip.mp4"));
+
+    let offline = host
+        .check_online("https://www.tranny.one/view/999999")
+        .await
+        .expect("trannyone offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn sankakucomplex_resolve_and_offline() {
+    let host = catalog_host(
+        &["sankakucomplex"],
+        &plugin_replay("hosters/sankakucomplex/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://chan.sankakucomplex.com/posts/samplePost1")
+        .await
+        .expect("sankakucomplex check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("samplePost1.png"));
+    assert_eq!(online.size_bytes, Some(524_288));
+
+    let resolved = host
+        .resolve_download("https://chan.sankakucomplex.com/posts/samplePost1")
+        .await
+        .expect("sankakucomplex resolve");
+    assert_eq!(
+        resolved.url,
+        "https://s.example.invalid/data/samplePost1.png"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("samplePost1.png"));
+
+    let offline = host
+        .check_online("https://chan.sankakucomplex.com/posts/missingPost1")
+        .await
+        .expect("sankakucomplex offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn sankakucomplex_list_book_and_tags() {
+    let host = catalog_host(
+        &["sankakucomplex-list"],
+        &plugin_replay("decrypters/sankakucomplex-list/replay.json"),
+    )
+    .await;
+
+    let book = host
+        .decrypt_links("https://beta.sankakucomplex.com/en/books/book001")
+        .await
+        .expect("sankakucomplex book decrypt");
+    assert_eq!(book.package_name.as_deref(), Some("Sample Book"));
+    assert_eq!(book.links.len(), 2);
+    assert_eq!(
+        book.links[0].url,
+        "https://chan.sankakucomplex.com/posts/p001"
+    );
+    assert_eq!(book.links[0].filename.as_deref(), Some("p001.jpg"));
+
+    let tags = host
+        .decrypt_links("https://chan.sankakucomplex.com/en/posts?tags=sample_tag")
+        .await
+        .expect("sankakucomplex tags decrypt");
+    assert_eq!(tags.package_name.as_deref(), Some("sample_tag"));
+    assert_eq!(tags.links.len(), 1);
+    assert_eq!(
+        tags.links[0].url,
+        "https://chan.sankakucomplex.com/posts/t001"
+    );
+}
+
+#[tokio::test]
+async fn depositfiles_countdown_captcha_and_offline() {
+    let host = catalog_host(
+        &["depositfiles"],
+        &plugin_replay("hosters/depositfiles/replay.json"),
+    )
+    .await;
+
+    let seen: Arc<Mutex<Option<(String, CaptchaChallenge)>>> = Arc::new(Mutex::new(None));
+    let seen_cb = Arc::clone(&seen);
+    host.set_captcha_solver(Arc::new(move |plugin_id, challenge| {
+        let seen_cb = Arc::clone(&seen_cb);
+        Box::pin(async move {
+            *seen_cb.lock().expect("lock seen") = Some((plugin_id, challenge));
+            Ok("solved-df-token".to_owned())
+        })
+    }));
+
+    let online = host
+        .check_online("https://dfiles.eu/files/sample01")
+        .await
+        .expect("depositfiles check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-archive.zip"));
+    assert_eq!(online.size_bytes, Some(4_718_592));
+
+    let resolved = host
+        .resolve_download("https://depositfiles.com/files/sample01")
+        .await
+        .expect("depositfiles resolve");
+    assert_eq!(
+        resolved.url,
+        "https://fileshare01.example.invalid/auth-token/sample-archive.zip"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample-archive.zip"));
+
+    let (plugin_id, challenge) = seen
+        .lock()
+        .expect("lock seen")
+        .take()
+        .expect("depositfiles captcha solver called");
+    assert_eq!(plugin_id, "depositfiles");
+    assert!(
+        matches!(
+            challenge,
+            CaptchaChallenge::Token {
+                ref provider,
+                ref site_key,
+                ref page_url,
+            } if provider == "turnstile"
+                && site_key == "0x4AAAAAABpm3gTLyzhq7c8b"
+                && page_url == "https://depositfiles.com/en/files/sample01"
+        ),
+        "{challenge:?}"
+    );
+
+    let offline = host
+        .check_online("https://depositfiles.com/files/missing1")
+        .await
+        .expect("depositfiles offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn majorgeeks_resolve_and_offline() {
+    let host = catalog_host(
+        &["majorgeeks"],
+        &plugin_replay("hosters/majorgeeks/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://www.majorgeeks.com/mg/getmirror/sample_tool,1.html")
+        .await
+        .expect("majorgeeks check_online");
+    assert_eq!(online.state, OnlineState::Online);
+
+    let resolved = host
+        .resolve_download("https://www.majorgeeks.com/mg/getmirror/sample_tool,1.html")
+        .await
+        .expect("majorgeeks resolve");
+    assert_eq!(
+        resolved.url,
+        "https://files.example.invalid/downloads/sample-tool-1.0.exe"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample-tool-1.0.exe"));
+
+    let offline = host
+        .check_online("https://www.majorgeeks.com/mg/getmirror/missing_tool,1.html")
+        .await
+        .expect("majorgeeks offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn majorgeeks_details_decrypt_and_offline() {
+    let host = catalog_host(
+        &["majorgeeks-details"],
+        &plugin_replay("decrypters/majorgeeks-details/replay.json"),
+    )
+    .await;
+
+    let res = host
+        .decrypt_links("https://www.majorgeeks.com/files/details/sample_tool.html")
+        .await
+        .expect("majorgeeks details decrypt");
+    assert_eq!(res.package_name.as_deref(), Some("Sample Tool 1.0"));
+    assert_eq!(res.links.len(), 1);
+    assert_eq!(
+        res.links[0].url,
+        "https://www.majorgeeks.com/mg/getmirror/sample_tool,1.html"
+    );
+    assert_eq!(res.links[0].size_bytes, Some(13_107_200));
+
+    let err = host
+        .decrypt_links("https://www.majorgeeks.com/files/details/missing_tool.html")
+        .await
+        .expect_err("offline majorgeeks details should fail");
+    assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
+}
+
+#[tokio::test]
+async fn streamtape_token_assembly_and_offline() {
+    let host = catalog_host(
+        &["streamtape"],
+        &plugin_replay("hosters/streamtape/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://streamtape.com/v/SampleId01/sample_video.mp4")
+        .await
+        .expect("streamtape check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("Sample Video.mp4"));
+    assert_eq!(online.size_bytes, Some(16_252_928));
+
+    let resolved = host
+        .resolve_download("https://streamtape.com/v/SampleId01/sample_video.mp4")
+        .await
+        .expect("streamtape resolve");
+    assert_eq!(
+        resolved.url,
+        "https://cdn.example.invalid/get_video?id=SampleId01&expires=1700000000&ip=0.0.0.0&token=ABC123DEF456&stream=1"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("Sample Video.mp4"));
+
+    let offline = host
+        .check_online("https://streamtape.com/v/MissingId1")
+        .await
+        .expect("streamtape offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn swisstransfer_resolve_and_offline() {
+    let host = catalog_host(
+        &["swisstransfer"],
+        &plugin_replay("hosters/swisstransfer/replay.json"),
+    )
+    .await;
+
+    let resolved = host
+        .resolve_download("https://www.swisstransfer.com/dl/uuid-0001/file/file-0001")
+        .await
+        .expect("swisstransfer resolve");
+    assert_eq!(
+        resolved.url,
+        "https://dl.example.invalid/signed/file-0001?sig=abc"
+    );
+
+    let offline = host
+        .check_online("https://www.swisstransfer.com/dl/uuid-0001/file/missing-1")
+        .await
+        .expect("swisstransfer offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn swisstransfer_folder_legacy_inertia_and_offline() {
+    let host = catalog_host(
+        &["swisstransfer-folder"],
+        &plugin_replay("decrypters/swisstransfer-folder/replay.json"),
+    )
+    .await;
+
+    let legacy = host
+        .decrypt_links("https://www.swisstransfer.com/d/legacy-uuid-01")
+        .await
+        .expect("swisstransfer legacy decrypt");
+    assert_eq!(legacy.package_name.as_deref(), Some("Sample Transfer"));
+    assert_eq!(legacy.links.len(), 2);
+    assert_eq!(
+        legacy.links[0].url,
+        "https://dl.example.invalid/api/download/legacy-uuid-01/f-01"
+    );
+    assert_eq!(legacy.links[0].filename.as_deref(), Some("doc1.pdf"));
+    assert_eq!(legacy.links[0].size_bytes, Some(1024));
+
+    let inertia = host
+        .decrypt_links("https://www.swisstransfer.com/dl/inertia-uuid-01")
+        .await
+        .expect("swisstransfer inertia decrypt");
+    assert_eq!(inertia.package_name.as_deref(), Some("New Transfer"));
+    assert_eq!(inertia.links.len(), 1);
+    assert_eq!(
+        inertia.links[0].url,
+        "https://www.swisstransfer.com/dl/inertia-uuid-01/file/file-0001"
+    );
+    assert_eq!(inertia.links[0].filename.as_deref(), Some("archive.zip"));
+    assert_eq!(inertia.links[0].size_bytes, Some(4096));
+
+    let err = host
+        .decrypt_links("https://www.swisstransfer.com/d/expired-uuid-01")
+        .await
+        .expect_err("expired swisstransfer should fail");
+    assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
 }

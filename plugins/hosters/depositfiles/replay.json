@@ -1,0 +1,51 @@
+[
+  {
+    "method": "GET",
+    "url": "https://depositfiles.com/en/files/sample01",
+    "status": 200,
+    "finalUrl": "https://depositfiles.com/en/files/sample01",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><div>File name: <b title=\"sample-archive.zip\">sample-archive.zip</b></div><div>File size: <b>4.5 MB</b></div></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://depositfiles.com/en/files/sample01",
+    "bodyContains": ["gateway_result=1", "asm=0"],
+    "status": 200,
+    "finalUrl": "https://depositfiles.com/en/files/sample01",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><script>var fid = 'fidSample01'; setTimeout('show_url(1)', 1000);</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://depositfiles.com/get_file.php?abspeed=0&fid=fidSample01",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<div class=\"cf-turnstile\" data-sitekey=\"0x4AAAAAABpm3gTLyzhq7c8b\"></div>"
+  },
+  {
+    "method": "GET",
+    "url": "https://depositfiles.com/get_file.php?fid=fidSample01&g-recaptcha-response=null&cf-turnstile-response=solved-df-token",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<div class=\"download_url\"><a href=\"https://fileshare01.example.invalid/auth-token/sample-archive.zip\">Download</a></div>"
+  },
+  {
+    "method": "GET",
+    "url": "https://depositfiles.com/en/files/missing1",
+    "status": 200,
+    "finalUrl": "https://depositfiles.com/en/files/missing1",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><div class=\"no_download_msg\">This file does not exist, the access to the following file is limited.</div></body></html>"
+  }
+]

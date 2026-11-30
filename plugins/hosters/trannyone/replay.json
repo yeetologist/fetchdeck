@@ -1,0 +1,22 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.tranny.one/view/123456",
+    "status": 200,
+    "finalUrl": "https://www.tranny.one/view/123456",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><div data-title=\"Sample Clip\" data-videolink=\"https://cdn.example.invalid/videos/123456.mp4\"></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.tranny.one/view/999999",
+    "status": 404,
+    "finalUrl": "https://www.tranny.one/view/999999",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

@@ -1,0 +1,22 @@
+[
+  {
+    "method": "GET",
+    "url": "https://streamtape.com/v/SampleId01/sample_video.mp4",
+    "status": 200,
+    "finalUrl": "https://streamtape.com/v/SampleId01/sample_video.mp4",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><meta name=\"og:title\" content=\"Sample Video.mp4\" /></head><body><p class=\"subheading\">15.5 MB</p><script>document.getElementById('norobotlink').innerHTML = '//cdn.example.invalid/get_video?id=SampleId01&expires=1700000000&ip=0.0.0.0&token=' + ('xxxABC123').substring(3) + ('zzDEF456').substring(2).slice(0, 6);</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://streamtape.com/v/MissingId1",
+    "status": 404,
+    "finalUrl": "https://streamtape.com/v/MissingId1",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><h1>Video not found!</h1></body></html>"
+  }
+]

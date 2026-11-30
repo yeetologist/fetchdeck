@@ -1,0 +1,32 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.imagebam.com/view/SAMPLE01",
+    "status": 200,
+    "finalUrl": "https://www.imagebam.com/view/SAMPLE01",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><div class=\"image-loader\"><img src=\"https://images4.example.invalid/aa/bb/cc/SAMPLE01.jpg\" /></div><a href=\"/view/SAMPLE01?full=1\" title=\"sample-photo.jpg\">Full</a><span class=\"count text-uppercase\">1920x1080 &bull; 1.5 MB</span></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.imagebam.com/view/GAL0001",
+    "status": 200,
+    "finalUrl": "https://www.imagebam.com/view/GAL0001",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><div id=\"gallery-name\">Sample Gallery</div><div class=\"links gallery\"><a href=\"/view/ITEM001\">1</a><a href=\"/view/ITEM002\">2</a></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.imagebam.com/view/MISSING1",
+    "status": 404,
+    "finalUrl": "https://www.imagebam.com/view/MISSING1",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>Image not found</body></html>"
+  }
+]

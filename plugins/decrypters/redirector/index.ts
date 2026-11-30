@@ -41,6 +41,7 @@ const REDIRECTOR_PATTERNS: readonly string[] = [
   "^https?://sendurl\\.me/[A-Za-z0-9]+",
   "^https?://(?:www\\.)?tma\\.cx/[A-Za-z0-9]+",
   "^https?://(?:www\\.)?tiny\\.cc/[0-9A-Za-z]+",
+  "^https?://(?:www\\.)?vk\\.cc/[A-Za-z0-9]+",
   "^https?://(?:\\w+\\.)?yourserie\\.com/l/\\w+",
 ];
 
@@ -65,19 +66,31 @@ function headerValue(headers: Readonly<Record<string, string>>, name: string): s
   return undefined;
 }
 
-function unwrapBitlyWarning(url: string): string {
-  if (!/^https?:\/\/bitly\.com\/a\/warning\?/i.test(url)) {
-    return url;
+function unwrapKnownWrapper(url: string): string {
+  if (/^https?:\/\/bitly\.com\/a\/warning\?/i.test(url)) {
+    const match = /[?&]url=([^&]+)/i.exec(url);
+    if (match) {
+      try {
+        return decodeURIComponent(match[1]);
+      } catch {
+        return url;
+      }
+    }
   }
-  const match = /[?&]url=([^&]+)/i.exec(url);
-  if (!match) {
-    return url;
+  if (/^https?:\/\/(?:(?:www|m)\.)?vk\.(?:com|ru)\/(?:away\.php)?\?/i.test(url)) {
+    const match = /[?&]to=([^&]+)/i.exec(url);
+    if (match) {
+      try {
+        const decoded = decodeHtmlEntities(decodeURIComponent(match[1]));
+        if (/^https?:\/\//i.test(decoded)) {
+          return decoded;
+        }
+      } catch {
+        return url;
+      }
+    }
   }
-  try {
-    return decodeURIComponent(match[1]);
-  } catch {
-    return url;
-  }
+  return url;
 }
 
 function extractHtmlRedirect(baseUrl: string, html: string): string | null {
@@ -142,7 +155,7 @@ export default defineDecrypterPlugin({
       throw new Error("no redirect target found");
     }
 
-    const unwrapped = unwrapBitlyWarning(target);
+    const unwrapped = unwrapKnownWrapper(target);
     return [unwrapped];
   },
 });
