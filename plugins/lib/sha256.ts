@@ -1,3 +1,5 @@
+import { utf8Bytes } from "./common.ts";
+
 /** Lowercase hex SHA-256 of a UTF-8 string; the plugin sandbox has no Web Crypto. */
 const K = [
   0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
@@ -10,34 +12,12 @@ const K = [
   0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
 ];
 
-function utf8(text: string): number[] {
-  const out: number[] = [];
-  for (const char of text) {
-    const cp = char.codePointAt(0) ?? 0;
-    if (cp < 0x80) {
-      out.push(cp);
-    } else if (cp < 0x800) {
-      out.push(0xc0 | (cp >> 6), 0x80 | (cp & 0x3f));
-    } else if (cp < 0x10000) {
-      out.push(0xe0 | (cp >> 12), 0x80 | ((cp >> 6) & 0x3f), 0x80 | (cp & 0x3f));
-    } else {
-      out.push(
-        0xf0 | (cp >> 18),
-        0x80 | ((cp >> 12) & 0x3f),
-        0x80 | ((cp >> 6) & 0x3f),
-        0x80 | (cp & 0x3f),
-      );
-    }
-  }
-  return out;
-}
-
 function rotr(value: number, bits: number): number {
   return (value >>> bits) | (value << (32 - bits));
 }
 
 export function sha256Hex(text: string): string {
-  const data = utf8(text);
+  const data = Array.from(utf8Bytes(text));
   const bits = data.length * 8;
   data.push(0x80);
   while (data.length % 64 !== 56) {

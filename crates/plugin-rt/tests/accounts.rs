@@ -1326,3 +1326,438 @@ async fn cyberfile_free_account_uses_free_path() {
     assert_eq!(resolved.url, CYBERFILE_DL);
     assert_eq!(resolved.filename.as_deref(), Some("sample-file.bin"));
 }
+
+// ── emload: website form login, the `doz` value becomes the `userdata` cookie ───────────
+
+const EMLOAD_URL: &str = "https://www.emload.com/file/SAMPLE123";
+const EMLOAD_PREMIUM_URL: &str = "https://www.emload.com/file/ACCOUNT123";
+const EMLOAD_DL: &str = "https://dl.example.invalid/v2/dl/AAAAAAAA/sample-report.pdf";
+
+#[tokio::test]
+async fn emload_login_reports_premium() {
+    let mut entries = only_url(account_replay("emload"), "/v2/user/login");
+    entries.extend(only_url(account_replay("emload"), "mycloud.js"));
+    entries.extend(only_body(account_replay("emload"), "password=sample-pass"));
+    entries.extend(only(account_replay("emload"), "/user/logout"));
+    entries.extend(only(account_replay("emload"), "PREMIUMACCOUNT"));
+    let host = hoster_host("emload", entries).await;
+    let info = host
+        .login("emload", "acc-1", &creds("sample-pass"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(true));
+    assert_eq!(info.expires_at, Some(1_798_761_600_000));
+    assert_eq!(info.traffic_left_bytes, Some(34_000_000_000));
+    assert_eq!(info.session.as_deref(), Some("FAKESESSION0000"));
+}
+
+#[tokio::test]
+async fn emload_premium_resolves_direct() {
+    let mut entries = only(account_replay("emload"), "/user/logout");
+    entries.extend(only_url(account_replay("emload"), "ACCOUNT123"));
+    let host = hoster_host("emload", entries).await;
+    let resolved = host
+        .resolve_download_with(
+            "emload",
+            EMLOAD_PREMIUM_URL,
+            "acc-1",
+            &creds_with("sample-pass", "FAKESESSION0000"),
+        )
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, EMLOAD_DL);
+    assert_eq!(resolved.filename.as_deref(), Some("sample-report.pdf"));
+}
+
+#[tokio::test]
+async fn emload_bad_credentials_are_invalid() {
+    let mut entries = only_url(account_replay("emload"), "/v2/user/login");
+    entries.extend(only_url(account_replay("emload"), "mycloud.js"));
+    entries.extend(only_body(account_replay("emload"), "password=BADPASS0000"));
+    entries.extend(only(account_replay("emload"), "STALEPROBE"));
+    let host = hoster_host("emload", entries).await;
+    let info = host
+        .login("emload", "acc-1", &creds("BADPASS0000"))
+        .await
+        .expect("login");
+    assert!(!info.valid);
+    // A stored session the site no longer honours is `invalid`, so the core logs in once more.
+    assert_eq!(
+        resolve_kind(
+            &host,
+            "emload",
+            EMLOAD_URL,
+            &creds_with("sample-pass", "STALESESSION00")
+        )
+        .await,
+        AccountErrorKind::Invalid
+    );
+}
+
+#[tokio::test]
+async fn emload_free_account_uses_free_path() {
+    let mut entries = only_url(account_replay("emload"), "/v2/user/login");
+    entries.extend(only_url(account_replay("emload"), "mycloud.js"));
+    entries.extend(only_body(account_replay("emload"), "password=freepass000"));
+    entries.extend(only(account_replay("emload"), "/user/logout"));
+    entries.extend(only(account_replay("emload"), "FREEACCOUNT"));
+    entries.extend(free_replay("emload"));
+    let host = hoster_host("emload", entries).await;
+
+    let info = host
+        .login("emload", "acc-1", &creds("freepass000"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(false));
+    assert_eq!(info.session, None);
+
+    // No session: the free page still yields its own token link.
+    let resolved = host
+        .resolve_download_with("emload", EMLOAD_URL, "acc-1", &creds("freepass000"))
+        .await
+        .expect("resolve");
+    assert_eq!(
+        resolved.url,
+        "https://dl1.example.invalid/download.php?accesstoken=SAMPLEFREE123"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample-report.pdf"));
+}
+
+// ── alfafile: API v1 login token, `/file/download` for Premium ───────────────────────────
+
+const ALFAFILE_URL: &str = "https://alfafile.net/file/SAMPLEID";
+const ALFAFILE_DL: &str = "https://dl.example.invalid/alfafile/SAMPLEID/sample-image.iso";
+
+#[tokio::test]
+async fn alfafile_login_reports_premium() {
+    let mut entries = only_url(
+        account_replay("alfafile"),
+        "user/login?login=sample-user&password=sample-pass",
+    );
+    entries.extend(only_body(account_replay("alfafile"), "token=FAKETOKEN0000"));
+    let host = hoster_host("alfafile", entries).await;
+    let info = host
+        .login("alfafile", "acc-1", &creds("sample-pass"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(true));
+    assert_eq!(info.expires_at, Some(1_798_761_600_000));
+    assert_eq!(info.traffic_left_bytes, Some(1_610_612_736));
+    assert_eq!(info.session.as_deref(), Some("FAKETOKEN0000"));
+}
+
+#[tokio::test]
+async fn alfafile_premium_resolves_direct() {
+    let host = hoster_host(
+        "alfafile",
+        only_url(
+            account_replay("alfafile"),
+            "file/download?file_id=SAMPLEID&token=FAKETOKEN0000",
+        ),
+    )
+    .await;
+    let resolved = host
+        .resolve_download_with(
+            "alfafile",
+            ALFAFILE_URL,
+            "acc-1",
+            &creds_with("sample-pass", "FAKETOKEN0000"),
+        )
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, ALFAFILE_DL);
+}
+
+#[tokio::test]
+async fn alfafile_bad_credentials_are_invalid() {
+    let mut entries = only_url(
+        account_replay("alfafile"),
+        "user/login?login=sample-user&password=BADPASS0000",
+    );
+    entries.extend(only_url(
+        account_replay("alfafile"),
+        "file/download?file_id=SAMPLEID&token=STALE000000",
+    ));
+    let host = hoster_host("alfafile", entries).await;
+    let info = host
+        .login("alfafile", "acc-1", &creds("BADPASS0000"))
+        .await
+        .expect("login");
+    assert!(!info.valid);
+    assert_eq!(
+        resolve_kind(
+            &host,
+            "alfafile",
+            ALFAFILE_URL,
+            &creds_with("sample-pass", "STALE000000")
+        )
+        .await,
+        AccountErrorKind::Invalid
+    );
+}
+
+#[tokio::test]
+async fn alfafile_free_account_uses_free_path() {
+    let mut entries = only_url(
+        account_replay("alfafile"),
+        "user/login?login=sample-user&password=freepass000",
+    );
+    entries.extend(only_body(account_replay("alfafile"), "token=FAKETOKEN0001"));
+    entries.extend(free_replay("alfafile"));
+    let host = hoster_host("alfafile", entries).await;
+
+    let info = host
+        .login("alfafile", "acc-1", &creds("freepass000"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(false));
+    assert_eq!(info.session, None);
+
+    // No session: the free path still waits, then demands its captcha.
+    let err = host
+        .resolve_download_with("alfafile", ALFAFILE_URL, "acc-1", &creds("freepass000"))
+        .await;
+    assert!(matches!(err, Err(PluginError::Captcha(_))), "{err:?}");
+}
+
+// ── oldgames: premium access code as the `acc` cookie, no expiry ────────────────────────
+
+const OLDGAMES_URL: &str = "https://www.old-games.com/getfile/4242";
+const OLDGAMES_STALE_URL: &str = "https://www.old-games.com/getfile/4243";
+const OLDGAMES_DL: &str = "https://www.old-games.com/download/4242/sample-game.zip";
+
+#[tokio::test]
+async fn oldgames_login_reports_premium() {
+    let host = hoster_host("oldgames", only(account_replay("oldgames"), "GOODLOGIN")).await;
+    let info = host
+        .login("oldgames", "acc-1", &creds("FAKECODE0000"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(true));
+    assert_eq!(info.expires_at, None);
+    assert_eq!(info.session.as_deref(), Some("FAKECODE0000"));
+}
+
+#[tokio::test]
+async fn oldgames_premium_resolves_direct() {
+    let host = hoster_host("oldgames", only(account_replay("oldgames"), "PREMIUMFILE")).await;
+    let resolved = host
+        .resolve_download_with(
+            "oldgames",
+            OLDGAMES_URL,
+            "acc-1",
+            &creds_with("FAKECODE0000", "FAKECODE0000"),
+        )
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, OLDGAMES_DL);
+    assert_eq!(resolved.filename.as_deref(), Some("4242_Sample Game"));
+}
+
+#[tokio::test]
+async fn oldgames_bad_credentials_are_invalid() {
+    let host = hoster_host("oldgames", only(account_replay("oldgames"), "name=\"acc\"")).await;
+    let info = host
+        .login("oldgames", "acc-1", &creds("BADCODE0000"))
+        .await
+        .expect("login");
+    assert!(!info.valid);
+    assert_eq!(
+        resolve_kind(
+            &host,
+            "oldgames",
+            OLDGAMES_STALE_URL,
+            &creds_with("FAKECODE0000", "FAKECODE0000")
+        )
+        .await,
+        AccountErrorKind::Invalid
+    );
+}
+
+#[tokio::test]
+async fn oldgames_free_account_uses_free_path() {
+    // There are no free accounts here: without a stored code the free flow must still run.
+    let host = hoster_host("oldgames", free_replay("oldgames")).await;
+    let resolved = host
+        .resolve_download_with("oldgames", OLDGAMES_URL, "acc-1", &creds("FAKECODE0000"))
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, OLDGAMES_DL);
+    assert_eq!(resolved.filename.as_deref(), Some("4242_Sample Game"));
+}
+
+// ── filer: HTTP Basic login, `/api/dl` redirect for Premium ─────────────────────────────
+
+const FILER_URL: &str = "https://filer.net/get/abcdefabcdef1234";
+const FILER_AUTH: &str = "Basic c2FtcGxlLXVzZXI6c2FtcGxlLXBhc3M=";
+const FILER_DL: &str = "https://dl.example.invalid/abcdefabcdef1234/sample-file.zip";
+
+#[tokio::test]
+async fn filer_login_reports_premium() {
+    let host = hoster_host("filer", only(account_replay("filer"), "PREMIUMPROFILE")).await;
+    let info = host
+        .login("filer", "acc-1", &creds("sample-pass"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(true));
+    assert_eq!(info.expires_at, Some(1_798_761_600_000));
+    assert_eq!(info.traffic_left_bytes, Some(5_368_709_120));
+    assert_eq!(info.session.as_deref(), Some(FILER_AUTH));
+}
+
+#[tokio::test]
+async fn filer_premium_resolves_direct() {
+    let host = hoster_host("filer", only(account_replay("filer"), "PREMIUMDL")).await;
+    let resolved = host
+        .resolve_download_with(
+            "filer",
+            FILER_URL,
+            "acc-1",
+            &creds_with("sample-pass", FILER_AUTH),
+        )
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, FILER_DL);
+}
+
+#[tokio::test]
+async fn filer_bad_credentials_are_invalid() {
+    let mut entries = only(account_replay("filer"), "BADPROFILE");
+    entries.extend(only(account_replay("filer"), "STALEDL"));
+    let host = hoster_host("filer", entries).await;
+    let info = host
+        .login("filer", "acc-1", &creds("BADPASS0000"))
+        .await
+        .expect("login");
+    assert!(!info.valid);
+    assert_eq!(
+        resolve_kind(
+            &host,
+            "filer",
+            FILER_URL,
+            &creds_with("sample-pass", "Basic U1RBTEUwMDAwMDAwOnN0YWxl")
+        )
+        .await,
+        AccountErrorKind::Invalid
+    );
+}
+
+#[tokio::test]
+async fn filer_free_account_uses_free_path() {
+    let mut entries = only(account_replay("filer"), "FREEPROFILE");
+    entries.extend(free_replay("filer"));
+    let host = hoster_host("filer", entries).await;
+
+    let info = host
+        .login("filer", "acc-1", &creds("freepass000"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(false));
+    assert_eq!(info.session, None);
+
+    // No session: the free path still asks for its hCaptcha token.
+    let err = host
+        .resolve_download_with("filer", FILER_URL, "acc-1", &creds("freepass000"))
+        .await;
+    assert!(matches!(err, Err(PluginError::Captcha(_))), "{err:?}");
+}
+
+// ── jumploads: JSON sign-in, `__*` cookie session ──────────────────────────────────────
+
+const JUMPLOADS_URL: &str = "https://www.jumploads.com/file/SAMPLEID";
+const JUMPLOADS_PREMIUM_URL: &str = "https://www.jumploads.com/file/ACCOUNT123";
+const JUMPLOADS_SESSION: &str = "__uid=uid0001; __ut=ut0001; __ud=ud0001; __si=si0001";
+const JUMPLOADS_DL: &str = "https://dl.example.invalid/dl/AAAAAAAA/sample-file.zip";
+
+#[tokio::test]
+async fn jumploads_login_reports_premium() {
+    let mut entries = only_url(account_replay("jumploads"), "/user/login");
+    entries.extend(only_body(account_replay("jumploads"), "sample-pass"));
+    entries.extend(only(account_replay("jumploads"), "PREMIUMDRIVE"));
+    let host = hoster_host("jumploads", entries).await;
+    let info = host
+        .login("jumploads", "acc-1", &creds("sample-pass"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(true));
+    assert_eq!(info.expires_at, Some(1_798_761_600_000));
+    assert_eq!(info.traffic_left_bytes, Some(34_000_000_000));
+    assert_eq!(info.session.as_deref(), Some(JUMPLOADS_SESSION));
+}
+
+#[tokio::test]
+async fn jumploads_premium_resolves_direct() {
+    let mut entries = only(account_replay("jumploads"), "PREMIUMDRIVE");
+    entries.extend(only_url(account_replay("jumploads"), "ACCOUNT123"));
+    let host = hoster_host("jumploads", entries).await;
+    let resolved = host
+        .resolve_download_with(
+            "jumploads",
+            JUMPLOADS_PREMIUM_URL,
+            "acc-1",
+            &creds_with("sample-pass", JUMPLOADS_SESSION),
+        )
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, JUMPLOADS_DL);
+    assert_eq!(resolved.filename.as_deref(), Some("sample-file.zip"));
+}
+
+#[tokio::test]
+async fn jumploads_bad_credentials_are_invalid() {
+    let mut entries = only_url(account_replay("jumploads"), "/user/login");
+    entries.extend(only_body(account_replay("jumploads"), "BADPASS0000"));
+    entries.extend(only(account_replay("jumploads"), "STALEDRIVE"));
+    let host = hoster_host("jumploads", entries).await;
+    let info = host
+        .login("jumploads", "acc-1", &creds("BADPASS0000"))
+        .await
+        .expect("login");
+    assert!(!info.valid);
+    assert_eq!(
+        resolve_kind(
+            &host,
+            "jumploads",
+            JUMPLOADS_URL,
+            &creds_with("sample-pass", "STALESESSION01")
+        )
+        .await,
+        AccountErrorKind::Invalid
+    );
+}
+
+#[tokio::test]
+async fn jumploads_free_account_uses_free_path() {
+    let mut entries = only_url(account_replay("jumploads"), "/user/login");
+    entries.extend(only_body(account_replay("jumploads"), "freepass000"));
+    entries.extend(only(account_replay("jumploads"), "FREEDRIVE"));
+    entries.extend(free_replay("jumploads"));
+    let host = hoster_host("jumploads", entries).await;
+
+    let info = host
+        .login("jumploads", "acc-1", &creds("freepass000"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(false));
+    assert_eq!(info.session, None);
+
+    // No session: the free page still yields its own token link.
+    let resolved = host
+        .resolve_download_with("jumploads", JUMPLOADS_URL, "acc-1", &creds("freepass000"))
+        .await
+        .expect("resolve");
+    assert_eq!(
+        resolved.url,
+        "https://fs1.example.invalid/downloads/download.php?accesstoken=tok_abc"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample-file.zip"));
+}

@@ -9,6 +9,12 @@
   4. pulls with `--rebase`, because other sessions push to the same `main`;
   5. commits and pushes.
 
+## Wave 11 / Phase 9 Checkpoint (ADR-033, list done)
+- Ran in worktree `../rust-hostaccounts` (branch `wave-11-host-accounts`, pushed as `HEAD:main`) next to the Wave 6 and Wave 10 sessions; opencode `omniroute/deepseek-v4` (`variant: high`) implemented `ha-01`..`ha-04`, Opus reviewed. Scope came from a grilling session with the user (template families deferred, CAPTCHA-on-login skipped, free accounts use the free path, stale session → `invalid`).
+- **Outcome:** 17 of 23 premium-capable catalog hosters have `login` and a premium path (Pixeldrain, pCloud, Rapidgator, WeTransfer, 1fichier, Sankaku, DepositFiles, Model-Kartei, Nitroflare, UploadHaven, Filestore, Cyberfile, Emload, Alfafile, Old-Games, Filer, Jumploads); 68 replay tests in `tests/accounts.rs`, free `catalog.rs` tests unchanged. Every unit passed the Section 6 gates and the live harness (9 pass / 2 FileDitch blocked).
+- **Review fixes worth repeating:** `invalid` only after a definite credential rejection, never after the credentials were accepted and a later page looks wrong; daily caps are plain errors, not `quota`; reuse `plugins/lib` helpers (`bytesToBase64`, `utf8Bytes`, `cookieHeader`) instead of new copies.
+- **Resume point:** none, the list is done. Candidates: the "Still open after Wave 11" list in `MAP.md` (host crypto for mega / sendspace / webshare, domain-scoped family accounts, CAPTCHA-on-login via the broker).
+
 ## Wave 9 / Phase 7 Checkpoint (ADR-031, pool exhausted)
 - Ran in worktree `../rust-multihost` (branch `wave-9-multihost`, pushed as `HEAD:main`) next to the Wave 6 and Wave 10 sessions. Opus reviewed; opencode `omniroute/deepseek-v4` (`variant: high`) implemented `mh-01`..`mh-07`.
 - **Outcome:** 52 census multihoster services triaged in Tranco order, 22 `multihost` plugins written (27 with Wave 8), 112 replay tests in `crates/plugin-rt/tests/multihost.rs`. Each unit passed the Section 6 gates and the live harness (9 pass / 2 FileDitch blocked).

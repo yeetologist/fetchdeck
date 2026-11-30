@@ -1,0 +1,38 @@
+[
+  {
+    "method": "GET",
+    "url": "https://filer.net/api/profile.json",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"code\":200,\"status\":\"ok\",\"data\":{\"premium\":true,\"until\":1798761600,\"traffic_left\":5368709120},\"marker\":\"PREMIUMPROFILE\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://filer.net/api/profile.json",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"code\":200,\"status\":\"ok\",\"data\":{\"premium\":false},\"marker\":\"FREEPROFILE\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://filer.net/api/profile.json",
+    "status": 401,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"code\":401,\"status\":\"invalid credentials\",\"data\":{},\"marker\":\"BADPROFILE\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://filer.net/api/dl/abcdefabcdef1234.json",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "finalUrl": "https://dl.example.invalid/abcdefabcdef1234/sample-file.zip",
+    "text": "{\"marker\":\"PREMIUMDL\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://filer.net/api/dl/abcdefabcdef1234.json",
+    "status": 401,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"code\":401,\"status\":\"invalid credentials\",\"data\":{},\"marker\":\"STALEDL\"}"
+  }
+]

@@ -6,7 +6,9 @@ import {
   parseJsonObject,
   resolveRelativeUrl,
 } from "../../lib/common.ts";
+import { form, loginOrInvalid } from "../../lib/multihost.ts";
 import {
+  accountError,
   blockedError,
   defineHosterPlugin,
   type HostContext,
@@ -16,6 +18,7 @@ import {
 const URL_PATTERN = "^https?://(?:www\\.)?alfafile\\.net/file/([A-Za-z0-9]+)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const BASE = "https://alfafile.net";
+const API_BASE = "https://alfafile.net/api/v1";
 const MAX_WAIT_SECS = 600;
 
 interface StartTimerResponse {
@@ -27,6 +30,93 @@ interface StartTimerResponse {
 interface PageMeta {
   readonly filename: string;
   readonly sizeBytes?: number;
+}
+
+interface ApiEnvelope<T> {
+  readonly status?: number;
+  readonly details?: string | null;
+  readonly response?: T | null;
+}
+
+interface ApiLogin {
+  readonly token?: string;
+}
+
+interface ApiUserInfo {
+  readonly user?: {
+    readonly is_premium?: boolean;
+    readonly premium_end_time?: number;
+    readonly traffic?: { readonly left?: number | null };
+  };
+}
+
+interface ApiDownload {
+  readonly download_url?: string;
+}
+
+/** API v1 answers `{"status":…,"details":…,"response":…}`; 401 is a bad password or a dead token. */
+async function apiCall<T>(ctx: HostContext, path: string, body?: string): Promise<T> {
+  const resp = await ctx.http.fetch(
+    `${API_BASE}/${path}`,
+    body === undefined
+      ? { headers: { Accept: "application/json" } }
+      : {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/x-www-form-urlencoded",
+            Accept: "application/json",
+          },
+          body,
+        },
+  );
+  if (isChallenge(resp)) {
+    throw blockedError();
+  }
+  // 401 comes with a JSON body, so the body is parsed before the HTTP status is judged.
+  let data: ApiEnvelope<T> | undefined;
+  try {
+    data = JSON.parse(resp.text) as ApiEnvelope<T>;
+  } catch {
+    data = undefined;
+  }
+  if (data?.status === 200 && data.response) {
+    return data.response;
+  }
+  if (data?.status === 401) {
+    throw accountError("invalid", data.details ?? "alfafile rejected the login");
+  }
+  if (data?.details) {
+    throw new Error(`alfafile api: ${data.details}`);
+  }
+  if (resp.status < 200 || resp.status >= 300) {
+    throw new Error(`alfafile api returned HTTP ${resp.status}`);
+  }
+  throw new Error(`alfafile api: status ${data?.status ?? "unknown"}`);
+}
+
+function toAccountInfo(
+  info: ApiUserInfo,
+  token: string,
+): {
+  valid: true;
+  premium: boolean;
+  expiresAt?: number;
+  trafficLeftBytes?: number;
+  session?: string;
+} {
+  const user = info.user;
+  const premium = user?.is_premium === true;
+  const endSeconds = user?.premium_end_time;
+  const left = user?.traffic?.left;
+  return {
+    valid: true,
+    premium,
+    expiresAt:
+      premium && typeof endSeconds === "number" && endSeconds > 0 ? endSeconds * 1000 : undefined,
+    trafficLeftBytes: premium && typeof left === "number" && left >= 0 ? left : undefined,
+    // Free accounts gain nothing from the API, so only a paid login stores its token.
+    session: premium ? token : undefined,
+  };
 }
 
 function extractMeta(html: string, fid: string): PageMeta {
@@ -73,13 +163,42 @@ export default defineHosterPlugin({
   manifest: {
     id: "alfafile",
     name: "AlfaFile",
-    version: "0.1.0",
+    version: "0.1.1",
     kind: "hoster",
     urlPatterns: [URL_PATTERN],
   },
 
   canHandle(url: string): boolean {
     return URL_RE.test(url);
+  },
+
+  // API login: the username and password trade for a token, which is stored while paid.
+  login(ctx, account) {
+    return loginOrInvalid(async () => {
+      if (account.session !== undefined) {
+        try {
+          const info = await apiCall<ApiUserInfo>(
+            ctx,
+            "user/info",
+            form({ token: account.session }),
+          );
+          return toAccountInfo(info, account.session);
+        } catch (e) {
+          if (!(e instanceof Error && e.message.startsWith("[fetchdeck-account:invalid]"))) {
+            throw e;
+          }
+        }
+      }
+      const login = await apiCall<ApiLogin>(
+        ctx,
+        `user/login?login=${encodeURIComponent(account.username)}&password=${encodeURIComponent(account.password)}`,
+      );
+      if (!login.token) {
+        throw new Error("alfafile login returned no token");
+      }
+      const info = await apiCall<ApiUserInfo>(ctx, "user/info", form({ token: login.token }));
+      return toAccountInfo(info, login.token);
+    });
   },
 
   async checkOnline(ctx, url) {
@@ -101,10 +220,21 @@ export default defineHosterPlugin({
     return { state: "online", filename: meta.filename, sizeBytes: meta.sizeBytes };
   },
 
-  async resolveDownload(ctx, url) {
+  async resolveDownload(ctx, url, account) {
     const fid = URL_RE.exec(url)?.[1];
     if (!fid) {
       throw new Error("invalid alfafile url");
+    }
+    if (account?.session !== undefined) {
+      // Premium: the API hands out a direct link, no timer and no captcha.
+      const download = await apiCall<ApiDownload>(
+        ctx,
+        `file/download?file_id=${encodeURIComponent(fid)}&token=${encodeURIComponent(account.session)}`,
+      );
+      if (!download.download_url) {
+        throw new Error("alfafile api returned no download url");
+      }
+      return { url: download.download_url };
     }
     const page = await ctx.http.fetch(url);
     if (isChallenge(page)) {

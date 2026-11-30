@@ -1,0 +1,30 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.old-games.com/getfile/10",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><head><title>Sample Game (Download, 12.5 MB)</title></head><body><p>GOODLOGIN</p></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.old-games.com/getfile/10",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><head><title>Sample Game (Download, 12.5 MB)</title></head><body><form action=\"/getfile/10\"><input type=\"text\" name=\"acc\" value=\"\"></form></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.old-games.com/getfile/4242",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><head><title>Sample Game (Download, 12.5 MB)</title></head><body><p>PREMIUMFILE</p><a href=\"https://www.old-games.com/download/4242/sample-game.zip\">DOWNLOAD</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.old-games.com/getfile/4243",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><head><title>Sample Game (Download, 12.5 MB)</title></head><body><p>STALEFILE</p><form action=\"/getfile/4243\"><input type=\"text\" name=\"acc\" value=\"\"></form></body></html>"
+  }
+]

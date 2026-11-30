@@ -1,5 +1,8 @@
-import { parseJsonObject } from "../../lib/common.ts";
+import { parseJsonObject, utf8Bytes } from "../../lib/common.ts";
+import { bytesToBase64 } from "../../lib/mega.ts";
+import { loginOrInvalid } from "../../lib/multihost.ts";
 import {
+  accountError,
   blockedError,
   defineHosterPlugin,
   type HostContext,
@@ -23,6 +26,16 @@ interface StatusResponse {
   };
 }
 
+interface ProfileResponse {
+  readonly code?: number;
+  readonly status?: string;
+  readonly data?: {
+    readonly premium?: boolean;
+    readonly until?: number;
+    readonly traffic_left?: number;
+  };
+}
+
 interface FileResponse {
   readonly premiumOnly?: boolean;
 }
@@ -35,6 +48,28 @@ interface RequestResponse {
 type FileInfo =
   | { readonly found: false }
   | { readonly found: true; name: string; sizeBytes?: number; premiumOnly: boolean };
+
+/** HTTP Basic value for the API; the sandbox has no `btoa`. */
+function basicAuth(username: string, password: string): string {
+  return `Basic ${bytesToBase64(utf8Bytes(`${username}:${password}`))}`;
+}
+
+async function fetchProfile(ctx: HostContext, auth: string): Promise<ProfileResponse> {
+  const resp = await ctx.http.fetch(`${API}/profile.json`, {
+    headers: { Authorization: auth, Accept: "application/json" },
+  });
+  if (isChallenge(resp)) {
+    throw blockedError();
+  }
+  const data = parseJsonObject<ProfileResponse>(resp.text, "filer profile");
+  if (data.status === "invalid credentials") {
+    throw accountError("invalid", "filer.net rejected the login");
+  }
+  if (data.code !== 200 || !data.data) {
+    throw new Error(`filer profile: ${data.status ?? data.code ?? "unknown"}`);
+  }
+  return data;
+}
 
 async function loadStatus(ctx: HostContext, fid: string): Promise<FileInfo> {
   const resp = await ctx.http.fetch(`${API}/status/${fid}.json`);
@@ -64,13 +99,35 @@ export default defineHosterPlugin({
   manifest: {
     id: "filer",
     name: "Filer.net",
-    version: "0.1.0",
+    version: "0.1.1",
     kind: "hoster",
     urlPatterns: [URL_PATTERN],
   },
 
   canHandle(url: string): boolean {
     return URL_RE.test(url);
+  },
+
+  // HTTP Basic login against the API; the header itself is kept as the session while paid.
+  login(ctx, account) {
+    return loginOrInvalid(async () => {
+      const auth = basicAuth(account.username, account.password);
+      const profile = await fetchProfile(ctx, auth);
+      const data = profile.data ?? {};
+      const premium = data.premium === true;
+      return {
+        valid: true,
+        premium,
+        expiresAt:
+          premium && typeof data.until === "number" && data.until > 0
+            ? data.until * 1000
+            : undefined,
+        trafficLeftBytes:
+          premium && typeof data.traffic_left === "number" ? data.traffic_left : undefined,
+        // Free accounts only mirror anonymous downloads, so they keep the free web path.
+        session: premium ? auth : undefined,
+      };
+    });
   },
 
   async checkOnline(ctx, url) {
@@ -85,11 +142,41 @@ export default defineHosterPlugin({
     return { state: "online", filename: info.name, sizeBytes: info.sizeBytes };
   },
 
-  async resolveDownload(ctx, url) {
+  async resolveDownload(ctx, url, account) {
     const fid = URL_RE.exec(url)?.[1];
     if (!fid) {
       throw new Error("invalid filer url");
     }
+    if (account?.session !== undefined) {
+      // Premium: `/api/dl` redirects to the file; the host follows it, so `finalUrl` is the link.
+      const apiUrl = `${API}/dl/${fid}.json`;
+      const resp = await ctx.http.fetch(apiUrl, {
+        headers: { Authorization: account.session, Accept: "application/json" },
+      });
+      if (isChallenge(resp)) {
+        throw blockedError();
+      }
+      if (resp.finalUrl && resp.finalUrl !== apiUrl) {
+        return { url: resp.finalUrl };
+      }
+      let data: { readonly status?: string } | undefined;
+      try {
+        data = JSON.parse(resp.text) as { readonly status?: string };
+      } catch {
+        data = undefined;
+      }
+      if (data?.status === "invalid credentials") {
+        throw accountError("invalid", "filer.net session is stale");
+      }
+      if (data?.status) {
+        throw new Error(`filer download: ${data.status}`);
+      }
+      if (resp.status < 200 || resp.status >= 300) {
+        throw new Error(`filer download returned HTTP ${resp.status}`);
+      }
+      throw new Error("filer download returned no link");
+    }
+
     const info = await loadStatus(ctx, fid);
     if (!info.found) {
       throw new Error("file not found on filer.net");

@@ -1,0 +1,75 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.emload.com/v2/user/login",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body><form action=\"/v2/user/login\" method=\"post\"><input type=\"email\" name=\"email\"><input type=\"password\" name=\"password\"></form></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.emload.com/java/mycloud.js",
+    "status": 200,
+    "headers": { "content-type": "text/javascript" },
+    "text": "var icd = {baseurl: 'https://www.emload.com/', me: 0, app: 'FAKETOKEN0000', username: ''};"
+  },
+  {
+    "method": "POST",
+    "url": "https://www.emload.com/api/0/signmein",
+    "bodyContains": ["password=sample-pass"],
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"result\":\"ok\",\"doz\":\"FAKESESSION0000\"}"
+  },
+  {
+    "method": "POST",
+    "url": "https://www.emload.com/api/0/signmein",
+    "bodyContains": ["password=freepass000"],
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"result\":\"ok\",\"doz\":\"FAKESESSION0001\"}"
+  },
+  {
+    "method": "POST",
+    "url": "https://www.emload.com/api/0/signmein",
+    "bodyContains": ["password=BADPASS0000"],
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"result\":\"failed\",\"message\":\"Wrong e-mail or password.\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.emload.com/v2/notifications",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body><a href=\"/user/logout/\">Logout</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.emload.com/v2/notifications",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body><a href=\"/v2/user/login\">Sign in</a><i>STALEPROBE</i></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.emload.com/v2/me/",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><script>ume = {\"bw\":{\"avl\":35000000000,\"cons\":1000000000},\"pro\":{\"expiry\":1798761600}}, \"tag\":\"PREMIUMACCOUNT\";</script></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.emload.com/v2/me/",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><script>ume = {\"bw\":{\"avl\":2147483648,\"cons\":0},\"pro\":null}, \"tag\":\"FREEACCOUNT\";</script></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.emload.com/file/ACCOUNT123",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body><div class=\"filename wordwrap\">sample-report.pdf</div><div class=\"filesize\">364,5 KB</div><a href=\"https://dl.example.invalid/v2/dl/AAAAAAAA/sample-report.pdf\">Download Now</a></body></html>"
+  }
+]

@@ -1,0 +1,61 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.jumploads.com/user/login",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body><form action=\"/app/user/signin\" method=\"post\"><input type=\"email\" name=\"em\"><input type=\"password\" name=\"passw\"></form></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://www.jumploads.com/app/user/signin",
+    "bodyContains": ["sample-pass"],
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"uid\":\"uid0001\",\"ut\":\"ut0001\",\"ud\":\"ud0001\",\"si\":\"si0001\"}"
+  },
+  {
+    "method": "POST",
+    "url": "https://www.jumploads.com/app/user/signin",
+    "bodyContains": ["freepass000"],
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"uid\":\"uid0002\",\"ut\":\"ut0002\",\"ud\":\"ud0002\",\"si\":\"si0002\"}"
+  },
+  {
+    "method": "POST",
+    "url": "https://www.jumploads.com/app/user/signin",
+    "bodyContains": ["BADPASS0000"],
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"error\":true,\"message\":\"Wrong e-mail or password.\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.jumploads.com/drive/",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body><a href=\"/user/logout\">Logout</a><script>ume = {\"bw\":{\"avl\":35000000000,\"cons\":1000000000},\"pro\":{\"expiry\":1798761600}}, \"tag\":\"PREMIUMDRIVE\";</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.jumploads.com/drive/",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body><a href=\"/user/logout\">Logout</a><script>ume = {\"bw\":{\"avl\":1073741824,\"cons\":0},\"pro\":null}, \"tag\":\"FREEDRIVE\";</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.jumploads.com/drive/",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body><a href=\"/user/login\">Sign in</a><p>STALEDRIVE</p></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.jumploads.com/file/ACCOUNT123",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body><h2 class=\"file filename big\">sample-file.zip</h2><h2 class=\"file filesize big\">1.5 MB</h2><a href=\"https://dl.example.invalid/dl/AAAAAAAA/sample-file.zip\">Download</a></body></html>"
+  }
+]
