@@ -1,0 +1,24 @@
+[
+  {
+    "method": "GET",
+    "url": "https://porndoe.com/video/12345/sample-clip",
+    "status": 200,
+    "finalUrl": "https://porndoe.com/video/12345/sample-clip",
+    "headers": { "content-type": "text/html" },
+    "text": "<html><h1>Sample Clip</h1><script>var cfg = {\"id\":\"12345\"};</script></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://porndoe.com/service/index?device=desktop&page=video&id=12345",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"payload\":{\"player\":{\"sources\":{\"mp4\":[{\"height\":480,\"link\":\"https://cdn.example.invalid/480.mp4\"},{\"height\":720,\"link\":\"https://cdn.example.invalid/720.mp4\"},{\"height\":1080,\"link\":\"/signup?utm_source=player_1080p\"}]}}}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://porndoe.com/video/99999/missing-clip",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "Not Found"
+  }
+]

@@ -1,0 +1,32 @@
+[
+  {
+    "method": "GET",
+    "url": "http://files.rufox.ru/?Act=byCategory&k=abc12345",
+    "status": 200,
+    "finalUrl": "http://files.rufox.ru/?Act=byCategory&k=abc12345",
+    "headers": { "content-type": "text/html" },
+    "text": "<html><h2 class=\"fileName\">sample-file.zip</h2><table><tr class=\"info\"><td>&nbsp;</td><td>2 МБ</td></tr></table><a href=\"/download/0123456789abcdef0123456789abcdef\">Download</a></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://video.rufox.ru/play/42",
+    "status": 200,
+    "finalUrl": "https://video.rufox.ru/play/42",
+    "headers": { "content-type": "text/html" },
+    "text": "<html><span itemprop=\"name\">Sample Clip</span><span class=\"size_video\">4 МБ</span><iframe src=\"https://video.rufox.ru/code/42\"></iframe></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://video.rufox.ru/code/42",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><script>var src='video_VID0042';</script></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://video.rufox.ru/play/9999",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "Not Found"
+  }
+]

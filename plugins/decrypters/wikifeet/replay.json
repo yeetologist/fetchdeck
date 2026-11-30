@@ -1,0 +1,16 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.wikifeet.com/Sample_Person",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><head><title>Sample Person</title></head><body><!-- padding to exceed one hundred characters for gallery validation --><script>var tdata = {\"cname\":\"Sample Person\",\"gallery\":[{\"pid\":1001,\"removed\":0},{\"pid\":1002,\"removed\":1},{\"pid\":1003,\"removed\":0}]};</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.wikifeet.com/Missing_Person",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "Not Found"
+  }
+]

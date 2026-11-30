@@ -1,0 +1,16 @@
+[
+  {
+    "method": "GET",
+    "url": "https://yande.re/post?tags=landscape",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><li id=\"p10001\"></li><li id=\"p10002\"></li></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://yande.re/post?tags=nonexistent",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "Not Found"
+  }
+]

@@ -1,0 +1,46 @@
+[
+  {
+    "method": "GET",
+    "url": "https://k00.fr/short01",
+    "status": 200,
+    "finalUrl": "https://app.koofr.net/links/00000000-0000-0000-0000-000000000001",
+    "headers": { "content-type": "text/html" },
+    "text": "<html></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://app.koofr.net/api/v2/public/links/00000000-0000-0000-0000-000000000001?password=",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"isOnline\":true,\"name\":\"Sample Share\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://app.koofr.net/api/v2/public/links/00000000-0000-0000-0000-000000000001/bundle?password=&path=%2F",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"files\":[{\"name\":\"readme.txt\",\"type\":\"file\",\"size\":512},{\"name\":\"sub\",\"type\":\"dir\"}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://app.koofr.net/api/v2/public/links/00000000-0000-0000-0000-000000000001/bundle?password=&path=%2Fsub",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"files\":[{\"name\":\"archive.zip\",\"type\":\"file\",\"size\":4096}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://app.koofr.net/links/00000000-0000-0000-0000-000000000002",
+    "status": 200,
+    "finalUrl": "https://app.koofr.net/links/00000000-0000-0000-0000-000000000002",
+    "headers": { "content-type": "text/html" },
+    "text": "<html></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://app.koofr.net/api/v2/public/links/00000000-0000-0000-0000-000000000002?password=",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"isOnline\":false}"
+  }
+]

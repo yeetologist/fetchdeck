@@ -1,0 +1,27 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.sugarsync.com/pf/D12345_67890",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html",
+      "set-cookie": "JSESSIONID=SESS12345; Path=/"
+    },
+    "text": "<html><input id=\"someValuesId\" value=\"VAL999\" /></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://www.sugarsync.com/dwr/call/plaincall/publicLinkPage.landingPagePublicLink.dwr",
+    "bodyContains": ["D12345_67890"],
+    "status": 200,
+    "headers": { "content-type": "text/javascript" },
+    "text": "dwr.engine._remoteHandleCallback('0','0',\"{\\\"jsonPublicFileName\\\":\\\"sample-share.zip\\\",\\\"publicFileSize\\\":\\\"2 MB\\\",\\\"token\\\":\\\"TOKABC123\\\"}\");"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.sugarsync.com/pf/D99999_00000",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "<div class=\"pf-error-information-message\">Not found</div>"
+  }
+]

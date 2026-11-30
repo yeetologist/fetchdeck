@@ -1,0 +1,25 @@
+[
+  {
+    "method": "GET",
+    "url": "https://jumpshare.com/b/BUCKET01",
+    "status": 200,
+    "finalUrl": "https://jumpshare.com/b/BUCKET01",
+    "headers": { "content-type": "text/html" },
+    "text": "<html><head><meta property=\"og:title\" content=\"Sample Folder\"></head><body><ul><li class=\"file\" data-id=\"FILE0001\" data-type=\"file\" data-gridname=\"notes.txt\" data-size=\"1024\"></li><li class=\"bucket-li\" data-id=\"SUB00001\" data-type=\"folder\"></li></ul></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://jumpshare.com/folder/BUCKET01/SUB00001",
+    "status": 200,
+    "finalUrl": "https://jumpshare.com/folder/BUCKET01/SUB00001",
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body><ul><li class=\"file\" data-id=\"FILE0002\" data-type=\"file\" data-gridname=\"nested.bin\" data-size=\"2048\"></li></ul></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://jumpshare.com/b/MISSING1",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "Folder Not Found"
+  }
+]

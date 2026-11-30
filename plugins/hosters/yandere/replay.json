@@ -1,0 +1,17 @@
+[
+  {
+    "method": "GET",
+    "url": "https://yande.re/post/show/10001",
+    "status": 200,
+    "finalUrl": "https://yande.re/post/show/10001",
+    "headers": { "content-type": "text/html" },
+    "text": "<html><head><meta property=\"og:title\" content=\"landscape sky | #10001 | yande.re\"></head><script>Post.register_resp({\"posts\":[{\"file_url\":\"https://files.example.invalid/image/10001.png\",\"file_size\":524288}]});</script></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://yande.re/post/show/99999",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "Not Found"
+  }
+]

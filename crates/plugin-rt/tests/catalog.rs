@@ -3668,3 +3668,425 @@ async fn promodj_decrypt_and_offline() {
         .expect_err("offline promodj should fail");
     assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
 }
+
+#[tokio::test]
+async fn gigafile_online_resolve_and_offline() {
+    let host = catalog_host(
+        &["gigafile"],
+        &plugin_replay("hosters/gigafile/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://10.gigafile.nu/0101-abcdef123456#file=0101-abcdef123456")
+        .await
+        .expect("gigafile check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-archive.zip"));
+
+    let resolved = host
+        .resolve_download("https://10.gigafile.nu/0101-abcdef123456#file=0101-abcdef123456")
+        .await
+        .expect("gigafile resolve");
+    assert_eq!(
+        resolved.url,
+        "https://10.gigafile.nu/download.php?file=0101-abcdef123456"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample-archive.zip"));
+
+    let offline = host
+        .check_online("https://10.gigafile.nu/0101-missing00000#file=0101-missing00000")
+        .await
+        .expect("gigafile offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn gigafile_folder_decrypt_and_offline() {
+    let host = catalog_host(
+        &["gigafile-folder"],
+        &plugin_replay("decrypters/gigafile-folder/replay.json"),
+    )
+    .await;
+
+    let res = host
+        .decrypt_links("https://xgf.nu/SHORT01")
+        .await
+        .expect("gigafile-folder decrypt");
+    assert_eq!(res.package_name.as_deref(), Some("0101-folder000001"));
+    assert_eq!(res.links.len(), 2);
+    assert_eq!(
+        res.links[0].url,
+        "https://10.gigafile.nu/0101-folder000001#file=0101-file0001"
+    );
+    assert_eq!(res.links[0].filename.as_deref(), Some("first.bin"));
+    assert_eq!(res.links[0].size_bytes, Some(4096));
+    assert_eq!(res.links[1].filename.as_deref(), Some("second.txt"));
+    assert_eq!(res.links[1].size_bytes, Some(8192));
+
+    let err = host
+        .decrypt_links("https://10.gigafile.nu/0101-missing00000")
+        .await
+        .expect_err("offline gigafile folder should fail");
+    assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
+}
+
+#[tokio::test]
+async fn jumpshare_online_resolve_and_offline() {
+    let host = catalog_host(
+        &["jumpshare"],
+        &plugin_replay("hosters/jumpshare/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://jumpshare.com/v/SAMPLE01")
+        .await
+        .expect("jumpshare check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-doc.pdf"));
+    assert_eq!(online.size_bytes, Some(65_536));
+
+    let resolved = host
+        .resolve_download("https://jumpshare.com/v/SAMPLE01")
+        .await
+        .expect("jumpshare resolve");
+    assert_eq!(
+        resolved.url,
+        "https://cdn.jumpshare.com/download/SAMPLE01/sample-doc.pdf"
+    );
+
+    let offline = host
+        .check_online("https://jumpshare.com/v/MISSING1")
+        .await
+        .expect("jumpshare offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn jumpshare_folder_decrypt_and_offline() {
+    let host = catalog_host(
+        &["jumpshare-folder"],
+        &plugin_replay("decrypters/jumpshare-folder/replay.json"),
+    )
+    .await;
+
+    let res = host
+        .decrypt_links("https://jumpshare.com/b/BUCKET01")
+        .await
+        .expect("jumpshare-folder decrypt");
+    assert_eq!(res.package_name.as_deref(), Some("Sample Folder"));
+    assert_eq!(res.links.len(), 2);
+    assert_eq!(
+        res.links[0].url,
+        "https://jumpshare.com/share/FILE0001?b=BUCKET01"
+    );
+    assert_eq!(res.links[0].filename.as_deref(), Some("notes.txt"));
+    assert_eq!(res.links[0].size_bytes, Some(1024));
+    assert_eq!(
+        res.links[1].url,
+        "https://jumpshare.com/share/FILE0002?b=BUCKET01/SUB00001"
+    );
+    assert_eq!(res.links[1].filename.as_deref(), Some("nested.bin"));
+
+    let err = host
+        .decrypt_links("https://jumpshare.com/b/MISSING1")
+        .await
+        .expect_err("offline jumpshare folder should fail");
+    assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
+}
+
+#[tokio::test]
+async fn sugarsync_online_resolve_and_offline() {
+    let host = catalog_host(
+        &["sugarsync"],
+        &plugin_replay("hosters/sugarsync/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://www.sugarsync.com/pf/D12345_67890")
+        .await
+        .expect("sugarsync check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-share.zip"));
+    assert_eq!(online.size_bytes, Some(2_097_152));
+
+    let resolved = host
+        .resolve_download("https://www.sugarsync.com/pf/D12345_67890")
+        .await
+        .expect("sugarsync resolve");
+    assert_eq!(
+        resolved.url,
+        "https://www.sugarsync.com/pf/D12345_67890?token=TOKABC123&customData=TOKABC123"
+    );
+
+    let offline = host
+        .check_online("https://www.sugarsync.com/pf/D99999_00000")
+        .await
+        .expect("sugarsync offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn filefactory_online_resolve_and_offline() {
+    let host = catalog_host(
+        &["filefactory"],
+        &plugin_replay("hosters/filefactory/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://www.filefactory.com/file/sample01/sample-file.zip")
+        .await
+        .expect("filefactory check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-file.zip"));
+    assert_eq!(online.size_bytes, Some(1_048_576));
+
+    let resolved = host
+        .resolve_download("https://www.filefactory.com/file/sample01")
+        .await
+        .expect("filefactory resolve");
+    assert_eq!(
+        resolved.url,
+        "https://cdn.example.invalid/dl/sample01/sample-file.zip"
+    );
+
+    let offline = host
+        .check_online("https://www.filefactory.com/file/missing1")
+        .await
+        .expect("filefactory offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn filefactory_countdown_resolve() {
+    let host = catalog_host(
+        &["filefactory"],
+        &plugin_replay("hosters/filefactory/replay.json"),
+    )
+    .await;
+
+    let started = std::time::Instant::now();
+    let resolved = host
+        .resolve_download("https://www.filefactory.com/file/slow0001")
+        .await
+        .expect("filefactory countdown resolve");
+    assert!(
+        started.elapsed() >= std::time::Duration::from_millis(900),
+        "expected countdown wait to run"
+    );
+    assert_eq!(
+        resolved.url,
+        "https://cdn.example.invalid/dl/slow0001/slow-file.bin"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("slow-file.bin"));
+}
+
+#[tokio::test]
+async fn rufox_online_resolve_and_offline() {
+    let host = catalog_host(&["rufox"], &plugin_replay("hosters/rufox/replay.json")).await;
+
+    let file_online = host
+        .check_online("http://files.rufox.ru/?k=abc12345")
+        .await
+        .expect("rufox file check_online");
+    assert_eq!(file_online.state, OnlineState::Online);
+    assert_eq!(file_online.filename.as_deref(), Some("sample-file.zip"));
+    assert_eq!(file_online.size_bytes, Some(2_097_152));
+
+    let file_res = host
+        .resolve_download("http://files.rufox.ru/?k=abc12345")
+        .await
+        .expect("rufox file resolve");
+    assert_eq!(
+        file_res.url,
+        "http://files.rufox.ru/download/0123456789abcdef0123456789abcdef"
+    );
+
+    let video_res = host
+        .resolve_download("https://video.rufox.ru/play/42")
+        .await
+        .expect("rufox video resolve");
+    assert_eq!(
+        video_res.url,
+        "https://videos.rufox.ru/video/video_VID0042.mp4"
+    );
+    assert_eq!(video_res.filename.as_deref(), Some("Sample Clip.mp4"));
+
+    let offline = host
+        .check_online("https://video.rufox.ru/play/9999")
+        .await
+        .expect("rufox offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn yandere_online_resolve_and_offline() {
+    let host = catalog_host(&["yandere"], &plugin_replay("hosters/yandere/replay.json")).await;
+
+    let online = host
+        .check_online("https://yande.re/post/show/10001")
+        .await
+        .expect("yandere check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("10001_landscape sky.png"));
+    assert_eq!(online.size_bytes, Some(524_288));
+
+    let resolved = host
+        .resolve_download("https://yande.re/post/show/10001")
+        .await
+        .expect("yandere resolve");
+    assert_eq!(
+        resolved.url,
+        "https://files.example.invalid/image/10001.png"
+    );
+
+    let offline = host
+        .check_online("https://yande.re/post/show/99999")
+        .await
+        .expect("yandere offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn yandere_list_decrypt_and_offline() {
+    let host = catalog_host(
+        &["yandere-list"],
+        &plugin_replay("decrypters/yandere-list/replay.json"),
+    )
+    .await;
+
+    let res = host
+        .decrypt_links("https://yande.re/post?tags=landscape")
+        .await
+        .expect("yandere-list decrypt");
+    assert_eq!(res.package_name.as_deref(), Some("landscape"));
+    assert_eq!(res.links.len(), 2);
+    assert_eq!(res.links[0].url, "https://yande.re/post/show/10001");
+    assert_eq!(res.links[1].url, "https://yande.re/post/show/10002");
+
+    let err = host
+        .decrypt_links("https://yande.re/post?tags=nonexistent")
+        .await
+        .expect_err("offline yandere-list should fail");
+    assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
+}
+
+#[tokio::test]
+async fn model_kartei_online_resolve_and_offline() {
+    let host = catalog_host(
+        &["model-kartei"],
+        &plugin_replay("hosters/model-kartei/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://www.model-kartei.de/photos/photo/12345/")
+        .await
+        .expect("model-kartei check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(
+        online.filename.as_deref(),
+        Some("2025_01_02_12345_Studio Portrait.jpg")
+    );
+
+    let resolved = host
+        .resolve_download("https://www.model-kartei.de/photos/photo/12345/")
+        .await
+        .expect("model-kartei resolve");
+    assert_eq!(resolved.url, "https://cdn.example.invalid/photos/12345.jpg");
+
+    let offline = host
+        .check_online("https://www.model-kartei.de/videos/video/99999/")
+        .await
+        .expect("model-kartei offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn porndoe_online_resolve_and_offline() {
+    let host = catalog_host(&["porndoe"], &plugin_replay("hosters/porndoe/replay.json")).await;
+
+    let online = host
+        .check_online("https://porndoe.com/video/12345/sample-clip")
+        .await
+        .expect("porndoe check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("Sample Clip.mp4"));
+
+    let resolved = host
+        .resolve_download("https://porndoe.com/video/12345/sample-clip")
+        .await
+        .expect("porndoe resolve");
+    assert_eq!(resolved.url, "https://cdn.example.invalid/720.mp4");
+
+    let offline = host
+        .check_online("https://porndoe.com/video/99999/missing-clip")
+        .await
+        .expect("porndoe offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn koofr_folder_decrypt_and_offline() {
+    let host = catalog_host(
+        &["koofr-folder"],
+        &plugin_replay("decrypters/koofr-folder/replay.json"),
+    )
+    .await;
+
+    let res = host
+        .decrypt_links("https://k00.fr/short01")
+        .await
+        .expect("koofr-folder decrypt");
+    assert_eq!(res.package_name.as_deref(), Some("Sample Share"));
+    assert_eq!(res.links.len(), 2);
+    assert_eq!(
+        res.links[0].url,
+        "https://app.koofr.net/content/links/00000000-0000-0000-0000-000000000001/files/get/readme.txt?path=%2Freadme.txt"
+    );
+    assert_eq!(res.links[0].filename.as_deref(), Some("readme.txt"));
+    assert_eq!(res.links[0].size_bytes, Some(512));
+    assert_eq!(
+        res.links[1].url,
+        "https://app.koofr.net/content/links/00000000-0000-0000-0000-000000000001/files/get/archive.zip?path=%2Fsub%2Farchive.zip"
+    );
+    assert_eq!(res.links[1].filename.as_deref(), Some("archive.zip"));
+    assert_eq!(res.links[1].size_bytes, Some(4096));
+
+    let err = host
+        .decrypt_links("https://app.koofr.net/links/00000000-0000-0000-0000-000000000002")
+        .await
+        .expect_err("offline koofr share should fail");
+    assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
+}
+
+#[tokio::test]
+async fn wikifeet_decrypt_and_offline() {
+    let host = catalog_host(
+        &["wikifeet"],
+        &plugin_replay("decrypters/wikifeet/replay.json"),
+    )
+    .await;
+
+    let res = host
+        .decrypt_links("https://www.wikifeet.com/Sample_Person")
+        .await
+        .expect("wikifeet decrypt");
+    assert_eq!(res.package_name.as_deref(), Some("Sample Person"));
+    assert_eq!(res.links.len(), 2);
+    assert_eq!(res.links[0].url, "https://pics.wikifeet.com/1001.jpg");
+    assert_eq!(
+        res.links[0].filename.as_deref(),
+        Some("Sample Person_1001.jpg")
+    );
+    assert_eq!(res.links[1].url, "https://pics.wikifeet.com/1003.jpg");
+
+    let err = host
+        .decrypt_links("https://www.wikifeet.com/Missing_Person")
+        .await
+        .expect_err("offline wikifeet gallery should fail");
+    assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
+}

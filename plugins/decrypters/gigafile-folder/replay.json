@@ -1,0 +1,25 @@
+[
+  {
+    "method": "GET",
+    "url": "https://10.gigafile.nu/0101-folder000001",
+    "status": 200,
+    "finalUrl": "https://10.gigafile.nu/0101-folder000001",
+    "headers": { "content-type": "text/html" },
+    "text": "<html><script>var files = [{\"file\":\"0101-file0001\",\"size\":4096},{\"file\":\"0101-file0002\",\"size\":8192}];</script><span class=\"matomete_file_name\">first.bin</span><span class=\"matomete_file_name\">second.txt</span></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://xgf.nu/SHORT01",
+    "status": 200,
+    "finalUrl": "https://10.gigafile.nu/0101-folder000001",
+    "headers": { "content-type": "text/html" },
+    "text": ""
+  },
+  {
+    "method": "GET",
+    "url": "https://10.gigafile.nu/0101-missing00000",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "Not Found"
+  }
+]

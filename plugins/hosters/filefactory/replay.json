@@ -1,0 +1,34 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.filefactory.com/file/sample01",
+    "status": 200,
+    "finalUrl": "https://www.filefactory.com/file/sample01",
+    "headers": { "content-type": "text/html" },
+    "text": "<html><script>{\"disp_filename\":\"sample-file.zip\",\"size\":1048576,\"requestToken\":\"REQTOK01\"}</script></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://www.filefactory.com/api/download/initiate",
+    "bodyContains": ["\"hash\":\"sample01\""],
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"url\":\"https://cdn.example.invalid/dl/sample01/sample-file.zip\",\"filename\":\"sample-file.zip\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.filefactory.com/file/slow0001",
+    "status": 200,
+    "finalUrl": "https://www.filefactory.com/file/slow0001",
+    "headers": { "content-type": "text/html" },
+    "text": "<html><div class=\"file-name\">slow-file.bin</div><div class=\"file-meta\" id=\"file_info\">512 KB</div><span id=\"countdown_clock\" data-delay=\"1\">1</span><a data-href=\"https://cdn.example.invalid/dl/slow0001/slow-file.bin\">Slow Download</a></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.filefactory.com/file/missing1",
+    "status": 200,
+    "finalUrl": "https://www.filefactory.com/error.php?code=251",
+    "headers": { "content-type": "text/html" },
+    "text": "<html><div id=\"wp-body-box-message\"><p>Invalid Download Link</p></div></html>"
+  }
+]

@@ -1,0 +1,24 @@
+[
+  {
+    "method": "GET",
+    "url": "https://10.gigafile.nu/get_uploaded_file_name_jx.php?file=0101-abcdef123456",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"status\":0,\"file_status\":2,\"filename\":\"sample-archive.zip\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://10.gigafile.nu/0101-abcdef123456",
+    "status": 200,
+    "finalUrl": "https://10.gigafile.nu/0101-abcdef123456",
+    "headers": { "content-type": "text/html" },
+    "text": "<html><script>var dl_ajax_server = \"10.gigafile.nu\";</script></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://10.gigafile.nu/get_uploaded_file_name_jx.php?file=0101-missing00000",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"status\":1}"
+  }
+]

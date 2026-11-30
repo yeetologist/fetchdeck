@@ -1,0 +1,17 @@
+[
+  {
+    "method": "GET",
+    "url": "https://jumpshare.com/v/SAMPLE01",
+    "status": 200,
+    "finalUrl": "https://jumpshare.com/v/SAMPLE01",
+    "headers": { "content-type": "text/html" },
+    "text": "<html><ul><li class=\"file\" data-id=\"SAMPLE01\" data-gridname=\"sample-doc.pdf\" data-size=\"65536\"></li></ul><a href=\"https://cdn.example.invalid/download/SAMPLE01/sample-doc.pdf\">Download</a><script>var dl=\"https://cdn.jumpshare.com/download/SAMPLE01/sample-doc.pdf\";</script></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://jumpshare.com/v/MISSING1",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "<h1>File Not Found</h1>"
+  }
+]

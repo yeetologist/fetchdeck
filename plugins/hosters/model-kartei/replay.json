@@ -1,0 +1,18 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.model-kartei.de/photos/photo/12345/",
+    "status": 200,
+    "finalUrl": "https://www.model-kartei.de/photos/photo/12345/",
+    "headers": { "content-type": "text/html" },
+    "text": "<html><div class=\"p-title\"><a href=\"/x\" title=\"Studio Portrait\"></a></div><a href=\"/20250102/\"><span class=\"date\">02.01.2025</span></a><img id=\"gofullscreen\" src=\"https://cdn.example.invalid/photos/12345.jpg\" /></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.model-kartei.de/videos/video/99999/",
+    "status": 200,
+    "finalUrl": "https://www.model-kartei.de/videos/video/99999/",
+    "headers": { "content-type": "text/html" },
+    "text": "<html><p>The video does not exist</p></html>"
+  }
+]
