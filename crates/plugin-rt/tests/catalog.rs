@@ -743,3 +743,102 @@ async fn mega_folder_decrypt_and_subfolder_filter() {
     assert_eq!(sub.links[0].filename.as_deref(), Some("nested-file.txt"));
     assert_eq!(sub.links[0].size_bytes, Some(4096));
 }
+
+#[tokio::test]
+async fn yetishare_ajax_online_and_resolve() {
+    let host = catalog_host(
+        &["yetishare", "yetishare-folder"],
+        &plugin_replay("hosters/yetishare/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://1cloudfile.com/AAAAAAAA")
+        .await
+        .expect("yetishare check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-archive.zip"));
+    assert_eq!(online.size_bytes, Some(4 * 1024 * 1024));
+
+    let resolved = host
+        .resolve_download("https://1cloudfile.com/AAAAAAAA")
+        .await
+        .expect("yetishare ajax resolve_download");
+    assert_eq!(
+        resolved.url,
+        "https://cdn.example.invalid/AAAAAAAA/sample-archive.zip?download_token=tokajax123"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample-archive.zip"));
+    assert_eq!(
+        resolved.headers.get("Referer").map(String::as_str),
+        Some("https://1cloudfile.com/")
+    );
+}
+
+#[tokio::test]
+async fn yetishare_classic_countdown_resolve() {
+    let host = catalog_host(
+        &["yetishare", "yetishare-folder"],
+        &plugin_replay("hosters/yetishare/replay.json"),
+    )
+    .await;
+
+    let resolved = host
+        .resolve_download("https://rapidshare.io/CLASSIC1")
+        .await
+        .expect("yetishare classic resolve_download");
+    assert_eq!(
+        resolved.url,
+        "https://cdn.example.invalid/CLASSIC1/classic-file.bin?download_token=tokclassic99"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("classic-file.bin"));
+}
+
+#[tokio::test]
+async fn yetishare_offline_and_premium_only() {
+    let host = catalog_host(
+        &["yetishare", "yetishare-folder"],
+        &plugin_replay("hosters/yetishare/replay.json"),
+    )
+    .await;
+
+    let offline = host
+        .check_online("https://1cloudfile.com/MISSING1")
+        .await
+        .expect("yetishare offline check_online");
+    assert_eq!(offline.state, OnlineState::Offline);
+
+    let err = host
+        .resolve_download("https://1cloudfile.com/PREM0001")
+        .await
+        .expect_err("yetishare premium-only should fail");
+    assert!(
+        matches!(err, PluginError::Execution(ref m) if m.contains("premium only")),
+        "{err:?}"
+    );
+}
+
+#[tokio::test]
+async fn yetishare_folder_decrypt() {
+    let host = catalog_host(
+        &["yetishare", "yetishare-folder"],
+        &plugin_replay("decrypters/yetishare-folder/replay.json"),
+    )
+    .await;
+
+    let decrypted = host
+        .decrypt_links("https://1cloudfile.com/folder/0123456789abcdef0123456789abcdef")
+        .await
+        .expect("yetishare folder decrypt");
+    assert_eq!(decrypted.package_name.as_deref(), Some("Sample YetiShare"));
+    assert_eq!(decrypted.links.len(), 2);
+    assert_eq!(decrypted.links[0].url, "https://1cloudfile.com/AAAAAAAA");
+    assert_eq!(
+        decrypted.links[0].filename.as_deref(),
+        Some("sample-archive.zip")
+    );
+    assert_eq!(decrypted.links[0].size_bytes, Some(4 * 1024 * 1024));
+    assert_eq!(decrypted.links[1].url, "https://1cloudfile.com/BBBBBBBB");
+    assert_eq!(decrypted.links[1].filename.as_deref(), Some("readme.txt"));
+    assert_eq!(decrypted.links[1].size_bytes, Some(256));
+}

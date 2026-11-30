@@ -1,0 +1,67 @@
+[
+  {
+    "method": "GET",
+    "url": "https://1cloudfile.com/AAAAAAAA~i",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><head><title>1CloudFile</title><meta name=\"description\" content=\"Information about sample-archive.zip\"/></head><body><p>Information about \"sample-archive.zip\"</p><ul><li><span>Filesize:</span><span>4.00 MB</span></li><li><span>Status:</span><span>Active</span></li></ul></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://1cloudfile.com/AAAAAAAA",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><head><title>sample-archive.zip</title></head><body><script>showFileInformation(987654);</script></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://1cloudfile.com/account/ajax/file_details",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":true,\"page_title\":\"sample-archive.zip\",\"html\":\"<div class=\\\"image-name-title\\\">sample-archive.zip</div><button type=\\\"button\\\" onClick=\\\"openUrl('https://cdn.example.invalid/AAAAAAAA/sample-archive.zip?download_token=tokajax123'); return false;\\\">Download</button>\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://rapidshare.io/CLASSIC1",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><head><title>classic-file.bin</title><meta name=\"description\" content=\"Information about classic-file.bin\"/></head><body><script>var seconds = 1; $('.download-timer').html(\"<a href='https://rapidshare.io/CLASSIC1?pt=step1tok'>Download</a>\");</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://rapidshare.io/CLASSIC1?pt=step1tok",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><head><title>classic-file.bin</title></head><body><a href=\"https://cdn.example.invalid/CLASSIC1/classic-file.bin?download_token=tokclassic99\">Direct Download</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://1cloudfile.com/MISSING1~i",
+    "status": 200,
+    "finalUrl": "https://1cloudfile.com/error?e=File+not+found.",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><head><title>Error</title></head><body><div>File not found.</div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://1cloudfile.com/PREM0001",
+    "status": 200,
+    "finalUrl": "https://1cloudfile.com/upgrade",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><head><title>Upgrade</title></head><body><p>Upgrade to download this file.</p></body></html>"
+  }
+]

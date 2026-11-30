@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://1cloudfile.com/folder/0123456789abcdef0123456789abcdef",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><head><title>Sample YetiShare Folder - 1CloudFile</title></head><body><script>$(document).ready(function(){ loadImages('folder', '77001', 1, 0, ''); });</script></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://1cloudfile.com/account/ajax/load_files",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"page_title\":\"Sample YetiShare\",\"html\":\"<ol id=\\\"folderBreadcrumbs\\\"><a href=\\\"#\\\" class=\\\"btn btn-white\\\">Sample YetiShare</a></ol><div id=\\\"fileListing\\\"><div dtfullurl=\\\"https://1cloudfile.com/AAAAAAAA\\\" dtfilename=\\\"sample-archive.zip\\\" dtsizeraw=\\\"4194304\\\" fileId=\\\"987654\\\" class=\\\"fileIconLi\\\"></div><div dtfullurl=\\\"https://1cloudfile.com/BBBBBBBB\\\" dtfilename=\\\"readme.txt\\\" dtsizeraw=\\\"256\\\" fileId=\\\"987655\\\" class=\\\"fileIconLi\\\"></div></div>\"}"
+  }
+]
