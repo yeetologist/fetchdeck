@@ -223,7 +223,7 @@ impl Shell {
                 |this, table, event: &TableEvent, window, cx| match event {
                     TableEvent::SelectRow(ix) => {
                         table.update(cx, |table, _| {
-                            if !table.delegate().suppress_select_sync {
+                            if !table.delegate_mut().take_own_select_event() {
                                 table.delegate_mut().tree.select_only(*ix);
                             }
                         });
@@ -232,7 +232,7 @@ impl Shell {
                     }
                     TableEvent::ClearSelection => {
                         table.update(cx, |table, _| {
-                            if !table.delegate().suppress_select_sync {
+                            if !table.delegate_mut().take_own_select_event() {
                                 table.delegate_mut().tree.clear_selection();
                             }
                         });

@@ -62,7 +62,9 @@ pub struct Target {
 
 pub struct TreeTable {
     pub tree: Tree,
-    pub suppress_select_sync: bool,
+    /// Selection events `sync_table_lead` emitted that the shell must not echo back;
+    /// gpui delivers them after the update, so a plain flag would already be reset.
+    pub own_select_events: usize,
     kind: Kind,
     remote: bool,
     favicons: FaviconMap,
@@ -74,6 +76,13 @@ pub struct TreeTable {
 }
 
 impl TreeTable {
+    /// True when this selection event came from `sync_table_lead` (and consumes it).
+    pub fn take_own_select_event(&mut self) -> bool {
+        let own = self.own_select_events > 0;
+        self.own_select_events = self.own_select_events.saturating_sub(1);
+        own
+    }
+
     pub fn new(
         kind: Kind,
         remote: bool,
@@ -83,7 +92,7 @@ impl TreeTable {
     ) -> Self {
         Self {
             tree: Tree::new(kind == Kind::Downloads),
-            suppress_select_sync: false,
+            own_select_events: 0,
             kind,
             remote,
             favicons,
@@ -495,7 +504,8 @@ pub fn sync_table_lead(
     lead: Option<usize>,
     cx: &mut Context<TableState<TreeTable>>,
 ) {
-    table.delegate_mut().suppress_select_sync = true;
+    // Every branch below emits exactly one SelectRow or ClearSelection.
+    table.delegate_mut().own_select_events += 1;
     match lead {
         Some(ix) if table.delegate().tree.is_row_selected(ix) => {
             table.set_selected_row(ix, cx);
@@ -506,7 +516,6 @@ pub fn sync_table_lead(
         }
         None => table.clear_selection(cx),
     }
-    table.delegate_mut().suppress_select_sync = false;
     cx.notify();
 }
 
