@@ -96,6 +96,7 @@ pub struct Shell {
     max_chunks: Entity<InputState>,
     passwords: Entity<TextareaState>,
     hoster_rules: Entity<TextareaState>,
+    proxies: Entity<TextareaState>,
     schedule: Entity<TextareaState>,
     dlc_url: Entity<InputState>,
     watch_folder: Entity<InputState>,
@@ -182,6 +183,7 @@ impl Shell {
             max_chunks: cx.new(|cx| InputState::new(window, cx)),
             passwords: cx.new(|cx| TextareaState::new(window, cx).rows(4)),
             hoster_rules: cx.new(|cx| TextareaState::new(window, cx).rows(4)),
+            proxies: cx.new(|cx| TextareaState::new(window, cx).rows(3)),
             schedule: cx.new(|cx| TextareaState::new(window, cx).rows(4)),
             dlc_url: cx.new(|cx| InputState::new(window, cx)),
             watch_folder: cx.new(|cx| InputState::new(window, cx)),
@@ -1267,6 +1269,9 @@ impl Shell {
         self.schedule.update(cx, |input, cx| {
             input.set_value(form.schedule.clone(), window, cx);
         });
+        self.proxies.update(cx, |input, cx| {
+            input.set_value(form.proxies.clone(), window, cx);
+        });
         self.form = form;
     }
 
@@ -1278,6 +1283,7 @@ impl Shell {
         form.passwords = self.passwords.read(cx).value().to_string();
         form.hoster_rules = self.hoster_rules.read(cx).value().to_string();
         form.schedule = self.schedule.read(cx).value().to_string();
+        form.proxies = self.proxies.read(cx).value().to_string();
         form.dlc_key_service_url = self.dlc_url.read(cx).value().to_string();
         form.folder_watch_dir = self.watch_folder.read(cx).value().to_string();
         form.api_bind = self.api_bind.read(cx).value().to_string();
@@ -1992,10 +1998,20 @@ impl Shell {
             .child(Textarea::new(&self.schedule))
     }
 
-    fn settings_view(&self, cx: &mut Context<Self>) -> impl IntoElement {
+    fn proxies_section(&self) -> impl IntoElement {
+        v_flex()
+            .gap_1()
+            .child(Label::new(
+                "Proxies (one per line: socks5://host:1080 [domain …]; no domain = all traffic)",
+            ))
+            // shortcut: proxies are edited as text, upgrade to a table editor if users ask
+            .child(Textarea::new(&self.proxies))
+    }
+
+    fn collision_picker(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let entity = cx.entity();
         let current = self.form.collision;
-        let collision = Button::new("collision")
+        Button::new("collision")
             .label(collision_label(current))
             .dropdown_menu(move |mut menu, _, _| {
                 for policy in COLLISION_POLICIES {
@@ -2012,7 +2028,11 @@ impl Shell {
                     );
                 }
                 menu
-            });
+            })
+    }
+
+    fn settings_view(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let collision = self.collision_picker(cx);
         let field = |label: &'static str, input: &Entity<InputState>| {
             v_flex()
                 .gap_1()
@@ -2073,6 +2093,7 @@ impl Shell {
             .child(field("DLC key service URL (optional)", &self.dlc_url))
             .child(self.hoster_rules_section())
             .child(self.schedule_section())
+            .child(self.proxies_section())
             .child(self.clicknload_toggle(cx))
             .child(self.keep_awake_toggle(cx))
             .child(self.folder_watch_section(cx))

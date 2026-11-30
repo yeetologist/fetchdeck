@@ -275,6 +275,7 @@ fn old_config_without_hidden_columns_hides_priority() {
     map.remove("hoster_rules");
     map.remove("schedule");
     map.remove("keep_awake_while_downloading");
+    map.remove("proxies");
     let config: AppConfig = serde_json::from_value(json).expect("old config loads");
     assert_eq!(config.hidden_download_columns, ["Priority"]);
     assert_eq!(config.hidden_grabber_columns, ["Priority"]);
@@ -287,6 +288,7 @@ fn old_config_without_hidden_columns_hides_priority() {
         config.keep_awake_while_downloading,
         "keep-awake is on for an old config"
     );
+    assert!(config.proxies.is_empty(), "old config has no proxies");
 }
 
 #[tokio::test]

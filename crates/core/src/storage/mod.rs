@@ -10,6 +10,7 @@ use crate::checksum::ChecksumSpec;
 use crate::engine::byte_map::ByteRangeSnapshot;
 use crate::hosterrules::HosterRule;
 use crate::linkgrabber::GrabbedLink;
+use crate::proxy::ProxyRule;
 use crate::scheduler::ScheduleEntry;
 pub use accounts::{AccountStatus, AccountView};
 
@@ -160,6 +161,10 @@ pub struct AppConfig {
     /// Hold off idle sleep while anything downloads (ADR-032).
     #[serde(default = "default_true")]
     pub keep_awake_while_downloading: bool,
+    /// HTTP / SOCKS5 proxies, optionally per domain (ADR-032).
+    // shortcut: proxy credentials are stored in the config in plain text, upgrade to sealed storage like account passwords if users store passwords here
+    #[serde(default)]
+    pub proxies: Vec<ProxyRule>,
 }
 
 impl Default for AppConfig {
@@ -185,6 +190,7 @@ impl Default for AppConfig {
             hoster_rules: Vec::new(),
             schedule: Vec::new(),
             keep_awake_while_downloading: true,
+            proxies: Vec::new(),
         }
     }
 }

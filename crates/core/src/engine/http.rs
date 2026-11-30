@@ -26,7 +26,7 @@ use crate::engine::fs_util::{DestinationPlan, finalize_part_file, resolve_destin
 use crate::engine::throttle::{BandwidthLimiter, SpeedMeter};
 use crate::storage::CollisionPolicy;
 
-const DEFAULT_USER_AGENT: &str = concat!("FetchDeck/", env!("CARGO_PKG_VERSION"));
+pub(crate) const DEFAULT_USER_AGENT: &str = concat!("FetchDeck/", env!("CARGO_PKG_VERSION"));
 /// Minimum spacing between periodic `ByteRangeMap` checkpoints surfaced during a transfer.
 const CHECKPOINT_INTERVAL: Duration = Duration::from_secs(5);
 

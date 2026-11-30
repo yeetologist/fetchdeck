@@ -7,6 +7,8 @@ use reqwest::dns::{Addrs, Name, Resolve, Resolving};
 use reqwest::{Client, Method, Url, redirect};
 use serde::{Deserialize, Serialize};
 
+use crate::ProxySlot;
+
 const MAX_REDIRECTS: usize = 10;
 const MAX_BODY: usize = 8 * 1024 * 1024;
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
@@ -123,7 +125,7 @@ fn check_url(url: &Url, allow_private: bool) -> Result<(), String> {
 }
 
 /// One client per plugin: its cookie jar is that plugin's session.
-pub(crate) fn client(allow_private: bool) -> reqwest::Result<Client> {
+pub(crate) fn client(allow_private: bool, proxy: &ProxySlot) -> reqwest::Result<Client> {
     let policy = redirect::Policy::custom(move |attempt| {
         if attempt.previous().len() >= MAX_REDIRECTS {
             attempt.error("too many redirects")
@@ -133,10 +135,17 @@ pub(crate) fn client(allow_private: bool) -> reqwest::Result<Client> {
             attempt.follow()
         }
     });
+    let slot = Arc::clone(proxy);
     let builder = Client::builder()
         .cookie_store(true)
         .timeout(REQUEST_TIMEOUT)
-        .redirect(policy);
+        .redirect(policy)
+        .proxy(reqwest::Proxy::custom(move |url| {
+            slot.read()
+                .ok()
+                .and_then(|guard| guard.as_ref().and_then(|pick| pick(url)))
+        }));
+    // shortcut: through a proxy, hostnames resolve at the proxy, so the public-only DNS check does not apply to them; the user chose that proxy
     if allow_private {
         builder.build()
     } else {

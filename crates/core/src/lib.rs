@@ -8,6 +8,7 @@ mod folderwatch;
 pub mod hosterrules;
 pub mod linkgrabber;
 mod power;
+pub mod proxy;
 pub mod scheduler;
 pub mod storage;
 pub mod updater;

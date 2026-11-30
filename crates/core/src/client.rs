@@ -24,8 +24,8 @@ use self::remote::RemoteCore;
 
 use crate::engine::byte_map::ByteRangeSnapshot;
 use crate::engine::http::{
-    CtrCipher, DownloadControl, DownloadError, DownloadOutcome, DownloadProgress, DownloadRequest,
-    HttpDownloadEngine,
+    CtrCipher, DEFAULT_USER_AGENT, DownloadControl, DownloadError, DownloadOutcome,
+    DownloadProgress, DownloadRequest, HttpDownloadEngine,
 };
 use crate::engine::throttle::BandwidthLimiter;
 use crate::extract::detect::group_archive_sets;
@@ -37,6 +37,7 @@ use crate::linkgrabber::service::{
 };
 use crate::linkgrabber::{CoveredDomains, domain_covers};
 use crate::power;
+use crate::proxy::{ProxyRule, selector};
 use crate::storage::{
     AccountStatus, AccountView, AppConfig, DownloadItemRecord, DownloadPackageRecord,
     DownloadStatus, QueueStore, StagedLinkRecord, StorageError,
@@ -180,6 +181,8 @@ struct LocalCore {
     downloading: AtomicBool,
     /// Mirrors `keep_awake_while_downloading` so the transfer paths need no config read.
     keep_awake_setting: AtomicBool,
+    /// Current proxy rules; the engine client and the plugin host read them per request.
+    proxies: Arc<std::sync::RwLock<Vec<ProxyRule>>>,
     /// The keep-awake thread; absent until `spawn_keep_awake` because tests and the CLI do not want it.
     power: std::sync::Mutex<Option<power::Handle>>,
     /// Armed per session only and never persisted (ADR-032).
@@ -220,6 +223,19 @@ fn new_id() -> String {
     format!("{:x}-{:x}", now(), COUNTER.fetch_add(1, Ordering::Relaxed))
 }
 
+/// The engine client with [`HttpDownloadEngine::new`]'s settings plus live proxy selection.
+fn proxied_client(
+    proxies: &Arc<std::sync::RwLock<Vec<ProxyRule>>>,
+) -> Result<reqwest::Client, DownloadError> {
+    let pick = selector(Arc::clone(proxies));
+    reqwest::Client::builder()
+        .user_agent(DEFAULT_USER_AGENT)
+        .connect_timeout(Duration::from_secs(30))
+        .proxy(reqwest::Proxy::custom(move |url| pick(url)))
+        .build()
+        .map_err(DownloadError::Http)
+}
+
 impl Drop for LocalCore {
     fn drop(&mut self) {
         // Lets the scheduler loop notice the core is gone.
@@ -236,7 +252,8 @@ impl CoreClient {
         let config = store.load_config().await?;
         let known = recover(&store).await?;
         let limiter = BandwidthLimiter::new(config.speed_limit_bytes_per_sec);
-        let engine = HttpDownloadEngine::new(limiter.clone())?;
+        let proxies = Arc::new(std::sync::RwLock::new(config.proxies.clone()));
+        let engine = HttpDownloadEngine::with_client(proxied_client(&proxies)?, limiter.clone());
         let mut grabber =
             LinkGrabberService::new(engine.clone(), config.default_download_dir.clone());
         grabber.set_subfolder_by_package(config.subfolder_by_package);
@@ -275,6 +292,7 @@ impl CoreClient {
             keeping_awake: AtomicBool::new(false),
             downloading: AtomicBool::new(false),
             keep_awake_setting,
+            proxies,
             power: std::sync::Mutex::new(None),
             shutdown_when_done: AtomicBool::new(false),
             shutdown_action: std::sync::Mutex::new(Arc::new(power::system_shutdown as fn())),
@@ -285,6 +303,7 @@ impl CoreClient {
                 let weak = weak.clone();
                 Box::pin(solve_via_broker(weak, plugin, challenge))
             }));
+            host.set_proxy_selector(Some(selector(Arc::clone(&inner.proxies))));
         }
         inner.refresh_covered().await;
         spawn_queue_loop(Arc::downgrade(&inner), Arc::clone(&inner.wake));
@@ -655,6 +674,12 @@ impl CoreClient {
         }
         core.keep_awake_setting
             .store(config.keep_awake_while_downloading, Ordering::Relaxed);
+        if let Ok(mut rules) = core.proxies.write() {
+            rules.clone_from(&config.proxies);
+        }
+        if let Some(host) = &core.plugins {
+            host.set_proxy_selector(Some(selector(Arc::clone(&core.proxies))));
+        }
         *core.config.write().await = config;
         core.refresh_keep_awake(core.downloading.load(Ordering::Relaxed));
         core.wake.notify_one();

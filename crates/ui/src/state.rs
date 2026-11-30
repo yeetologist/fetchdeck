@@ -11,6 +11,7 @@ use fetchdeck_core::engine::byte_map::ByteRangeSnapshot;
 use fetchdeck_core::hosterrules::{format_hoster_rules, parse_hoster_rules};
 use fetchdeck_core::linkgrabber::Availability;
 use fetchdeck_core::linkgrabber::naming::FileType;
+use fetchdeck_core::proxy::{format_proxy_rules, parse_proxy_rules};
 use fetchdeck_core::scheduler::{format_schedule, parse_schedule};
 use fetchdeck_core::storage::{
     AccountView, AppConfig, CollisionPolicy, DownloadStatus, StagedLinkRecord,
@@ -1520,6 +1521,7 @@ pub struct SettingsForm {
     pub folder_watch_dir: String,
     pub hoster_rules: String,
     pub schedule: String,
+    pub proxies: String,
     pub keep_awake_while_downloading: bool,
     pub api_enabled: bool,
     pub api_bind: String,
@@ -1542,6 +1544,7 @@ impl SettingsForm {
             folder_watch_dir: config.folder_watch_dir.clone().unwrap_or_default(),
             hoster_rules: format_hoster_rules(&config.hoster_rules),
             schedule: format_schedule(&config.schedule),
+            proxies: format_proxy_rules(&config.proxies),
             keep_awake_while_downloading: config.keep_awake_while_downloading,
             api_enabled: config.api_bind.is_some(),
             api_bind: config
@@ -1604,6 +1607,7 @@ impl SettingsForm {
         fresh.hoster_rules =
             parse_hoster_rules(&self.hoster_rules).map_err(|e| format!("Hoster rules: {e}"))?;
         fresh.schedule = parse_schedule(&self.schedule).map_err(|e| format!("Scheduler: {e}"))?;
+        fresh.proxies = parse_proxy_rules(&self.proxies).map_err(|e| format!("Proxies: {e}"))?;
         fresh.keep_awake_while_downloading = self.keep_awake_while_downloading;
         if matches!(self.mode, ConnectionMode::Local) {
             fresh.api_bind = if self.api_enabled {
@@ -2101,6 +2105,8 @@ mod tests {
         form.hoster_rules =
             "example.com chunks=1 parallel=2\n# comment\nfiles.example.com parallel=1".into();
         form.schedule = "09:00 weekdays start\n17:30 daily speed=500k".into();
+        form.proxies =
+            "socks5://127.0.0.1:1080\nhttp://proxy.example:8080 files.example.com".into();
         form.keep_awake_while_downloading = false;
         let merged = form.merge(fresh.clone()).expect("valid form");
         assert_eq!(merged.default_download_dir, "D:/Media");
@@ -2121,6 +2127,10 @@ mod tests {
         assert_eq!(
             SettingsForm::from_config(&merged).schedule,
             "09:00 weekdays start\n17:30 daily speed=500k"
+        );
+        assert_eq!(
+            SettingsForm::from_config(&merged).proxies,
+            "socks5://127.0.0.1:1080\nhttp://proxy.example:8080 files.example.com"
         );
         assert!(!merged.extraction.smart_subfolder);
         assert_eq!(SettingsForm::from_config(&merged).passwords, "one\ntwo");
@@ -2149,6 +2159,13 @@ mod tests {
         assert_eq!(
             bad.merge(fresh.clone()).expect_err("bad rule"),
             "Hoster rules: line 1: chunks must be a number ≥ 1"
+        );
+
+        let mut bad = SettingsForm::from_config(&fresh);
+        bad.proxies = "ftp://proxy.example:21".into();
+        assert_eq!(
+            bad.merge(fresh.clone()).expect_err("bad proxy"),
+            "Proxies: line 1: unsupported proxy scheme 'ftp'"
         );
 
         let mut bad = SettingsForm::from_config(&fresh);

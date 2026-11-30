@@ -22,8 +22,8 @@ use tokio::sync::{Mutex, RwLock};
 use crate::RecordedResponse;
 use crate::{
     AccountErrorKind, AccountInfo, CaptchaChallenge, CaptchaSolver, Credentials, DecryptedLink,
-    DecryptedLinks, OnlineCheckResult, PluginError, PluginKind, PluginManifest, ResolvedDownload,
-    net,
+    DecryptedLinks, OnlineCheckResult, PluginError, PluginKind, PluginManifest, ProxySelector,
+    ResolvedDownload, net,
 };
 
 const PLUGIN_GLOBAL: &str = "__fetchdeckPlugin";
@@ -42,6 +42,8 @@ const WATCHDOG_POLL: Duration = Duration::from_millis(100);
 
 type DeadlineSlot = Arc<StdMutex<Option<Instant>>>;
 type CaptchaSlot = Arc<StdRwLock<Option<CaptchaSolver>>>;
+/// Shared by every plugin client so a later selector change applies to clients that already exist.
+pub type ProxySlot = Arc<StdRwLock<Option<ProxySelector>>>;
 #[cfg(feature = "replay")]
 type ReplaySlot = Arc<StdRwLock<Option<Vec<RecordedResponse>>>>;
 
@@ -82,6 +84,8 @@ pub struct QuickJsHost {
     account_clients: RwLock<HashMap<String, Client>>,
     /// Host-supplied async CAPTCHA solver, looked up at call time (ADR-022).
     captcha: CaptchaSlot,
+    /// Host-supplied proxy selector, read by every request of every client (ADR-032).
+    proxy: ProxySlot,
     /// Optional recorded HTTP responses for hermetic plugin tests (ADR-026).
     #[cfg(feature = "replay")]
     replay: ReplaySlot,
@@ -815,6 +819,7 @@ impl QuickJsHost {
             plugins: RwLock::new(Vec::new()),
             account_clients: RwLock::new(HashMap::new()),
             captcha: Arc::new(StdRwLock::new(None)),
+            proxy: Arc::new(StdRwLock::new(None)),
             #[cfg(feature = "replay")]
             replay: Arc::new(StdRwLock::new(None)),
         };
@@ -832,6 +837,13 @@ impl QuickJsHost {
     pub fn set_captcha_solver(&self, solver: CaptchaSolver) {
         if let Ok(mut slot) = self.captcha.write() {
             *slot = Some(solver);
+        }
+    }
+
+    /// Installs or replaces the proxy selector; existing clients pick the change up on their next request.
+    pub fn set_proxy_selector(&self, selector: Option<ProxySelector>) {
+        if let Ok(mut slot) = self.proxy.write() {
+            *slot = selector;
         }
     }
 
@@ -886,7 +898,7 @@ impl QuickJsHost {
     async fn load(&self, file: &Path, modified: SystemTime) -> Result<Loaded, PluginError> {
         let source =
             std::fs::read_to_string(file).map_err(|e| PluginError::Execution(e.to_string()))?;
-        let client = net::client(self.config.allow_private_network)
+        let client = net::client(self.config.allow_private_network, &self.proxy)
             .map_err(|e| PluginError::Http(e.to_string()))?;
         let name = file
             .file_name()
@@ -965,7 +977,7 @@ impl QuickJsHost {
         if let Some(client) = self.account_clients.read().await.get(account_id) {
             return Ok(client.clone());
         }
-        let client = net::client(self.config.allow_private_network)
+        let client = net::client(self.config.allow_private_network, &self.proxy)
             .map_err(|e| PluginError::Http(e.to_string()))?;
         let mut map = self.account_clients.write().await;
         Ok(map.entry(account_id.to_owned()).or_insert(client).clone())

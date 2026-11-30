@@ -14,7 +14,7 @@ mod jseval;
 mod net;
 pub mod ytdlp;
 
-pub use host::{HostConfig, QuickJsHost};
+pub use host::{HostConfig, ProxySlot, QuickJsHost};
 pub use jseval::eval_key_function;
 
 /// Host plugin API level; raised whenever `HostContext` gains a feature (ADR-029).
@@ -53,6 +53,9 @@ pub type CaptchaSolver = Arc<
         + Send
         + Sync,
 >;
+
+/// Picks the proxy URL for a request URL at call time, so edits apply without new clients.
+pub type ProxySelector = Arc<dyn Fn(&url::Url) -> Option<url::Url> + Send + Sync>;
 
 /// Metadata declared by a TypeScript-authored plugin bundle.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
