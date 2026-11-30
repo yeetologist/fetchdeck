@@ -1546,7 +1546,8 @@ impl Shell {
             h_flex()
                 .gap_2()
                 .items_center()
-                .child(div().w(px(130.)).child(Label::new(label)))
+                // Label::new ids by call site; every row shares this one, so a11y saw duplicates.
+                .child(div().w(px(130.)).child(Label::new(label).id(label)))
                 .child(div().flex_1().min_w_0().child(content))
         };
         let mut folder_row = h_flex().gap_2().items_center().child(
@@ -1669,7 +1670,7 @@ impl Shell {
                                         )),
                                 ),
                         )
-                        .child(Label::new(count.to_string())),
+                        .child(Label::new(count.to_string()).id(("views-ft-count", ix))),
                 );
             }
         }
@@ -1742,7 +1743,7 @@ impl Shell {
                                         )),
                                 ),
                         )
-                        .child(Label::new(count.to_string())),
+                        .child(Label::new(count.to_string()).id(("views-host-count", ix))),
                 );
             }
         }
@@ -1938,7 +1939,7 @@ impl Shell {
         let field = |label: &'static str, input: &Entity<InputState>| {
             v_flex()
                 .gap_1()
-                .child(Label::new(label))
+                .child(Label::new(label).id(label))
                 .child(Input::new(input))
         };
         let mut dir_row = h_flex()
