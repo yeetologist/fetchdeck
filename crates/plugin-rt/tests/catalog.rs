@@ -6938,3 +6938,203 @@ async fn anonymizerlink_hash_and_captcha_paste() {
         .await;
     assert!(missing.is_err(), "missing paste must fail");
 }
+
+#[tokio::test]
+async fn compupaste_crawls_paste_and_handles_captcha_and_offline() {
+    let host = catalog_host(
+        &["compupaste"],
+        &plugin_replay("decrypters/compupaste/replay.json"),
+    )
+    .await;
+
+    let result = host
+        .decrypt_links("https://avohdlinks.latinomegahd.net/?v=abc123")
+        .await
+        .expect("compupaste decrypt");
+    assert_eq!(result.package_name.as_deref(), Some("Serie Completa"));
+    let urls: Vec<&str> = result.links.iter().map(|link| link.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        vec![
+            "https://mega.nz/file/SAMPLEKEY",
+            "https://www.mediafire.com/file/abc123/sample.rar/file",
+        ]
+    );
+
+    let offline = host
+        .decrypt_links("https://box.sphinxanime.net/index.php?v=dead")
+        .await
+        .expect_err("compupaste offline paste");
+    assert!(format!("{offline:?}").contains("not found"));
+
+    accept_captchas(&host);
+    let captcha = host
+        .decrypt_links("https://compupaste.com/?v=cap1")
+        .await
+        .expect("compupaste captcha decrypt");
+    assert_eq!(captcha.links.len(), 1);
+    assert_eq!(captcha.links[0].url, "https://pixeldrain.com/u/SAMPLEID");
+}
+
+#[tokio::test]
+async fn corenews_crawls_post_and_reports_offline() {
+    let host = catalog_host(
+        &["corenews"],
+        &plugin_replay("decrypters/corenews/replay.json"),
+    )
+    .await;
+
+    let result = host
+        .decrypt_links("https://corenews.me/sample-release-2026-11-28/")
+        .await
+        .expect("corenews decrypt");
+    assert_eq!(result.package_name.as_deref(), Some("Sample Release"));
+    let urls: Vec<&str> = result.links.iter().map(|link| link.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        vec!["https://rapidgator.net/file/abc123/sample.rar.html"]
+    );
+
+    host.decrypt_links("https://corenews.me/gone-post/")
+        .await
+        .expect_err("corenews offline post");
+}
+
+#[tokio::test]
+async fn dnbshare_resolves_form_and_reports_offline() {
+    let host = catalog_host(
+        &["dnbshare"],
+        &plugin_replay("hosters/dnbshare/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://dnbshare.com/download/sample.mp3")
+        .await
+        .expect("dnbshare check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample.mp3"));
+    assert_eq!(online.size_bytes, Some(3_670_016));
+
+    let resolved = host
+        .resolve_download("https://dnbshare.com/download/sample.mp3")
+        .await
+        .expect("dnbshare resolve");
+    assert_eq!(
+        resolved.url,
+        "https://dl.example.invalid/dnbshare/sample.mp3"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample.mp3"));
+
+    let offline = host
+        .check_online("https://dnbshare.com/download/missing.mp3")
+        .await
+        .expect("dnbshare offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn bbupload_resolves_ajax_api_and_reports_offline() {
+    let host = catalog_host(
+        &["bbupload"],
+        &plugin_replay("hosters/bbupload/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://download.bbupload.to/download?v=ABCD1234")
+        .await
+        .expect("bbupload check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-pack.zip"));
+    assert_eq!(online.size_bytes, Some(1_048_576));
+
+    let resolved = host
+        .resolve_download("https://download.bbupload.to/download?v=ABCD1234")
+        .await
+        .expect("bbupload resolve");
+    assert_eq!(resolved.url, "https://superduperload.site/get/SAMPLE");
+    assert_eq!(resolved.filename.as_deref(), Some("sample-pack.zip"));
+    assert_eq!(
+        resolved.headers.get("Accept-Encoding").map(String::as_str),
+        Some("identity")
+    );
+
+    let offline = host
+        .check_online("https://download.bbupload.to/download?v=DEAD9999")
+        .await
+        .expect("bbupload offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn filearn_uses_akirabox_family_flow() {
+    let host = catalog_host(
+        &["akirabox"],
+        &plugin_replay("hosters/akirabox/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://filearn.top/SAMPLEID/file")
+        .await
+        .expect("filearn check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("filearn-sample.bin"));
+    assert_eq!(online.size_bytes, Some(13_107_200));
+
+    let resolved = host
+        .resolve_download("https://filearn.top/SAMPLEID/file")
+        .await
+        .expect("filearn resolve");
+    assert_eq!(
+        resolved.url,
+        "https://dl.example.invalid/filearn/SAMPLEID/filearn-sample.bin"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("filearn-sample.bin"));
+}
+
+#[tokio::test]
+async fn dwnld_follows_redirect_and_reports_offline() {
+    let host = catalog_host(&["dwnld"], &plugin_replay("decrypters/dwnld/replay.json")).await;
+
+    let result = host
+        .decrypt_links("https://d-ld.net/1a2b3c4d")
+        .await
+        .expect("dwnld decrypt");
+    let urls: Vec<&str> = result.links.iter().map(|link| link.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        vec!["https://cdn.example.invalid/files/sample-file.zip"]
+    );
+
+    host.decrypt_links("https://d-ld.net/deadbeef00")
+        .await
+        .expect_err("dwnld offline link");
+}
+
+#[tokio::test]
+async fn dlcrypt_walks_gets_to_views_and_reports_offline() {
+    let host = catalog_host(
+        &["dlcrypt"],
+        &plugin_replay("decrypters/dlcrypt/replay.json"),
+    )
+    .await;
+
+    let result = host
+        .decrypt_links("https://dlcrypt.net/gets/AbCd1234")
+        .await
+        .expect("dlcrypt decrypt");
+    let urls: Vec<&str> = result.links.iter().map(|link| link.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        vec![
+            "https://cdn.example.invalid/a/sample-file.zip",
+            "https://mirror.example.invalid/b/sample-file.zip",
+        ]
+    );
+
+    host.decrypt_links("https://dlcrypt.net/views/deadbeef99")
+        .await
+        .expect_err("dlcrypt offline link");
+}

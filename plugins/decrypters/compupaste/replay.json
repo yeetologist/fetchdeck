@@ -1,0 +1,31 @@
+[
+  {
+    "method": "GET",
+    "url": "https://avohdlinks.latinomegahd.net/?v=abc123",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><head><title>Enlaces - LatinoMegaHD</title></head><body><h3>Serie Completa</h3><div class=\"tab_content\"><p>https://mega.nz/file/SAMPLEKEY</p><p>https://www.mediafire.com/file/abc123/sample.rar/file</p><a href=\"https://avohdlinks.latinomegahd.net/\">Inicio</a></div><div class=\"wp-pagenavi\">1</div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://box.sphinxanime.net/index.php?v=dead",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body><p>El enlace no existe</p></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://compupaste.com/?v=cap1",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><head><title>Protected paste</title></head><body><form method=\"POST\" action=\"/index.php?v=cap1\"><input type=\"hidden\" name=\"id\" value=\"cap1\"><div class=\"g-recaptcha\" data-sitekey=\"sample-recaptcha-key\"></div><button type=\"submit\">Continue</button></form></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://compupaste.com/index.php?v=cap1",
+    "bodyContains": ["g-recaptcha-response=SOLVED_TOKEN"],
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body><div class=\"tab_content\"><a href=\"https://pixeldrain.com/u/SAMPLEID\">pixeldrain</a></div></body></html>"
+  }
+]

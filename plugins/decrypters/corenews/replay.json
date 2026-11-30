@@ -1,0 +1,16 @@
+[
+  {
+    "method": "GET",
+    "url": "https://corenews.me/sample-release-2026-11-28/",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body><h1 class=\"entry-title\">Sample Release</h1><div class=\"entry-content clear\"><p>Download:</p><p><a href=\"https://rapidgator.net/file/abc123/sample.rar.html\" data-wpel-link=\"external\" target=\"_blank\">Rapidgator</a></p><p><a href=\"https://www.reddit.com/r/CoreNewsme\" target=\"_blank\">Reddit</a></p><p><a href=\"https://corenews.me/category/electronic-music/\">Category</a></p></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://corenews.me/gone-post/",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body>Not found</body></html>"
+  }
+]

@@ -1,0 +1,17 @@
+[
+  {
+    "method": "GET",
+    "url": "https://d-ld.net/1a2b3c4d",
+    "status": 302,
+    "finalUrl": "https://cdn.example.invalid/files/sample-file.zip",
+    "headers": { "content-type": "text/html" },
+    "text": ""
+  },
+  {
+    "method": "GET",
+    "url": "https://d-ld.net/deadbeef00",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body>Link not found</body></html>"
+  }
+]

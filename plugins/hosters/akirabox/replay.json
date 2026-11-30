@@ -64,5 +64,43 @@
       "content-type": "application/json"
     },
     "text": "{\"download_link\":\"https://dl.example.invalid/akirabox/SAMPLEID/sample-setup.exe\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://filearn.top/SAMPLEID/file",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><span class=\"text-break h3 mb-2\">filearn-sample.bin</span><p><span> Size : </span>12.5 MB</p><form method=\"POST\" action=\"/SAMPLEID/file\"><input type=\"hidden\" name=\"method\" value=\"download\"><button type=\"submit\">Continue</button></form></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://filearn.top/SAMPLEID/file",
+    "bodyContains": ["method=download"],
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><form id=\"down_2Form\" method=\"POST\" action=\"/SAMPLEID/file\"><input type=\"hidden\" name=\"step\" value=\"two\"></form><script>const downloadConfig = {\"captcha\":0};</script></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://filearn.top/SAMPLEID/file",
+    "bodyContains": ["step=two"],
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><meta name=\"csrf-token\" content=\"SAMPLE_CSRF\"></head><body></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://www.filearn.top/SAMPLEID/file/generate",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"download_link\":\"https://dl.example.invalid/filearn/SAMPLEID/filearn-sample.bin\"}"
   }
 ]

@@ -1,0 +1,23 @@
+[
+  {
+    "method": "GET",
+    "url": "https://dlcrypt.net/gets/AbCd1234",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body><p>Please review this link.</p><a href=\"/views/AbCd1234\">Continue</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://dlcrypt.net/views/AbCd1234",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body><h3>Your links</h3><a href=\"https://cdn.example.invalid/a/sample-file.zip\" target=\"_blank\">sample-file.zip</a><a href=\"https://mirror.example.invalid/b/sample-file.zip\" target=\"_blank\">mirror</a><a href=\"https://dlcrypt.net/views/AbCd1234\" target=\"_blank\">self</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://dlcrypt.net/views/deadbeef99",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body><p>Link Removed or Expaired</p></body></html>"
+  }
+]

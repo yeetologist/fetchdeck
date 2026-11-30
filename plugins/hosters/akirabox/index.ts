@@ -13,9 +13,18 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const HOSTS = "akirabox\\.(?:com|to)";
+const HOSTS = "(?:akirabox\\.(?:com|to)|filearn\\.top)";
 const URL_PATTERN = `^https?://(?:www\\.)?${HOSTS}/([A-Za-z0-9]+)/file(?:[/?#].*)?$`;
 const URL_RE = new RegExp(URL_PATTERN, "i");
+
+/** filearn.top runs the same software without the akirabox.com file API. */
+function isFilearn(rawUrl: string): boolean {
+  return /^https?:\/\/(?:www\.)?filearn\.top\//i.test(rawUrl);
+}
+
+function originOf(rawUrl: string): string {
+  return isFilearn(rawUrl) ? "https://www.filearn.top" : "https://www.akirabox.com";
+}
 
 interface ApiFileInfo {
   readonly name?: string;
@@ -68,6 +77,7 @@ async function submitForm(
   if (!target) {
     throw new Error("invalid akirabox form action");
   }
+  const origin = originOf(baseUrl);
   const fields = collectFormFields(ctx, formHtml);
   for (const [key, value] of Object.entries(extra)) {
     fields.set(key, value);
@@ -76,7 +86,7 @@ async function submitForm(
     method: "POST",
     headers: {
       "Content-Type": "application/x-www-form-urlencoded",
-      Origin: "https://www.akirabox.com",
+      Origin: origin,
       Referer: baseUrl,
     },
     body: encodeFormBody(fields),
@@ -104,6 +114,25 @@ export default defineHosterPlugin({
   },
 
   async checkOnline(ctx, url) {
+    if (isFilearn(url)) {
+      const page = await ctx.http.fetch(url);
+      if (isChallenge(page)) {
+        throw blockedError();
+      }
+      if (page.status === 404 || page.status === 410) {
+        return { state: "offline" };
+      }
+      if (page.status < 200 || page.status >= 300) {
+        throw new Error(`akirabox returned HTTP ${page.status}`);
+      }
+      const fid = URL_RE.exec(url)?.[1] ?? "";
+      const meta = extractMeta(page.text, fid);
+      return {
+        state: "online",
+        filename: meta.filename,
+        sizeBytes: meta.sizeBytes,
+      };
+    }
     const resp = await ctx.http.fetch(
       `https://akirabox.com/api/files?url=${encodeURIComponent(url)}`,
     );
@@ -201,7 +230,7 @@ export default defineHosterPlugin({
     }
 
     const generate = await ctx.http.fetch(
-      `https://www.akirabox.com/${encodeURIComponent(fid)}/file/generate`,
+      `${originOf(url)}/${encodeURIComponent(fid)}/file/generate`,
       {
         method: "POST",
         headers: {

@@ -1,0 +1,25 @@
+[
+  {
+    "method": "GET",
+    "url": "https://dnbshare.com/download/sample.mp3",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body><em>Filename</em>:sample.mp3<br><ul><li><em>Filesize</em>: 3.50 MB</li></ul><form id=\"dlform\" action=\"/download/sample.mp3\" method=\"post\"><input type=\"hidden\" name=\"dlform-file\" value=\"sample.mp3\"><input type=\"hidden\" name=\"dlform-id\" value=\"42\"></form><script>var c = 1;</script></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://dnbshare.com/download/sample.mp3",
+    "bodyContains": ["file=sample.mp3", "id=42"],
+    "status": 302,
+    "finalUrl": "https://dl.example.invalid/dnbshare/sample.mp3",
+    "headers": { "content-type": "audio/mpeg" },
+    "text": ""
+  },
+  {
+    "method": "GET",
+    "url": "https://dnbshare.com/download/missing.mp3",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body>File not found.</body></html>"
+  }
+]

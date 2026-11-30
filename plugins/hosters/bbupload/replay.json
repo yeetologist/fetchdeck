@@ -1,0 +1,16 @@
+[
+  {
+    "method": "GET",
+    "url": "https://download.bbupload.to/ajax.php?action=getdownload&data=ABCD1234",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"status\":\"ok\",\"data\":{\"downloadUrl\":\"https://superduperload.site/get/SAMPLE\",\"FileName\":\"sample-pack.zip\",\"filesize\":1048576}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://download.bbupload.to/ajax.php?action=getdownload&data=DEAD9999",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"status\":\"ok\",\"data\":{\"downloadUrl\":\"https://superduperload.site/get/EMPTY\",\"FileName\":null,\"filesize\":null}}"
+  }
+]
