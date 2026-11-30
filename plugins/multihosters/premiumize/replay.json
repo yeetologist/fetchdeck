@@ -1,0 +1,58 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.premiumize.me/api/account/info?apikey=FAKEKEY0000",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":\"success\",\"customer_id\":\"1000001\",\"premium_until\":1798761600,\"limit_used\":0.1,\"space_used\":0}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.premiumize.me/api/services/list?apikey=FAKEKEY0000",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":\"success\",\"directdl\":[\"example.com\",\"example.net\"],\"queue\":[\"queue.example\"],\"cache\":[\"cache.example\"],\"aliases\":{\"example.com\":[\"example.com\",\"ex.example.com\"],\"example.net\":[\"example.net\"]},\"fairusefactor\":{\"example.com\":1}}"
+  },
+  {
+    "method": "POST",
+    "url": "https://www.premiumize.me/api/transfer/directdl?apikey=FAKEKEY0000",
+    "bodyContains": ["src=https%3A%2F%2Fexample.com%2Ffile%2FAAAAAAAA"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":\"success\",\"content\":[{\"path\":\"folder/sample-file.bin\",\"size\":4096,\"link\":\"https://download.example.invalid/dl/ABC123/sample-file.bin\",\"stream_link\":null}]}"
+  },
+  {
+    "method": "POST",
+    "url": "https://www.premiumize.me/api/transfer/directdl?apikey=FAKEKEY0000",
+    "bodyContains": ["src=https%3A%2F%2Fexample.net%2Ffile%2FDOWN0001"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":\"error\",\"code\":\"service_down\",\"message\":\"This service is currently down.\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.premiumize.me/api/account/info?apikey=BADKEY00000",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":\"error\",\"message\":\"Not logged in.\"}"
+  },
+  {
+    "method": "POST",
+    "url": "https://www.premiumize.me/api/transfer/directdl?apikey=BADKEY00000",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":\"error\",\"message\":\"Not logged in.\"}"
+  }
+]

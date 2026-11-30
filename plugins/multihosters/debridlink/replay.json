@@ -1,0 +1,58 @@
+[
+  {
+    "method": "GET",
+    "url": "https://debrid-link.com/api/v2/account/infos",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":true,\"value\":{\"pseudo\":\"sample-user\",\"email\":\"u***@example.com\",\"accountType\":1,\"premiumLeft\":2592000,\"registerDate\":\"2020-01-01\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://debrid-link.com/api/v2/downloader/hosts?keys=status%2CisFree%2Cname%2Cdomains",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":true,\"value\":[{\"name\":\"example\",\"status\":1,\"isFree\":false,\"domains\":[\"example.com\",\"ex.example.com\"]},{\"name\":\"examplenet\",\"status\":1,\"isFree\":true,\"domains\":[\"example.net\"]},{\"name\":\"exampledown\",\"status\":0,\"isFree\":false,\"domains\":[\"down.example\"]}]}"
+  },
+  {
+    "method": "POST",
+    "url": "https://debrid-link.com/api/v2/downloader/add",
+    "bodyContains": ["url=https%3A%2F%2Fexample.com%2Ffile%2FAAAAAAAA"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":true,\"value\":{\"id\":\"ABC123\",\"name\":\"sample-file.bin\",\"url\":\"https://example.com/file/AAAAAAAA\",\"downloadUrl\":\"https://download.example.invalid/dl/ABC123/sample-file.bin\",\"size\":4096,\"chunk\":4}}"
+  },
+  {
+    "method": "POST",
+    "url": "https://debrid-link.com/api/v2/downloader/add",
+    "bodyContains": ["url=https%3A%2F%2Fexample.net%2Ffile%2FDOWN0001"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":false,\"error\":\"maintenanceHost\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://debrid-link.com/api/v2/account/infos",
+    "status": 401,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":false,\"error\":\"badToken\"}"
+  },
+  {
+    "method": "POST",
+    "url": "https://debrid-link.com/api/v2/downloader/add",
+    "status": 401,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":false,\"error\":\"badToken\"}"
+  }
+]

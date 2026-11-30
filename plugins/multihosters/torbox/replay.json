@@ -1,0 +1,95 @@
+[
+  {
+    "method": "GET",
+    "url": "https://api.torbox.app/v1/api/user/me",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":true,\"error\":null,\"detail\":\"User found.\",\"data\":{\"id\":1001,\"email\":\"user@example.com\",\"plan\":2,\"premium_expires_at\":\"2027-01-01T00:00:00Z\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.torbox.app/v1/api/webdl/hosters",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":true,\"error\":null,\"detail\":\"Hosters found.\",\"data\":[{\"name\":\"Example\",\"domains\":[\"example.com\",\"ex.example.com\"],\"status\":true,\"daily_link_limit\":0,\"daily_link_used\":0,\"daily_bandwidth_limit\":0,\"daily_bandwidth_used\":0},{\"name\":\"ExampleDown\",\"domains\":[\"down.example\"],\"status\":false,\"daily_link_limit\":0,\"daily_link_used\":0,\"daily_bandwidth_limit\":0,\"daily_bandwidth_used\":0}]}"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.torbox.app/v1/api/webdl/createwebdownload",
+    "bodyContains": ["link=https%3A%2F%2Fexample.com%2Ffile%2FAAAAAAAA"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":true,\"error\":null,\"detail\":\"Found Cached Download.\",\"data\":{\"webdownload_id\":1001,\"hash\":\"0000aaaa\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.torbox.app/v1/api/webdl/mylist?id=1001&bypass_cache=true",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":true,\"error\":null,\"detail\":\"Web download found.\",\"data\":{\"id\":1001,\"hash\":\"0000aaaa\",\"name\":\"sample-file.bin\",\"download_present\":true,\"download_finished\":true,\"cached\":true,\"download_state\":\"cached\",\"files\":[{\"id\":0,\"name\":\"sample-file.bin\",\"short_name\":\"sample-file.bin\",\"size\":4096}]}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.torbox.app/v1/api/webdl/requestdl?token=FAKEKEY0000&web_id=1001&file_id=0",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":true,\"error\":null,\"detail\":\"Download link generated.\",\"data\":\"https://download.example.invalid/dl/ABC123/sample-file.bin\"}"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.torbox.app/v1/api/webdl/createwebdownload",
+    "bodyContains": ["link=https%3A%2F%2Fexample.net%2Ffile%2FDOWN0001"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":false,\"error\":\"UNSUPPORTED_SITE\",\"detail\":\"This site is not supported.\",\"data\":null}"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.torbox.app/v1/api/webdl/createwebdownload",
+    "bodyContains": ["link=https%3A%2F%2Fexample.org%2Ffile%2FSLOW0001"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":true,\"error\":null,\"detail\":\"Added to queue.\",\"data\":{\"webdownload_id\":1002,\"hash\":\"0000bbbb\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.torbox.app/v1/api/webdl/mylist?id=1002&bypass_cache=true",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":true,\"error\":null,\"detail\":\"Web download found.\",\"data\":{\"id\":1002,\"hash\":\"0000bbbb\",\"name\":\"sample-file.bin\",\"download_present\":false,\"download_finished\":false,\"cached\":false,\"download_state\":\"downloading\",\"files\":[]}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.torbox.app/v1/api/user/me",
+    "status": 401,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":false,\"error\":\"BAD_TOKEN\",\"detail\":\"Invalid API key.\",\"data\":null}"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.torbox.app/v1/api/webdl/createwebdownload",
+    "status": 401,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":false,\"error\":\"BAD_TOKEN\",\"detail\":\"Invalid API key.\",\"data\":null}"
+  }
+]

@@ -48,18 +48,18 @@ fn token(value: &str) -> Credentials {
     }
 }
 
-/// Real-Debrid host whose replay only answers 401 `bad_token` (the token is a header, not matchable).
-async fn realdebrid(bad_token: bool) -> QuickJsHost {
-    let responses = replay("realdebrid/replay.json")
+/// Host whose replay keeps only the 401 answers (bad key) or only the rest: bearer keys are headers, not matchable.
+async fn by_status(name: &str, bad_token: bool) -> QuickJsHost {
+    let responses = replay(&format!("{name}/replay.json"))
         .into_iter()
         .filter(|r| (r.status == 401) == bad_token)
         .collect();
-    multihost_host("realdebrid", responses).await
+    multihost_host(name, responses).await
 }
 
 #[tokio::test]
 async fn realdebrid_login_reports_premium_and_hosts() {
-    let host = realdebrid(false).await;
+    let host = by_status("realdebrid", false).await;
     let info = host
         .login("realdebrid", "acc-1", &token("FAKETOKEN0000"))
         .await
@@ -74,7 +74,7 @@ async fn realdebrid_login_reports_premium_and_hosts() {
 
 #[tokio::test]
 async fn realdebrid_resolves_unrestricted_link() {
-    let host = realdebrid(false).await;
+    let host = by_status("realdebrid", false).await;
     let resolved = host
         .resolve_download_with(
             "realdebrid",
@@ -93,7 +93,7 @@ async fn realdebrid_resolves_unrestricted_link() {
 
 #[tokio::test]
 async fn realdebrid_bad_token_is_invalid() {
-    let host = realdebrid(true).await;
+    let host = by_status("realdebrid", true).await;
     let info = host
         .login("realdebrid", "acc-1", &token("EXPIREDTOKEN0"))
         .await
@@ -122,7 +122,7 @@ async fn realdebrid_bad_token_is_invalid() {
 
 #[tokio::test]
 async fn realdebrid_host_down_or_unsupported_is_host_unavailable() {
-    let host = realdebrid(false).await;
+    let host = by_status("realdebrid", false).await;
     for url in [
         "https://example.net/file/DOWN0001",
         "https://unknown.example/file/UNSUP001",
@@ -155,4 +155,180 @@ async fn realdebrid_host_down_or_unsupported_is_host_unavailable() {
         matches!(err, Err(PluginError::Execution(ref m)) if m.contains("HTTP 503")),
         "{err:?}"
     );
+}
+
+// Shared checks for the API-key services below; each fixture uses the same anonymised links.
+const OK_URL: &str = "https://example.com/file/AAAAAAAA";
+const DOWN_URL: &str = "https://example.net/file/DOWN0001";
+/// Accepted but not downloadable yet (delayed / still caching): parked, not polled.
+const SLOW_URL: &str = "https://example.org/file/SLOW0001";
+const DL_URL: &str = "https://download.example.invalid/dl/ABC123/sample-file.bin";
+
+async fn check_login(host: &QuickJsHost, id: &str, key: &str, expires_at: Option<i64>) {
+    let info = host.login(id, "acc-1", &token(key)).await.expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(true));
+    match expires_at {
+        Some(at) => assert_eq!(info.expires_at, Some(at)),
+        None => assert!(info.expires_at.is_some_and(|at| at > 1_700_000_000_000)),
+    }
+    for domain in ["example.com", "ex.example.com"] {
+        assert!(info.hosts.contains(&domain.to_owned()), "{:?}", info.hosts);
+    }
+    assert_eq!(info.session, None);
+}
+
+async fn check_resolve(host: &QuickJsHost, id: &str, key: &str, url: &str) {
+    let resolved = host
+        .resolve_download_with(id, OK_URL, "acc-1", &token(key))
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, url);
+    assert_eq!(resolved.filename.as_deref(), Some("sample-file.bin"));
+}
+
+async fn resolve_kind(host: &QuickJsHost, id: &str, key: &str, url: &str) -> AccountErrorKind {
+    match host
+        .resolve_download_with(id, url, "acc-1", &token(key))
+        .await
+    {
+        Err(PluginError::Account { kind, .. }) => kind,
+        other => panic!("{id} {url}: expected an account error, got {other:?}"),
+    }
+}
+
+async fn check_bad_key(host: &QuickJsHost, id: &str, key: &str) {
+    let info = host.login(id, "acc-1", &token(key)).await.expect("login");
+    assert!(!info.valid);
+    assert_eq!(
+        resolve_kind(host, id, key, OK_URL).await,
+        AccountErrorKind::Invalid
+    );
+}
+
+async fn check_host_errors(host: &QuickJsHost, id: &str, key: &str, urls: &[&str]) {
+    for url in urls {
+        assert_eq!(
+            resolve_kind(host, id, key, url).await,
+            AccountErrorKind::HostUnavailable,
+            "{url}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn alldebrid_login_reports_premium_and_hosts() {
+    let host = by_status("alldebrid", false).await;
+    check_login(&host, "alldebrid", "FAKEKEY0000", Some(1_798_761_600_000)).await;
+}
+
+#[tokio::test]
+async fn alldebrid_resolves_unlocked_link() {
+    let host = by_status("alldebrid", false).await;
+    check_resolve(&host, "alldebrid", "FAKEKEY0000", DL_URL).await;
+}
+
+#[tokio::test]
+async fn alldebrid_bad_key_is_invalid() {
+    let host = by_status("alldebrid", true).await;
+    check_bad_key(&host, "alldebrid", "BADKEY00000").await;
+}
+
+#[tokio::test]
+async fn alldebrid_host_down_or_delayed_is_host_unavailable() {
+    let host = by_status("alldebrid", false).await;
+    check_host_errors(&host, "alldebrid", "FAKEKEY0000", &[DOWN_URL, SLOW_URL]).await;
+}
+
+#[tokio::test]
+async fn torbox_login_reports_premium_and_hosts() {
+    let host = by_status("torbox", false).await;
+    check_login(&host, "torbox", "FAKEKEY0000", Some(1_798_761_600_000)).await;
+    let info = host
+        .login("torbox", "acc-1", &token("FAKEKEY0000"))
+        .await
+        .expect("login");
+    assert!(!info.hosts.contains(&"down.example".to_owned()));
+}
+
+#[tokio::test]
+async fn torbox_resolves_cached_web_download() {
+    let host = by_status("torbox", false).await;
+    check_resolve(&host, "torbox", "FAKEKEY0000", DL_URL).await;
+}
+
+#[tokio::test]
+async fn torbox_bad_key_is_invalid() {
+    let host = by_status("torbox", true).await;
+    check_bad_key(&host, "torbox", "BADKEY00000").await;
+}
+
+#[tokio::test]
+async fn torbox_unsupported_or_preparing_is_host_unavailable() {
+    let host = by_status("torbox", false).await;
+    check_host_errors(&host, "torbox", "FAKEKEY0000", &[DOWN_URL, SLOW_URL]).await;
+}
+
+#[tokio::test]
+async fn debridlink_login_reports_premium_and_hosts() {
+    let host = by_status("debridlink", false).await;
+    // `premiumLeft` is relative, so only its presence is checked.
+    check_login(&host, "debridlink", "FAKEKEY0000", None).await;
+    let info = host
+        .login("debridlink", "acc-1", &token("FAKEKEY0000"))
+        .await
+        .expect("login");
+    assert!(!info.hosts.contains(&"down.example".to_owned()));
+}
+
+#[tokio::test]
+async fn debridlink_resolves_added_link() {
+    let host = by_status("debridlink", false).await;
+    check_resolve(&host, "debridlink", "FAKEKEY0000", DL_URL).await;
+}
+
+#[tokio::test]
+async fn debridlink_bad_key_is_invalid() {
+    let host = by_status("debridlink", true).await;
+    check_bad_key(&host, "debridlink", "BADKEY00000").await;
+}
+
+#[tokio::test]
+async fn debridlink_host_maintenance_is_host_unavailable() {
+    let host = by_status("debridlink", false).await;
+    check_host_errors(&host, "debridlink", "FAKEKEY0000", &[DOWN_URL]).await;
+}
+
+/// The Premiumize key is a query parameter, so one replay serves good and bad keys.
+async fn premiumize() -> QuickJsHost {
+    multihost_host("premiumize", replay("premiumize/replay.json")).await
+}
+
+#[tokio::test]
+async fn premiumize_login_reports_premium_and_hosts() {
+    let host = premiumize().await;
+    check_login(&host, "premiumize", "FAKEKEY0000", Some(1_798_761_600_000)).await;
+    let info = host
+        .login("premiumize", "acc-1", &token("FAKEKEY0000"))
+        .await
+        .expect("login");
+    assert!(!info.hosts.contains(&"queue.example".to_owned()));
+}
+
+#[tokio::test]
+async fn premiumize_resolves_directdl() {
+    let host = premiumize().await;
+    check_resolve(&host, "premiumize", "FAKEKEY0000", DL_URL).await;
+}
+
+#[tokio::test]
+async fn premiumize_bad_key_is_invalid() {
+    let host = premiumize().await;
+    check_bad_key(&host, "premiumize", "BADKEY00000").await;
+}
+
+#[tokio::test]
+async fn premiumize_service_down_is_host_unavailable() {
+    let host = premiumize().await;
+    check_host_errors(&host, "premiumize", "FAKEKEY0000", &[DOWN_URL]).await;
 }

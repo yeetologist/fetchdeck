@@ -1,0 +1,68 @@
+[
+  {
+    "method": "GET",
+    "url": "https://api.alldebrid.com/v4.1/user?agent=fetchdeck",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":\"success\",\"data\":{\"user\":{\"username\":\"sample-user\",\"isPremium\":true,\"isTrial\":false,\"premiumUntil\":1798761600}}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.alldebrid.com/v4.1/user/hosts?agent=fetchdeck",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":\"success\",\"data\":{\"hosts\":{\"examplecom\":{\"name\":\"examplecom\",\"type\":\"premium\",\"domains\":[\"example.com\",\"ex.example.com\"],\"status\":true},\"examplenet\":{\"name\":\"examplenet\",\"type\":\"premium\",\"domains\":[\"example.net\"],\"status\":false}}}}"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.alldebrid.com/v4.1/link/unlock?agent=fetchdeck",
+    "bodyContains": ["link=https%3A%2F%2Fexample.com%2Ffile%2FAAAAAAAA"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":\"success\",\"data\":{\"link\":\"https://download.example.invalid/dl/ABC123/sample-file.bin\",\"host\":\"examplecom\",\"filename\":\"sample-file.bin\",\"filesize\":4096,\"id\":\"ABC123\"}}"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.alldebrid.com/v4.1/link/unlock?agent=fetchdeck",
+    "bodyContains": ["link=https%3A%2F%2Fexample.net%2Ffile%2FDOWN0001"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":\"error\",\"error\":{\"code\":\"LINK_HOST_UNAVAILABLE\",\"message\":\"Host is under maintenance or down\"}}"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.alldebrid.com/v4.1/link/unlock?agent=fetchdeck",
+    "bodyContains": ["link=https%3A%2F%2Fexample.org%2Ffile%2FSLOW0001"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":\"success\",\"data\":{\"link\":\"\",\"host\":\"exampleorg\",\"filename\":\"sample-file.bin\",\"delayed\":1234567}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.alldebrid.com/v4.1/user?agent=fetchdeck",
+    "status": 401,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":\"error\",\"error\":{\"code\":\"AUTH_BAD_APIKEY\",\"message\":\"The auth apikey is invalid\"}}"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.alldebrid.com/v4.1/link/unlock?agent=fetchdeck",
+    "status": 401,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":\"error\",\"error\":{\"code\":\"AUTH_BAD_APIKEY\",\"message\":\"The auth apikey is invalid\"}}"
+  }
+]
