@@ -285,3 +285,20 @@ Decision:
 - The MEGA plugin unwraps keys through `ctx.crypto.aesDecrypt` and talks to the public MEGA JSON API through `http.fetch`.
 - MAC verification is skipped (`shortcut:`). Only public file and folder links are supported, with no login.
 Consequences: Encrypted hosts fit the same engine. Corrupt ciphertext goes undetected until the MAC check is added.
+
+---
+
+## ADR-028: Phase 4 — Catalog Rewrite by Template Family
+Status: accepted (2026-11-30)
+Context: `svn_trunk/src/jd/plugins` holds 1433 hosters and 861 decrypters, many for dead hosts. About 520 are thin subclasses of four templates: `XFileSharingProBasic` (316), `KernelVideoSharingComV2` (95), `YetiShareCore` (85) and `MightyScriptAdLinkFly` (21). Free XFS/YetiShare downloads usually have a server-enforced 30–90 s countdown, and the sandbox has no way to wait. The user has no test links for these hosts.
+Decision:
+- Wave 6 rewrites the catalog until the Gemini 4 Neon (Medium) budget runs out. It runs end to end without pausing; when the budget is gone the wave stops and `HANDOFF.md` is written. That counts as completion.
+- Order: `unit-26-plugin-wait` (host `ctx.wait` + the census script) → `unit-27-yetishare` (built from the Cyberfile code) → `unit-28-xfilesharing` → `unit-29-kvs` → `unit-30-adlinkfly` → `unit-31+` standalone batches of about 25, ordered by Tranco rank (unranked last, alphabetical).
+- Each template family ships as one bundle (`hosters/<family>`, plus a decrypter where the family has folders) whose `urlPatterns` cover all live domains, with a per-domain override table. There are no per-site bundles.
+- Census: before each unit, `plugins/scripts/census.ts` checks each candidate domain. A domain is alive only if DNS resolves, it answers HTTP, and the response carries the family fingerprint. Dead domains, and live domains that no longer run the template, are listed in `MAP.md` with the reason and get no plugin (live non-template domains move to the standalone pool).
+- Skipped categories: Usenet (needs NNTP), sites `yt-dlp` already supports, account-only sites, and CAPTCHA-solver service plugins.
+- Free (anonymous) downloads only. No premium login for catalog plugins.
+- A digit "code" CAPTCHA whose answer is in the page as CSS-positioned HTML text is read by the plugin. This is a site download check, not bot protection. reCAPTCHA and hCaptcha go to the broker as token challenges. Cloudflare-style walls and proof-of-work gates still throw `blockedError()` (ADR-023).
+- Testing: each plugin gets a replay test with an anonymised fixture modelled on the Java plugin's request flow (ADR-026), plus one live smoke check of the homepage or a public test file where one exists. Plugins with no working public link are marked `replay-only` in `MAP.md`.
+- The Java code stays a behaviour reference only (ADR-001/023). Domain lists are facts and may be copied; logic is rewritten, never translated.
+Consequences: Most supported sites per token. One template bug can break a whole family, so each family's replay tests cover its main variants. Unverified plugins are labelled as such.

@@ -9,7 +9,7 @@
 
 ## 2. Source-of-Truth Docs (Read First on Resume)
 - `MAP.md` — wave plan, unit states, deliverables, risks
-- `DECISIONS.md` — ADR-001 through ADR-027 (all accepted; do not re-ask; ADR-017..022 = Phase 2, ADR-023..027 = Phase 3)
+- `DECISIONS.md` — ADR-001 through ADR-028 (all accepted; do not re-ask; ADR-017..022 = Phase 2, ADR-023..027 = Phase 3, ADR-028 = Phase 4)
 - `GLOSSARY.md` — domain terminology
 - `.github/workflows/ci.yml` — Windows / Linux / macOS + TS plugins CI matrix
 
@@ -23,14 +23,14 @@ Cargo workspace (Rust Edition 2024, `unsafe_code = "forbid"`, `clippy::pedantic`
 - `plugins/`: TypeScript plugin SDK, examples, fixtures and the plugin catalog (`hosters/`, `decrypters/`, shared `lib/`; `biome` + `bun build --format=esm` → `plugins/dist/`, examples in `dist/examples/`). Each catalog plugin has an anonymised `replay.json` tested in `crates/plugin-rt/tests/catalog.rs`. The ignored `tests/live.rs` plus the nightly `plugins-live` workflow check real links from the `LIVE_TEST_LINKS` secret, or the gitignored `plugins/live-links.txt` locally.
 
 **Phase 1 (done):** (1) Multi-chunk HTTP/S download engine + `turso` persistence, (2) LinkGrabber + clipboard monitor (ON by default) + online check, (3) DLC/CCF/RSDF + ZIP/RAR/7z auto-extract.
-**Phase 2 (done, Wave 4, ADR-017..022):** remote HTTP + SSE API and daemon, remote client, account manager, CAPTCHA broker. Phase 3 (done, Wave 5, ADR-023..027): plugin catalog for Pixeldrain, Bunkr, turbo.cr, Cyberdrop, Cyberfile, FileDitch, Filester and MEGA, plus `html.select`, `crypto.aesDecrypt` and AES-CTR content decryption. Anything else (see "Still open after Wave 5" in `MAP.md`) needs user direction.
+**Phase 2 (done, Wave 4, ADR-017..022):** remote HTTP + SSE API and daemon, remote client, account manager, CAPTCHA broker. Phase 3 (done, Wave 5, ADR-023..027): plugin catalog for Pixeldrain, Bunkr, turbo.cr, Cyberdrop, Cyberfile, FileDitch, Filester and MEGA, plus `html.select`, `crypto.aesDecrypt` and AES-CTR content decryption. Phase 4 (in progress, Wave 6, ADR-028): catalog rewrite by template family (YetiShare, XFileSharing, KVS, AdLinkFly, then standalone by Tranco rank) until the Gemini budget runs out.
 
 ## 4. Standing Rules & Style
 - **Full Ponytail Mode (active):** Solve each unit with the smallest complete diff. Reuse existing modules (`HttpDownloadEngine::probe`, `sanitize_entry_path`, `CompiledRuleCriteria`, `ChunkScheduler::plan_batch`, etc.). No speculative abstractions, dead code, or unrequested knobs. End every turn with 1–2 lines noting what was skipped and any risk.
 - **Never hand-write `.js`:** Author all plugins/scripts in TypeScript under `plugins/`, linted with `biome` and bundled via `bun run build`. Test plugins live in `plugins/fixtures/` and their bundles are committed to `crates/plugin-rt/tests/fixtures/` (rebuild + commit after editing; CI fails on drift).
 - **Rust safety & lints:** Zero `unsafe`, zero production `.unwrap()` / `.expect()` / `panic!()`, zero `clippy::pedantic` warnings (`-D warnings`). Keep functions < 100 lines (`clippy::too_many_lines`).
 - **Git workflow:** After all gates pass for a completed unit, update `MAP.md` and **commit + push to `origin/main` automatically** without asking.
-- **Checkpoints:** Write/update `HANDOFF.md` at Wave checkpoints (end of Wave 2, 3, 4, 5). Waves 1–4 paused for approval between units; **Wave 5 runs unit-19..25 end to end without pausing** (user directive, ADR-023) and stops only for a decision the ADRs do not cover.
+- **Checkpoints:** Write/update `HANDOFF.md` at Wave checkpoints (end of Wave 2, 3, 4, 5). Waves 1–4 paused for approval between units; **Waves 5 and 6 run end to end without pausing** (user directive, ADR-023/028) and stop only for a decision the ADRs do not cover; Wave 6 also stops when the Gemini budget runs out.
 
 ## 5. Current Progress
 - **Wave 1 (4/4 done):** `unit-01-container-crypto`, `unit-02-byte-range-chunking`, `unit-03-link-parsing-naming`, `unit-04-archive-detection` + Wave 1 hardening.
@@ -48,6 +48,7 @@ Cargo workspace (Rust Edition 2024, `unsafe_code = "forbid"`, `clippy::pedantic`
 - **Test baseline:** 151 passed, 0 failed across workspace; all GitHub Actions jobs green across Windows, Linux, macOS, and TS plugins.
 - **Wave 4 / Phase 2 (5/5 done, ADR-017..022, contracts in `MAP.md`):** `unit-14-phase1-closeout`, `unit-15-remote-server`, `unit-16-remote-client`, `unit-17-account-manager`, `unit-18-captcha-broker` — done. Workflow: Opus architect/reviewer delegates one unit at a time to Gemini 4 Neon (Medium) via `delegate_task`, reviews the diff, runs gates, commits, pauses for approval.
 - **Wave 5 / Phase 3 (7/7 done, ADR-023..027):** `unit-19-plugin-sdk-v2`, `unit-20-pixeldrain`, `unit-21-bunkr-family`, `unit-22-cyberfile`, `unit-23-fileditch`, `unit-24-filester`, `unit-25-mega` — done, run end to end without pauses. Live: 9/11 user links pass. Both FileDitch links are `blocked` by a WASM proof-of-work bot gate, which is not bypassed (ADR-023).
+- **Wave 6 / Phase 4 (in progress, ADR-028):** `unit-26-plugin-wait` → `unit-27-yetishare` → `unit-28-xfilesharing` → `unit-29-kvs` → `unit-30-adlinkfly` → `unit-31+` standalone batches.
 
 ## 6. Verification Gates (Run Before Every Commit)
 In `rust/`:

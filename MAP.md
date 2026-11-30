@@ -33,6 +33,8 @@ See [DECISIONS.md](DECISIONS.md) for full context and consequences:
 - **ADR-020** (`accepted`): accounts in turso, password sealed with `chacha20poly1305` + `<data_dir>/secret.key`
 - **ADR-021** (`accepted`): multiple accounts per hoster with ordered failover → free fallback, optional plugin `login`, per-account in-memory cookie jar
 - **ADR-022** (`accepted`): in-core CAPTCHA queue, `ctx.captcha.solve`, UI/API clients are the solvers, plugin deadline paused while waiting
+- **ADR-023..027** (`accepted`): Phase 3 plugin catalog, helpers, rich decrypter results, replay + live testing, content cipher
+- **ADR-028** (`accepted`): Phase 4 catalog rewrite by template family, census, `ctx.wait`, run until the budget runs out
 
 ---
 
@@ -101,6 +103,23 @@ Rules for every unit: run unit-19..25 back to back without pausing (ADR-023). Ru
 | `unit-25-mega` | `done (2026-11-30)`: 151/151 workspace tests (+10). Engine: `CtrCipher` (debug output redacted) applies `Ctr128BE<Aes128>` at each write's absolute cursor in `write_chunk_slice` (fallible `try_seek`, so it cannot panic). The core validates `ResolvedDownload.cipher` (`aes-128-ctr`, 16-byte key and iv, else `invalid content cipher`). Host: `ctx.crypto.aesDecrypt` (ECB/CBC, AES-128/192/256, NIST vectors pass). Plugins `mega` (file, legacy `#!` and folder-file links; `a:g` + attributes decrypted with AES-CBC) and `mega-folder` (`a:f`, node keys unwrapped with ECB, subfolder filter). Live: pass, and an end-to-end download produced a valid `.mp4` signature. Not done: MAC check (`shortcut:`), RAID multi-part `g`, login, `sc` pagination. | **Engine:** `ResolvedDownload.cipher {alg: "aes-128-ctr", key, iv}` → `DownloadRequest.cipher`, with the AES-CTR keystream applied at each chunk's absolute offset (`ctr` crate). **Host:** `ctx.crypto.aesDecrypt({mode: ecb\|cbc, key, iv?, data})` (decrypt-only, base64, 1 MiB cap). **Plugins:** hoster `mega` (`/file/<id>#<key>`, the public `g` API command, filename from decrypted attributes) and decrypter `mega-folder` (`/folder/<id>#<key>[/folder/<sub>]`, the `f` API command, node keys unwrapped with the folder key, the subfolder filter honoured, `packageName` = folder name). Each decrypted link is a `mega.nz/folder/<id>#<key>/file/<node>` URL that the hoster resolves through the folder API. MAC verification is a `shortcut:`. | (1) A multi-chunk AES-CTR download through the mock server, including a resume from a non-16-aligned offset, produces the exact plaintext. (2) `aesDecrypt` ECB and CBC known-answer vectors, plus bad key or data length errors. (3) Replay: file resolve (with cipher), and folder decrypt including a subfolder filter. |
 
 **Still open after Wave 5 (intentionally):** plugin installer/updater and in-app plugin catalog, MEGA MAC verification and login, bot-protection bypass, live-link test history, plus everything listed as still open after Wave 4.
+
+---
+
+## Wave 6 — Phase 4 (ADR-028): Catalog Rewrite by Template Family
+
+Rules for every unit: run back to back without pausing until the Gemini 4 Neon (Medium) budget runs out, then write `HANDOFF.md` (ADR-028). Run all Section 6 gates (`AGENTS.md`) plus `cargo build -p fetchdeck-ui`. Run the census before each family unit and list dead or non-template domains below. Free downloads only, `blockedError()` for bot walls, anonymised replay fixtures, and the Wave 5 live links must still pass.
+
+| Unit ID | State | Contract | Test gates |
+| --- | --- | --- | --- |
+| `unit-26-plugin-wait` | `planned` | **Host:** `ctx.wait(seconds)` resolves after the delay. The call deadline is paused for the wait, like `captcha.solve`. Waits are capped at 600 s (larger or negative values throw). Only one wait or captcha may be pending. Dropping the call cancels it. **SDK:** `wait` on `HostContext`. **Census:** `plugins/scripts/census.ts` (bun) reads a family's domains from the Java reference and writes `plugins/census/<family>.json` with `{domain, alive, reason}`, using DNS + HTTP + a family fingerprint. | (1) `ctx.wait(1)` with a 500 ms call timeout succeeds. (2) An over-cap or negative wait throws. (3) A cancelled call during a wait returns promptly. |
+| `unit-27-yetishare` | `planned` | One `yetishare` hoster (+ folder decrypter), reusing the Cyberfile flow, with countdown via `ctx.wait`. | Replay per main variant, offline, countdown. |
+| `unit-28-xfilesharing` | `planned` | One `xfilesharing` hoster (+ folder decrypter): `op=download1/download2` forms, countdown, digit code CAPTCHA, reCAPTCHA/hCaptcha via broker. | Replay per main variant, offline, code CAPTCHA, token CAPTCHA. |
+| `unit-29-kvs` | `planned` | One `kvs` hoster for KernelVideoSharing sites not covered by `yt-dlp`. | Replay, offline. |
+| `unit-30-adlinkfly` | `planned` | One `adlinkfly` decrypter for AdLinkFly shorteners. | Replay, offline. |
+| `unit-31+` | `planned` | Standalone batches of about 25, by Tranco rank. | Replay per plugin. |
+
+**Skipped domains:** filled in by each unit's census.
 
 ---
 
