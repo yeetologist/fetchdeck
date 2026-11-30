@@ -7,6 +7,7 @@
     "lint": "biome check .",
     "format": "biome format --write .",
     "build": "bun run scripts/build.ts",
+    "sign": "bun run scripts/sign.ts",
     "dev": "bun run scripts/build.ts --watch"
   }
 }

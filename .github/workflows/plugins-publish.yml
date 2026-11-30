@@ -1,0 +1,46 @@
+name: Plugins Publish
+
+on:
+  workflow_run:
+    workflows: [FetchDeck CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.ref }}
+      - uses: oven-sh/setup-bun@v2
+      - name: Build and sign plugin bundles
+        working-directory: plugins
+        env:
+          PLUGIN_SIGNING_KEY: ${{ secrets.PLUGIN_SIGNING_KEY }}
+        run: |
+          bun run build
+          bun run sign
+      - name: Assemble site
+        run: |
+          mkdir -p _site/plugins
+          cp plugins/dist/index.json plugins/dist/index.json.sig plugins/dist/*.js _site/plugins/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4
