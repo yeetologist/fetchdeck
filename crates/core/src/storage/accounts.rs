@@ -128,7 +128,7 @@ pub(crate) fn seal_password(
                 aad: account_id.as_bytes(),
             },
         )
-        .map_err(|_| StorageError::Crypto("failed to seal password"))?;
+        .map_err(|_| StorageError::Crypto("failed to seal secret"))?;
     Ok((nonce, ciphertext))
 }
 
@@ -150,9 +150,9 @@ pub(crate) fn open_password(
                 aad: account_id.as_bytes(),
             },
         )
-        .map_err(|_| StorageError::Crypto("failed to decrypt password"))?;
+        .map_err(|_| StorageError::Crypto("failed to decrypt secret"))?;
     String::from_utf8(plaintext)
-        .map_err(|_| StorageError::Crypto("decrypted password is not valid UTF-8"))
+        .map_err(|_| StorageError::Crypto("decrypted secret is not valid UTF-8"))
 }
 
 impl QueueStore {
@@ -232,7 +232,8 @@ impl QueueStore {
         let mut rows = self
             .conn
             .query(
-                "SELECT username, nonce, sealed_password FROM accounts WHERE id = ?1",
+                "SELECT username, nonce, sealed_password, session_nonce, sealed_session
+                 FROM accounts WHERE id = ?1",
                 params_from_iter([Value::Text(id.to_owned())]),
             )
             .await?;
@@ -243,7 +244,47 @@ impl QueueStore {
         let nonce = col_blob(&row, 1)?;
         let sealed = col_blob(&row, 2)?;
         let password = open_password(&self.secret_key, id, &nonce, &sealed)?;
-        Ok(Some(Credentials { username, password }))
+        let session = match (row.get_value(3)?, row.get_value(4)?) {
+            // An unreadable session only costs a fresh login; the password still works.
+            (Value::Blob(nonce), Value::Blob(sealed)) => open_password(
+                &self.secret_key,
+                &session_aad(id),
+                &nonce,
+                &sealed,
+            )
+            .inspect_err(
+                |err| tracing::warn!(%err, account_id = id, "dropping unreadable account session"),
+            )
+            .ok(),
+            _ => None,
+        };
+        Ok(Some(Credentials {
+            username,
+            password,
+            session,
+        }))
+    }
+
+    /// Seals and stores the account's login session (fresh nonce), or clears it with `None`.
+    pub async fn set_account_session(
+        &self,
+        id: &str,
+        session: Option<&str>,
+    ) -> Result<(), StorageError> {
+        let (nonce, sealed) = match session {
+            Some(plain) => {
+                let (nonce, sealed) = seal_password(&self.secret_key, &session_aad(id), plain)?;
+                (Value::Blob(nonce.to_vec()), Value::Blob(sealed))
+            }
+            None => (Value::Null, Value::Null),
+        };
+        self.conn
+            .execute(
+                "UPDATE accounts SET session_nonce = ?1, sealed_session = ?2 WHERE id = ?3",
+                params_from_iter([nonce, sealed, Value::Text(id.to_owned())]),
+            )
+            .await?;
+        Ok(())
     }
 
     pub async fn update_account_status(
@@ -301,6 +342,10 @@ impl QueueStore {
             .await?;
         Ok(changed > 0)
     }
+}
+
+fn session_aad(id: &str) -> String {
+    format!("{id}:session")
 }
 
 fn col_blob(row: &Row, idx: usize) -> Result<Vec<u8>, StorageError> {

@@ -317,6 +317,11 @@ impl QueueStore {
             )",
         )
         .await?;
+        // v4/v5: sealed login session per account (ADR-030).
+        self.apply_migration(4, "ALTER TABLE accounts ADD COLUMN session_nonce BLOB")
+            .await?;
+        self.apply_migration(5, "ALTER TABLE accounts ADD COLUMN sealed_session BLOB")
+            .await?;
         Ok(())
     }
 

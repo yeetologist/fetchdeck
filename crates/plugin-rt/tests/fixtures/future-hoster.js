@@ -11,7 +11,7 @@ var future_hoster_default = defineHosterPlugin({
     version: "0.0.1",
     kind: "hoster",
     urlPatterns: ["^http://future.invalid/"],
-    minHostApi: 2
+    minHostApi: 3
   },
   async checkOnline() {
     return { state: "online" };

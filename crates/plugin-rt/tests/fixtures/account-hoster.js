@@ -8,6 +8,7 @@ function defineHosterPlugin(plugin) {
 
 // fixtures/account-hoster/index.ts
 var badLoginCalls = 0;
+var logins = {};
 var account_hoster_default = defineHosterPlugin({
   manifest: {
     id: "test.account-hoster",
@@ -20,6 +21,10 @@ var account_hoster_default = defineHosterPlugin({
     return url.includes("/acct/");
   },
   async login(_ctx, account) {
+    if (account.username === "session" || account.username === "stale") {
+      logins[account.username] = (logins[account.username] ?? 0) + 1;
+      return { valid: true, session: `tok-${account.username}-${logins[account.username]}` };
+    }
     if (account.username === "invalid") {
       return { valid: false };
     }
@@ -29,7 +34,7 @@ var account_hoster_default = defineHosterPlugin({
     if (account.username === "bad") {
       badLoginCalls += 1;
       if (badLoginCalls === 1) {
-        return { valid: true, premium: true };
+        return { valid: true, premium: true, session: "tok-bad-1" };
       }
       return { valid: false };
     }
@@ -55,6 +60,14 @@ var account_hoster_default = defineHosterPlugin({
     }
     if (account.username === "bad") {
       throw accountError("invalid", "session rejected");
+    }
+    if (account.username === "session" || account.username === "stale") {
+      if (account.session === "tok-stale-1") {
+        throw accountError("invalid", "session expired");
+      }
+      const s = account.session?.split("-").pop();
+      const name = `${account.username}-s${s}-l${logins[account.username] ?? 0}.bin`;
+      return { url: url.replace("/acct/", "/premium/"), filename: name };
     }
     if (account.username === "quota") {
       throw accountError("quota", "daily quota exceeded");

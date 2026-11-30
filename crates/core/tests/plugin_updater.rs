@@ -120,7 +120,7 @@ async fn installs_updates_and_removes_only_its_own_files() {
     let dir = temp_dir("flow");
     ch.publish(
         10,
-        &[("a.js", "A1", 1), ("b.js", "B1", 1), ("new.js", "N", 2)],
+        &[("a.js", "A1", 1), ("b.js", "B1", 1), ("new.js", "N", 3)],
     );
     let report = ch.run(&dir).await.expect("fresh install");
     assert_eq!(report.installed, ["a.js", "b.js"]);

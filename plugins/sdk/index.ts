@@ -97,6 +97,8 @@ export interface ResolvedDownload {
 export interface AccountCredentials {
   readonly username: string;
   readonly password: string;
+  /** Session from the last successful `login`, if any (sealed at rest by the host). */
+  readonly session?: string;
 }
 
 export interface AccountInfo {
@@ -104,6 +106,11 @@ export interface AccountInfo {
   readonly premium?: boolean;
   readonly expiresAt?: number;
   readonly trafficLeftBytes?: number;
+  /**
+   * Opaque session (cookies, token; at most 64 KiB, longer ones are dropped) passed back as
+   * `account.session`. A valid login replaces the stored one; omitting it clears it.
+   */
+  readonly session?: string;
 }
 
 export type AccountErrorKind = "invalid" | "quota";

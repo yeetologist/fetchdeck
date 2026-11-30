@@ -270,9 +270,14 @@ async fn account_errors_are_parsed_and_credentials_debug_redacts_password() {
     let bad = Credentials {
         username: "bad".to_owned(),
         password: secret.to_owned(),
+        session: Some("super-secret-session-24680".to_owned()),
     };
     let debug = format!("{bad:?}");
     assert!(!debug.contains(secret), "password leaked in Debug: {debug}");
+    assert!(
+        !debug.contains("super-secret-session"),
+        "session leaked: {debug}"
+    );
     assert!(debug.contains("bad"));
 
     let host = QuickJsHost::new(fixtures(), test_config()).await;
@@ -295,6 +300,7 @@ async fn account_errors_are_parsed_and_credentials_debug_redacts_password() {
     let quota = Credentials {
         username: "quota".to_owned(),
         password: secret.to_owned(),
+        session: None,
     };
     let err_quota = host
         .resolve_download_as(url, Some(("test.account-hoster", "acc-2", &quota)))
@@ -406,5 +412,5 @@ async fn refuses_bundle_needing_newer_host_api() {
     let host = QuickJsHost::new(&dir, test_config()).await;
     let ids: Vec<String> = host.list().await.into_iter().map(|m| m.id).collect();
     assert_eq!(ids, ["test.hoster"]);
-    const { assert!(fetchdeck_plugin_rt::HOST_API < 2, "bump fixture") };
+    const { assert!(fetchdeck_plugin_rt::HOST_API < 3, "bump fixture") };
 }

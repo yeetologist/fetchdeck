@@ -42,7 +42,8 @@ async fn mock_server() -> String {
                 }
                 let req = String::from_utf8_lossy(&buf[..filled]);
                 let head = req.starts_with("HEAD ");
-                let path = req.split_whitespace().nth(1).unwrap_or("/");
+                let target = req.split_whitespace().nth(1).unwrap_or("/");
+                let path = target.split('?').next().unwrap_or(target);
                 let (status, extra, body): (&str, &str, &[u8]) = match path {
                     "/free/item.bin" => ("200 OK", "", b"FREE-PAYLOAD"),
                     "/premium/item.bin" => ("200 OK", "", b"PREMIUM-PAYLOAD"),
@@ -243,4 +244,133 @@ async fn transient_login_error_leaves_account_unchecked_and_invalid_login_marks_
     assert_eq!(invalid.status, AccountStatus::Invalid);
 
     core.shutdown().await;
+}
+
+/// Core over a persistent store in `dir` (a fresh plugin host, as after a restart).
+async fn open_core(dir: &Path) -> CoreClient {
+    let store = QueueStore::open_local(&dir.join("queue.db"))
+        .await
+        .expect("open store");
+    let core = CoreClient::new(store, Some(make_host().await))
+        .await
+        .expect("core");
+    let mut cfg = core.config().await;
+    cfg.default_download_dir = dir.join("dl").display().to_string();
+    core.update_config(cfg).await.expect("config");
+    core
+}
+
+async fn download(core: &CoreClient, url: &str) {
+    let mut events = core.subscribe();
+    core.add_links(url).await.expect("add links");
+    core.confirm_all().await.expect("confirm");
+    core.start_all().await.expect("start");
+    wait_completed(&mut events).await;
+}
+
+async fn stored_session(dir: &Path, id: &str) -> Option<Option<String>> {
+    let store = QueueStore::open_local(&dir.join("queue.db"))
+        .await
+        .expect("reopen store");
+    store
+        .account_credentials(id)
+        .await
+        .expect("credentials")
+        .map(|c| c.session)
+}
+
+#[tokio::test]
+async fn session_survives_restart_and_skips_login() {
+    let base = mock_server().await;
+    let dir = temp_dir("session_restart");
+    let core = open_core(&dir).await;
+    let acc = core
+        .add_account("test.account-hoster", "session", "pw")
+        .await
+        .expect("add");
+    assert_eq!(acc.status, AccountStatus::Valid);
+    download(&core, &format!("{base}/acct/item.bin?1")).await;
+    assert!(dir.join("dl/session-s1-l1.bin").is_file());
+    core.shutdown().await;
+    drop(core);
+
+    // Restart: the fresh host has run no login, yet the plugin gets the stored session.
+    let core = open_core(&dir).await;
+    download(&core, &format!("{base}/acct/item.bin?2")).await;
+    assert!(dir.join("dl/session-s1-l0.bin").is_file());
+    core.shutdown().await;
+    drop(core);
+
+    assert_eq!(
+        stored_session(&dir, &acc.id).await,
+        Some(Some("tok-session-1".to_owned()))
+    );
+    let needle = b"tok-session-1";
+    for entry in std::fs::read_dir(&dir).expect("read dir") {
+        let path = entry.expect("entry").path();
+        if path.is_file() {
+            let bytes = std::fs::read(&path).expect("read");
+            assert!(
+                !bytes.windows(needle.len()).any(|w| w == needle),
+                "plaintext session in {}",
+                path.display()
+            );
+        }
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[tokio::test]
+async fn invalid_session_relogs_in_and_stores_the_new_session() {
+    let base = mock_server().await;
+    let dir = temp_dir("session_stale");
+    let core = open_core(&dir).await;
+    let acc = core
+        .add_account("test.account-hoster", "stale", "pw")
+        .await
+        .expect("add");
+    download(&core, &format!("{base}/acct/item.bin")).await;
+    assert!(dir.join("dl/stale-s2-l2.bin").is_file());
+    core.shutdown().await;
+    drop(core);
+    assert_eq!(
+        stored_session(&dir, &acc.id).await,
+        Some(Some("tok-stale-2".to_owned()))
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[tokio::test]
+async fn invalid_status_and_remove_clear_the_session() {
+    let base = mock_server().await;
+    let dir = temp_dir("session_clear");
+    let core = open_core(&dir).await;
+    let bad = core
+        .add_account("test.account-hoster", "bad", "pw")
+        .await
+        .expect("add bad");
+    let session = core
+        .add_account("test.account-hoster", "session", "pw")
+        .await
+        .expect("add session");
+    core.shutdown().await;
+    drop(core);
+    assert_eq!(
+        stored_session(&dir, &bad.id).await,
+        Some(Some("tok-bad-1".to_owned()))
+    );
+
+    // After restart `bad` uses its stored session, is rejected twice and turns Invalid.
+    let core = open_core(&dir).await;
+    download(&core, &format!("{base}/acct/item.bin")).await;
+    let accounts = core.accounts().await.expect("accounts");
+    let bad_after = accounts.iter().find(|a| a.id == bad.id).expect("bad");
+    assert_eq!(bad_after.status, AccountStatus::Invalid);
+    core.remove_account(&session.id).await.expect("remove");
+    core.shutdown().await;
+    drop(core);
+
+    assert_eq!(stored_session(&dir, &bad.id).await, Some(None));
+    assert_eq!(stored_session(&dir, &session.id).await, None);
+    let _ = std::fs::remove_dir_all(&dir);
 }

@@ -16,7 +16,7 @@ pub mod ytdlp;
 pub use host::{HostConfig, QuickJsHost};
 
 /// Host plugin API level; raised whenever `HostContext` gains a feature (ADR-029).
-pub const HOST_API: u32 = 1;
+pub const HOST_API: u32 = 2;
 
 fn default_min_host_api() -> u32 {
     1
@@ -74,6 +74,9 @@ pub struct PluginManifest {
 pub struct Credentials {
     pub username: String,
     pub password: String,
+    /// Session stored from the last `login`; serialized only when present (`undefined` in JS).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub session: Option<String>,
 }
 
 impl fmt::Debug for Credentials {
@@ -81,12 +84,13 @@ impl fmt::Debug for Credentials {
         f.debug_struct("Credentials")
             .field("username", &self.username)
             .field("password", &"[REDACTED]")
+            .field("session", &self.session.as_ref().map(|_| "[REDACTED]"))
             .finish()
     }
 }
 
 /// Result returned by a hoster plugin's optional `login` method.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AccountInfo {
     pub valid: bool,
@@ -96,6 +100,21 @@ pub struct AccountInfo {
     pub expires_at: Option<i64>,
     #[serde(default)]
     pub traffic_left_bytes: Option<u64>,
+    /// Opaque session (cookies, token) the core seals and hands back as `account.session`.
+    #[serde(default)]
+    pub session: Option<String>,
+}
+
+impl fmt::Debug for AccountInfo {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("AccountInfo")
+            .field("valid", &self.valid)
+            .field("premium", &self.premium)
+            .field("expires_at", &self.expires_at)
+            .field("traffic_left_bytes", &self.traffic_left_bytes)
+            .field("session", &self.session.as_ref().map(|_| "[REDACTED]"))
+            .finish()
+    }
 }
 
 /// Account-specific failure class raised via the SDK's `accountError` helper.

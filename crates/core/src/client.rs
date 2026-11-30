@@ -45,6 +45,8 @@ const CLIPBOARD_POLL: Duration = Duration::from_secs(1);
 const PLUGIN_UPDATE_INTERVAL: Duration = Duration::from_hours(6);
 const EVENT_CAPACITY: usize = 1024;
 const FALLBACK_FILENAME: &str = "download.bin";
+/// Largest plugin login session the core stores; a longer one is dropped with a warning.
+const MAX_SESSION_BYTES: usize = 64 * 1024;
 
 #[derive(Debug, Error)]
 pub enum CoreError {
@@ -492,11 +494,12 @@ impl CoreClient {
             .await
             .insert_account(&id, hoster, username, password, now())
             .await?;
-        let creds = Credentials {
+        let mut creds = Credentials {
             username: username.to_owned(),
             password: password.to_owned(),
+            session: None,
         };
-        let view = local.login_and_record(&id, hoster, &creds).await?;
+        let view = local.login_and_record(&id, hoster, &mut creds).await?;
         local.emit(CoreEvent::AccountsChanged);
         Ok(view)
     }
@@ -540,7 +543,7 @@ impl CoreClient {
             Inner::Remote(remote) => return remote.recheck_account(id).await,
             Inner::Local(local) => local,
         };
-        let (account, creds) = {
+        let (account, mut creds) = {
             let store = local.store.lock().await;
             let account = store
                 .get_account(id)
@@ -552,7 +555,9 @@ impl CoreClient {
                 .ok_or_else(|| CoreError::NotFound(format!("account {id} not found")))?;
             (account, creds)
         };
-        let view = local.login_and_record(id, &account.hoster, &creds).await?;
+        let view = local
+            .login_and_record(id, &account.hoster, &mut creds)
+            .await?;
         local.emit(CoreEvent::AccountsChanged);
         Ok(view)
     }
@@ -1193,12 +1198,20 @@ impl LocalCore {
         &self,
         account_id: &str,
         hoster: &str,
-        creds: &Credentials,
+        creds: &mut Credentials,
     ) -> Result<AccountView, CoreError> {
-        let outcome = match &self.plugins {
+        let mut outcome = match &self.plugins {
             Some(host) => host.login(hoster, account_id, creds).await,
             None => Err(PluginError::NoPlugin(hoster.to_owned())),
         };
+        let session = outcome.as_mut().ok().and_then(|info| info.session.take());
+        let session = session.filter(|s| {
+            let fits = s.len() <= MAX_SESSION_BYTES;
+            if !fits {
+                tracing::warn!(account_id, "login session over 64 KiB ignored");
+            }
+            fits
+        });
         let (status, premium, expires_at, traffic_left, last_error) = match outcome {
             Ok(info) if !info.valid => (
                 AccountStatus::Invalid,
@@ -1245,9 +1258,15 @@ impl LocalCore {
         } else {
             self.logged_in_accounts.lock().await.remove(account_id);
         }
-        self.store
-            .lock()
-            .await
+        let store = self.store.lock().await;
+        // A successful login replaces the stored session (none clears it); Invalid drops it.
+        if matches!(status, AccountStatus::Valid | AccountStatus::Invalid) {
+            store
+                .set_account_session(account_id, session.as_deref())
+                .await?;
+            creds.session = session;
+        }
+        store
             .update_account_status(
                 account_id,
                 status,
@@ -1269,10 +1288,13 @@ impl LocalCore {
         if status == AccountStatus::Invalid {
             self.logged_in_accounts.lock().await.remove(&account.id);
         }
-        let res = self
-            .store
-            .lock()
-            .await
+        let store = self.store.lock().await;
+        if status == AccountStatus::Invalid
+            && let Err(err) = store.set_account_session(&account.id, None).await
+        {
+            tracing::warn!(%err, account_id = %account.id, "could not clear account session");
+        }
+        let res = store
             .update_account_status(
                 &account.id,
                 status,
@@ -1282,6 +1304,7 @@ impl LocalCore {
                 Some(message),
             )
             .await;
+        drop(store);
         if let Err(err) = res {
             tracing::warn!(%err, account_id = %account.id, "could not persist account failure");
         }
@@ -1317,7 +1340,7 @@ impl LocalCore {
                 .await
                 .account_credentials(&account.id)
                 .await;
-            let creds = match stored {
+            let mut creds = match stored {
                 Ok(Some(creds)) => creds,
                 Ok(None) => continue,
                 Err(err) => {
@@ -1326,9 +1349,12 @@ impl LocalCore {
                     continue;
                 }
             };
-            if !self.logged_in_accounts.lock().await.contains(&account.id) {
+            // A stored session survives restarts, so it counts as logged in (ADR-030).
+            if creds.session.is_none()
+                && !self.logged_in_accounts.lock().await.contains(&account.id)
+            {
                 let view = self
-                    .login_and_record(&account.id, hoster, &creds)
+                    .login_and_record(&account.id, hoster, &mut creds)
                     .await
                     .map_err(|e| e.to_string())?;
                 self.emit(CoreEvent::AccountsChanged);
@@ -1345,8 +1371,10 @@ impl LocalCore {
                     kind: AccountErrorKind::Invalid,
                     ..
                 }) => {
+                    // The session was just rejected; log in afresh.
+                    creds.session = None;
                     let view = self
-                        .login_and_record(&account.id, hoster, &creds)
+                        .login_and_record(&account.id, hoster, &mut creds)
                         .await
                         .map_err(|e| e.to_string())?;
                     self.emit(CoreEvent::AccountsChanged);
