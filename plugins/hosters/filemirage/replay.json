@@ -1,0 +1,18 @@
+[
+  {
+    "url": "https://filemirage.com/file/AbCd1234",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<html><body><div class=\"card\"><span class=\"d-block\">sample-file.zip</span><span class=\"d-block mt-4\">(1.4 MB)</span></div><a class=\"btn\" href=\"/file/direct/6f1a2b3c-4d5e-6789\">Download</a></body></html>"
+  },
+  {
+    "url": "https://filemirage.com/file/MISSING9",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<html><body>Not found</body></html>"
+  }
+]

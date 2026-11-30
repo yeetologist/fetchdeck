@@ -1,0 +1,18 @@
+[
+  {
+    "url": "https://file2.me/d/sample1",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body><h5 class=\"title\"> Sample Title </h5><table><tbody><tr><td class=\"visible-md-block\">1</td><td class=\"visible-md-block\">sample-file.zip</td><td class=\"visible-md-block\">1.0 MB</td><td><a href=\"/Act/fileDown/0123456789abcdef0123456789abcdef\">Download</a></td></tr><tr><td class=\"visible-md-block\">2</td><td class=\"visible-md-block\">notes.txt</td><td class=\"visible-md-block\">2 KB</td><td><a href=\"/Act/fileDown/fedcba9876543210fedcba9876543210\">Download</a></td></tr></table></body></html>"
+  },
+  {
+    "url": "https://file2.me/d/missing1",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body>업로드 파일이 없습니다</body></html>"
+  }
+]

@@ -1,0 +1,26 @@
+[
+  {
+    "url": "https://dropmefiles.com.ua/en/SAMPLE123",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<html><head><title>DropMeFiles</title><script>document.title = \"sample-file.zip\";</script><script>var text = \"Download file sample-file.zip\";</script></head><body><table><tr><td><div>sample-file.zip</div></td><td style=\"font-size:70%;\">1.0 MB</td></tr></table><a class=\"hidden-link\" href=\"#\" data-link=\"https://dl1.example.invalid/free/SAMPLE123/sample-file.zip\">Download</a></body></html>"
+  },
+  {
+    "url": "https://dropmefiles.com.ua/en/MISSING999",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<html><body><h1>File not found!</h1><img src=\"/assets/images/404.png\"></body></html>"
+  },
+  {
+    "url": "https://dropmefiles.net/en/SAMPLE123",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<html><body><script>var text = \"Download file sample-file.zip\";</script><a class=\"hidden-link\" data-link=\"https://dl1.example.invalid/free/SAMPLE123/sample-file.zip\">Download</a></body></html>"
+  }
+]

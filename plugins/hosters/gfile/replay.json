@@ -1,0 +1,18 @@
+[
+  {
+    "url": "https://www.gfile.ro/?do=fD&fI=0123456789abcdef0123456789abcdef",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<html><body><table><tr><td><a href=\"javascript:download('0123456789abcdef0123456789abcdef','123');\">sample-file.zip</a></td></tr></table><script>var dl = \"https://www.gfile.ro/file.php?key=abc123\";</script></body></html>"
+  },
+  {
+    "url": "https://www.gfile.ro/?do=fD&fI=fedcba9876543210fedcba9876543210",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<html><body><div class=\"errorbox\">Fișierul nu există</div></body></html>"
+  }
+]

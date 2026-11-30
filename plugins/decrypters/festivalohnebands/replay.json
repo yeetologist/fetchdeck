@@ -1,0 +1,43 @@
+[
+  {
+    "url": "https://festivalohnebands.de/bilder/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<html><body><a href=\"/bilder/bilder-2025/\">Bilder 2025</a><a href=\"/bilder/bilder-2024/\">Bilder 2024</a><a href=\"/kontakt/\">Kontakt</a></body></html>"
+  },
+  {
+    "url": "https://festivalohnebands.de/bilder/bilder-2025/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<html><body><div data-vc-public-nonce=\"nonce123\" data-vc-grid-settings=\"{&quot;action&quot;:&quot;vc_get_vc_grid_data&quot;,&quot;tag&quot;:&quot;grid1&quot;,&quot;page_id&quot;:99,&quot;style&quot;:&quot;style1&quot;,&quot;shortcode_id&quot;:&quot;7&quot;,&quot;items_per_page&quot;:&quot;24&quot;}\"></div></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://festivalohnebands.de/wp-admin/admin-ajax.php",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<div class=\"vc_grid-item\"><img src=\"/wp-content/uploads/2025/06/fob-001.jpg\"><img src=\"/wp-content/uploads/2025/06/fob-002.jpg\"><img src=\"/wp-content/uploads/2025/06/fob-001.jpg\"></div>"
+  },
+  {
+    "url": "https://festivalohnebands.de/bilder/bilder-2024/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<html><body><a href=\"/wp-content/uploads/2024/06/fob-100.jpg\">Foto 1</a><a href=\"/wp-content/uploads/2024/06/fob-101.jpg\">Foto 2</a></body></html>"
+  },
+  {
+    "url": "https://festivalohnebands.de/bilder/bilder-2019/",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<html><body>Seite nicht gefunden</body></html>"
+  }
+]

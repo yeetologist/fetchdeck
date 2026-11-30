@@ -1,0 +1,18 @@
+[
+  {
+    "url": "https://dropnshare.me/?d=SAMPLE123456",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<html><body><div class=\"card\">Dateiname <br /> <strong class=\"text-break\">sample-file.zip</strong><br />Dateigröße: <br /> 1048576<div>1 MB</div></div><a class=\"btn btn-primary\" href=\"https://dl2.example.invalid/free/SAMPLE123456/sample-file.zip\">DOWNLOAD</a></body></html>"
+  },
+  {
+    "url": "https://dropnshare.me/?d=MISSING99999",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<html><body><div class=\"alert\">Datei nicht gefunden</div></body></html>"
+  }
+]

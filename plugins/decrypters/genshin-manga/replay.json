@@ -1,0 +1,18 @@
+[
+  {
+    "url": "https://sg-public-api-static.hoyoverse.com/content_v2_user/app/a1b1f9d3315447cc/getContent?iAppId=32&iInfoId=12345&sLangKey=en-us&iAround=0",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"retcode\":0,\"message\":\"OK\",\"data\":{\"sTitle\":\"Sample Chapter\",\"sChanId\":[42],\"sExt\":\"{\\\"42_0\\\":[{\\\"url\\\":\\\"https://img.example.invalid/manga/001.jpg\\\",\\\"name\\\":\\\"001.jpg\\\"},{\\\"url\\\":\\\"https://img.example.invalid/manga/002.jpg\\\",\\\"name\\\":\\\"002.jpg\\\"}]}\"}}"
+  },
+  {
+    "url": "https://sg-public-api-static.hoyoverse.com/content_v2_user/app/a1b1f9d3315447cc/getContent?iAppId=32&iInfoId=99999&sLangKey=en-us&iAround=0",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"data\":null,\"message\":\"info not found\",\"retcode\":-1002}"
+  }
+]

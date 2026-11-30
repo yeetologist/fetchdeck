@@ -1,0 +1,36 @@
+[
+  {
+    "url": "https://filedon.co/view/SAMPLE123",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<html><head><meta name=\"csrf-token\" content=\"csrf-token-123\"></head><body><div id=\"app\" data-page=\"{&quot;component&quot;:&quot;public/view&quot;,&quot;props&quot;:{&quot;files&quot;:{&quot;name&quot;:&quot;sample-file.zip&quot;,&quot;size&quot;:1048576,&quot;status&quot;:&quot;active&quot;},&quot;sharing_meta&quot;:{&quot;allow_download&quot;:true,&quot;is_expired&quot;:false,&quot;limit_reached&quot;:false}}}\"></div></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://filedon.co/download/SAMPLE123",
+    "status": 200,
+    "finalUrl": "https://filedon.co/view/SAMPLE123",
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<html><body><div id=\"app\" data-page=\"{&quot;component&quot;:&quot;public/view&quot;,&quot;props&quot;:{&quot;files&quot;:{&quot;name&quot;:&quot;sample-file.zip&quot;,&quot;size&quot;:1048576,&quot;status&quot;:&quot;active&quot;},&quot;flash&quot;:{&quot;download_url&quot;:&quot;https://r2.example.invalid/signed/sample-file.zip?token=abc&quot;}}}\"></div></body></html>"
+  },
+  {
+    "url": "https://filedon.co/view/MISSING1",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<html><body>Not found</body></html>"
+  },
+  {
+    "url": "https://filedon.co/view/EXPIRED1",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<html><body><div id=\"app\" data-page=\"{&quot;component&quot;:&quot;public/view-expired&quot;,&quot;props&quot;:{}}\"></div></body></html>"
+  }
+]

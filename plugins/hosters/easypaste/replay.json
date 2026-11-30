@@ -1,0 +1,18 @@
+[
+  {
+    "url": "https://easypaste.org/file/SAMPLE123?lang=en",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><script>var file = {\"name\": \"sample-file.zip\", \"contentSize\": \"1048576\", \"download\": \"/file/download/AbC123?t=1\"};</script></head><body><a href=\"/terms-of-use?lang=en\">Terms</a></body></html>"
+  },
+  {
+    "url": "https://easypaste.org/file/MISSING999?lang=en",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body>File does not exist</body></html>"
+  }
+]

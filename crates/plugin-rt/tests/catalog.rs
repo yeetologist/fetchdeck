@@ -7138,3 +7138,364 @@ async fn dlcrypt_walks_gets_to_views_and_reports_offline() {
         .await
         .expect_err("dlcrypt offline link");
 }
+
+#[tokio::test]
+async fn dropmb_decrypt_share_and_missing() {
+    let host = catalog_host(&["dropmb"], &plugin_replay("decrypters/dropmb/replay.json")).await;
+
+    let share = host
+        .decrypt_links("https://dropmb.com/share/SAMPLE1234")
+        .await
+        .expect("dropmb decrypt");
+    assert_eq!(share.package_name.as_deref(), Some("Sample Pack"));
+    assert_eq!(share.links.len(), 2);
+    assert_eq!(
+        share.links[0].url,
+        "https://dropmb.com/api/shares/SAMPLE1234/files/file-1"
+    );
+    assert_eq!(share.links[0].filename.as_deref(), Some("sample-file.zip"));
+    assert_eq!(share.links[0].size_bytes, Some(1_048_576));
+
+    let missing = host
+        .decrypt_links("https://dropmb.com/share/MISSING999")
+        .await;
+    assert!(missing.is_err(), "expected dropmb missing share to fail");
+
+    let locked = host
+        .decrypt_links("https://dropmb.com/share/LOCKED123")
+        .await;
+    assert!(locked.is_err(), "expected dropmb password share to fail");
+}
+
+#[tokio::test]
+async fn dropmeafile_decrypt_share_and_missing() {
+    let host = catalog_host(
+        &["dropmeafile"],
+        &plugin_replay("decrypters/dropmeafile/replay.json"),
+    )
+    .await;
+
+    let share = host
+        .decrypt_links("https://dropmeafile.com/#SAMPLE1234")
+        .await
+        .expect("dropmeafile decrypt");
+    assert_eq!(share.links.len(), 2);
+    assert_eq!(
+        share.links[0].url,
+        "https://support2.lsdsoftware.com/dropmeafile/SAMPLE1234/file-1"
+    );
+    assert_eq!(share.links[0].filename.as_deref(), Some("sample-file.zip"));
+
+    let missing = host
+        .decrypt_links("https://dropmeafile.com/#MISSING999")
+        .await;
+    assert!(
+        missing.is_err(),
+        "expected dropmeafile missing share to fail"
+    );
+}
+
+#[tokio::test]
+async fn dropmefiles_check_and_resolve() {
+    let host = catalog_host(
+        &["dropmefiles"],
+        &plugin_replay("hosters/dropmefiles/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://dropmefiles.com.ua/SAMPLE123")
+        .await
+        .expect("dropmefiles check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-file.zip"));
+    assert_eq!(online.size_bytes, Some(1_048_576));
+
+    let resolved = host
+        .resolve_download("https://dropmefiles.net/SAMPLE123")
+        .await
+        .expect("dropmefiles resolve");
+    assert_eq!(
+        resolved.url,
+        "https://dl1.example.invalid/free/SAMPLE123/sample-file.zip"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample-file.zip"));
+
+    let offline = host
+        .check_online("https://dropmefiles.com.ua/MISSING999")
+        .await
+        .expect("dropmefiles offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn dropnshare_check_and_resolve() {
+    let host = catalog_host(
+        &["dropnshare"],
+        &plugin_replay("hosters/dropnshare/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://dropnshare.me/?d=SAMPLE123456")
+        .await
+        .expect("dropnshare check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-file.zip"));
+    assert_eq!(online.size_bytes, Some(1_048_576));
+
+    let resolved = host
+        .resolve_download("https://dropnshare.me/?d=SAMPLE123456")
+        .await
+        .expect("dropnshare resolve");
+    assert_eq!(
+        resolved.url,
+        "https://dl2.example.invalid/free/SAMPLE123456/sample-file.zip"
+    );
+
+    let offline = host
+        .check_online("https://dropnshare.me/?d=MISSING99999")
+        .await
+        .expect("dropnshare offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn easypaste_check_and_resolve() {
+    let host = catalog_host(
+        &["easypaste"],
+        &plugin_replay("hosters/easypaste/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://easypaste.org/file/SAMPLE123")
+        .await
+        .expect("easypaste check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-file.zip"));
+    assert_eq!(online.size_bytes, Some(1_048_576));
+
+    let resolved = host
+        .resolve_download("https://easypaste.org/file/SAMPLE123")
+        .await
+        .expect("easypaste resolve");
+    assert_eq!(
+        resolved.url,
+        "https://easypaste.org/file/download/AbC123?t=1&code=free"
+    );
+
+    let offline = host
+        .check_online("https://easypaste.org/file/MISSING999")
+        .await
+        .expect("easypaste offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn festivalohnebands_crawl_galleries() {
+    let host = catalog_host(
+        &["festivalohnebands"],
+        &plugin_replay("decrypters/festivalohnebands/replay.json"),
+    )
+    .await;
+
+    let index = host
+        .decrypt_links("https://festivalohnebands.de/bilder/")
+        .await
+        .expect("festivalohnebands index");
+    assert_eq!(index.links.len(), 2);
+    assert_eq!(
+        index.links[0].url,
+        "https://festivalohnebands.de/bilder/bilder-2025/"
+    );
+
+    let gallery = host
+        .decrypt_links("https://festivalohnebands.de/bilder/bilder-2025/")
+        .await
+        .expect("festivalohnebands gallery");
+    assert_eq!(gallery.package_name.as_deref(), Some("FoB - 2025"));
+    assert_eq!(gallery.links.len(), 2);
+    assert_eq!(
+        gallery.links[0].url,
+        "https://festivalohnebands.de/wp-content/uploads/2025/06/fob-001.jpg"
+    );
+
+    let fallback = host
+        .decrypt_links("https://festivalohnebands.de/bilder/bilder-2024/")
+        .await
+        .expect("festivalohnebands fallback gallery");
+    assert_eq!(fallback.package_name.as_deref(), Some("FoB - 2024"));
+    assert_eq!(fallback.links.len(), 2);
+
+    let missing = host
+        .decrypt_links("https://festivalohnebands.de/bilder/bilder-2019/")
+        .await;
+    assert!(missing.is_err(), "expected missing gallery to fail");
+}
+
+#[tokio::test]
+async fn file2me_decrypt_share_and_missing() {
+    let host = catalog_host(
+        &["file2me"],
+        &plugin_replay("decrypters/file2me/replay.json"),
+    )
+    .await;
+
+    let share = host
+        .decrypt_links("https://file2.me/d/sample1")
+        .await
+        .expect("file2.me decrypt");
+    assert_eq!(share.package_name.as_deref(), Some("Sample Title"));
+    assert_eq!(share.links.len(), 2);
+    assert_eq!(
+        share.links[0].url,
+        "https://file2.me/Act/fileDown/0123456789abcdef0123456789abcdef"
+    );
+    assert_eq!(share.links[0].filename.as_deref(), Some("sample-file.zip"));
+    assert_eq!(share.links[0].size_bytes, Some(1_048_576));
+
+    let missing = host.decrypt_links("https://file2.me/d/missing1").await;
+    assert!(missing.is_err(), "expected file2.me missing share to fail");
+}
+
+#[tokio::test]
+async fn filebig_check_and_resolve() {
+    let host = catalog_host(&["filebig"], &plugin_replay("hosters/filebig/replay.json")).await;
+
+    let online = host
+        .check_online("https://filebig.net/files/SAMPLE123")
+        .await
+        .expect("filebig check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-file.zip"));
+    assert_eq!(online.size_bytes, Some(1_048_576));
+
+    let resolved = host
+        .resolve_download("https://filebig.net/files/SAMPLE123")
+        .await
+        .expect("filebig resolve");
+    assert_eq!(
+        resolved.url,
+        "https://www.filebig.net/files/SAMPLE123?t=token-abc123"
+    );
+
+    let offline = host
+        .check_online("https://filebig.net/files/MISSING999")
+        .await
+        .expect("filebig offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn filedon_check_and_resolve() {
+    let host = catalog_host(&["filedon"], &plugin_replay("hosters/filedon/replay.json")).await;
+
+    let online = host
+        .check_online("https://filedon.co/view/SAMPLE123")
+        .await
+        .expect("filedon check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-file.zip"));
+    assert_eq!(online.size_bytes, Some(1_048_576));
+
+    let resolved = host
+        .resolve_download("https://filedon.co/embed/SAMPLE123")
+        .await
+        .expect("filedon resolve");
+    assert_eq!(
+        resolved.url,
+        "https://r2.example.invalid/signed/sample-file.zip?token=abc"
+    );
+
+    let offline = host
+        .check_online("https://filedon.co/view/MISSING1")
+        .await
+        .expect("filedon offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+
+    let expired = host.check_online("https://filedon.co/view/EXPIRED1").await;
+    assert!(expired.is_err(), "expected expired filedon link to fail");
+}
+
+#[tokio::test]
+async fn filemirage_check_and_resolve() {
+    let host = catalog_host(
+        &["filemirage"],
+        &plugin_replay("hosters/filemirage/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://filemirage.com/file/AbCd1234")
+        .await
+        .expect("filemirage check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-file.zip"));
+    assert_eq!(online.size_bytes, Some(1_468_006));
+
+    let resolved = host
+        .resolve_download("https://filemirage.com/file/AbCd1234")
+        .await
+        .expect("filemirage resolve");
+    assert_eq!(
+        resolved.url,
+        "https://filemirage.com/file/direct/6f1a2b3c-4d5e-6789"
+    );
+
+    let offline = host
+        .check_online("https://filemirage.com/file/MISSING9")
+        .await
+        .expect("filemirage offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn genshin_manga_decrypt_chapter_and_missing() {
+    let host = catalog_host(
+        &["genshin-manga"],
+        &plugin_replay("decrypters/genshin-manga/replay.json"),
+    )
+    .await;
+
+    let chapter = host
+        .decrypt_links("https://genshin.hoyoverse.com/en/manga/detail/12345")
+        .await
+        .expect("genshin manga decrypt");
+    assert_eq!(chapter.package_name.as_deref(), Some("Sample Chapter"));
+    assert_eq!(chapter.links.len(), 2);
+    assert_eq!(
+        chapter.links[0].url,
+        "https://img.example.invalid/manga/001.jpg"
+    );
+    assert_eq!(chapter.links[0].filename.as_deref(), Some("001.jpg"));
+
+    let missing = host
+        .decrypt_links("https://genshin.hoyoverse.com/en/manga/detail/99999")
+        .await;
+    assert!(missing.is_err(), "expected missing manga chapter to fail");
+}
+
+#[tokio::test]
+async fn gfile_check_and_resolve() {
+    let host = catalog_host(&["gfile"], &plugin_replay("hosters/gfile/replay.json")).await;
+
+    let online = host
+        .check_online("https://gfile.ro/?do=fD&fI=0123456789abcdef0123456789abcdef")
+        .await
+        .expect("gfile check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-file.zip"));
+
+    let resolved = host
+        .resolve_download("https://gfile.ro/?do=fD&fI=0123456789abcdef0123456789abcdef")
+        .await
+        .expect("gfile resolve");
+    assert_eq!(resolved.url, "https://www.gfile.ro/file.php?key=abc123");
+
+    let offline = host
+        .check_online("https://gfile.ro/?do=fD&fI=fedcba9876543210fedcba9876543210")
+        .await
+        .expect("gfile offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}

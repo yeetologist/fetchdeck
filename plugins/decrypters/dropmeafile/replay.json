@@ -1,0 +1,26 @@
+[
+  {
+    "url": "https://dropmeafile.com/js/index.js",
+    "status": 200,
+    "headers": {
+      "content-type": "application/javascript"
+    },
+    "text": "var api=\"https://support2.lsdsoftware.com/dropmeafile\";"
+  },
+  {
+    "url": "https://support2.lsdsoftware.com/dropmeafile/SAMPLE1234",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"files\":[{\"id\":\"file-1\",\"name\":\"sample-file.zip\"},{\"id\":\"file-2\",\"name\":\"notes.txt\"}]}"
+  },
+  {
+    "url": "https://support2.lsdsoftware.com/dropmeafile/MISSING999",
+    "status": 404,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":\"not found\"}"
+  }
+]

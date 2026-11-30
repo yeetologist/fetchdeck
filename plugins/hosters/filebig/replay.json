@@ -1,0 +1,18 @@
+[
+  {
+    "url": "https://www.filebig.net/files/SAMPLE123",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<html><head><title>Download sample-file.zip file</title></head><body><form method=\"post\" action=\"/files/SAMPLE123\"><input type=\"hidden\" name=\"t\" value=\"token-abc123\"><p>File: <strong>sample-file.zip</strong></p><p>Size: <strong>1048576</strong> bytes</p></form></body></html>"
+  },
+  {
+    "url": "https://www.filebig.net/files/MISSING999",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<html><body>Download file<br><b>File not found</b></body></html>"
+  }
+]
