@@ -165,6 +165,8 @@ Runs on branch `wave-8-accounts` (worktree `../rust-accounts`) next to Wave 6, e
 | `acc-07-debridlink` | `done (2026-11-30)`, `replay-only` (+4 tests). `/api/v2` Bearer: `/account/infos` (`premiumLeft` seconds → `expiresAt`), `/downloader/hosts` (available only; free accounts get free hosts), `POST /downloader/add`. badToken / accountLocked → invalid, the 11 `*Host` codes → host-unavailable, serverNotAllowed → quota, daily caps / flood / fileNotFound → plain error. | `plugins/multihosters/debridlink`: API key, account info, host list, downloader add. | Same as acc-04. |
 | `acc-08-premiumize` | `done (2026-11-30)`, `replay-only` (+4 tests). `apikey` param: `account/info`, `services/list` (`directdl` + aliases; `queue` hosts skipped), `POST transfer/directdl` → `content[0]`. Enum `code` first, message text as fallback: auth → invalid, service_* → host-unavailable, topup_required → quota, fair use / rate limits → plain error. Shared `plugins/lib/multihost.ts` (JSON parse, fetch wrapper, code table, `loginOrInvalid`) now also backs Real-Debrid (its 36 fair-usage code moved to plain error, because quota sticks until a manual recheck). | `plugins/multihosters/premiumize`: API key, account info, `services/list`, `transfer/directdl`. | Same as acc-04. |
 
+**Still open after Wave 8 (intentionally):** OAuth device-code / PIN logins, AllDebrid delayed-link and TorBox readiness polling, Premiumize queue hosts, per-host traffic and chunk limits, `QuotaExhausted` auto-clear (today only a manual recheck clears it), `fetchdeck-cli accounts --connect`, a live account harness, and premium login for catalog hosters (needs an ADR amending ADR-028). Rotation and load-balancing are won't-do (ADR-030).
+
 ---
 
 ## Open Questions & Flagged Blockers
