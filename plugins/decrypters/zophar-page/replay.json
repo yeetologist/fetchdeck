@@ -1,0 +1,14 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.zophar.net/snes/sample-emu.html",
+    "status": 200,
+    "text": "<html><body><table><tr><td><b>Filesize</b></td><td align=\"right\">512 KB</td></tr></table><a href=\"https://www.zophar.net/download_file/12345\">Download</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.zophar.net/snes/missing-emu.html",
+    "status": 404,
+    "text": "Not Found"
+  }
+]

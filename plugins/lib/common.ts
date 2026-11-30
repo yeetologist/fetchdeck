@@ -176,3 +176,16 @@ export function encodeFormBody(fields: ReadonlyMap<string, string>): string {
   }
   return parts.join("&");
 }
+
+export function headerValue(
+  headers: Readonly<Record<string, string>>,
+  name: string,
+): string | undefined {
+  const lower = name.toLowerCase();
+  for (const [key, value] of Object.entries(headers)) {
+    if (key.toLowerCase() === lower && value.trim().length > 0) {
+      return value.trim();
+    }
+  }
+  return undefined;
+}

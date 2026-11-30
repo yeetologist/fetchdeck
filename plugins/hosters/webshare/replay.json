@@ -1,0 +1,23 @@
+[
+  {
+    "method": "POST",
+    "url": "https://webshare.cz/api/file_info/",
+    "bodyContains": ["ident=Ab12Cd34Ef"],
+    "status": 200,
+    "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><response><status>OK</status><name>sample-video.mkv</name><size>10485760</size><password>0</password></response>"
+  },
+  {
+    "method": "POST",
+    "url": "https://webshare.cz/api/file_link/",
+    "bodyContains": ["ident=Ab12Cd34Ef"],
+    "status": 200,
+    "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><response><status>OK</status><link>https://dl.example.invalid/Ab12Cd34Ef/sample-video.mkv?sig=abc</link></response>"
+  },
+  {
+    "method": "POST",
+    "url": "https://webshare.cz/api/file_info/",
+    "bodyContains": ["ident=Missing123"],
+    "status": 200,
+    "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><response><status>FATAL</status><code>FILE_INFO_FATAL_1</code><message>File not found.</message></response>"
+  }
+]

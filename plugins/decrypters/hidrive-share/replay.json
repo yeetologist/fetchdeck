@@ -1,0 +1,33 @@
+[
+  {
+    "method": "GET",
+    "url": "https://my.hidrive.com/api/share/info?id=ShareKey01",
+    "status": 200,
+    "text": "{\"has_password\":false,\"readable\":true}"
+  },
+  {
+    "method": "POST",
+    "url": "https://my.hidrive.com/api/share/token",
+    "bodyContains": ["id=ShareKey01"],
+    "status": 200,
+    "text": "{\"access_token\":\"tok_share_01\",\"expires_in\":14400,\"root_name\":\"Public Folder\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://my.hidrive.com/api/dir?path=%2F&fields=id%2Cpath%2Cmembers.id%2Cmembers.name%2Cmembers.path%2Cmembers.type%2Cmembers.size&members=all&limit=0%2C5000&sort=none",
+    "status": 200,
+    "text": "{\"members\":[{\"id\":\"f100.1\",\"name\":\"photo.jpg\",\"type\":\"file\",\"size\":65536},{\"id\":\"d200\",\"name\":\"sub\",\"path\":\"%2Fsub\",\"type\":\"dir\"}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://my.hidrive.com/api/dir?path=%2Fsub&fields=id%2Cpath%2Cmembers.id%2Cmembers.name%2Cmembers.path%2Cmembers.type%2Cmembers.size&members=all&limit=0%2C5000&sort=none",
+    "status": 200,
+    "text": "{\"members\":[{\"id\":\"f100.2\",\"name\":\"notes%201.txt\",\"type\":\"file\",\"size\":1024}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://my.hidrive.com/api/share/info?id=MissingKey",
+    "status": 404,
+    "text": "{\"msg\":\"Not Found\",\"code\":\"404\"}"
+  }
+]

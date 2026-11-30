@@ -1,0 +1,36 @@
+[
+  {
+    "method": "POST",
+    "url": "https://demo.stackstorage.com/api/v2/share/ShareToken01",
+    "status": 200,
+    "headers": {
+      "x-sharetoken": "sess_tok_01",
+      "x-csrf-token": "csrf_tok_01"
+    },
+    "text": "{}"
+  },
+  {
+    "method": "GET",
+    "url": "https://demo.stackstorage.com/api/v2/share/ShareToken01",
+    "status": 200,
+    "text": "{\"id\":10,\"name\":\"Project Files\",\"dir\":true}"
+  },
+  {
+    "method": "GET",
+    "url": "https://demo.stackstorage.com/api/v2/share/ShareToken01/nodes?limit=100&orderBy=default&reverse=false&namePrefixExclude=&parentID=10&search=&mediaType=all&offset=0",
+    "status": 200,
+    "text": "{\"total\":2,\"nodes\":[{\"id\":101,\"name\":\"report.pdf\",\"dir\":false,\"size\":40960},{\"id\":102,\"name\":\"sub\",\"dir\":true}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://demo.stackstorage.com/api/v2/share/ShareToken01/nodes?limit=100&orderBy=default&reverse=false&namePrefixExclude=&parentID=102&search=&mediaType=all&offset=0",
+    "status": 200,
+    "text": "{\"total\":1,\"nodes\":[{\"id\":103,\"name\":\"data.csv\",\"dir\":false,\"size\":2048}]}"
+  },
+  {
+    "method": "POST",
+    "url": "https://demo.stackstorage.com/api/v2/share/MissingShare",
+    "status": 404,
+    "text": "{\"error\":\"not found\"}"
+  }
+]

@@ -1,0 +1,33 @@
+[
+  {
+    "method": "POST",
+    "url": "https://my.hidrive.com/api/sharelink/info",
+    "bodyContains": ["id=AbCd1234"],
+    "status": 200,
+    "text": "{\"name\":\"sample%20doc.pdf\",\"type\":\"file\",\"size\":204800,\"download_code\":\"dlcode99\"}"
+  },
+  {
+    "method": "POST",
+    "url": "https://my.hidrive.com/api/sharelink/info",
+    "bodyContains": ["id=Missing00"],
+    "status": 404,
+    "text": "{\"msg\":\"Not Found\",\"code\":\"404\"}"
+  },
+  {
+    "method": "POST",
+    "url": "https://my.hidrive.com/api/share/token",
+    "bodyContains": ["id=ShareKey01"],
+    "status": 200,
+    "text": "{\"access_token\":\"tok_share_01\",\"expires_in\":14400,\"root_name\":\"Public Folder\"}"
+  },
+  {
+    "method": "HEAD",
+    "url": "https://my.hidrive.com/api/file?attachment=true&pid=f100.1&access_token=tok_share_01",
+    "status": 200,
+    "headers": {
+      "content-disposition": "attachment; filename=\"photo.jpg\"",
+      "content-length": "65536"
+    },
+    "text": ""
+  }
+]

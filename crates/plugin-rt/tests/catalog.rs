@@ -5350,3 +5350,300 @@ async fn youpic_resolve_and_offline() {
         .expect("youpic offline");
     assert_eq!(offline.state, OnlineState::Offline);
 }
+
+#[tokio::test]
+async fn zophar_hoster_page_and_offline() {
+    let host = catalog_host(&["zophar"], &plugin_replay("hosters/zophar/replay.json")).await;
+
+    let online = host
+        .check_online("https://www.zophar.net/download_file/12345")
+        .await
+        .expect("zophar check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-emu-1.0.zip"));
+    assert_eq!(online.size_bytes, Some(524_288));
+
+    let resolved = host
+        .resolve_download("https://www.zophar.net/download_file/12345")
+        .await
+        .expect("zophar resolve");
+    assert_eq!(
+        resolved.url,
+        "https://files.example.invalid/emu/sample-emu-1.0.zip"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample-emu-1.0.zip"));
+
+    let offline = host
+        .check_online("https://www.zophar.net/download_file/99999")
+        .await
+        .expect("zophar offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+
+    let page = catalog_host(
+        &["zophar-page"],
+        &plugin_replay("decrypters/zophar-page/replay.json"),
+    )
+    .await;
+    let res = page
+        .decrypt_links("https://www.zophar.net/snes/sample-emu.html")
+        .await
+        .expect("zophar-page decrypt");
+    assert_eq!(res.links.len(), 1);
+    assert_eq!(
+        res.links[0].url,
+        "https://www.zophar.net/download_file/12345"
+    );
+    assert_eq!(res.links[0].size_bytes, Some(524_288));
+
+    let err = page
+        .decrypt_links("https://www.zophar.net/snes/missing-emu.html")
+        .await
+        .expect_err("offline zophar page should fail");
+    assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
+}
+
+#[tokio::test]
+async fn uploadee_resolve_and_offline() {
+    let host = catalog_host(
+        &["uploadee"],
+        &plugin_replay("hosters/uploadee/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://www.upload.ee/files/12345678/sample-archive.zip.html")
+        .await
+        .expect("uploadee check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-archive.zip"));
+    assert_eq!(online.size_bytes, Some(1_048_576));
+
+    let resolved = host
+        .resolve_download("https://upload.ee/files/12345678/sample-archive.zip.html")
+        .await
+        .expect("uploadee resolve");
+    assert_eq!(
+        resolved.url,
+        "https://cdn1.example.invalid/download/12345678/tok001/sample-archive.zip"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample-archive.zip"));
+
+    let offline = host
+        .check_online("https://www.upload.ee/files/99999999/missing.zip.html")
+        .await
+        .expect("uploadee offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn filestore_countdown_resolve_and_offline() {
+    let host = catalog_host(
+        &["filestore"],
+        &plugin_replay("hosters/filestore/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://filestore.to/?d=SAMPLE1234")
+        .await
+        .expect("filestore check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-pack.zip"));
+    assert_eq!(online.size_bytes, Some(2_621_440));
+
+    let started = std::time::Instant::now();
+    let resolved = host
+        .resolve_download("https://filestore.to/?d=SAMPLE1234")
+        .await
+        .expect("filestore resolve");
+    assert!(
+        started.elapsed() >= std::time::Duration::from_millis(900),
+        "expected filestore countdown wait to run"
+    );
+    assert_eq!(
+        resolved.url,
+        "https://dl1.example.invalid/free/SAMPLE1234/sample-pack.zip"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample-pack.zip"));
+
+    let offline = host
+        .check_online("https://filestore.to/?d=MISSING999")
+        .await
+        .expect("filestore offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn hidrive_hoster_share_and_offline() {
+    let host = catalog_host(&["hidrive"], &plugin_replay("hosters/hidrive/replay.json")).await;
+
+    let online = host
+        .check_online("https://my.hidrive.com/lnk/AbCd1234")
+        .await
+        .expect("hidrive check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample doc.pdf"));
+    assert_eq!(online.size_bytes, Some(204_800));
+
+    let resolved = host
+        .resolve_download("https://my.hidrive.com/lnk/AbCd1234")
+        .await
+        .expect("hidrive resolve");
+    assert_eq!(
+        resolved.url,
+        "https://my.hidrive.com/api/sharelink/download?id=AbCd1234&download_code=dlcode99"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample doc.pdf"));
+
+    let folder_file = host
+        .check_online("https://my.hidrive.com/share/ShareKey01#file_id=f100.1")
+        .await
+        .expect("hidrive folder file check_online");
+    assert_eq!(folder_file.state, OnlineState::Online);
+    assert_eq!(folder_file.filename.as_deref(), Some("photo.jpg"));
+    assert_eq!(folder_file.size_bytes, Some(65_536));
+
+    let offline = host
+        .check_online("https://my.hidrive.com/lnk/Missing00")
+        .await
+        .expect("hidrive offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+
+    let share = catalog_host(
+        &["hidrive-share"],
+        &plugin_replay("decrypters/hidrive-share/replay.json"),
+    )
+    .await;
+    let res = share
+        .decrypt_links("https://my.hidrive.com/share/ShareKey01")
+        .await
+        .expect("hidrive-share decrypt");
+    assert_eq!(res.package_name.as_deref(), Some("Public Folder"));
+    assert_eq!(res.links.len(), 2);
+    assert_eq!(
+        res.links[0].url,
+        "https://my.hidrive.com/share/ShareKey01#file_id=f100.1"
+    );
+    assert_eq!(res.links[0].filename.as_deref(), Some("photo.jpg"));
+    assert_eq!(res.links[1].filename.as_deref(), Some("notes 1.txt"));
+    assert_eq!(res.links[1].size_bytes, Some(1024));
+
+    let err = share
+        .decrypt_links("https://my.hidrive.com/share/MissingKey")
+        .await
+        .expect_err("offline hidrive share should fail");
+    assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
+}
+
+#[tokio::test]
+async fn webshare_hoster_folder_and_offline() {
+    let host = catalog_host(
+        &["webshare"],
+        &plugin_replay("hosters/webshare/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://webshare.cz/#/file/Ab12Cd34Ef/sample-video-mkv")
+        .await
+        .expect("webshare check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-video.mkv"));
+    assert_eq!(online.size_bytes, Some(10_485_760));
+
+    let resolved = host
+        .resolve_download("https://webshare.cz/Ab12Cd34Ef")
+        .await
+        .expect("webshare resolve");
+    assert_eq!(
+        resolved.url,
+        "https://dl.example.invalid/Ab12Cd34Ef/sample-video.mkv?sig=abc"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample-video.mkv"));
+
+    let offline = host
+        .check_online("https://webshare.cz/file/Missing123/")
+        .await
+        .expect("webshare offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+
+    let folder = catalog_host(
+        &["webshare-folder"],
+        &plugin_replay("decrypters/webshare-folder/replay.json"),
+    )
+    .await;
+    let res = folder
+        .decrypt_links("https://webshare.cz/#/folder/FolderKey01")
+        .await
+        .expect("webshare-folder decrypt");
+    assert_eq!(res.package_name.as_deref(), Some("Sample Collection"));
+    assert_eq!(res.links.len(), 2);
+    assert_eq!(res.links[0].url, "https://webshare.cz/#/file/Ab12Cd34Ef");
+    assert_eq!(res.links[0].filename.as_deref(), Some("part1.zip"));
+    assert_eq!(res.links[0].size_bytes, Some(102_400));
+
+    let err = folder
+        .decrypt_links("https://webshare.cz/#/folder/MissingFold")
+        .await
+        .expect_err("offline webshare folder should fail");
+    assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
+}
+
+#[tokio::test]
+async fn stackstorage_hoster_share_and_offline() {
+    let host = catalog_host(
+        &["stackstorage"],
+        &plugin_replay("hosters/stackstorage/replay.json"),
+    )
+    .await;
+
+    let file_url = "https://demo.stackstorage.com/s/ShareToken01/file/101/report.pdf";
+    let online = host
+        .check_online(file_url)
+        .await
+        .expect("stackstorage check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("report.pdf"));
+
+    let resolved = host
+        .resolve_download(file_url)
+        .await
+        .expect("stackstorage resolve");
+    assert_eq!(
+        resolved.url,
+        "https://demo.stackstorage.com/api/v2/share/ShareToken01/files/101/download/report.pdf?contentDisposition=1&CSRF-Token=csrf_tok_01"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("report.pdf"));
+    assert_eq!(
+        resolved.headers.get("Cookie").map(String::as_str),
+        Some("ShareSession=sess_tok_01")
+    );
+
+    let offline = host
+        .check_online("https://demo.stackstorage.com/s/MissingShare/file/101/report.pdf")
+        .await
+        .expect("stackstorage offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+
+    let share = catalog_host(
+        &["stackstorage-share"],
+        &plugin_replay("decrypters/stackstorage-share/replay.json"),
+    )
+    .await;
+    let res = share
+        .decrypt_links("https://demo.stackstorage.com/s/ShareToken01")
+        .await
+        .expect("stackstorage-share decrypt");
+    assert_eq!(res.package_name.as_deref(), Some("Project Files"));
+    assert_eq!(res.links.len(), 2);
+    assert_eq!(res.links[0].url, file_url);
+    assert_eq!(res.links[0].filename.as_deref(), Some("report.pdf"));
+    assert_eq!(res.links[0].size_bytes, Some(40_960));
+    assert_eq!(res.links[1].filename.as_deref(), Some("data.csv"));
+
+    let err = share
+        .decrypt_links("https://demo.stackstorage.com/s/MissingShare")
+        .await
+        .expect_err("offline stackstorage share should fail");
+    assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
+}

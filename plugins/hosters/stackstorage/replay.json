@@ -1,0 +1,18 @@
+[
+  {
+    "method": "POST",
+    "url": "https://demo.stackstorage.com/api/v2/share/ShareToken01",
+    "status": 200,
+    "headers": {
+      "x-sharetoken": "sess_tok_01",
+      "x-csrf-token": "csrf_tok_01"
+    },
+    "text": "{}"
+  },
+  {
+    "method": "POST",
+    "url": "https://demo.stackstorage.com/api/v2/share/MissingShare",
+    "status": 404,
+    "text": "{\"error\":\"not found\"}"
+  }
+]

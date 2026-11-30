@@ -1,0 +1,16 @@
+[
+  {
+    "method": "POST",
+    "url": "https://webshare.cz/api/folder/",
+    "bodyContains": ["ident=FolderKey01"],
+    "status": 200,
+    "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><response><status>OK</status><name>Sample Collection</name><file><ident>Ab12Cd34Ef</ident><name>part1.zip</name><size>102400</size></file><file><ident>Gh56Ij78Kl</ident><name>part2.zip</name><size>204800</size></file></response>"
+  },
+  {
+    "method": "POST",
+    "url": "https://webshare.cz/api/folder/",
+    "bodyContains": ["ident=MissingFold"],
+    "status": 200,
+    "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><response><status>FATAL</status><code>FOLDER_FATAL_1</code><message>Folder not found.</message></response>"
+  }
+]

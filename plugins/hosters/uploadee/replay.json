@@ -1,0 +1,14 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.upload.ee/files/12345678/sample-archive.zip.html",
+    "status": 200,
+    "text": "<html><head><title>UPLOAD.EE - sample-archive.zip - Download</title></head><body><div>File: <b>sample-archive.zip</b><br />Size: 1,024.00 KB<br /></div><a id=\"d_l\" href=\"https://cdn1.example.invalid/download/12345678/tok001/sample-archive.zip\">Download</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.upload.ee/files/99999999/missing.zip.html",
+    "status": 200,
+    "text": "<html><head><title>UPLOAD.EE - File does not exist</title></head><body><p>There is no such file.</p></body></html>"
+  }
+]

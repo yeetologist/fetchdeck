@@ -1,0 +1,28 @@
+[
+  {
+    "method": "GET",
+    "url": "https://filestore.to/?d=SAMPLE1234",
+    "status": 200,
+    "text": "<html><body><div class=\"file\">sample-pack.zip</div><small>Dateigröße</small><div class=\"size\">2,5 MB</div><form method=\"POST\" action=\"/?d=SAMPLE1234\"><input type=\"hidden\" name=\"Aktion\" value=\"Download\"><button type=\"submit\">Download</button></form></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://filestore.to/?d=SAMPLE1234",
+    "bodyContains": ["Aktion=Download"],
+    "status": 200,
+    "text": "<html><body><div data-wait=\"1\"></div><form method=\"POST\" action=\"/?d=SAMPLE1234\"><input type=\"hidden\" name=\"Aktion\" value=\"Start\"><button type=\"submit\">Download starten</button></form></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://filestore.to/?d=SAMPLE1234",
+    "bodyContains": ["Aktion=Start"],
+    "status": 200,
+    "text": "<html><body><p>Download: <a href=\"https://dl1.example.invalid/free/SAMPLE1234/sample-pack.zip\">hier</a></p></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://filestore.to/?d=MISSING999",
+    "status": 200,
+    "text": "<html><body><div>Datei nicht gefunden</div></body></html>"
+  }
+]

@@ -1,0 +1,23 @@
+[
+  {
+    "method": "HEAD",
+    "url": "https://www.zophar.net/download_file/12345",
+    "status": 200,
+    "finalUrl": "https://files.example.invalid/emu/sample-emu-1.0.zip",
+    "headers": {
+      "content-type": "application/zip",
+      "content-disposition": "attachment; filename=\"sample-emu-1.0.zip\"",
+      "content-length": "524288"
+    },
+    "text": ""
+  },
+  {
+    "method": "HEAD",
+    "url": "https://www.zophar.net/download_file/99999",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": ""
+  }
+]
