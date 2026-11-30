@@ -1,0 +1,53 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.storage-portal.com/api/external/v1/account",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"success\":true,\"data\":{\"accountType\":\"premium\",\"trafficleft\":466894644646,\"trafficmax\":1099511627776,\"trafficmax_daily\":64424509440,\"timeleft\":null,\"login_check_interval\":1800000}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.storage-portal.com/api/external/v1/hosts/grouped",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"success\":true,\"data\":{\"supportedhosts\":[{\"platform\":\"Example\",\"host\":\"example.com\",\"domains\":[\"example.com\",\"ex.example.com\"],\"maxChunks\":16,\"maxDownloads\":3,\"resumable\":true,\"currently_working\":true,\"trafficleft\":50000000000,\"trafficmax_daily\":200000000000},{\"platform\":\"Down\",\"host\":\"down.example\",\"domains\":[\"down.example\"],\"maxChunks\":1,\"maxDownloads\":1,\"resumable\":false,\"currently_working\":false,\"trafficleft\":0,\"trafficmax_daily\":0}],\"updated_at\":1710000000000}}"
+  },
+  {
+    "method": "POST",
+    "url": "https://www.storage-portal.com/api/external/v1/unrestrict",
+    "bodyContains": ["\"url\":\"https://example.com/file/AAAAAAAA\""],
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"success\":true,\"data\":{\"linkId\":\"AAAAAAAA\",\"download_ready\":true,\"remote_status\":\"done\",\"link\":\"https://download.example.invalid/dl/ABC123/sample-file.bin\",\"filename\":\"sample-file.bin\",\"filesize\":\"1048576\",\"hostDomain\":\"example.com\",\"maxchunks\":16,\"resumable\":true,\"poll_after_seconds\":2,\"reusedExisting\":false}}"
+  },
+  {
+    "method": "POST",
+    "url": "https://www.storage-portal.com/api/external/v1/unrestrict",
+    "bodyContains": ["\"url\":\"https://example.org/file/SLOW0001\""],
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"success\":true,\"data\":{\"linkId\":\"BBBBBBBB\",\"download_ready\":false,\"remote_status\":\"downloading\",\"link\":null,\"filename\":\"sample-file.bin\",\"filesize\":\"1048576\",\"hostDomain\":\"example.org\",\"maxchunks\":16,\"resumable\":true,\"poll_after_seconds\":2,\"reusedExisting\":false}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.storage-portal.com/api/external/v1/account",
+    "status": 401,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"success\":false,\"status\":1,\"msg\":\"Invalid API key\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.storage-portal.com/api/external/v1/hosts/grouped",
+    "status": 401,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"success\":false,\"status\":1,\"msg\":\"Invalid API key\"}"
+  },
+  {
+    "method": "POST",
+    "url": "https://www.storage-portal.com/api/external/v1/unrestrict",
+    "status": 401,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"success\":false,\"status\":1,\"msg\":\"Invalid API key\"}"
+  }
+]

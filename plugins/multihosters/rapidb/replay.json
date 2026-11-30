@@ -1,0 +1,62 @@
+[
+  {
+    "method": "POST",
+    "url": "https://rapidb.it/api/users/login",
+    "bodyContains": ["\"email\":\"sample-user\"", "\"password\":\"sample-pass\""],
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"access_token\":\"FAKETOKEN0000\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://rapidb.it/api/users/me",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"error\":0,\"created\":1700000000,\"level_id\":2,\"points\":549755813888,\"points_free_used\":0}"
+  },
+  {
+    "method": "GET",
+    "url": "https://rapidb.it/api/system/config",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"config_timestamp\":1735698908,\"levels\":[{\"id\":1,\"name\":\"Basic\",\"points_free_mb\":0,\"max_sim_downloads\":5},{\"id\":2,\"name\":\"Premium\",\"points_free_mb\":5120,\"max_sim_downloads\":20}],\"filehostings\":[{\"id\":1,\"name\":\"Example\",\"status\":1,\"status_reason\":null,\"domains\":[\"example.com\",\"ex.example.com\"]},{\"id\":2,\"name\":\"Down\",\"status\":-1,\"status_reason\":\"maintenance\",\"domains\":[\"down.example\"]}]}"
+  },
+  {
+    "method": "POST",
+    "url": "https://rapidb.it/api/services/downloadfile",
+    "bodyContains": ["\"url\":\"https://example.com/file/AAAAAAAA\""],
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"error\":0,\"file_id\":\"AAAAAAAA\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://rapidb.it/api/files?id=AAAAAAAA&sort=id&order=asc&offset=0&limit=1",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"error\":0,\"result\":[{\"id\":1,\"download_url\":\"https://download.example.invalid/dl/ABC123/sample-file.bin\",\"filename\":\"sample-file.bin\",\"download_percent\":100}]}"
+  },
+  {
+    "method": "POST",
+    "url": "https://rapidb.it/api/services/downloadfile",
+    "bodyContains": ["\"url\":\"https://example.org/file/SLOW0001\""],
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"error\":0,\"file_id\":\"BBBBBBBB\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://rapidb.it/api/files?id=BBBBBBBB&sort=id&order=asc&offset=0&limit=1",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"error\":0,\"result\":[{\"id\":2,\"download_url\":null,\"filename\":\"sample-file.bin\",\"download_percent\":42}]}"
+  },
+  {
+    "method": "POST",
+    "url": "https://rapidb.it/api/users/login",
+    "bodyContains": ["\"password\":\"BADPASS0000\""],
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"error\":101001,\"data\":[]}"
+  }
+]

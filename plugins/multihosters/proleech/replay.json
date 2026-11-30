@@ -1,0 +1,44 @@
+[
+  {
+    "method": "GET",
+    "url": "https://proleech.link/dl/debrid/deb_api.php?apiusername=sample-user&apikey=FAKEKEY0000&account=",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"premium\":\"true\",\"subscriptions_date\":\"2027-01-01\",\"used_today\":\"0 B\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://proleech.link/dl/debrid/deb_api.php?hosts",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "[\"example.com\",\"down.example / example.net\",\"ex.example.com\"]"
+  },
+  {
+    "method": "GET",
+    "url": "https://proleech.link/dl/debrid/deb_api.php?apiusername=sample-user&apikey=FAKEKEY0000&link=https%3A%2F%2Fexample.com%2Ffile%2FAAAAAAAA",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"error\":0,\"message\":\"OK\",\"hoster\":\"example.com\",\"link\":\"https://download.example.invalid/dl/ABC123/sample-file.bin\",\"size\":\"1.00 MB\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://proleech.link/dl/debrid/deb_api.php?apiusername=sample-user&apikey=FAKEKEY0000&link=https%3A%2F%2Fexample.net%2Ffile%2FDOWN0001",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"error\":7,\"message\":\"Error: Link Dead or Host Temporarily Down\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://proleech.link/dl/debrid/deb_api.php?apiusername=sample-user&apikey=BADKEY00000&account=",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"error\":-6,\"message\":\"Username or API key not found.\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://proleech.link/dl/debrid/deb_api.php?apiusername=sample-user&apikey=BADKEY00000&link=https%3A%2F%2Fexample.com%2Ffile%2FAAAAAAAA",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"error\":-6,\"message\":\"Username or API key not found.\"}"
+  }
+]

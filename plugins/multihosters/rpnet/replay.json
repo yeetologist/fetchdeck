@@ -1,0 +1,44 @@
+[
+  {
+    "method": "GET",
+    "url": "https://premium.rpnet.biz/client_api.php?username=sample-user&password=FAKEKEY0000&action=showAccountInformation",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"accountInfo\":{\"premiumExpiry\":1798761600,\"currentServer\":\"RPNETSERVER\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://premium.rpnet.biz/hostlist.php",
+    "status": 200,
+    "headers": { "content-type": "text/plain" },
+    "text": "example.com,ex.example.com,directlink,torrent"
+  },
+  {
+    "method": "GET",
+    "url": "https://premium.rpnet.biz/client_api.php?username=sample-user&password=FAKEKEY0000&action=generate&links=https%3A%2F%2Fexample.com%2Ffile%2FAAAAAAAA",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"downloads\":{\"generated\":\"https://download.example.invalid/dl/ABC123/sample-file.bin\",\"filename\":\"sample-file.bin\",\"max_connections\":1}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://premium.rpnet.biz/client_api.php?username=sample-user&password=FAKEKEY0000&action=generate&links=https%3A%2F%2Fexample.org%2Ffile%2FSLOW0001",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"downloads\":{\"id\":12345,\"max_connections\":1}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://premium.rpnet.biz/client_api.php?username=sample-user&password=BADKEY00000&action=showAccountInformation",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"error\":[\"Invalid authentication.\"]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://premium.rpnet.biz/client_api.php?username=sample-user&password=BADKEY00000&action=generate&links=https%3A%2F%2Fexample.com%2Ffile%2FAAAAAAAA",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"error\":[\"Invalid authentication.\"]}"
+  }
+]

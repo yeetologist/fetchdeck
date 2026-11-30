@@ -1101,6 +1101,249 @@ async fn pliko_unsupported_host_is_host_unavailable() {
     check_host_errors(&host, "pliko", "sample-pass", &[DOWN_URL]).await;
 }
 
+// Prembox takes the username and password on every call (POST form), so it keeps no session.
+#[tokio::test]
+async fn prembox_login_reports_premium_and_hosts() {
+    let host = multihost_host("prembox", replay("prembox/replay.json")).await;
+    let info = host
+        .login("prembox", "acc-1", &token("sample-pass"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(true));
+    assert_eq!(info.expires_at, Some(1_798_761_600_000));
+    assert_eq!(info.traffic_left_bytes, Some(1_073_741_824 + 536_870_912));
+    assert_eq!(info.session, None);
+    for domain in ["example.com", "ex.example.com"] {
+        assert!(info.hosts.contains(&domain.to_owned()), "{:?}", info.hosts);
+    }
+    // A switched-off host and a cloud-transfer-only host are not offered.
+    assert!(!info.hosts.contains(&"down.example".to_owned()));
+    assert!(!info.hosts.contains(&"queue.example".to_owned()));
+}
+
+#[tokio::test]
+async fn prembox_resolves_direct_download_link() {
+    let host = multihost_host("prembox", replay("prembox/replay.json")).await;
+    let resolved = host
+        .resolve_download_with("prembox", OK_URL, "acc-1", &token("sample-pass"))
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, DL_URL);
+    assert_eq!(resolved.filename, None);
+}
+
+#[tokio::test]
+async fn prembox_bad_password_is_invalid() {
+    let host = multihost_host("prembox", replay("prembox/replay.json")).await;
+    let info = host
+        .login("prembox", "acc-1", &token("BADPASS0000"))
+        .await
+        .expect("login");
+    assert!(!info.valid);
+    assert_eq!(
+        resolve_kind(&host, "prembox", "BADPASS0000", OK_URL).await,
+        AccountErrorKind::Invalid
+    );
+}
+
+#[tokio::test]
+async fn prembox_host_cannot_download_is_host_unavailable() {
+    let host = multihost_host("prembox", replay("prembox/replay.json")).await;
+    check_host_errors(&host, "prembox", "sample-pass", &[DOWN_URL]).await;
+}
+
+// RPNet wants the customer ID as username and the API key as password, both on every call.
+#[tokio::test]
+async fn rpnet_login_reports_premium_and_hosts() {
+    let host = multihost_host("rpnet", replay("rpnet/replay.json")).await;
+    check_login(&host, "rpnet", "FAKEKEY0000", Some(1_798_761_600_000)).await;
+    let info = host
+        .login("rpnet", "acc-1", &token("FAKEKEY0000"))
+        .await
+        .expect("login");
+    // Entries without a dot are their own extra services, not file hosters.
+    assert!(!info.hosts.contains(&"directlink".to_owned()));
+    assert!(!info.hosts.contains(&"torrent".to_owned()));
+}
+
+#[tokio::test]
+async fn rpnet_resolves_generated_link() {
+    let host = multihost_host("rpnet", replay("rpnet/replay.json")).await;
+    let resolved = host
+        .resolve_download_with("rpnet", OK_URL, "acc-1", &token("FAKEKEY0000"))
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, DL_URL);
+    assert_eq!(resolved.filename.as_deref(), Some("sample-file.bin"));
+}
+
+#[tokio::test]
+async fn rpnet_bad_key_is_invalid() {
+    let host = multihost_host("rpnet", replay("rpnet/replay.json")).await;
+    check_bad_key(&host, "rpnet", "BADKEY00000").await;
+}
+
+#[tokio::test]
+async fn rpnet_queue_only_download_is_host_unavailable() {
+    let host = multihost_host("rpnet", replay("rpnet/replay.json")).await;
+    check_host_errors(&host, "rpnet", "FAKEKEY0000", &[SLOW_URL]).await;
+}
+
+// Proleech wants the API username and the API key, both on every call.
+#[tokio::test]
+async fn proleech_login_reports_premium_and_hosts() {
+    let host = multihost_host("proleech", replay("proleech/replay.json")).await;
+    check_login(&host, "proleech", "FAKEKEY0000", None).await;
+    let info = host
+        .login("proleech", "acc-1", &token("FAKEKEY0000"))
+        .await
+        .expect("login");
+    // An entry can list several domains of one hoster, separated by " / ".
+    assert!(
+        info.hosts.contains(&"example.net".to_owned()),
+        "{:?}",
+        info.hosts
+    );
+}
+
+#[tokio::test]
+async fn proleech_resolves_generated_link() {
+    let host = multihost_host("proleech", replay("proleech/replay.json")).await;
+    let resolved = host
+        .resolve_download_with("proleech", OK_URL, "acc-1", &token("FAKEKEY0000"))
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, DL_URL);
+    assert_eq!(resolved.filename, None);
+}
+
+#[tokio::test]
+async fn proleech_bad_key_is_invalid() {
+    let host = multihost_host("proleech", replay("proleech/replay.json")).await;
+    check_bad_key(&host, "proleech", "BADKEY00000").await;
+}
+
+#[tokio::test]
+async fn proleech_host_temporarily_down_is_host_unavailable() {
+    let host = multihost_host("proleech", replay("proleech/replay.json")).await;
+    check_host_errors(&host, "proleech", "FAKEKEY0000", &[DOWN_URL]).await;
+}
+
+// The Storage Portal key is a bearer header, so the 401 answers are the bad-key fixture.
+#[tokio::test]
+async fn storageportal_login_reports_premium_and_hosts() {
+    let host = by_status("storageportal", false).await;
+    let info = host
+        .login("storageportal", "acc-1", &token("FAKEKEY0000"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(true));
+    assert_eq!(info.traffic_left_bytes, Some(466_894_644_646));
+    assert_eq!(info.session, None);
+    for domain in ["example.com", "ex.example.com"] {
+        assert!(info.hosts.contains(&domain.to_owned()), "{:?}", info.hosts);
+    }
+    // A host flagged as not currently working is not offered.
+    assert!(!info.hosts.contains(&"down.example".to_owned()));
+}
+
+#[tokio::test]
+async fn storageportal_resolves_ready_link() {
+    let host = by_status("storageportal", false).await;
+    let resolved = host
+        .resolve_download_with("storageportal", OK_URL, "acc-1", &token("FAKEKEY0000"))
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, DL_URL);
+    assert_eq!(resolved.filename.as_deref(), Some("sample-file.bin"));
+}
+
+#[tokio::test]
+async fn storageportal_bad_key_is_invalid() {
+    let host = by_status("storageportal", true).await;
+    check_bad_key(&host, "storageportal", "BADKEY00000").await;
+}
+
+#[tokio::test]
+async fn storageportal_pending_transfer_is_host_unavailable() {
+    let host = by_status("storageportal", false).await;
+    check_host_errors(&host, "storageportal", "FAKEKEY0000", &[SLOW_URL]).await;
+}
+
+// Rapidb.it logs in with e-mail + password, returns an access token and keeps it as the session.
+#[tokio::test]
+async fn rapidb_login_reports_premium_and_hosts() {
+    let host = multihost_host("rapidb", replay("rapidb/replay.json")).await;
+    let info = host
+        .login("rapidb", "acc-1", &token("sample-pass"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(true));
+    assert_eq!(
+        info.traffic_left_bytes,
+        Some(549_755_813_888 + 5_120_000_000)
+    );
+    assert_eq!(info.session.as_deref(), Some("FAKETOKEN0000"));
+    for domain in ["example.com", "ex.example.com"] {
+        assert!(info.hosts.contains(&domain.to_owned()), "{:?}", info.hosts);
+    }
+    // A host the service reports as switched off is not offered.
+    assert!(!info.hosts.contains(&"down.example".to_owned()));
+}
+
+#[tokio::test]
+async fn rapidb_resolves_finished_transfer() {
+    let host = multihost_host("rapidb", replay("rapidb/replay.json")).await;
+    let resolved = host
+        .resolve_download_with("rapidb", OK_URL, "acc-1", &token("sample-pass"))
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, DL_URL);
+    assert_eq!(resolved.filename.as_deref(), Some("sample-file.bin"));
+}
+
+#[tokio::test]
+async fn rapidb_bad_password_is_invalid() {
+    let host = multihost_host("rapidb", replay("rapidb/replay.json")).await;
+    let info = host
+        .login("rapidb", "acc-1", &token("BADPASS0000"))
+        .await
+        .expect("login");
+    assert!(!info.valid);
+    assert_eq!(
+        resolve_kind(&host, "rapidb", "BADPASS0000", OK_URL).await,
+        AccountErrorKind::Invalid
+    );
+}
+
+#[tokio::test]
+async fn rapidb_unfinished_transfer_is_host_unavailable() {
+    let host = multihost_host("rapidb", replay("rapidb/replay.json")).await;
+    check_host_errors(&host, "rapidb", "sample-pass", &[SLOW_URL]).await;
+}
+
+/// A stored session must resolve without any login request (only the two download calls are kept).
+#[tokio::test]
+async fn rapidb_stored_session_skips_login() {
+    let host = only("rapidb", |r| {
+        r.url.contains("/services/downloadfile") || r.url.contains("/files?id=AAAAAAAA")
+    })
+    .await;
+    let creds = Credentials {
+        username: "sample-user".to_owned(),
+        password: "sample-pass".to_owned(),
+        session: Some("FAKETOKEN0000".to_owned()),
+    };
+    let resolved = host
+        .resolve_download_with("rapidb", OK_URL, "acc-1", &creds)
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, DL_URL);
+}
+
 /// A stored session must resolve without any login request (the replay has only `download.php`).
 #[tokio::test]
 async fn pliko_stored_session_skips_login() {

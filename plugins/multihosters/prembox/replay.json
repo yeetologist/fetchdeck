@@ -1,0 +1,62 @@
+[
+  {
+    "method": "POST",
+    "url": "https://prembox.com/uapi/login",
+    "bodyContains": ["login=sample-user", "pass=sample-pass"],
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"success\":true,\"data\":{\"accountType\":\"premium\",\"traffic\":{\"standard\":{\"left\":1073741824,\"expireTstamp\":1798761600},\"daily\":{\"left\":536870912,\"expireTstamp\":1796169600}}}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://prembox.com/uapi/supportedHosts",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"success\":true,\"data\":[{\"host\":\"example.com\",\"maxChunks\":3,\"resumable\":true,\"maxDownloads\":7,\"tmpTurnedOff\":\"1\",\"serverOnly\":\"0\"},{\"host\":\"ex.example.com\",\"maxChunks\":1,\"resumable\":false,\"maxDownloads\":7,\"tmpTurnedOff\":\"1\",\"serverOnly\":\"0\"},{\"host\":\"down.example\",\"maxChunks\":1,\"resumable\":false,\"maxDownloads\":7,\"tmpTurnedOff\":\"0\",\"serverOnly\":\"0\"},{\"host\":\"queue.example\",\"maxChunks\":1,\"resumable\":false,\"maxDownloads\":7,\"tmpTurnedOff\":\"1\",\"serverOnly\":\"1\"}]}"
+  },
+  {
+    "method": "POST",
+    "url": "https://prembox.com/uapi/downloadLink",
+    "bodyContains": [
+      "login=sample-user",
+      "pass=sample-pass",
+      "url=https%3A%2F%2Fexample.com%2Ffile%2FAAAAAAAA",
+      "directDownload=1"
+    ],
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"success\":true,\"downloadLink\":\"https://download.example.invalid/dl/ABC123/sample-file.bin\"}"
+  },
+  {
+    "method": "POST",
+    "url": "https://prembox.com/uapi/downloadLink",
+    "bodyContains": [
+      "login=sample-user",
+      "pass=sample-pass",
+      "url=https%3A%2F%2Fexample.net%2Ffile%2FDOWN0001"
+    ],
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"success\":false,\"error\":\"notPossibleToDownload\",\"errorDescr\":[\"Cannot download this file with this account at the moment\"]}"
+  },
+  {
+    "method": "POST",
+    "url": "https://prembox.com/uapi/login",
+    "bodyContains": ["login=sample-user", "pass=BADPASS0000"],
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"success\":false,\"error\":\"loginFailed\"}"
+  },
+  {
+    "method": "POST",
+    "url": "https://prembox.com/uapi/downloadLink",
+    "bodyContains": [
+      "login=sample-user",
+      "pass=BADPASS0000",
+      "url=https%3A%2F%2Fexample.com%2Ffile%2FAAAAAAAA"
+    ],
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"success\":false,\"error\":\"loginFailed\"}"
+  }
+]
