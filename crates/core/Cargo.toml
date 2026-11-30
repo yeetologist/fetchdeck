@@ -19,6 +19,7 @@ crc32fast.workspace = true
 ctr.workspace = true
 digest.workspace = true
 ecb.workspace = true
+ed25519-dalek.workspace = true
 fetchdeck-plugin-rt = { version = "0.1.0", path = "../plugin-rt" }
 futures-util.workspace = true
 getrandom = "0.3"

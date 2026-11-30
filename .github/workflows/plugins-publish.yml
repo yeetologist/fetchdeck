@@ -39,8 +39,8 @@ jobs:
         run: |
           mkdir -p _site/plugins
           cp plugins/dist/index.json plugins/dist/index.json.sig plugins/dist/*.js _site/plugins/
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
       - id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

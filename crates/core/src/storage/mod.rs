@@ -104,6 +104,10 @@ const fn default_captcha_timeout() -> u64 {
     300
 }
 
+const fn default_true() -> bool {
+    true
+}
+
 /// Persisted application configuration (ADR-007, ADR-014, ADR-015, ADR-019, ADR-022).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AppConfig {
@@ -119,6 +123,9 @@ pub struct AppConfig {
     pub api_bind: Option<std::net::SocketAddr>,
     #[serde(default = "default_captcha_timeout")]
     pub captcha_timeout_secs: u64,
+    /// Silent signed plugin-channel updates (ADR-029).
+    #[serde(default = "default_true")]
+    pub plugin_auto_update: bool,
 }
 
 impl Default for AppConfig {
@@ -134,6 +141,7 @@ impl Default for AppConfig {
             dlc_key_service_url: None,
             api_bind: None,
             captcha_timeout_secs: default_captcha_timeout(),
+            plugin_auto_update: true,
         }
     }
 }

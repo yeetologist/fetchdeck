@@ -817,6 +817,12 @@ impl QuickJsHost {
         host
     }
 
+    /// Directory the host loads bundles from.
+    #[must_use]
+    pub fn dir(&self) -> &Path {
+        &self.dir
+    }
+
     /// Installs or replaces the async CAPTCHA solver used by `ctx.captcha.solve`.
     pub fn set_captcha_solver(&self, solver: CaptchaSolver) {
         if let Ok(mut slot) = self.captcha.write() {

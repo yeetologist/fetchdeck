@@ -37,10 +37,12 @@ use crate::storage::{
     AccountStatus, AccountView, AppConfig, DownloadItemRecord, DownloadPackageRecord,
     DownloadStatus, QueueStore, StagedLinkRecord, StorageError,
 };
+use crate::updater::{PluginChannel, UpdateError, UpdateReport};
 
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(250);
 const STATS_INTERVAL: Duration = Duration::from_secs(1);
 const CLIPBOARD_POLL: Duration = Duration::from_secs(1);
+const PLUGIN_UPDATE_INTERVAL: Duration = Duration::from_hours(6);
 const EVENT_CAPACITY: usize = 1024;
 const FALLBACK_FILENAME: &str = "download.bin";
 
@@ -52,6 +54,8 @@ pub enum CoreError {
     Download(#[from] DownloadError),
     #[error(transparent)]
     LinkGrabber(#[from] LinkGrabberError),
+    #[error(transparent)]
+    Update(#[from] UpdateError),
     #[error("invalid input: {0}")]
     InvalidInput(String),
     #[error("not found: {0}")]
@@ -138,6 +142,7 @@ struct LocalCore {
     logged_in_accounts: Mutex<HashSet<String>>,
     /// Pending CAPTCHA requests waiting for a UI or API client answer (ADR-022).
     captchas: std::sync::Mutex<HashMap<String, PendingCaptcha>>,
+    plugin_channel: std::sync::Mutex<PluginChannel>,
 }
 
 #[derive(Default)]
@@ -204,6 +209,7 @@ impl CoreClient {
             clipboard,
             logged_in_accounts: Mutex::new(HashSet::new()),
             captchas: std::sync::Mutex::new(HashMap::new()),
+            plugin_channel: std::sync::Mutex::new(PluginChannel::production()?),
         });
         if let Some(host) = &inner.plugins {
             let weak = Arc::downgrade(&inner);
@@ -597,6 +603,61 @@ impl CoreClient {
                 }
             }
             watcher.abort();
+        })
+    }
+
+    /// Points plugin updates at another signed channel (tests, mirrors). No-op for a remote core.
+    pub fn set_plugin_channel(&self, channel: PluginChannel) {
+        if let Inner::Local(local) = &self.inner {
+            *local
+                .plugin_channel
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner) = channel;
+        }
+    }
+
+    /// Updates the plugin host's directory from the signed channel, then reloads it (ADR-029).
+    pub async fn update_plugins(&self) -> Result<UpdateReport, CoreError> {
+        let core = match &self.inner {
+            Inner::Remote(_) => {
+                return Err(CoreError::Remote(
+                    "plugin updates on a remote core are not supported yet".to_owned(),
+                ));
+            }
+            Inner::Local(local) => local,
+        };
+        let host = core
+            .plugins
+            .as_ref()
+            .ok_or_else(|| CoreError::InvalidInput("no plugin host is configured".to_owned()))?;
+        let channel = core
+            .plugin_channel
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone();
+        let report =
+            crate::updater::update_plugins(core.engine.client(), &channel, host.dir()).await?;
+        host.reload().await;
+        Ok(report)
+    }
+
+    /// Updates plugins now and every 6 hours while `plugin_auto_update` is on.
+    #[must_use]
+    pub fn spawn_plugin_updater(&self) -> tokio::task::JoinHandle<()> {
+        let client = self.clone();
+        tokio::spawn(async move {
+            let mut tick = tokio::time::interval(PLUGIN_UPDATE_INTERVAL);
+            tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+            loop {
+                tick.tick().await;
+                if !client.config().await.plugin_auto_update {
+                    continue;
+                }
+                match client.update_plugins().await {
+                    Ok(report) => tracing::info!(?report, "plugins updated"),
+                    Err(err) => tracing::warn!(%err, "plugin update failed"),
+                }
+            }
         })
     }
 

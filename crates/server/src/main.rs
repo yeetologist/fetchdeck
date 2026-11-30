@@ -68,20 +68,17 @@ async fn open_core(data: &Path) -> Result<CoreClient, BoxError> {
     tokio::fs::create_dir_all(data).await?;
     let store = QueueStore::open_local(&data.join("fetchdeck.db")).await?;
     let plugin_dir = data.join("plugins");
-    let plugins = if plugin_dir.is_dir() {
-        let host = Arc::new(QuickJsHost::new(plugin_dir, HostConfig::default()).await);
-        drop(host.watch());
-        Some(host)
-    } else {
-        None
-    };
-    let core = CoreClient::new(store, plugins).await?;
+    tokio::fs::create_dir_all(&plugin_dir).await?;
+    let host = Arc::new(QuickJsHost::new(plugin_dir, HostConfig::default()).await);
+    drop(host.watch());
+    let core = CoreClient::new(store, Some(host)).await?;
     let mut config = core.config().await;
     if config.default_download_dir == AppConfig::default().default_download_dir {
         let dir = dirs::download_dir().unwrap_or_else(|| data.join("downloads"));
         config.default_download_dir = dir.display().to_string();
         core.update_config(config).await?;
     }
+    drop(core.spawn_plugin_updater());
     Ok(core)
 }
 
