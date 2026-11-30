@@ -273,6 +273,7 @@ fn old_config_without_hidden_columns_hides_priority() {
     map.remove("folder_watch_enabled");
     map.remove("folder_watch_dir");
     map.remove("hoster_rules");
+    map.remove("schedule");
     let config: AppConfig = serde_json::from_value(json).expect("old config loads");
     assert_eq!(config.hidden_download_columns, ["Priority"]);
     assert_eq!(config.hidden_grabber_columns, ["Priority"]);
@@ -280,6 +281,7 @@ fn old_config_without_hidden_columns_hides_priority() {
     assert!(!config.folder_watch_enabled);
     assert_eq!(config.folder_watch_dir, None);
     assert!(config.hoster_rules.is_empty(), "old config has no rules");
+    assert!(config.schedule.is_empty(), "old config has no schedule");
 }
 
 #[tokio::test]

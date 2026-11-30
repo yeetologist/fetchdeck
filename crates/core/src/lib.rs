@@ -7,5 +7,6 @@ pub mod extract;
 mod folderwatch;
 pub mod hosterrules;
 pub mod linkgrabber;
+pub mod scheduler;
 pub mod storage;
 pub mod updater;

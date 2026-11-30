@@ -10,6 +10,7 @@ use crate::checksum::ChecksumSpec;
 use crate::engine::byte_map::ByteRangeSnapshot;
 use crate::hosterrules::HosterRule;
 use crate::linkgrabber::GrabbedLink;
+use crate::scheduler::ScheduleEntry;
 pub use accounts::{AccountStatus, AccountView};
 
 #[derive(Debug, Error)]
@@ -153,6 +154,9 @@ pub struct AppConfig {
     /// Per-domain chunk and parallel-download limits (ADR-032).
     #[serde(default)]
     pub hoster_rules: Vec<HosterRule>,
+    /// Timed start, pause and speed-limit actions (ADR-032).
+    #[serde(default)]
+    pub schedule: Vec<ScheduleEntry>,
 }
 
 impl Default for AppConfig {
@@ -176,6 +180,7 @@ impl Default for AppConfig {
             folder_watch_enabled: false,
             folder_watch_dir: None,
             hoster_rules: Vec::new(),
+            schedule: Vec::new(),
         }
     }
 }

@@ -11,6 +11,7 @@ use fetchdeck_core::engine::byte_map::ByteRangeSnapshot;
 use fetchdeck_core::hosterrules::{format_hoster_rules, parse_hoster_rules};
 use fetchdeck_core::linkgrabber::Availability;
 use fetchdeck_core::linkgrabber::naming::FileType;
+use fetchdeck_core::scheduler::{format_schedule, parse_schedule};
 use fetchdeck_core::storage::{
     AccountView, AppConfig, CollisionPolicy, DownloadStatus, StagedLinkRecord,
 };
@@ -1518,6 +1519,7 @@ pub struct SettingsForm {
     pub folder_watch_enabled: bool,
     pub folder_watch_dir: String,
     pub hoster_rules: String,
+    pub schedule: String,
     pub api_enabled: bool,
     pub api_bind: String,
     mode: ConnectionMode,
@@ -1538,6 +1540,7 @@ impl SettingsForm {
             folder_watch_enabled: config.folder_watch_enabled,
             folder_watch_dir: config.folder_watch_dir.clone().unwrap_or_default(),
             hoster_rules: format_hoster_rules(&config.hoster_rules),
+            schedule: format_schedule(&config.schedule),
             api_enabled: config.api_bind.is_some(),
             api_bind: config
                 .api_bind
@@ -1598,6 +1601,7 @@ impl SettingsForm {
         };
         fresh.hoster_rules =
             parse_hoster_rules(&self.hoster_rules).map_err(|e| format!("Hoster rules: {e}"))?;
+        fresh.schedule = parse_schedule(&self.schedule).map_err(|e| format!("Scheduler: {e}"))?;
         if matches!(self.mode, ConnectionMode::Local) {
             fresh.api_bind = if self.api_enabled {
                 let raw = self.api_bind.trim();
@@ -2093,6 +2097,7 @@ mod tests {
         form.folder_watch_dir = " D:/Watch ".into();
         form.hoster_rules =
             "example.com chunks=1 parallel=2\n# comment\nfiles.example.com parallel=1".into();
+        form.schedule = "09:00 weekdays start\n17:30 daily speed=500k".into();
         let merged = form.merge(fresh.clone()).expect("valid form");
         assert_eq!(merged.default_download_dir, "D:/Media");
         assert_eq!(merged.max_concurrent_downloads, 3);
@@ -2107,6 +2112,11 @@ mod tests {
         assert_eq!(
             SettingsForm::from_config(&merged).hoster_rules,
             "example.com chunks=1 parallel=2\nfiles.example.com parallel=1"
+        );
+        assert_eq!(merged.schedule.len(), 2);
+        assert_eq!(
+            SettingsForm::from_config(&merged).schedule,
+            "09:00 weekdays start\n17:30 daily speed=500k"
         );
         assert!(!merged.extraction.smart_subfolder);
         assert_eq!(SettingsForm::from_config(&merged).passwords, "one\ntwo");
@@ -2131,6 +2141,13 @@ mod tests {
         assert_eq!(
             bad.merge(fresh.clone()).expect_err("bad rule"),
             "Hoster rules: line 1: chunks must be a number ≥ 1"
+        );
+
+        let mut bad = SettingsForm::from_config(&fresh);
+        bad.schedule = "09:00 start\n25:00 pause".into();
+        assert_eq!(
+            bad.merge(fresh.clone()).expect_err("bad schedule"),
+            "Scheduler: line 2: invalid time '25:00'"
         );
     }
 

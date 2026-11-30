@@ -265,7 +265,7 @@ impl CoreClient {
             }));
         }
         inner.refresh_covered().await;
-        spawn_scheduler(Arc::downgrade(&inner), Arc::clone(&inner.wake));
+        spawn_queue_loop(Arc::downgrade(&inner), Arc::clone(&inner.wake));
         spawn_stats(Arc::downgrade(&inner));
         Ok(Self {
             inner: Inner::Local(inner),
@@ -830,6 +830,16 @@ impl CoreClient {
         spawn_folder_watch_task(self.clone(), default_dir, local.folder_watch.subscribe())
     }
 
+    /// Starts the timed scheduler (follows `schedule`). Local cores only; a remote core returns a
+    /// finished no-op task because the daemon owns its own scheduler.
+    #[must_use]
+    pub fn spawn_scheduler(&self) -> tokio::task::JoinHandle<()> {
+        let Inner::Local(_) = &self.inner else {
+            return tokio::spawn(async {});
+        };
+        crate::scheduler::spawn(self.clone())
+    }
+
     /// Points plugin updates at another signed channel (tests, mirrors). No-op for a remote core.
     pub fn set_plugin_channel(&self, channel: PluginChannel) {
         if let Inner::Local(local) = &self.inner {
@@ -993,7 +1003,7 @@ async fn recover(store: &QueueStore) -> Result<Vec<String>, StorageError> {
     Ok(urls)
 }
 
-fn spawn_scheduler(core: Weak<LocalCore>, wake: Arc<Notify>) {
+fn spawn_queue_loop(core: Weak<LocalCore>, wake: Arc<Notify>) {
     tokio::spawn(async move {
         loop {
             wake.notified().await;
