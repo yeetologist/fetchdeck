@@ -718,3 +718,157 @@ async fn fakirdebrid_unsupported_host_is_host_unavailable() {
     let host = multihost_host("fakirdebrid", replay("fakirdebrid/replay.json")).await;
     check_host_errors(&host, "fakirdebrid", "FAKEKEY0000", &[DOWN_URL]).await;
 }
+
+// GeT24 takes the e-mail plus a client-side SHA-256 of the password on every call, so it keeps no session.
+fn get24(password: &str) -> Credentials {
+    Credentials {
+        username: "sample@example.invalid".to_owned(),
+        password: password.to_owned(),
+        session: None,
+    }
+}
+
+#[tokio::test]
+async fn get24_login_reports_premium_and_hosts() {
+    let host = multihost_host("get24", replay("get24/replay.json")).await;
+    let info = host
+        .login("get24", "acc-1", &get24("sample-pass"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(true));
+    assert_eq!(info.expires_at, Some(1_798_761_600_000));
+    assert_eq!(info.traffic_left_bytes, Some(50 * 1024 * 1024 * 1024));
+    for domain in ["example.com", "example.net"] {
+        assert!(info.hosts.contains(&domain.to_owned()), "{:?}", info.hosts);
+    }
+    assert_eq!(info.session, None);
+}
+
+#[tokio::test]
+async fn get24_resolves_generated_link() {
+    let host = multihost_host("get24", replay("get24/replay.json")).await;
+    let resolved = host
+        .resolve_download_with("get24", OK_URL, "acc-1", &get24("sample-pass"))
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, DL_URL);
+    assert_eq!(resolved.filename, None);
+}
+
+#[tokio::test]
+async fn get24_bad_password_is_invalid() {
+    let host = only("get24", |r| r.text.contains("invalid credentials")).await;
+    let info = host
+        .login("get24", "acc-1", &get24("BADPASS0000"))
+        .await
+        .expect("login");
+    assert!(!info.valid);
+    let err = host
+        .resolve_download_with("get24", OK_URL, "acc-1", &get24("BADPASS0000"))
+        .await;
+    assert!(
+        matches!(
+            err,
+            Err(PluginError::Account {
+                kind: AccountErrorKind::Invalid,
+                ..
+            })
+        ),
+        "{err:?}"
+    );
+}
+
+#[tokio::test]
+async fn get24_host_disabled_is_host_unavailable() {
+    let host = multihost_host("get24", replay("get24/replay.json")).await;
+    let err = host
+        .resolve_download_with("get24", DOWN_URL, "acc-1", &get24("sample-pass"))
+        .await;
+    assert!(
+        matches!(
+            err,
+            Err(PluginError::Account {
+                kind: AccountErrorKind::HostUnavailable,
+                ..
+            })
+        ),
+        "{err:?}"
+    );
+}
+
+// Links VIP logs in with an e-mail form POST and keeps the login cookies as its session.
+fn linksvip(password: &str) -> Credentials {
+    Credentials {
+        username: "sample-user".to_owned(),
+        password: password.to_owned(),
+        session: None,
+    }
+}
+
+#[tokio::test]
+async fn linksvip_login_reports_premium_and_hosts() {
+    let host = multihost_host("linksvip", replay("linksvip/replay.json")).await;
+    let info = host
+        .login("linksvip", "acc-1", &linksvip("sample-pass"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(true));
+    assert_eq!(info.expires_at, Some(1_798_761_600_000));
+    assert_eq!(info.session.as_deref(), Some("PHPSESSID=FAKETOKEN0000"));
+    for domain in ["example.com", "example.net"] {
+        assert!(info.hosts.contains(&domain.to_owned()), "{:?}", info.hosts);
+    }
+    assert!(!info.hosts.contains(&"down.example".to_owned()));
+}
+
+#[tokio::test]
+async fn linksvip_resolves_generated_link() {
+    let host = multihost_host("linksvip", replay("linksvip/replay.json")).await;
+    let resolved = host
+        .resolve_download_with("linksvip", OK_URL, "acc-1", &linksvip("sample-pass"))
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, DL_URL);
+    assert_eq!(resolved.filename, None);
+}
+
+#[tokio::test]
+async fn linksvip_bad_password_is_invalid() {
+    let host = multihost_host("linksvip", replay("linksvip/replay.json")).await;
+    let info = host
+        .login("linksvip", "acc-1", &linksvip("BADPASS0000"))
+        .await
+        .expect("login");
+    assert!(!info.valid);
+    let err = host
+        .resolve_download_with("linksvip", OK_URL, "acc-1", &linksvip("BADPASS0000"))
+        .await;
+    assert!(
+        matches!(
+            err,
+            Err(PluginError::Account {
+                kind: AccountErrorKind::Invalid,
+                ..
+            })
+        ),
+        "{err:?}"
+    );
+}
+
+/// A stored session must resolve without any login request (the replay has only `GetLinkFs`).
+#[tokio::test]
+async fn linksvip_stored_session_skips_login() {
+    let host = only("linksvip", |r| r.url.contains("/GetLinkFs")).await;
+    let creds = Credentials {
+        username: "sample-user".to_owned(),
+        password: "sample-pass".to_owned(),
+        session: Some("PHPSESSID=FAKETOKEN0000".to_owned()),
+    };
+    let resolved = host
+        .resolve_download_with("linksvip", OK_URL, "acc-1", &creds)
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, DL_URL);
+}

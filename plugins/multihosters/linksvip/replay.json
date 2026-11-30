@@ -1,0 +1,60 @@
+[
+  {
+    "method": "POST",
+    "url": "https://linksvip.net/login/",
+    "bodyContains": ["auto_login=checked", "u=sample-user", "p=sample-pass"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "set-cookie": "PHPSESSID=FAKETOKEN0000; Path=/; Secure; HttpOnly"
+    },
+    "text": "{\"status\":\"1\",\"message\":\"ok\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://linksvip.net/login/logined.php",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><a href=\"/login/logout.php\">Logout</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://linksvip.net/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><span class=\"badge badge-danger\">Premium</span><p>Hạn dùng <span class=\"text-danger\">01/01/2027 07:00 AM</span></p><a href=\"/login/logout.php\">Logout</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://linksvip.net/host-support.html",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><table class=\"table-striped\"><tbody><tr><td><strong>example.com</strong></td><td><center><span class=\"policy_02\"></span></center></td><td><center><span class=\"policy_02\"></span></center></td><td><center><span class=\"policy_02\"></span></center></td></tr><tr><td><strong>example.net</strong></td><td><center><span class=\"policy_01\"></span></center></td><td><center><span class=\"policy_02\"></span></center></td><td><center><span class=\"policy_02\"></span></center></td></tr><tr><td><strong>down.example</strong></td><td><center><span class=\"policy_01\"></span></center></td><td><center><span class=\"policy_01\"></span></center></td><td><center><span class=\"policy_01\"></span></center></td></tr></tbody></table></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://linksvip.net/GetLinkFs",
+    "bodyContains": ["link=https%3A%2F%2Fexample.com%2Ffile%2FAAAAAAAA"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"linkvip\":\"https://download.example.invalid/dl/ABC123/sample-file.bin\"}"
+  },
+  {
+    "method": "POST",
+    "url": "https://linksvip.net/login/",
+    "bodyContains": ["p=BADPASS0000"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":\"0\",\"message\":\"Sai tên đăng nhập hoặc mật khẩu\"}"
+  }
+]

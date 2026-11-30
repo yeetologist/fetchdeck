@@ -1,0 +1,73 @@
+[
+  {
+    "method": "POST",
+    "url": "https://get24.org/api/login",
+    "bodyContains": [
+      "email=sample%40example.invalid",
+      "passwd_sha256=844ff779fe1ecc6e6ad40e85ec3a10a12bf9e1bd8baa476fa802c787db19dc04"
+    ],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"ok\":true,\"plan\":\"premium\",\"date_expire\":\"2027-01-01 00:00:00\",\"transfer_left_gib\":50,\"transfer_max_gib\":100}"
+  },
+  {
+    "method": "GET",
+    "url": "https://get24.org/api/hosts/enabled",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "[\"example.com\",\"example.net\",\"down.example\"]"
+  },
+  {
+    "method": "POST",
+    "url": "https://get24.org/api/debrid/geturl",
+    "bodyContains": [
+      "email=sample%40example.invalid",
+      "passwd_sha256=844ff779fe1ecc6e6ad40e85ec3a10a12bf9e1bd8baa476fa802c787db19dc04",
+      "link=https%3A%2F%2Fexample.com%2Ffile%2FAAAAAAAA"
+    ],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"ok\":true,\"url\":\"https://download.example.invalid/dl/ABC123/sample-file.bin\",\"max_chunks\":4}"
+  },
+  {
+    "method": "POST",
+    "url": "https://get24.org/api/login",
+    "bodyContains": [
+      "passwd_sha256=4860bf522b18fb9dadfcc86ddaaac8133d48790e3f09bbc38e4347bee0799938"
+    ],
+    "status": 403,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"ok\":false,\"reason\":\"invalid credentials\"}"
+  },
+  {
+    "method": "POST",
+    "url": "https://get24.org/api/debrid/geturl",
+    "bodyContains": [
+      "passwd_sha256=4860bf522b18fb9dadfcc86ddaaac8133d48790e3f09bbc38e4347bee0799938",
+      "link=https%3A%2F%2Fexample.com%2Ffile%2FAAAAAAAA"
+    ],
+    "status": 403,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"ok\":false,\"reason\":\"invalid credentials\"}"
+  },
+  {
+    "method": "POST",
+    "url": "https://get24.org/api/debrid/geturl",
+    "bodyContains": ["link=https%3A%2F%2Fexample.net%2Ffile%2FDOWN0001"],
+    "status": 403,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"ok\":false,\"reason\":\"host disabled\"}"
+  }
+]
