@@ -1520,6 +1520,7 @@ pub struct SettingsForm {
     pub folder_watch_dir: String,
     pub hoster_rules: String,
     pub schedule: String,
+    pub keep_awake_while_downloading: bool,
     pub api_enabled: bool,
     pub api_bind: String,
     mode: ConnectionMode,
@@ -1541,6 +1542,7 @@ impl SettingsForm {
             folder_watch_dir: config.folder_watch_dir.clone().unwrap_or_default(),
             hoster_rules: format_hoster_rules(&config.hoster_rules),
             schedule: format_schedule(&config.schedule),
+            keep_awake_while_downloading: config.keep_awake_while_downloading,
             api_enabled: config.api_bind.is_some(),
             api_bind: config
                 .api_bind
@@ -1602,6 +1604,7 @@ impl SettingsForm {
         fresh.hoster_rules =
             parse_hoster_rules(&self.hoster_rules).map_err(|e| format!("Hoster rules: {e}"))?;
         fresh.schedule = parse_schedule(&self.schedule).map_err(|e| format!("Scheduler: {e}"))?;
+        fresh.keep_awake_while_downloading = self.keep_awake_while_downloading;
         if matches!(self.mode, ConnectionMode::Local) {
             fresh.api_bind = if self.api_enabled {
                 let raw = self.api_bind.trim();
@@ -2098,6 +2101,7 @@ mod tests {
         form.hoster_rules =
             "example.com chunks=1 parallel=2\n# comment\nfiles.example.com parallel=1".into();
         form.schedule = "09:00 weekdays start\n17:30 daily speed=500k".into();
+        form.keep_awake_while_downloading = false;
         let merged = form.merge(fresh.clone()).expect("valid form");
         assert_eq!(merged.default_download_dir, "D:/Media");
         assert_eq!(merged.max_concurrent_downloads, 3);
@@ -2121,6 +2125,10 @@ mod tests {
         assert!(!merged.extraction.smart_subfolder);
         assert_eq!(SettingsForm::from_config(&merged).passwords, "one\ntwo");
         assert!(!SettingsForm::from_config(&merged).clicknload_enabled);
+        assert!(
+            !SettingsForm::from_config(&merged).keep_awake_while_downloading,
+            "the keep-awake checkbox round-trips"
+        );
         assert!(SettingsForm::from_config(&merged).folder_watch_enabled);
         assert_eq!(
             SettingsForm::from_config(&merged).folder_watch_dir,

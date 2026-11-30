@@ -4,7 +4,7 @@ mod remote;
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Weak};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -36,6 +36,7 @@ use crate::linkgrabber::service::{
     IngestReport, LinkGrabberError, LinkGrabberService, is_html, spawn_clipboard_watcher,
 };
 use crate::linkgrabber::{CoveredDomains, domain_covers};
+use crate::power;
 use crate::storage::{
     AccountStatus, AccountView, AppConfig, DownloadItemRecord, DownloadPackageRecord,
     DownloadStatus, QueueStore, StagedLinkRecord, StorageError,
@@ -173,7 +174,21 @@ struct LocalCore {
     plugin_auto: watch::Sender<bool>,
     /// Held for a whole update run so the timer and "Check now" never write the dir together.
     plugin_update_lock: Mutex<()>,
+    /// Whether the OS should stay awake right now; `true` while `downloading` and allowed.
+    keeping_awake: AtomicBool,
+    /// A transfer is running, whatever `keeping_awake` says; set wherever `active` changes.
+    downloading: AtomicBool,
+    /// Mirrors `keep_awake_while_downloading` so the transfer paths need no config read.
+    keep_awake_setting: AtomicBool,
+    /// The keep-awake thread; absent until `spawn_keep_awake` because tests and the CLI do not want it.
+    power: std::sync::Mutex<Option<power::Handle>>,
+    /// Armed per session only and never persisted (ADR-032).
+    shutdown_when_done: AtomicBool,
+    /// Runs when an armed shutdown fires; replaceable so tests never touch the machine.
+    shutdown_action: std::sync::Mutex<Arc<ShutdownAction>>,
 }
+
+type ShutdownAction = dyn Fn() + Send + Sync;
 
 #[derive(Default)]
 struct State {
@@ -236,6 +251,7 @@ impl CoreClient {
         let (clipboard, _) = watch::channel(config.clipboard_monitor_enabled);
         let (folder_watch, _) = watch::channel(FolderWatchConfig::from_config(&config));
         let (plugin_auto, _) = watch::channel(config.plugin_auto_update);
+        let keep_awake_setting = AtomicBool::new(config.keep_awake_while_downloading);
         let inner = Arc::new(LocalCore {
             store: Mutex::new(store),
             engine,
@@ -256,6 +272,12 @@ impl CoreClient {
             plugin_channel: std::sync::Mutex::new(PluginChannel::production()?),
             plugin_auto,
             plugin_update_lock: Mutex::new(()),
+            keeping_awake: AtomicBool::new(false),
+            downloading: AtomicBool::new(false),
+            keep_awake_setting,
+            power: std::sync::Mutex::new(None),
+            shutdown_when_done: AtomicBool::new(false),
+            shutdown_action: std::sync::Mutex::new(Arc::new(power::system_shutdown as fn())),
         });
         if let Some(host) = &inner.plugins {
             let weak = Arc::downgrade(&inner);
@@ -631,7 +653,10 @@ impl CoreClient {
             grabber.set_subfolder_by_package(config.subfolder_by_package);
             grabber.set_dlc_key_service_url(config.dlc_key_service_url.clone());
         }
+        core.keep_awake_setting
+            .store(config.keep_awake_while_downloading, Ordering::Relaxed);
         *core.config.write().await = config;
+        core.refresh_keep_awake(core.downloading.load(Ordering::Relaxed));
         core.wake.notify_one();
         Ok(())
     }
@@ -840,6 +865,51 @@ impl CoreClient {
         crate::scheduler::spawn(self.clone())
     }
 
+    /// Starts the keep-awake thread, which holds an OS power request while a transfer runs and
+    /// `keep_awake_while_downloading` is on (ADR-032). A remote core keeps nothing awake.
+    pub fn spawn_keep_awake(&self) {
+        if let Inner::Local(local) = &self.inner {
+            local.start_keep_awake();
+        }
+    }
+
+    /// Whether the core currently asks the OS to stay awake (ADR-032).
+    #[must_use]
+    pub fn keeping_awake(&self) -> bool {
+        match &self.inner {
+            Inner::Local(local) => local.keeping_awake.load(Ordering::Relaxed),
+            Inner::Remote(_) => false,
+        }
+    }
+
+    /// Arms or disarms "shut down when the queue finishes". Per session only, never saved (ADR-032).
+    pub fn set_shutdown_when_done(&self, armed: bool) {
+        match &self.inner {
+            // shortcut: shutdown-when-done is local only, upgrade with an API route if remote users ask
+            Inner::Remote(_) => {}
+            Inner::Local(local) => local.shutdown_when_done.store(armed, Ordering::Relaxed),
+        }
+    }
+
+    /// Whether a shutdown is armed for this session (ADR-032).
+    #[must_use]
+    pub fn shutdown_when_done(&self) -> bool {
+        match &self.inner {
+            Inner::Local(local) => local.shutdown_when_done.load(Ordering::Relaxed),
+            Inner::Remote(_) => false,
+        }
+    }
+
+    /// Replaces the shutdown command; tests pass a recorder so no machine ever shuts down.
+    pub fn set_shutdown_action(&self, action: Arc<dyn Fn() + Send + Sync>) {
+        if let Inner::Local(local) = &self.inner {
+            *local
+                .shutdown_action
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner) = action;
+        }
+    }
+
     /// Points plugin updates at another signed channel (tests, mirrors). No-op for a remote core.
     pub fn set_plugin_channel(&self, channel: PluginChannel) {
         if let Inner::Local(local) = &self.inner {
@@ -1041,6 +1111,78 @@ impl LocalCore {
         let _ = self.events.send(event);
     }
 
+    /// Starts the keep-awake thread; a second call replaces the first, which then exits.
+    fn start_keep_awake(&self) {
+        let on = power::keep_awake(
+            self.keep_awake_setting.load(Ordering::Relaxed),
+            self.downloading.load(Ordering::Relaxed),
+        );
+        self.keeping_awake.store(on, Ordering::Relaxed);
+        *self
+            .power
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(power::spawn(on));
+    }
+
+    /// Publishes "a transfer is running" and its keep-awake consequence. Called wherever `active`
+    /// gains or loses an item, so a paused transfer is covered when it leaves `active`.
+    fn refresh_keep_awake(&self, downloading: bool) {
+        self.downloading.store(downloading, Ordering::Relaxed);
+        let on = power::keep_awake(self.keep_awake_setting.load(Ordering::Relaxed), downloading);
+        self.keeping_awake.store(on, Ordering::Relaxed);
+        if let Ok(power) = self.power.lock()
+            && let Some(power) = power.as_ref()
+        {
+            power.set(on);
+        }
+    }
+
+    fn shutdown_action(&self) -> Arc<ShutdownAction> {
+        Arc::clone(
+            &self
+                .shutdown_action
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner),
+        )
+    }
+
+    /// Counts the enabled items still waiting to run.
+    async fn queued_items(&self) -> Result<usize, StorageError> {
+        let store = self.store.lock().await;
+        let mut queued = 0_usize;
+        for package in store.list_packages().await? {
+            for item in store.list_items_by_package(&package.id).await? {
+                if item.enabled && item.status == DownloadStatus::Queued {
+                    queued += 1;
+                }
+            }
+        }
+        Ok(queued)
+    }
+
+    /// Fires an armed shutdown once the queue holds nothing left to run (ADR-032).
+    async fn maybe_shutdown(&self) {
+        if !self.shutdown_when_done.load(Ordering::Relaxed) {
+            return;
+        }
+        let active = self.state.lock().await.active.len();
+        let queued = match self.queued_items().await {
+            Ok(queued) => queued,
+            Err(err) => {
+                tracing::warn!(%err, "could not check the queue before shutting down");
+                return;
+            }
+        };
+        if !power::queue_finished(active, queued) {
+            return;
+        }
+        // The swap makes the action run exactly once even if two paths finish together.
+        if self.shutdown_when_done.swap(false, Ordering::Relaxed) {
+            let action = self.shutdown_action();
+            action();
+        }
+    }
+
     /// Stops an active transfer and drops its live progress; the caller holds `state`.
     fn cancel(&self, state: &mut State, item_id: &str) {
         if let Some(item) = state.active.remove(item_id) {
@@ -1049,6 +1191,7 @@ impl LocalCore {
         if let Ok(mut live) = self.live.lock() {
             live.remove(item_id);
         }
+        self.refresh_keep_awake(!state.active.is_empty());
     }
 
     async fn forget_urls(&self, urls: &[String]) {
@@ -1379,6 +1522,8 @@ impl LocalCore {
                 );
                 let folder = package.download_folder.clone();
                 tokio::spawn(Arc::clone(self).run_item(item, folder, rx));
+                // Published at the insert, not after the loop: a full `max_concurrent` returns early.
+                self.refresh_keep_awake(true);
             }
         }
         Ok(())
@@ -1398,10 +1543,21 @@ impl LocalCore {
         if let Ok(mut live) = self.live.lock() {
             live.remove(&id);
         }
+        let (removed, downloading) = {
+            let mut state = self.state.lock().await;
+            let removed = state.active.remove(&id).is_some();
+            (removed, !state.active.is_empty())
+        };
+        self.refresh_keep_awake(downloading);
         // `remove` already dropped the item from `active`: write nothing back.
-        if self.state.lock().await.active.remove(&id).is_none() {
+        if !removed {
             return;
         }
+        // A paused or cancelled transfer is not "done": it must never trigger an armed shutdown.
+        let ended = !matches!(
+            finish,
+            Finish::Paused | Finish::Cancelled | Finish::Done(DownloadOutcome::Paused { .. })
+        );
         let finished = match self.record_finish(item, finish).await {
             Ok(finished) => finished,
             Err(err) => {
@@ -1412,6 +1568,9 @@ impl LocalCore {
         self.wake.notify_one();
         if let Some(package_id) = finished {
             self.maybe_extract(&package_id).await;
+        }
+        if ended {
+            self.maybe_shutdown().await;
         }
     }
 

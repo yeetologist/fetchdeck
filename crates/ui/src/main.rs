@@ -126,6 +126,7 @@ async fn open_core(data: &Path) -> Result<CoreClient, BoxError> {
     drop(core.spawn_folder_watch(data.join("folderwatch")));
     drop(core.spawn_scheduler());
     drop(core.spawn_plugin_updater());
+    core.spawn_keep_awake();
     Ok(core)
 }
 

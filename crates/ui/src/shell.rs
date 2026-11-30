@@ -1941,6 +1941,16 @@ impl Shell {
             }))
     }
 
+    fn keep_awake_toggle(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        Checkbox::new("keep-awake")
+            .label("Keep the computer awake while downloading")
+            .checked(self.form.keep_awake_while_downloading)
+            .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                this.form.keep_awake_while_downloading = *checked;
+                cx.notify();
+            }))
+    }
+
     fn folder_watch_section(&self, cx: &mut Context<Self>) -> impl IntoElement {
         v_flex()
             .gap_2()
@@ -2064,6 +2074,7 @@ impl Shell {
             .child(self.hoster_rules_section())
             .child(self.schedule_section())
             .child(self.clicknload_toggle(cx))
+            .child(self.keep_awake_toggle(cx))
             .child(self.folder_watch_section(cx))
             .child(self.plugin_section(cx));
         if self.form.show_api_settings() {
@@ -2117,6 +2128,17 @@ impl Shell {
                             }),
                         )),
                 );
+        }
+        if !state.remote {
+            bar = bar.right(
+                Switch::new("shutdown-when-done")
+                    .label("Shut down when done")
+                    .checked(self.core.shutdown_when_done())
+                    .on_click(cx.listener(|this, armed: &bool, _, cx| {
+                        this.core.set_shutdown_when_done(*armed);
+                        cx.notify();
+                    })),
+            );
         }
         bar.right(
             Switch::new("clipboard-monitor")

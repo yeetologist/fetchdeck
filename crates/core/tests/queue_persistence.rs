@@ -274,6 +274,7 @@ fn old_config_without_hidden_columns_hides_priority() {
     map.remove("folder_watch_dir");
     map.remove("hoster_rules");
     map.remove("schedule");
+    map.remove("keep_awake_while_downloading");
     let config: AppConfig = serde_json::from_value(json).expect("old config loads");
     assert_eq!(config.hidden_download_columns, ["Priority"]);
     assert_eq!(config.hidden_grabber_columns, ["Priority"]);
@@ -282,6 +283,10 @@ fn old_config_without_hidden_columns_hides_priority() {
     assert_eq!(config.folder_watch_dir, None);
     assert!(config.hoster_rules.is_empty(), "old config has no rules");
     assert!(config.schedule.is_empty(), "old config has no schedule");
+    assert!(
+        config.keep_awake_while_downloading,
+        "keep-awake is on for an old config"
+    );
 }
 
 #[tokio::test]

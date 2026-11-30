@@ -157,6 +157,9 @@ pub struct AppConfig {
     /// Timed start, pause and speed-limit actions (ADR-032).
     #[serde(default)]
     pub schedule: Vec<ScheduleEntry>,
+    /// Hold off idle sleep while anything downloads (ADR-032).
+    #[serde(default = "default_true")]
+    pub keep_awake_while_downloading: bool,
 }
 
 impl Default for AppConfig {
@@ -181,6 +184,7 @@ impl Default for AppConfig {
             folder_watch_dir: None,
             hoster_rules: Vec::new(),
             schedule: Vec::new(),
+            keep_awake_while_downloading: true,
         }
     }
 }

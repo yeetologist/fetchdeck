@@ -25,6 +25,7 @@ fetchdeck-plugin-rt = { version = "0.1.0", path = "../plugin-rt" }
 futures-util.workspace = true
 getrandom = "0.3"
 hex.workspace = true
+keepawake = "0.5"
 md-5.workspace = true
 quick-xml.workspace = true
 regex.workspace = true
