@@ -6311,3 +6311,254 @@ async fn multiup_mirror_and_project_decrypt() {
     assert_eq!(project.package_name.as_deref(), Some("Sample Project"));
     assert_eq!(project.links.len(), 2);
 }
+
+#[tokio::test]
+async fn rootz_online_and_offline() {
+    let host = catalog_host(&["rootz"], &plugin_replay("hosters/rootz/replay.json")).await;
+
+    let online = host
+        .check_online("https://www.rootz.so/d/AbCd1234")
+        .await
+        .expect("rootz check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-file.zip"));
+    assert_eq!(online.size_bytes, Some(1_048_576));
+
+    let resolved = host
+        .resolve_download("https://www.rootz.so/d/AbCd1234")
+        .await
+        .expect("rootz resolve");
+    assert_eq!(
+        resolved.url,
+        "https://www.rootz.so/api/files/proxy-download/FILEID123"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample-file.zip"));
+
+    let offline = host
+        .check_online("https://www.rootz.so/d/Missing99")
+        .await
+        .expect("rootz offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn filer_captcha_resolve_and_offline() {
+    let host = catalog_host(&["filer"], &plugin_replay("hosters/filer/replay.json")).await;
+    accept_captchas(&host);
+
+    let online = host
+        .check_online("https://filer.net/dl/abcdefabcdef1234")
+        .await
+        .expect("filer check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-file.zip"));
+    assert_eq!(online.size_bytes, Some(2_097_152));
+
+    let resolved = host
+        .resolve_download("https://filer.net/dl/abcdefabcdef1234")
+        .await
+        .expect("filer resolve");
+    assert_eq!(
+        resolved.url,
+        "https://dl.example.invalid/abcdefabcdef1234/sample-file.zip"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample-file.zip"));
+
+    let offline = host
+        .check_online("https://filer.net/dl/0000000000000000")
+        .await
+        .expect("filer offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn sigmatv_episode_resolve_and_missing() {
+    let host = catalog_host(&["sigmatv"], &plugin_replay("hosters/sigmatv/replay.json")).await;
+
+    let online = host
+        .check_online("https://www.sigmatv.com/shows/1821-2021/episodes/18556")
+        .await
+        .expect("sigmatv check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("Sample Episode.mp4"));
+
+    let resolved = host
+        .resolve_download("https://www.sigmatv.com/shows/1821-2021/episodes/18556")
+        .await
+        .expect("sigmatv resolve");
+    assert_eq!(
+        resolved.url,
+        "https://sl3.example.invalid/media2/1821-2021/71616595186375/abcdef.mp4"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("Sample Episode.mp4"));
+
+    let offline = host
+        .check_online("https://www.sigmatv.com/shows/1821-2021/episodes/1")
+        .await
+        .expect("sigmatv offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn lololyrics_track_resolve_and_missing() {
+    let host = catalog_host(
+        &["lololyrics"],
+        &plugin_replay("hosters/lololyrics/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://www.lololyrics.com/free-12345")
+        .await
+        .expect("lololyrics check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("Sample Track.mp3"));
+
+    let resolved = host
+        .resolve_download("https://www.lololyrics.com/free-12345")
+        .await
+        .expect("lololyrics resolve");
+    assert_eq!(
+        resolved.url,
+        "https://www.lololyrics.com/ftdownload.php?download&id=12345&x=1"
+    );
+
+    let offline = host
+        .check_online("https://www.lololyrics.com/free-1")
+        .await
+        .expect("lololyrics offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn tm_exchange_rewrites_trackshow() {
+    let host = catalog_host(
+        &["tm-exchange"],
+        &plugin_replay("decrypters/tm-exchange/replay.json"),
+    )
+    .await;
+
+    let links = host
+        .decrypt_links("https://tm-exchange.com/?action=trackshow&id=123")
+        .await
+        .expect("tm-exchange decrypt");
+    assert_eq!(links.links.len(), 1);
+    assert_eq!(
+        links.links[0].url,
+        "https://tm-exchange.com/get.aspx?action=trackgbx&id=123"
+    );
+}
+
+#[tokio::test]
+async fn filehost_ro_resolve_and_missing() {
+    let host = catalog_host(
+        &["filehost-ro"],
+        &plugin_replay("hosters/filehost-ro/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://filehost.ro/123456789")
+        .await
+        .expect("filehost check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-file.zip"));
+    assert_eq!(online.size_bytes, Some(2_097_152));
+
+    let resolved = host
+        .resolve_download("https://filehost.ro/123456789")
+        .await
+        .expect("filehost resolve");
+    assert_eq!(resolved.url, "https://s1.filehost.ro/download/abc123");
+
+    let offline = host
+        .check_online("https://filehost.ro/999")
+        .await
+        .expect("filehost offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn f2h_thanks_form_resolve_and_offline() {
+    let host = catalog_host(&["f2h"], &plugin_replay("hosters/f2h/replay.json")).await;
+
+    let online = host
+        .check_online("https://f2h.io/abc123")
+        .await
+        .expect("f2h check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-file.zip"));
+    assert_eq!(online.size_bytes, Some(1_572_864));
+
+    let resolved = host
+        .resolve_download("https://f2h.io/abc123")
+        .await
+        .expect("f2h resolve");
+    assert_eq!(resolved.url, "https://f2h.io/files/abc123|sample-file.zip");
+
+    let offline = host
+        .check_online("https://f2h.io/en")
+        .await
+        .expect("f2h offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+    assert!(host.check_online("https://f2h.io/missing1").await.is_ok());
+}
+
+#[tokio::test]
+async fn jumploads_token_resolve_and_missing() {
+    let host = catalog_host(
+        &["jumploads"],
+        &plugin_replay("hosters/jumploads/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://www.jumploads.com/file/SAMPLEID")
+        .await
+        .expect("jumploads check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-file.zip"));
+
+    let resolved = host
+        .resolve_download("https://www.jumploads.com/file/SAMPLEID")
+        .await
+        .expect("jumploads resolve");
+    assert_eq!(
+        resolved.url,
+        "https://fs1.example.invalid/downloads/download.php?accesstoken=tok_abc"
+    );
+
+    let offline = host
+        .check_online("https://www.jumploads.com/file/MISSING/file.zip")
+        .await
+        .expect("jumploads offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn hide_cx_container_links_and_missing() {
+    let host = catalog_host(
+        &["hide-cx"],
+        &plugin_replay("decrypters/hide-cx/replay.json"),
+    )
+    .await;
+
+    let result = host
+        .decrypt_links("https://hide.cx/container/0123456789abcdef0123456789abcdef")
+        .await
+        .expect("hide.cx decrypt");
+    assert_eq!(result.package_name.as_deref(), Some("Sample Pack"));
+    assert_eq!(result.links.len(), 2);
+    assert_eq!(result.links[0].url, "https://example.invalid/file/a.zip");
+    assert_eq!(result.links[0].size_bytes, Some(100));
+    assert_eq!(result.links[1].url, "https://example.invalid/file/b.zip");
+    assert_eq!(result.links[1].filename.as_deref(), Some("b.zip"));
+
+    let missing = host
+        .decrypt_links("https://hide.cx/container/ffffffffffffffffffffffffffffffff")
+        .await;
+    assert!(
+        missing.is_err(),
+        "expected hide.cx missing container to fail"
+    );
+}

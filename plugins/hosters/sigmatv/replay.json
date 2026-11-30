@@ -1,0 +1,16 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.sigmatv.com/shows/1821-2021/episodes/18556",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><h1 class=\"title_episodiu\">Sample Episode</h1><video><source type=\"video/mp4\" src=\"//sl3.example.invalid/media2/1821-2021/71616595186375/abcdef.mp4\" /></video></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.sigmatv.com/shows/1821-2021/episodes/1",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": ""
+  }
+]

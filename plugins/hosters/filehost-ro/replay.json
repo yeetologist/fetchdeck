@@ -1,0 +1,16 @@
+[
+  {
+    "method": "GET",
+    "url": "https://filehost.ro/123456789",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><head><title>Download sample-file.zip</title></head><body><font color=blue size=2>sample-file.zip</font><br>2 MB, 15 download-uri<br><a href=\"https://s1.filehost.ro/download/abc123\">Download</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://filehost.ro/999",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body><b>Acest fisier nu exista in baza de date</b></body></html>"
+  }
+]

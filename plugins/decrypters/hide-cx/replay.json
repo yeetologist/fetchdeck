@@ -1,0 +1,23 @@
+[
+  {
+    "method": "GET",
+    "url": "https://api.hide.cx/containers/0123456789abcdef0123456789abcdef",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"name\":\"Sample Pack\",\"links\":[{\"id\":\"l1\",\"hoster_url\":\"https://example.invalid/file/a.zip\",\"name\":\"a.zip\",\"link_size\":100},{\"id\":\"l2\",\"name\":\"b.zip\",\"file\":\"b.zip\",\"link_size\":200}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.hide.cx/containers/0123456789abcdef0123456789abcdef/links/l2",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"url\":\"https://example.invalid/file/b.zip\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.hide.cx/containers/ffffffffffffffffffffffffffffffff",
+    "status": 404,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"error\":\"container not found or invalid\"}"
+  }
+]

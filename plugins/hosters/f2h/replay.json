@@ -1,0 +1,31 @@
+[
+  {
+    "method": "GET",
+    "url": "https://f2h.io/abc123",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body><i class=\"fa fa-download\"></i><div itemprop=\"name\">\n  sample-file.zip\n</div><meta itemprop=\"contentSize\" content=\"1.5 MB\"><form action=\"/en/thanks/abc123\" method=\"post\"><input type=\"hidden\" name=\"tok\" value=\"t1\"></form></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://f2h.io/en/thanks/abc123",
+    "bodyContains": ["tok=t1"],
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body><a href=\"/files/abc123|sample-file.zip\">Download</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://f2h.io/en",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body><title>F2H</title></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://f2h.io/missing1",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": ""
+  }
+]

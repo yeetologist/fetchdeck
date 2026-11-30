@@ -1,0 +1,16 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.jumploads.com/file/SAMPLEID",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body><h2 class=\"file filename big\">sample-file.zip</h2><h2 class=\"file filesize big\">1.5 MB</h2><div id=\"dl\" data-srv=\"https://fs1.example.invalid/downloads/\" data-dl=\"tok_abc\"></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.jumploads.com/file/MISSING/file.zip",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body><div>The file you are trying to download is no longer available</div></body></html>"
+  }
+]

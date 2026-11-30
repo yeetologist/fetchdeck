@@ -1,0 +1,38 @@
+[
+  {
+    "method": "GET",
+    "url": "https://filer.net/api/status/abcdefabcdef1234.json",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"data\":{\"file_hash\":\"abcdefabcdef1234\",\"file_name\":\"sample-file.zip\",\"file_size\":2097152,\"premium_only\":false}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://filer.net/api/file/abcdefabcdef1234",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"premiumOnly\":false}"
+  },
+  {
+    "method": "GET",
+    "url": "https://filer.net/api/file/request/abcdefabcdef1234?hCaptchaToken=SOLVED_TOKEN",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"t\":\"ticket-1\",\"wt\":0}"
+  },
+  {
+    "method": "POST",
+    "url": "https://filer.net/api/file/download",
+    "bodyContains": ["ticket-1"],
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"downloadUrl\":\"https://dl.example.invalid/abcdefabcdef1234/sample-file.zip\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://filer.net/api/status/0000000000000000.json",
+    "status": 500,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"code\":505,\"status\":\"file not found\",\"data\":{}}"
+  }
+]

@@ -1,0 +1,16 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.lololyrics.com/free-12345",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><head><meta property=\"og:title\" content=\"Sample Track (Download)\" /></head><body><a href=\"/ftdownload.php?download&id=12345&x=1\">Download</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.lololyrics.com/free-1",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body><div class=\"head_error\">Track not found</div></body></html>"
+  }
+]

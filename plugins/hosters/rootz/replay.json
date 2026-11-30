@@ -1,0 +1,23 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.rootz.so/d/AbCd1234",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><script>self.__next_f.push([1,\"pageToken\\\\\":\\\\\"tok_abc123\\\\\"\"])</script></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.rootz.so/api/files/download-by-short/AbCd1234",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"data\":{\"fileId\":\"FILEID123\",\"fileName\":\"sample-file.zip\",\"size\":1048576,\"status\":\"online\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.rootz.so/d/Missing99",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": ""
+  }
+]
