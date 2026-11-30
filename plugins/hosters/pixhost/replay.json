@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://pixhost.cc/show/101/20001_sample.jpg",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><img id=\"image\" src=\"https://img1.example.invalid/images/101/20001_sample.jpg\" alt=\"sample\" /></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://pixhost.cc/show/101/99999_missing.jpg",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>Picture doesn't exist</body></html>"
+  }
+]

@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://pawchive.pw/api/v1/fanbox/user/12345/post/9001",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"post\":{\"id\":\"9001\",\"title\":\"Sample Post\",\"has_full\":true,\"file\":{\"name\":\"cover.png\",\"path\":\"/aa/bb/cover.png\"},\"attachments\":[{\"name\":\"archive.zip\",\"path\":\"/cc/dd/archive.zip\"}]}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://pawchive.pw/api/v1/fanbox/user/12345/post/99999",
+    "status": 404,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":\"Not Found\"}"
+  }
+]

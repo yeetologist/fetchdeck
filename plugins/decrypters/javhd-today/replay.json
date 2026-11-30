@@ -1,0 +1,39 @@
+[
+  {
+    "method": "GET",
+    "url": "https://javhd.today/12345/sample-title/",
+    "status": 200,
+    "finalUrl": "https://javhd.today/12345/sample-title/",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><iframe id=\"main-player\" src=\"https://player.example.invalid/12345/\"></iframe><a href=\"/sample-title/?link=2\">Mirror 2</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://player.example.invalid/12345/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><button onclick=\"playEmbed('https://host1.example.invalid/e/abc')\">Play</button></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://javhd.today/sample-title/?link=2",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><button onclick=\"playEmbed('https://host2.example.invalid/e/def')\">Play</button></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://javhd.today/99999/missing-title/",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>404 Not Found</body></html>"
+  }
+]

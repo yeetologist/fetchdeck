@@ -40,12 +40,18 @@ const REDIRECTOR_PATTERNS: readonly string[] = [
   "^https?://(?:www\\.)?securely\\.link/[A-Za-z0-9]+",
   "^https?://sendurl\\.me/[A-Za-z0-9]+",
   "^https?://(?:www\\.)?tma\\.cx/[A-Za-z0-9]+",
+  "^https?://(?:www\\.)?tiny\\.cc/[0-9A-Za-z]+",
   "^https?://(?:\\w+\\.)?yourserie\\.com/l/\\w+",
 ];
 
 const REDIRECTOR_REGEXES = REDIRECTOR_PATTERNS.map((pattern) => new RegExp(pattern, "i"));
+const TINY_CC_RESERVED =
+  /^https?:\/\/(?:www\.)?tiny\.cc\/(?:url|example|help|tools|qrcodes|api|contact|terms|domains|app)(?:$|[/?#])/i;
 
 function matchesRedirector(url: string): boolean {
+  if (TINY_CC_RESERVED.test(url)) {
+    return false;
+  }
   return REDIRECTOR_REGEXES.some((re) => re.test(url));
 }
 

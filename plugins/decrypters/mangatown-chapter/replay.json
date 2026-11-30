@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.mangatown.com/manga/sample_series/c001/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><img src=\"https://zjcdn.example.invalid/store/manga/100/001/page001.jpg\" /><select><option value=\"/manga/sample_series/c001/1.html\">1</option><option value=\"/manga/sample_series/c001/2.html\">2</option></select></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.mangatown.com/manga/missing_series/c001/",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

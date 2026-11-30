@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://sampleblog.tistory.com/101",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Sample Blog :: Photo Post</title></head><body><figure class=\"imageblock\"><img src=\"https://cdn.example.invalid/img/01.jpg\" /></figure><span class=\"imageblock\"><img src=\"https://cdn.example.invalid/img/02.jpg\" /></span></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://sampleblog.tistory.com/999",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

@@ -1,0 +1,59 @@
+[
+  {
+    "method": "GET",
+    "url": "https://rapidgator.net/file/0123456789abcdef0123456789abcdef",
+    "status": 200,
+    "finalUrl": "https://rapidgator.net/file/0123456789abcdef0123456789abcdef/sample-archive.zip.html",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Download file sample-archive.zip</title></head><body><strong>Downloading:</strong><a href=\"\">sample-archive.zip</a> File size: <strong>12.5 MB</strong><script>var startTimerUrl = '/download/AjaxStartTimer'; var fid = 555123; var secs = 1;</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://rapidgator.net/download/AjaxStartTimer?fid=555123",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"state\":\"started\",\"sid\":\"sid_sample_001\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://rapidgator.net/download/AjaxGetDownloadLink?sid=sid_sample_001",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"state\":\"done\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://rapidgator.net/download/captcha",
+    "status": 200,
+    "finalUrl": "https://rapidgator.net/download/captcha",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><form id=\"captchaform\" method=\"post\" action=\"/download/captcha\"><input type=\"hidden\" name=\"DownloadCaptchaForm[captcha]\" value=\"\" /><div class=\"g-recaptcha\" data-sitekey=\"6LcRapidSampleKey01\"></div></form></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://rapidgator.net/download/captcha",
+    "bodyContains": ["g-recaptcha-response=tok-rg-captcha"],
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><script>location.href = 'https://pr1.example.invalid//?r=download/index&session_id=sessSample001';</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://rapidgator.net/file/ffffffffffffffffffffffffffffffff",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><h1>404 File not found</h1></body></html>"
+  }
+]

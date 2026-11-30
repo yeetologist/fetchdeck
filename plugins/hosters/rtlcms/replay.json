@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.rtl.de/videos/sample-news-clip-12345.html",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><div data-player-layer-cfg='{\"headline1\":\"News\",\"headline2\":\"Sample Clip\",\"mp4url\":\"https://cdn.example.invalid/rtl/sample.mp4\"}'></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.rtl.de/videos/missing-clip-99999.html",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

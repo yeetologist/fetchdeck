@@ -1,0 +1,29 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.webtoons.com/en/fantasy/sample-comic/ep-1/viewer?title_no=100&episode_no=1",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><meta property=\"og:title\" content=\"Sample Comic - Ep. 1\" /></head><body><img class=\"_images\" data-url=\"https://cdn.example.invalid/webtoon/p1.jpg\" /><img class=\"_images\" data-url=\"https://cdn.example.invalid/webtoon/p2.jpg\" /></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.webtoons.com/en/fantasy/sample-comic/list?title_no=100",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><meta property=\"og:title\" content=\"Sample Comic\" /></head><body><ul><li id=\"episode_1\"><a href=\"https://www.webtoons.com/en/fantasy/sample-comic/ep-1/viewer?title_no=100&amp;episode_no=1\"><span class=\"subj\"><span>Ep. 1</span></span></a></li><li id=\"episode_2\"><a href=\"https://www.webtoons.com/en/fantasy/sample-comic/ep-2/viewer?title_no=100&amp;episode_no=2\"><span class=\"subj\"><span>Ep. 2 (locked)</span></span></a></li></ul></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.webtoons.com/en/fantasy/missing/ep-9/viewer?title_no=999&episode_no=9",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

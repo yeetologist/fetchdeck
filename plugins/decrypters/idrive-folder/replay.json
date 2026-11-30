@@ -1,0 +1,49 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.idrive.com/idrive/sh/sh/abc123",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><script>var share_Response = {\"shareid\":\"abc123\",\"serverAddress\":\"evs1.example.invalid\",\"contents\":[{\"resourceType\":\"0\",\"resourcePath\":\"/SampleFolder/\",\"name\":\"SampleFolder\"}]}; var evsTokenUrl = 'https://evs1.example.invalid/evs/token?k=abc123';</script></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://www.idrive.com/idrive/home/shareProperties",
+    "bodyContains": ["shareid=abc123"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"shareid\":\"abc123\",\"serverAddress\":\"evs1.example.invalid\",\"contents\":[{\"resourceType\":\"0\",\"resourcePath\":\"/SampleFolder/\",\"name\":\"SampleFolder\"}]}"
+  },
+  {
+    "method": "HEAD",
+    "url": "https://evs1.example.invalid/evs/token?k=abc123",
+    "status": 200,
+    "headers": {
+      "set-cookie": "EVSID=sample-session"
+    },
+    "text": ""
+  },
+  {
+    "method": "POST",
+    "url": "https://evs1.example.invalid/evs/browseFolder",
+    "bodyContains": ["p=%2FSampleFolder%2F"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"message\":\"SUCCESS\",\"path\":\"/SampleFolder\",\"contents\":[{\"name\":\"doc.pdf\",\"type\":\"file\",\"size\":4096},{\"name\":\"photo.jpg\",\"type\":\"file\",\"size\":2048}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.idrive.com/idrive/sh/sh/missing1",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

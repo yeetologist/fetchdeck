@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://gelbooru.com/index.php?page=post&s=view&id=10001",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><ul><li><a href=\"https://img1.example.invalid/images/aa/bb/sample.png\">Original image</a></li></ul></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://gelbooru.com/index.php?page=post&s=view&id=99999",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

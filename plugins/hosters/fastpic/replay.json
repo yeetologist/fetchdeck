@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://fastpic.org/view/123/2026/0101/_0123456789abcdef0123456789abcdef.jpg.html",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><img src=\"https://i123.example.invalid/big/2026/0101/ab/0123456789abcdef0123456789abcdef.jpg\" /></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://fastpic.org/view/123/2026/0101/_ffffffffffffffffffffffffffffffff.jpg.html",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

@@ -1,0 +1,29 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.idrive.com/idrive/sh/sh/abc123",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><script>var evsTokenUrl = 'https://evs1.example.invalid/evs/token?k=abc123';</script></body></html>"
+  },
+  {
+    "method": "HEAD",
+    "url": "https://evs1.example.invalid/evs/token?k=abc123",
+    "status": 200,
+    "headers": {
+      "set-cookie": "EVSID=sample-session"
+    },
+    "text": ""
+  },
+  {
+    "method": "GET",
+    "url": "https://www.idrive.com/idrive/sh/sh/missing1",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

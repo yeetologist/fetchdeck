@@ -1,0 +1,29 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.mangakakalot.gg/manga/sample-manga/chapter-1",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Sample Manga Chapter 1 - MangaKakalot</title></head><body><div class=\"container-chapter-reader\"><img src=\"https://img.example.invalid/ch1/01.jpg\" loading=\"lazy\" /><img src=\"https://img.example.invalid/ch1/02.jpg\" loading=\"lazy\" /></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.mangakakalot.gg/api/manga/sample-manga/chapters?limit=50&offset=0",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":true,\"data\":{\"chapters\":[{\"chapter_slug\":\"chapter-1\"},{\"chapter_slug\":\"chapter-2\"}],\"pagination\":{\"has_more\":false,\"total\":2}}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.mangakakalot.gg/manga/missing-manga/chapter-99",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]
