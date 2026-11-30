@@ -1,0 +1,77 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.deepbrid.com/api/v1/user",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"username\":\"sample-user\",\"email\":\"sample@example.invalid\",\"type\":\"premium\",\"fidelity_points\":0,\"expiration\":\"2026-12-31\",\"maxDownloads\":5,\"maxConnections\":1}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.deepbrid.com/api/v1/hosts",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "[\"example\",\"mega\",\"orphan\"]"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.deepbrid.com/host?name=mega",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<section class=\"hosters-section\"><div class=\"hosters-marquee\"><a href=\"https://www.deepbrid.com/host?name=example\" class=\"hoster-chip \">example.com,ex.example.com</a><a href=\"https://www.deepbrid.com/host?name=mega\" class=\"hoster-chip current\">mega.nz</a><a href=\"https://www.deepbrid.com/host?name=down\" class=\"hoster-chip \">down.example</a></div></section>"
+  },
+  {
+    "method": "POST",
+    "url": "https://www.deepbrid.com/api/v1/generate/link",
+    "bodyContains": ["link=https%3A%2F%2Fexample.com%2Ffile%2FAAAAAAAA"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":0,\"message\":\"OK\",\"original_link\":\"https://example.com/file/AAAAAAAA\",\"hoster\":\"example\",\"filename\":\"sample-file.bin\",\"link\":\"https://download.example.invalid/dl/ABC123/sample-file.bin\",\"size\":\"4.00 KB\"}"
+  },
+  {
+    "method": "POST",
+    "url": "https://www.deepbrid.com/api/v1/generate/link",
+    "bodyContains": ["link=https%3A%2F%2Fexample.net%2Ffile%2FDOWN0001"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":10,\"message\":\"Filehoster under maintenance on our site\"}"
+  },
+  {
+    "method": "POST",
+    "url": "https://www.deepbrid.com/api/v1/generate/link",
+    "bodyContains": ["link=https%3A%2F%2Fexample.org%2Ffile%2FSLOW0001"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":3,\"message\":\"Link or hoster not supported\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.deepbrid.com/api/v1/user",
+    "status": 401,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":401,\"message\":\"Authentication required. Use apikey parameter or Authorization: Bearer header.\"}"
+  },
+  {
+    "method": "POST",
+    "url": "https://www.deepbrid.com/api/v1/generate/link",
+    "status": 401,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":401,\"message\":\"Authentication required. Use apikey parameter or Authorization: Bearer header.\"}"
+  }
+]

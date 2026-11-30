@@ -332,3 +332,65 @@ async fn premiumize_service_down_is_host_unavailable() {
     let host = premiumize().await;
     check_host_errors(&host, "premiumize", "FAKEKEY0000", &[DOWN_URL]).await;
 }
+
+#[tokio::test]
+async fn deepbrid_login_reports_premium_and_hosts() {
+    let host = by_status("deepbrid", false).await;
+    check_login(&host, "deepbrid", "FAKEKEY0000", Some(1_798_761_600_000)).await;
+    let info = host
+        .login("deepbrid", "acc-1", &token("FAKEKEY0000"))
+        .await
+        .expect("login");
+    assert!(!info.hosts.contains(&"down.example".to_owned()));
+}
+
+#[tokio::test]
+async fn deepbrid_resolves_generated_link() {
+    let host = by_status("deepbrid", false).await;
+    check_resolve(&host, "deepbrid", "FAKEKEY0000", DL_URL).await;
+}
+
+#[tokio::test]
+async fn deepbrid_bad_key_is_invalid() {
+    let host = by_status("deepbrid", true).await;
+    check_bad_key(&host, "deepbrid", "BADKEY00000").await;
+}
+
+#[tokio::test]
+async fn deepbrid_host_down_or_unsupported_is_host_unavailable() {
+    let host = by_status("deepbrid", false).await;
+    check_host_errors(&host, "deepbrid", "FAKEKEY0000", &[DOWN_URL, SLOW_URL]).await;
+}
+
+/// The Cocoleech key is part of the URL, so one replay serves good and bad keys.
+async fn cocoleech() -> QuickJsHost {
+    multihost_host("cocoleech", replay("cocoleech/replay.json")).await
+}
+
+#[tokio::test]
+async fn cocoleech_login_reports_premium_and_hosts() {
+    let host = cocoleech().await;
+    check_login(&host, "cocoleech", "FAKEKEY0000", Some(1_798_761_600_000)).await;
+    let info = host
+        .login("cocoleech", "acc-1", &token("FAKEKEY0000"))
+        .await
+        .expect("login");
+    assert!(!info.hosts.contains(&"down.example".to_owned()));
+}
+
+#[tokio::test]
+async fn cocoleech_resolves_download_link() {
+    let host = cocoleech().await;
+    let resolved = host
+        .resolve_download_with("cocoleech", OK_URL, "acc-1", &token("FAKEKEY0000"))
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, DL_URL);
+    assert_eq!(resolved.filename, None);
+}
+
+#[tokio::test]
+async fn cocoleech_bad_key_is_invalid() {
+    let host = cocoleech().await;
+    check_bad_key(&host, "cocoleech", "BADKEY00000").await;
+}

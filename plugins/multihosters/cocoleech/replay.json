@@ -1,0 +1,47 @@
+[
+  {
+    "method": "GET",
+    "url": "https://members.cocoleech.com/auth/api/info?key=FAKEKEY0000",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"username\":\"sample-user\",\"type\":\"premium\",\"traffic_left\":\"unlimited\",\"expire_date\":\"2027-01-01 00:00:00\",\"package\":\"1 Month Premium\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://members.cocoleech.com/auth/api/hosts-status",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"result\":[{\"host\":\"Example.com\",\"status\":\"Online\"},{\"host\":\"ex.example.com\",\"status\":\"Online\"},{\"host\":\"down.example\",\"status\":\"Offline\"}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://members.cocoleech.com/auth/api?key=FAKEKEY0000&link=https%3A%2F%2Fexample.com%2Ffile%2FAAAAAAAA",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"download\":\"https://download.example.invalid/dl/ABC123/sample-file.bin\",\"chunks\":\"4\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://members.cocoleech.com/auth/api/info?key=BADKEY00000",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":\"100\",\"message\":\"Incorrect API key.\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://members.cocoleech.com/auth/api?key=BADKEY00000&link=https%3A%2F%2Fexample.com%2Ffile%2FAAAAAAAA",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":\"100\",\"message\":\"Incorrect API Key.\"}"
+  }
+]
