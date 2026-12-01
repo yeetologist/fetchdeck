@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://recordbate.com/videos/sample_model_001",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><video><source src=\"https://cdn.example.invalid/6/sample_model_001.mp4?md5=abc&amp;expires=1900000000\" type=\"video/mp4\" /></video></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://recordbate.com/videos/missing_model_999",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

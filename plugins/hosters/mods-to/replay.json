@@ -1,0 +1,47 @@
+[
+  {
+    "method": "GET",
+    "url": "https://mods.to/SAMPLEMOD01",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><h1 class=\"title-5\">cool-mod-v2.zip</h1><span class=\"text-1\">8.0 MB</span><input type=\"hidden\" name=\"hash\" value=\"h1_abc\" /><div class=\"cf-turnstile\" data-sitekey=\"0x4AAAAAAATESTKEY\"></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://mods.to/file/SAMPLEMOD01?cf-turnstile-response=SOLVED_TOKEN&hash=h1_abc",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><input type=\"hidden\" name=\"hash\" value=\"h2_def\" /></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://mods.to/file-download/SAMPLEMOD01?hash=h2_def",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><input type=\"hidden\" name=\"hash\" value=\"h3_ghi\" /></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://mods.to/start/SAMPLEMOD01?hash=h3_ghi",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><a id=\"download-link\" href=\"https://cdn.example.invalid/mods/cool-mod-v2.zip\">Download</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://mods.to/MISSINGMOD0",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

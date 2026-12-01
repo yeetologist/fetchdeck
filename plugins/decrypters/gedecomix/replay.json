@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://gedecomix.com/porncomic/sample-series/1-chapter-one/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Sample Series - Chapter 1 - Porn Comics</title></head><body><img id=\"image-0\" src=\"https://gedecomix.com/static/WP-manga/data/abc/01.jpg\" /><img src=\"data:image/svg+xml\" id=\"image-1\" data-src=\"https://gedecomix.com/static/WP-manga/data/abc/02.jpg\" /></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://gedecomix.com/porncomic/missing-series/1-missing/",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

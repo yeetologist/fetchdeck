@@ -1,0 +1,39 @@
+[
+  {
+    "method": "GET",
+    "url": "https://vexfile.com/download/SAMPLE01",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><script>headers: {'X-CSRF-TOKEN': 'csrf_abc123'}</script></head><body><div class=\"card-dt\"><h4>sample-pack.zip</h4></div><div class=\"file-size\"><i></i>12.5 MB</div><input id=\"file_id\" value=\"42001\" /><div class=\"cf-turnstile\" data-sitekey=\"0x4AAAAAAATESTKEY\"></div><a href=\"/generate/SAMPLE01\" class=\"generate-link blocked\">Generate</a></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://vexfile.com/verify-cf-captcha",
+    "bodyContains": ["SOLVED_TOKEN"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":true}"
+  },
+  {
+    "method": "GET",
+    "url": "https://vexfile.com/generate/SAMPLE01",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><a href=\"/dl/token999/sample-pack.zip\" class=\"generate-link\">Download</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://vexfile.com/download/MISSING1",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

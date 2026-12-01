@@ -10,7 +10,7 @@ Java plugins with no FetchDeck plugin and no triage entry in `MAP.md`. That cove
 
 None left: Wave 12 (`unit-54`..`unit-119` in `MAP.md`) ported or triaged every row.
 
-## Wave 13 candidates (recovered) (169)
+## Wave 13 candidates (recovered) (156)
 
 Recovered from `census: challenge` false positives (HTTP 200 pages carrying Cloudflare's passive `challenge-platform` beacon), `svn_trunk` API-backed plugins, and prior bot-wall skips that now answer cleanly. Sorted by Tranco rank.
 
@@ -26,23 +26,10 @@ Recovered from `census: challenge` false positives (HTTP 200 pages carrying Clou
 | `GirlswithmuscleCom.java` | decrypter | girlswithmuscle.com | 21169 | from skipped (unit-36-standalone-batch-5); home: http-200; was bot-wall skip |
 | `JoyReactor.java` | decrypter | reactor.cc, joyreactor.cc, joyreactor.com | 26386 | from skipped (unit-36-standalone-batch-5); home: http-200; was bot-wall skip |
 | `VidaraTo.java` | hoster | vidara.to, vidara.so, vidaraa.cc (+2) | 36278 | from skipped (unit-38-standalone-batch-7); home: http-200; api: https://vidara.to/api/stream (http-405) |
-| `HdPorn92Com.java` | decrypter | hdporn92.com | 66656 | from challenge; home: http-200 |
-| `PornComixInfoPornIlikecomixCom.java` | decrypter | ilikecomix.com | 70039 | from challenge; home: http-200 |
-| `PorncomixinfoNet.java` | decrypter | gedecomix.com, porncomixinfo.com, porncomixinfo.net (+1) | 70158 | from challenge; home: http-200 |
-| `AndroidFileHostCom.java` | hoster | androidfilehost.com | 73624 | from challenge; home: http-200 |
-| `FreetpOrg.java` | hoster | freetp.org | 76175 | from challenge; home: http-200 |
-| `VexfileCom.java` | hoster | vexfile.com | 80567 | from challenge; home: http-200 |
-| `ModsTo.java` | hoster | mods.to | 81728 | from challenge; home: http-200 |
-| `UfileIo.java` | hoster | ufile.io, uploadfiles.io | 82179 | from challenge; home: http-200 |
-| `SubsourceNet.java` | hoster | subsource.net | 86289 | from challenge; home: http-200 |
-| `SubsourceNetCrawler.java` | decrypter | subsource.net | 86289 | from challenge; home: http-200 |
 | `MetArtCom.java` | hoster | metartnetwork.com | 94812 | from skipped (unit-58-adult-batch-1); home: http-200; api: https://metartnetwork.com/api/user-data (http-200) |
 | `MetArtCom.java` | hoster | metart.com | 110676 | from skipped (unit-58-adult-batch-1); home: http-200; api: https://metart.com/api/user-data (http-200) |
 | `ExtMatrixCom.java` | hoster | extmatrix.com | 114147 | from skipped (unit-42-standalone-batch-11); home: http-200; api: https://extmatrix.com/v2/terms (http-200) |
 | `PutIO.java` | hoster | put.io | 121537 | from skipped (unit-15-remote-server); home: http-200; api: https://api.put.io/v2 (http-404) |
-| `BestcamTv.java` | hoster | bestcam.tv | 121560 | from challenge; home: http-200 |
-| `RecordbateCom.java` | hoster | recordbate.com | 126058 | from challenge; home: http-200 |
-| `RmzCr.java` | decrypter | rapidmoviez.me, rapidmoviez.com, rapidmoviez.cr (+7) | 127266 | from challenge; home: http-200 |
 | `IcedriveNet.java` | hoster | icedrive.net | 135323 | from challenge; home: http-200 |
 | `IcedriveNetFolder.java` | decrypter | icedrive.net | 135323 | from challenge; home: http-200; api: https://icedrive.net/API/Internal/V1 (http-403) |
 | `SaveTv.java` | hoster | save.tv | 138372 | from skipped (unit-14-phase1-closeout); home: http-200; api: https://api.save.tv/v3 (http-200, ua: JDownloader) |
@@ -186,7 +173,7 @@ Recovered from `census: challenge` false positives (HTTP 200 pages carrying Clou
 | `XxxTube.java` | hoster | x-x-x.tube |  | from challenge; home: http-200 |
 | `ZerofsLink.java` | hoster | zerofs.link |  | from challenge; home: http-200 |
 
-## Skipped, with a reason (898)
+## Skipped, with a reason (900)
 
 Triaged and skipped. The reason is in the named `MAP.md` row (changed beyond the reference, discontinued, bot wall, account-only, DRM, multihoster contract gaps, …).
 
@@ -1090,6 +1077,8 @@ Triaged and skipped. The reason is in the named `MAP.md` row (changed beyond the
 | `JiouploadXyz.java` | hoster | jioupload.com, jioupload.xyz, zoroly.lol (+2) |  | see MAP.md `unit-125-w13-b-02` |
 | `KernelVideoSharingComV2HostsDefault.java` | hoster | fapbox.com |  | see MAP.md `unit-125-w13-b-02` |
 | `KernelVideoSharingComV2HostsDefault.java` | hoster | nakedtube.com |  | see MAP.md `unit-125-w13-b-02` |
+| `FreetpOrg.java` | hoster | freetp.org | 76175 | see MAP.md `unit-126-w13-a-02` |
+| `BestcamTv.java` | hoster | bestcam.tv | 121560 | see MAP.md `unit-126-w13-a-02` |
 
 ## Adult, deferred (0)
 

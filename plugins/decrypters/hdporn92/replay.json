@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://hdporn92.com/sample-video-post/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><meta property=\"og:title\" content=\"Sample HDPorn92 Video\" /></head><body><div class=\"responsive-player\"><IFRAME SRC=\"https://embed.example.invalid/embed/abc123\"></IFRAME></div><a class=\"button\" href=\"https://mirror.example.invalid/f/abc123\">Server 1</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://hdporn92.com/missing-post/",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]
