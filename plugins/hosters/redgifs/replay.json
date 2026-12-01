@@ -1,0 +1,29 @@
+[
+  {
+    "method": "GET",
+    "url": "https://api.redgifs.com/v2/auth/temporary",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"token\":\"anon.token.sig\",\"addr\":\"0.0.0.0\",\"agent\":\"x\",\"session\":\"anon\",\"rtfm\":\"https://github.com/Redgifs/api/wiki/Temporary-tokens\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.redgifs.com/v2/gifs/samplegifone",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"gif\":{\"id\":\"samplegifone\",\"duration\":15,\"hls\":false,\"type\":1,\"urls\":{\"poster\":\"https://media.example.invalid/SampleGifOne-poster.jpg\",\"sd\":\"https://media.example.invalid/SampleGifOne-mobile.mp4\",\"thumbnail\":\"https://media.example.invalid/SampleGifOne-mobile.jpg\",\"html\":\"https://www.redgifs.com/ifr/samplegifone\",\"hd\":\"https://media.example.invalid/SampleGifOne.mp4\"},\"userName\":\"sampleuser\"},\"user\":{\"name\":\"SampleUser\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.redgifs.com/v2/gifs/missinggif",
+    "status": 404,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":{\"code\":\"GifNotFound\",\"description\":\"Gif not found.\"}}"
+  }
+]

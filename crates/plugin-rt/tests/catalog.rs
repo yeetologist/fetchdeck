@@ -10004,3 +10004,22 @@ async fn pornve_resolve_and_offline() {
         .expect("pornve offline");
     assert_eq!(offline.state, OnlineState::Offline);
 }
+
+#[tokio::test]
+async fn redgifs_resolve_and_offline() {
+    let host = catalog_host(&["redgifs"], &plugin_replay("hosters/redgifs/replay.json")).await;
+    let resolved = host
+        .resolve_download("https://www.redgifs.com/watch/samplegifone")
+        .await
+        .expect("redgifs resolve");
+    assert_eq!(
+        resolved.url,
+        "https://media.example.invalid/SampleGifOne.mp4"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("samplegifone.mp4"));
+    let offline = host
+        .check_online("https://www.gifdeliverynetwork.com/missinggif")
+        .await
+        .expect("redgifs offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
