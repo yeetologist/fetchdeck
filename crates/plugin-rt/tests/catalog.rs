@@ -12635,3 +12635,119 @@ async fn w13_b06_zerofs_resolve_and_offline() {
         .expect("zerofs offline");
     assert_eq!(offline.state, OnlineState::Offline);
 }
+async fn w13_c01_chip_eu_asia_aliases() {
+    let host = catalog_host(&["chip"], &plugin_replay("hosters/chip/replay.json")).await;
+
+    let eu_online = host
+        .check_online("https://chip.eu/downloads/Sample-Tool_12345678.html")
+        .await
+        .expect("chip.eu check_online");
+    assert_eq!(eu_online.state, OnlineState::Online);
+    assert_eq!(eu_online.filename.as_deref(), Some("sample-tool-1.0.exe"));
+    assert_eq!(eu_online.size_bytes, Some(1_048_576));
+
+    let asia_resolved = host
+        .resolve_download("https://chip.asia/downloads/Sample-Tool_12345678.html")
+        .await
+        .expect("chip.asia resolve");
+    assert_eq!(
+        asia_resolved.url,
+        "https://securedl.example.invalid/files/sample-tool-1.0.exe"
+    );
+    assert_eq!(
+        asia_resolved.filename.as_deref(),
+        Some("sample-tool-1.0.exe")
+    );
+}
+
+#[tokio::test]
+async fn w13_c01_firestream_resolve_and_offline() {
+    let host = catalog_host(
+        &["firestream"],
+        &plugin_replay("hosters/firestream/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://firestream.to/e/abc123")
+        .await
+        .expect("firestream check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample_clip.mp4"));
+
+    let resolved = host
+        .resolve_download("https://firestream.to/e/abc123")
+        .await
+        .expect("firestream resolve");
+    assert_eq!(
+        resolved.url,
+        "https://cdn.example.invalid/videos/abc123/sample_clip.mp4?sig=ok"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample_clip.mp4"));
+
+    let offline = host
+        .check_online("https://firestream.to/e/missing999")
+        .await
+        .expect("firestream offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn w13_c01_livemixtapes_resolve_and_offline() {
+    let host = catalog_host(
+        &["livemixtapes"],
+        &plugin_replay("hosters/livemixtapes/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://livemixtapes.com/mixtape/sample-artist-sample-tape")
+        .await
+        .expect("livemixtapes check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(
+        online.filename.as_deref(),
+        Some("Sample Artist - Sample Tape.zip")
+    );
+
+    let resolved = host
+        .resolve_download("https://livemixtapes.com/mixtape/sample-artist-sample-tape")
+        .await
+        .expect("livemixtapes resolve");
+    assert_eq!(
+        resolved.url,
+        "https://cdn-files.example.invalid/zip/60600/Sample_Artist-Sample_Tape.zip?sig=ok"
+    );
+    assert_eq!(
+        resolved.filename.as_deref(),
+        Some("Sample Artist - Sample Tape.zip")
+    );
+
+    let play = host
+        .resolve_download("https://club.livemixtapes.com/play/936379")
+        .await
+        .expect("livemixtapes play resolve");
+    assert_eq!(
+        play.url,
+        "https://cdn-stream.example.invalid/content/sample-track.mp3?sig=ok"
+    );
+    assert_eq!(play.filename.as_deref(), Some("sample-track.mp3"));
+
+    let offline = host
+        .check_online("https://livemixtapes.com/mixtape/missing-tape")
+        .await
+        .expect("livemixtapes offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn w13_c01_savetv_check_online_unknown() {
+    let host = catalog_host(&["savetv"], &plugin_replay("hosters/savetv/replay.json")).await;
+
+    let status = host
+        .check_online("https://www.save.tv/STV/M/obj/archive/VideoArchiveDetails.cfm?TelecastID=12345678")
+        .await
+        .expect("savetv check_online");
+    assert_eq!(status.state, OnlineState::Unknown);
+    assert_eq!(status.filename.as_deref(), Some("12345678.mp4"));
+}

@@ -10,25 +10,12 @@ Java plugins with no FetchDeck plugin and no triage entry in `MAP.md`. That cove
 
 None left: Wave 12 (`unit-54`..`unit-119` in `MAP.md`) ported or triaged every row.
 
-## Wave 13 candidates (recovered) (84)
+## Wave 13 candidates (recovered) (71)
 
 Recovered from `census: challenge` false positives (HTTP 200 pages carrying Cloudflare's passive `challenge-platform` beacon), `svn_trunk` API-backed plugins, and prior bot-wall skips that now answer cleanly. Sorted by Tranco rank.
 
 | Java plugin | Kind | Domains | Tranco | Note |
 |---|---|---|---|---|
-| `PutIO.java` | hoster | put.io | 121537 | from skipped (unit-15-remote-server); home: http-200; api: https://api.put.io/v2 (http-404) |
-| `SaveTv.java` | hoster | save.tv | 138372 | from skipped (unit-14-phase1-closeout); home: http-200; api: https://api.save.tv/v3 (http-200, ua: JDownloader) |
-| `WunschgutscheinCouponCrawler.java` | decrypter | wunschgutschein.de | 142126 | from skipped (unit-43-standalone-batch-12); home: http-200; api: https://app.wunschgutschein.de/api/v2 (http-200) |
-| `OnlineTvRecorderCom.java` | hoster | onlinetvrecorder.com | 150144 | from skipped (unit-44-standalone-batch-13); home: http-200; api: https://www.onlinetvrecorder.com/v2 (http-200) |
-| `FreeDiscPl.java` | hoster | freedisc.pl | 173486 | from skipped (unit-44-standalone-batch-13); home: http-200; was bot-wall skip |
-| `FreeDiscPlFolder.java` | decrypter | freedisc.pl | 173486 | from skipped (unit-44-standalone-batch-13); home: http-200; was bot-wall skip |
-| `LiveMixTapesCom.java` | hoster | livemixtapes.com | 195215 | from skipped (unit-44-standalone-batch-13); home: http-200; api: https://api.livemixtapes.com/v3/mixtapes (http-200, ua: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/94.0.4606.61 Safari/537.36) |
-| `MetArtCom.java` | hoster | sexart.com | 205904 | from skipped (unit-62-adult-batch-3); home: http-200; api: https://sexart.com/api/user-data (http-200) |
-| `FirestreamTo.java` | hoster | firestream.to | 223492 | from skipped (unit-44-standalone-batch-13); home: http-200; api: https://firestream.to/api/videos (http-401) |
-| `MetArtCom.java` | hoster | alsscan.com | 268223 | from skipped (unit-119-wave12-records); home: http-200; api: https://alsscan.com/api/user-data (http-200) |
-| `Puls4Com.java` | hoster | puls4.com | 289425 | from skipped (unit-45-standalone-batch-14); home: http-200; api: https://puls4.com/api/json-fe/page (http-200) |
-| `MetArtCom.java` | hoster | metartx.com | 329713 | from skipped (unit-119-wave12-records); home: http-200; api: https://metartx.com/api/user-data (http-200) |
-| `ChipDe.java` | hoster | chip.eu, chip.asia | 351815 | from skipped (unit-33-standalone-batch-2); home: http-200; was bot-wall skip |
 | `MetArtCom.java` | hoster | vivthomas.com | 359051 | from skipped (unit-119-wave12-records); home: http-200; api: https://vivthomas.com/api/user-data (http-200) |
 | `BoysfoodCom.java` | hoster | boysfood.com | 381007 | from challenge; home: http-200 |
 | `MakinaManiaCom.java` | hoster | makinamania.net | 381261 | from challenge; home: http-200 |
@@ -101,7 +88,7 @@ Recovered from `census: challenge` false positives (HTTP 200 pages carrying Clou
 | `VineCo.java` | hoster | vine.co |  | from skipped (unit-115-never-batch-29); home: http-200; was bot-wall skip |
 | `WunschgutscheinCouponCrawler.java` | decrypter | wunschgutschein.at |  | from skipped (unit-43-standalone-batch-12); home: http-200; api: https://app.wunschgutschein.at/api/v2 (http-404) |
 
-## Skipped, with a reason (923)
+## Skipped, with a reason (932)
 
 Triaged and skipped. The reason is in the named `MAP.md` row (changed beyond the reference, discontinued, bot wall, account-only, DRM, multihoster contract gaps, …).
 
@@ -1030,6 +1017,15 @@ Triaged and skipped. The reason is in the named `MAP.md` row (changed beyond the
 | `MetArtCom.java` | hoster | metart.com | 110676 | see MAP.md `unit-131-w13-c-00` |
 | `ReactorCC.java` | decrypter | reactor.cc, joyreactor.cc |  | see MAP.md `unit-131-w13-c-00` |
 | `WickedsickTv.java` | hoster | wickedsick.tv |  | see MAP.md `unit-132-w13-b-06` |
+| `PutIO.java` | hoster | put.io | 121537 | see MAP.md `unit-133-w13-c-01` |
+| `WunschgutscheinCouponCrawler.java` | decrypter | wunschgutschein.de | 142126 | see MAP.md `unit-133-w13-c-01` |
+| `OnlineTvRecorderCom.java` | hoster | onlinetvrecorder.com | 150144 | see MAP.md `unit-133-w13-c-01` |
+| `FreeDiscPl.java` | hoster | freedisc.pl | 173486 | see MAP.md `unit-133-w13-c-01` |
+| `FreeDiscPlFolder.java` | decrypter | freedisc.pl | 173486 | see MAP.md `unit-133-w13-c-01` |
+| `MetArtCom.java` | hoster | sexart.com | 205904 | see MAP.md `unit-133-w13-c-01` |
+| `MetArtCom.java` | hoster | alsscan.com | 268223 | see MAP.md `unit-133-w13-c-01` |
+| `Puls4Com.java` | hoster | puls4.com | 289425 | see MAP.md `unit-133-w13-c-01` |
+| `MetArtCom.java` | hoster | metartx.com | 329713 | see MAP.md `unit-133-w13-c-01` |
 
 ## Adult, deferred (0)
 

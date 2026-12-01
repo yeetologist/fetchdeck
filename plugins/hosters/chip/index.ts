@@ -7,9 +7,9 @@ import {
 } from "../../sdk/index.ts";
 
 const FILE_NUMERIC_PATTERN =
-  "^https?://(?:www\\.)?chip\\.de/downloads/[A-Za-z0-9_-]+_(\\d+)\\.html(?:[?#].*)?$";
+  "^https?://(?:www\\.)?chip\\.(?:de|eu|asia)/downloads/[A-Za-z0-9_-]+_(\\d+)\\.html(?:[?#].*)?$";
 const FILE_UUID_PATTERN =
-  "^https?://(?:www\\.)?chip\\.de/download/[a-z0-9-]+/[A-Za-z0-9_-]+_([a-f0-9-]+)\\.html(?:[?#].*)?$";
+  "^https?://(?:www\\.)?chip\\.(?:de|eu|asia)/download/[a-z0-9-]+/[A-Za-z0-9_-]+_([a-f0-9-]+)\\.html(?:[?#].*)?$";
 const FILE_NUMERIC_RE = new RegExp(FILE_NUMERIC_PATTERN, "i");
 const FILE_UUID_RE = new RegExp(FILE_UUID_PATTERN, "i");
 

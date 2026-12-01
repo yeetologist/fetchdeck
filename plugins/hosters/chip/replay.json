@@ -25,5 +25,25 @@
       "content-type": "text/html"
     },
     "text": "Not Found"
+  },
+  {
+    "method": "GET",
+    "url": "https://chip.eu/downloads/Sample-Tool_12345678.html",
+    "finalUrl": "https://www.chip.de/downloads/Sample-Tool_12345678.html",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><meta property=\"og:title\" content=\"Sample Tool\"><script id=\"vike_pageContext\" type=\"application/json\">{\"islandsCompressed\":\"[{\\\"sizeBytes\\\":1,\\\"originalName\\\":2},1048576,\\\"sample-tool-1.0.exe\\\"]\"}</script></head><body><button data-cpx-submit=\"aHR0cHMlM0ElMkYlMkZ4LmNoaXAuZGUlMkZpbnRlcm4lMkZkbCUyRiUzRnVybCUzRGh0dHBzJTI1M0ElMjUyRiUyNTJGd3d3LmNoaXAuZGUlMjUyRmRvd25sb2FkcyUyNTJGZ2V0ZmlsZSUyNTJGMTAxJTI1MkZ0b2tlbiUyNTNGZGVsaXZlciUyNTNEd2ViJTI2YTAxNyUzRGNoaXA=\">Download</button></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://chip.asia/downloads/Sample-Tool_12345678.html",
+    "finalUrl": "https://www.chip.de/downloads/Sample-Tool_12345678.html",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><meta property=\"og:title\" content=\"Sample Tool\"><script id=\"vike_pageContext\" type=\"application/json\">{\"islandsCompressed\":\"[{\\\"sizeBytes\\\":1,\\\"originalName\\\":2},1048576,\\\"sample-tool-1.0.exe\\\"]\"}</script></head><body><button data-cpx-submit=\"aHR0cHMlM0ElMkYlMkZ4LmNoaXAuZGUlMkZpbnRlcm4lMkZkbCUyRiUzRnVybCUzRGh0dHBzJTI1M0ElMjUyRiUyNTJGd3d3LmNoaXAuZGUlMjUyRmRvd25sb2FkcyUyNTJGZ2V0ZmlsZSUyNTJGMTAxJTI1MkZ0b2tlbiUyNTNGZGVsaXZlciUyNTNEd2ViJTI2YTAxNyUzRGNoaXA=\">Download</button></body></html>"
   }
 ]

@@ -1862,3 +1862,194 @@ async fn extmatrix_free_account_cannot_resolve() {
         .expect_err("free account cannot resolve extmatrix");
     assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
 }
+
+// ── livemixtapes: REST v3 auth/login + bearer token for member-only mixtapes ────────────
+
+const LIVEMIXTAPES_MEMBER_URL: &str = "https://livemixtapes.com/mixtape/members-only-tape";
+const LIVEMIXTAPES_STALE_URL: &str = "https://livemixtapes.com/mixtape/stale-session-tape";
+
+#[tokio::test]
+async fn livemixtapes_login_reports_premium() {
+    let host = hoster_host(
+        "livemixtapes",
+        only_body(account_replay("livemixtapes"), "sample-pass"),
+    )
+    .await;
+    let info = host
+        .login("livemixtapes", "acc-1", &creds("sample-pass"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(true));
+    assert_eq!(
+        info.session.as_deref(),
+        Some("{\"token\":\"FAKETOKEN01\",\"userId\":1001}")
+    );
+}
+
+#[tokio::test]
+async fn livemixtapes_member_resolves_with_account() {
+    let mut entries = only_url(account_replay("livemixtapes"), "members-only-tape");
+    entries.extend(only_url(
+        account_replay("livemixtapes"),
+        "/v3/mixtapes/70700/download",
+    ));
+    let host = hoster_host("livemixtapes", entries).await;
+    let resolved = host
+        .resolve_download_with(
+            "livemixtapes",
+            LIVEMIXTAPES_MEMBER_URL,
+            "acc-1",
+            &creds_with("sample-pass", "{\"token\":\"FAKETOKEN01\",\"userId\":1001}"),
+        )
+        .await
+        .expect("resolve");
+    assert_eq!(
+        resolved.url,
+        "https://cdn-files.example.invalid/zip/70700/VIP_Artist-Members_Tape.zip?sig=vip"
+    );
+    assert_eq!(
+        resolved.filename.as_deref(),
+        Some("VIP Artist - Members Tape.zip")
+    );
+}
+
+#[tokio::test]
+async fn livemixtapes_bad_credentials_and_stale_session_are_invalid() {
+    let mut entries = only_body(account_replay("livemixtapes"), "BADPASS0000");
+    entries.extend(only_url(
+        account_replay("livemixtapes"),
+        "stale-session-tape",
+    ));
+    entries.extend(only_url(
+        account_replay("livemixtapes"),
+        "/v3/mixtapes/70701/download",
+    ));
+    let host = hoster_host("livemixtapes", entries).await;
+    let info = host
+        .login("livemixtapes", "acc-1", &creds("BADPASS0000"))
+        .await
+        .expect("login");
+    assert!(!info.valid);
+    assert_eq!(
+        resolve_kind(
+            &host,
+            "livemixtapes",
+            LIVEMIXTAPES_STALE_URL,
+            &creds_with("sample-pass", "{\"token\":\"STALETOKEN\",\"userId\":1001}")
+        )
+        .await,
+        AccountErrorKind::Invalid
+    );
+}
+
+#[tokio::test]
+async fn livemixtapes_free_account_keeps_session() {
+    let host = hoster_host(
+        "livemixtapes",
+        only_body(account_replay("livemixtapes"), "freepass000"),
+    )
+    .await;
+    let info = host
+        .login("livemixtapes", "acc-1", &creds("freepass000"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(false));
+    assert_eq!(
+        info.session.as_deref(),
+        Some("{\"token\":\"FREETOKEN02\",\"userId\":1002}")
+    );
+}
+
+// ── savetv: OAuth2 password grant + API v3 records download ─────────────────────────────
+
+const SAVETV_URL: &str =
+    "https://www.save.tv/STV/M/obj/archive/VideoArchiveDetails.cfm?TelecastID=12345678";
+const SAVETV_STALE_URL: &str =
+    "https://www.save.tv/STV/M/obj/archive/VideoArchiveDetails.cfm?TelecastID=99999999";
+
+#[tokio::test]
+async fn savetv_login_reports_premium() {
+    let mut entries = only_body(account_replay("savetv"), "sample-pass");
+    entries.extend(only(account_replay("savetv"), "\"isRunning\":true"));
+    let host = hoster_host("savetv", entries).await;
+    let info = host
+        .login("savetv", "acc-1", &creds("sample-pass"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(true));
+    assert_eq!(
+        info.session.as_deref(),
+        Some("{\"accessToken\":\"FAKETOKEN01\",\"refreshToken\":\"FAKEREFRESH01\"}")
+    );
+}
+
+#[tokio::test]
+async fn savetv_premium_resolves_direct() {
+    let host = hoster_host(
+        "savetv",
+        only_url(account_replay("savetv"), "/records/12345678"),
+    )
+    .await;
+    let resolved = host
+        .resolve_download_with(
+            "savetv",
+            SAVETV_URL,
+            "acc-1",
+            &creds_with(
+                "sample-pass",
+                "{\"accessToken\":\"FAKETOKEN01\",\"refreshToken\":\"FAKEREFRESH01\"}",
+            ),
+        )
+        .await
+        .expect("resolve");
+    assert_eq!(
+        resolved.url,
+        "https://cdn.example.invalid/dl/12345678/Sample_Show.mp4?sig=ok"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("Sample_Show_HD.mp4"));
+}
+
+#[tokio::test]
+async fn savetv_bad_credentials_are_invalid() {
+    let mut entries = only_body(account_replay("savetv"), "BADPASS0000");
+    entries.extend(only_url(account_replay("savetv"), "/records/99999999"));
+    let host = hoster_host("savetv", entries).await;
+    let info = host
+        .login("savetv", "acc-1", &creds("BADPASS0000"))
+        .await
+        .expect("login");
+    assert!(!info.valid);
+    assert_eq!(
+        resolve_kind(
+            &host,
+            "savetv",
+            SAVETV_STALE_URL,
+            &creds_with("sample-pass", "{\"accessToken\":\"STALETOKEN\"}")
+        )
+        .await,
+        AccountErrorKind::Invalid
+    );
+}
+
+#[tokio::test]
+async fn savetv_free_account_cannot_resolve() {
+    let mut entries = only_body(account_replay("savetv"), "freepass000");
+    entries.extend(only(account_replay("savetv"), "\"isRunning\":false"));
+    let host = hoster_host("savetv", entries).await;
+    let info = host
+        .login("savetv", "acc-1", &creds("freepass000"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(false));
+    assert_eq!(info.session, None);
+
+    let err = host
+        .resolve_download_with("savetv", SAVETV_URL, "acc-1", &creds("freepass000"))
+        .await
+        .expect_err("free account cannot resolve savetv");
+    assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
+}

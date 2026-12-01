@@ -1,0 +1,77 @@
+[
+  {
+    "method": "POST",
+    "url": "https://api.livemixtapes.com/v3/auth/login",
+    "bodyContains": ["\"pass\":\"sample-pass\""],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"access_token\":\"FAKETOKEN01\",\"user\":{\"id\":1001,\"premium\":true}}"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.livemixtapes.com/v3/auth/login",
+    "bodyContains": ["\"pass\":\"freepass000\""],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"access_token\":\"FREETOKEN02\",\"user\":{\"id\":1002,\"premium\":false}}"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.livemixtapes.com/v3/auth/login",
+    "bodyContains": ["\"pass\":\"BADPASS0000\""],
+    "status": 401,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"message\":\"Invalid credentials\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.livemixtapes.com/v3/users/1001",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"data\":{\"id\":1001,\"premium\":true}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://livemixtapes.com/mixtape/members-only-tape",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>VIP Artist - Members Tape Mixtape Hosted by DJ VIP</title><meta property=\"og:image\" content=\"https://livemixtapes.com/images/share/70700.webp\"></head><body><div class=\"download-member-only\">Members only</div></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.livemixtapes.com/v3/mixtapes/70700/download",
+    "status": 201,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"download_url\":\"https://cdn-files.example.invalid/zip/70700/VIP_Artist-Members_Tape.zip?sig=vip\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://livemixtapes.com/mixtape/stale-session-tape",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Stale Tape</title><meta property=\"og:image\" content=\"https://livemixtapes.com/images/share/70701.webp\"></head><body><div class=\"download-member-only\">Members only</div></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.livemixtapes.com/v3/mixtapes/70701/download",
+    "status": 401,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"message\":\"Unauthorized\"}"
+  }
+]

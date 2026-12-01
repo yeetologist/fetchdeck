@@ -1,0 +1,32 @@
+[
+  {
+    "method": "GET",
+    "url": "https://firestream.to/e/abc123",
+    "finalUrl": "https://frstream.life/e/abc123",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><body><script id=\"video-data\" type=\"application/json\">{\"video\":{\"encodingStatus\":\"completed\",\"originalName\":\"sample_clip.mp4\",\"title\":\"Sample Clip\"}}</script><script id=\"token-blob\" type=\"text/plain\">sample-blob-token</script></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://frstream.life/api/videos/abc123/resolve",
+    "bodyContains": ["\"blob\":\"sample-blob-token\""],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"signedVideoUrl\":\"https://cdn.example.invalid/videos/abc123/sample_clip.mp4?sig=ok\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://firestream.to/e/missing999",
+    "finalUrl": "https://frstream.life/e/missing999",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><title>Video Not Found — FireStream</title></html>"
+  }
+]
