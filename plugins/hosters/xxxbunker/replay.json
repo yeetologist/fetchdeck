@@ -1,0 +1,29 @@
+[
+  {
+    "method": "GET",
+    "url": "https://xxxbunker.com/sample_clip",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><meta property=\"og:title\" content=\"Sample Clip &amp; Friends\"/></head><body><iframe src=\"https://xxxbunker.com/player/272445\" allowfullscreen></iframe></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://xxxbunker.com/player/272445",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<video id=\"player\" controls><source src=\"https://relay1.example.invalid/videos/internal/sample.mp4\" type=\"video/mp4\"><source src=\"https://relayurl.example.invalid/relayurl.php?id=272445&amp;html5=true\" type=\"video/mp4\"></video>"
+  },
+  {
+    "method": "GET",
+    "url": "https://xxxbunker.com/missing_clip",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<p>Click <a href=\"https://xxxbunker.com/\">here</a> if you are not redirected shortly.</p>"
+  }
+]

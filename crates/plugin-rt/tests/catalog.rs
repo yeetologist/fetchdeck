@@ -10241,3 +10241,29 @@ async fn xnxx_resolve_and_offline() {
         .expect("xnxx offline");
     assert_eq!(offline.state, OnlineState::Offline);
 }
+
+#[tokio::test]
+async fn xxxbunker_resolve_and_offline() {
+    let host = catalog_host(
+        &["xxxbunker"],
+        &plugin_replay("hosters/xxxbunker/replay.json"),
+    )
+    .await;
+    let resolved = host
+        .resolve_download("https://xxxbunker.com/sample_clip")
+        .await
+        .expect("xxxbunker resolve");
+    assert_eq!(
+        resolved.url,
+        "https://relay1.example.invalid/videos/internal/sample.mp4"
+    );
+    assert_eq!(
+        resolved.filename.as_deref(),
+        Some("Sample Clip & Friends.mp4")
+    );
+    let offline = host
+        .check_online("https://xxxbunker.com/missing_clip")
+        .await
+        .expect("xxxbunker offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
