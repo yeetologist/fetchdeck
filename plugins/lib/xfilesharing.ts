@@ -31,7 +31,7 @@ export interface XfsSiteOverride {
 /** Per-domain overrides for XFileSharingPro hosts that deviate from defaults. */
 export const XFS_SITE_OVERRIDES: Readonly<Record<string, XfsSiteOverride>> = {};
 
-/** 71 census-ok XFileSharingPro domains (with movedTo domains promoted and old hosts kept as aliases). */
+/** 75 census-ok XFileSharingPro domains (with movedTo domains promoted and old hosts kept as aliases). */
 export const XFS_SITES: readonly XfsSite[] = [
   { host: "1vid.xyz" },
   { host: "abstream.to" },
@@ -93,6 +93,7 @@ export const XFS_SITES: readonly XfsSite[] = [
   { host: "fastbit.cc" },
   { host: "fastfile.cc" },
   { host: "fastream.to" },
+  { host: "file-upload.org", aliases: ["file-up.org"] },
   { host: "file.al", aliases: ["1f.al"] },
   { host: "fileblade.com" },
   { host: "filedot.sc", aliases: ["filedot.st", "filedot.to", "filedot.xyz", "filedot.top"] },
@@ -101,8 +102,11 @@ export const XFS_SITES: readonly XfsSite[] = [
   { host: "fileserve.com" },
   { host: "filespace.com", aliases: ["spaceforfiles.com"] },
   { host: "filespayouts.com", aliases: ["filespayout.com"] },
+  { host: "fileupload.pw" },
   { host: "filextras.com" },
+  { host: "filezz.cloud" },
   { host: "firefiles.org" },
+  { host: "forafile.com" },
   { host: "fsvid.lol" },
   { host: "hot4share.com" },
   { host: "hotlink.cc", aliases: ["redirect.codes"] },

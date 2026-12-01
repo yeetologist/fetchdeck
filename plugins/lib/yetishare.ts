@@ -39,6 +39,8 @@ export const YETISHARE_SITES: readonly YetiShareSite[] = [
   { host: "fileknot.io" },
   { host: "fileris.com" },
   { host: "filestank.com" },
+  { host: "filezog.com" },
+  { host: "fireload.com" },
   { host: "iwara.zip" },
   { host: "koramaup.com" },
   { host: "loadedfiles.net", aliases: ["loadedfiles.st", "loadedfiles.org"] },
