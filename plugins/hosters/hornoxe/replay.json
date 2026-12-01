@@ -1,0 +1,22 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.hornoxe.com/robben-befreien/",
+    "status": 200,
+    "finalUrl": "https://www.hornoxe.com/robben-befreien/",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><meta property=\"og:title\" content=\"Robben befreien\" /></head><body><video class=\"wp-video-shortcode\" controls=\"controls\"><source type=\"video/mp4\" src=\"https://videos.hornoxe.com/robben-befreien.mp4?_=1\" /></video></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.hornoxe.com/gone-post/",
+    "status": 404,
+    "finalUrl": "https://www.hornoxe.com/gone-post/",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>Not found</body></html>"
+  }
+]

@@ -9212,3 +9212,96 @@ async fn dramacool9_asianc_crawl() {
     let urls: Vec<&str> = res.links.iter().map(|l| l.url.as_str()).collect();
     assert_eq!(urls, ["https://vidbasic.top/embed/46epmfvje3n"]);
 }
+
+#[tokio::test]
+async fn pervcity_resolve_and_offline() {
+    let host = catalog_host(
+        &["pervcity"],
+        &plugin_replay("hosters/pervcity/replay.json"),
+    )
+    .await;
+
+    let vid = host
+        .resolve_download("https://www.pervcity.com/scenes/Sample-Scene.html")
+        .await
+        .expect("pervcity resolve");
+    assert_eq!(
+        vid.url,
+        "https://media.example.invalid/trailers/ao-0438-us.mp4"
+    );
+    assert_eq!(vid.filename.as_deref(), Some("Sample Scene.mp4"));
+
+    let offline = host
+        .check_online("https://pervcity.com/trailers/gone.html")
+        .await
+        .expect("pervcity offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn hornoxe_resolve_and_offline() {
+    let host = catalog_host(&["hornoxe"], &plugin_replay("hosters/hornoxe/replay.json")).await;
+
+    let vid = host
+        .resolve_download("https://www.hornoxe.com/robben-befreien/")
+        .await
+        .expect("hornoxe resolve");
+    assert_eq!(vid.url, "https://videos.hornoxe.com/robben-befreien.mp4");
+    assert_eq!(vid.filename.as_deref(), Some("Robben befreien.mp4"));
+
+    let offline = host
+        .check_online("https://www.hornoxe.com/gone-post/")
+        .await
+        .expect("hornoxe offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn thotporn_resolve_and_offline() {
+    let host = catalog_host(
+        &["thotporn"],
+        &plugin_replay("hosters/thotporn/replay.json"),
+    )
+    .await;
+
+    let vid = host
+        .resolve_download("https://thotporn.tv/samplemodel/photo/3755333")
+        .await
+        .expect("thotporn resolve");
+    assert_eq!(
+        vid.url,
+        "https://media.example.invalid/storage/images/2dc3/394e92/394e92.webp"
+    );
+    assert_eq!(vid.filename.as_deref(), Some("samplemodel_3755333.webp"));
+
+    let offline = host
+        .check_online("https://thotporn.tv/nobody/photo/1")
+        .await
+        .expect("thotporn offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn boyztube_resolve_and_offline() {
+    let host = catalog_host(
+        &["boyztube"],
+        &plugin_replay("hosters/boyztube/replay.json"),
+    )
+    .await;
+
+    let vid = host
+        .resolve_download("https://www.boyztube.com/gay-videos/watch/446349-sample_video.html")
+        .await
+        .expect("boyztube resolve");
+    assert_eq!(
+        vid.url,
+        "https://media.example.invalid/videos/8/84db01fc.mp4?token=abc&timestamp=6b0e3815"
+    );
+    assert_eq!(vid.filename.as_deref(), Some("sample video.mp4"));
+
+    let offline = host
+        .check_online("https://www.boyztube.com/gay-videos/watch/1-gone.html")
+        .await
+        .expect("boyztube offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}

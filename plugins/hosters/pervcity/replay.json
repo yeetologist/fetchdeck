@@ -1,0 +1,22 @@
+[
+  {
+    "method": "GET",
+    "url": "https://pervcity.com/trailers/Sample-Scene.html",
+    "status": 200,
+    "finalUrl": "https://pervcity.com/trailers/Sample-Scene.html",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Sample Scene - Sample | PervCity</title><script type=\"application/ld+json\">{\"@type\":\"VideoObject\",\"name\":\"Sample Scene\",\"contentUrl\":\"https://media.example.invalid/trailers/ao-0438-us.mp4\",\"actor\":[]}</script></head><body></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://pervcity.com/trailers/gone.html",
+    "status": 404,
+    "finalUrl": "https://pervcity.com/trailers/gone.html",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>Not found</body></html>"
+  }
+]

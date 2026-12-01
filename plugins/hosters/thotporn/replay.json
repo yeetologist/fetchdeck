@@ -1,0 +1,22 @@
+[
+  {
+    "method": "GET",
+    "url": "https://thotporn.tv/samplemodel/photo/3755333",
+    "status": 200,
+    "finalUrl": "https://thotporn.tv/samplemodel/photo/3755333",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><div class=\"actor-detail-image\">\n  <img src=\"https://media.example.invalid/storage/images/2dc3/394e92/394e92.webp\" alt=\"Sample 3755333\">\n</div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://thotporn.tv/nobody/photo/1",
+    "status": 404,
+    "finalUrl": "https://thotporn.tv/nobody/photo/1",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>Not found</body></html>"
+  }
+]

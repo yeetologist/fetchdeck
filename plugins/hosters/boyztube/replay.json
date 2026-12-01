@@ -1,0 +1,22 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.boyztube.com/gay-videos/watch/446349-sample_video.html",
+    "status": 200,
+    "finalUrl": "https://www.boyztube.com/gay-videos/watch/446349-sample_video.html",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Hot Gay Sex Videos Online - Boyztube.com</title></head><body><video>\n<source  type=\"video/mp4\" src=\"https://media.example.invalid/videos/8/84db01fc.mp4?token=abc&amp;timestamp=6b0e3815\">\n</video></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.boyztube.com/gay-videos/watch/1-gone.html",
+    "status": 200,
+    "finalUrl": "https://www.boyztube.com/gay-videos.html",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>listing</body></html>"
+  }
+]
