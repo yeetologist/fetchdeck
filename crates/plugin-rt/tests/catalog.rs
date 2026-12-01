@@ -10023,3 +10023,30 @@ async fn redgifs_resolve_and_offline() {
         .expect("redgifs offline");
     assert_eq!(offline.state, OnlineState::Offline);
 }
+
+#[tokio::test]
+async fn redgifs_profile_decrypt_and_offline() {
+    let host = catalog_host(
+        &["redgifs-profile"],
+        &plugin_replay("decrypters/redgifs-profile/replay.json"),
+    )
+    .await;
+    let res = host
+        .decrypt_links("https://www.redgifs.com/users/SampleUser")
+        .await
+        .expect("redgifs-profile decrypt");
+    assert_eq!(res.package_name.as_deref(), Some("SampleUser"));
+    let urls: Vec<&str> = res.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://media.example.invalid/FirstSampleClip.mp4",
+            "https://media.example.invalid/SecondSampleClip.mp4"
+        ]
+    );
+    assert!(
+        host.decrypt_links("https://www.redgifs.com/users/missinguser")
+            .await
+            .is_err()
+    );
+}

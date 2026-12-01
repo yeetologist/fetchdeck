@@ -55,6 +55,7 @@ export const YETISHARE_SITES: readonly YetiShareSite[] = [
   { host: "megaup.net" },
   { host: "rapidshare.io" },
   { host: "rapidstone.com" },
+  { host: "sbupload.com", aliases: ["usersdownload.com"] },
   { host: "sqzfile.com" },
   { host: "truefile.cc" },
   { host: "ultimbox.org", aliases: ["ultimbox.com"] },

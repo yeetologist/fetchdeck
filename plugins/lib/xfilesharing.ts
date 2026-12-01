@@ -31,7 +31,7 @@ export interface XfsSiteOverride {
 /** Per-domain overrides for XFileSharingPro hosts that deviate from defaults. */
 export const XFS_SITE_OVERRIDES: Readonly<Record<string, XfsSiteOverride>> = {};
 
-/** 83 census-ok XFileSharingPro domains (with movedTo domains promoted and old hosts kept as aliases). */
+/** 85 census-ok XFileSharingPro domains (with movedTo domains promoted and old hosts kept as aliases). */
 export const XFS_SITES: readonly XfsSite[] = [
   { host: "1vid.xyz" },
   { host: "abstream.to" },
@@ -156,7 +156,9 @@ export const XFS_SITES: readonly XfsSite[] = [
   { host: "pubg-file.si" },
   { host: "rapidcloud.cc" },
   { host: "rapidx.cloud" },
+  { host: "safedock.io" },
   { host: "sakurafile.com" },
+  { host: "send.now", aliases: ["send.cm", "tusfiles.com", "tusfiles.net"] },
   { host: "streamhg.com", aliases: ["hlsflex.com"] },
   {
     host: "streamwish.com",

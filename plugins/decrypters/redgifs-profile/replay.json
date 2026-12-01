@@ -1,0 +1,38 @@
+[
+  {
+    "method": "GET",
+    "url": "https://api.redgifs.com/v2/auth/temporary",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"token\":\"TOKEN\",\"addr\":\"0.0.0.0\",\"agent\":\"x\",\"session\":\"s\",\"rtfm\":\"x\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.redgifs.com/v2/users/sampleuser/search?order=new&page=1&count=80",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"gifs\":[{\"id\":\"firstsampleclip\",\"urls\":{\"hd\":\"https://media.example.invalid/FirstSampleClip.mp4\",\"sd\":\"https://media.example.invalid/FirstSampleClip-mobile.mp4\"},\"userName\":\"sampleuser\"}],\"page\":1,\"pages\":2,\"total\":2}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.redgifs.com/v2/users/sampleuser/search?order=new&page=2&count=80",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"gifs\":[{\"id\":\"secondsampleclip\",\"urls\":{\"hd\":\"https://media.example.invalid/SecondSampleClip.mp4\",\"sd\":\"https://media.example.invalid/SecondSampleClip-mobile.mp4\"},\"userName\":\"sampleuser\"}],\"page\":2,\"pages\":2,\"total\":2}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.redgifs.com/v2/users/missinguser/search?order=new&page=1&count=80",
+    "status": 404,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":{\"code\":\"UserNotFound\",\"message\":\"User not found.\",\"status\":404}}"
+  }
+]
