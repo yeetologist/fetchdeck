@@ -32,6 +32,6 @@ export default defineDecrypterPlugin({
       throw new Error("mediathek page has no contentUrl");
     }
     const name = decodeHtmlEntities(ld.name ?? "video").trim();
-    return [{ url: ld.contentUrl, filename: `${name}.mp4` }];
+    return { links: [{ url: ld.contentUrl, filename: `${name}.mp4` }] };
   },
 });
