@@ -1,0 +1,9 @@
+[
+  {
+    "method": "GET",
+    "url": "https://app.pluralsight.com/course-player?clipId=abc123def456",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body></body></html>"
+  }
+]

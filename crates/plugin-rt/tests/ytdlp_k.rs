@@ -1067,7 +1067,11 @@ async fn w14_k07_xhamster_video() {
     )
     .await;
     k06_offline("xhamster", "https://xhamster.com/videos/gone-clip-xhGone1").await;
-    k06_offline("xhamster", "https://xhamster.com/videos/deleted-clip-xhDel01").await;
+    k06_offline(
+        "xhamster",
+        "https://xhamster.com/videos/deleted-clip-xhDel01",
+    )
+    .await;
 }
 
 #[tokio::test]
@@ -1251,7 +1255,10 @@ async fn w14_k08_onf_hls_and_offline() {
         .resolve_download("https://www.nfb.ca/film/sample-film")
         .await
         .expect("nfb");
-    assert_eq!(r.url, "https://cdn.example.invalid/film/sample/1080/index.m3u8");
+    assert_eq!(
+        r.url,
+        "https://cdn.example.invalid/film/sample/1080/index.m3u8"
+    );
     assert_eq!(r.filename.as_deref(), Some("Sample Film.mp4"));
     let offline = host
         .check_online("https://www.onf.ca/film/film-disparu")
@@ -1369,7 +1376,9 @@ async fn w14_k09_redirect_decrypters() {
     let (_, links) = k09_urls("kika", "https://www.kika.de/x/videos/ard-clip-100").await;
     assert_eq!(
         links,
-        ["https://www.ardmediathek.de/video/dummy-series/dummy-title-url/ard/Y3JpZDovL2FyZC5kZS8xMjM"]
+        [
+            "https://www.ardmediathek.de/video/dummy-series/dummy-title-url/ard/Y3JpZDovL2FyZC5kZS8xMjM"
+        ]
     );
 }
 
@@ -1385,7 +1394,11 @@ async fn w14_k09_media_decrypters() {
         res.links[0].filename.as_deref(),
         Some("Sample Artist - Sample Song.mp3")
     );
-    assert!(host.decrypt_links("https://hypem.com/track/gone1").await.is_err());
+    assert!(
+        host.decrypt_links("https://hypem.com/track/gone1")
+            .await
+            .is_err()
+    );
 
     let host = k08_host("germantv-mediathek", "decrypters").await;
     let res = host
@@ -1406,11 +1419,17 @@ async fn w14_k09_media_decrypters() {
     let (_, links) = k09_urls("mediaccc", "https://media.ccc.de/c/sample-conf").await;
     assert_eq!(
         links,
-        ["https://media.ccc.de/v/talk-one", "https://media.ccc.de/v/talk-two"]
+        [
+            "https://media.ccc.de/v/talk-one",
+            "https://media.ccc.de/v/talk-two"
+        ]
     );
 
-    let (pkg, links) =
-        k09_urls("kika", "https://www.kika.de/sample-show/videos/sample-folge-100").await;
+    let (pkg, links) = k09_urls(
+        "kika",
+        "https://www.kika.de/sample-show/videos/sample-folge-100",
+    )
+    .await;
     assert_eq!(pkg.as_deref(), Some("Sample Folge"));
     assert_eq!(links.len(), 2);
 
@@ -1434,4 +1453,435 @@ async fn w14_k09_media_decrypters() {
             "https://www.younow.com/sampleuser/222"
         ]
     );
+}
+
+async fn k10_hoster(id: &str, page: &str, media: &str, name: &str, offline: &str) {
+    let host = catalog_host(&[id], &plugin_replay(&format!("hosters/{id}/replay.json"))).await;
+    let online = host.check_online(page).await.expect(page);
+    assert_eq!(online.state, OnlineState::Online, "{page}");
+    let r = host.resolve_download(page).await.expect(page);
+    assert_eq!(r.url, media, "{page}");
+    assert_eq!(r.filename.as_deref(), Some(name), "{page}");
+    let gone = host.check_online(offline).await.expect(offline);
+    assert_eq!(gone.state, OnlineState::Offline, "{offline}");
+}
+
+async fn k10_hoster_state(id: &str, page: &str, offline: &str) {
+    let host = catalog_host(&[id], &plugin_replay(&format!("hosters/{id}/replay.json"))).await;
+    let online = host.check_online(page).await.expect(page);
+    assert_eq!(online.state, OnlineState::Online, "{page}");
+    let gone = host.check_online(offline).await.expect(offline);
+    assert_eq!(gone.state, OnlineState::Offline, "{offline}");
+}
+
+async fn k10_hoster_online(id: &str, page: &str, name: &str, offline: &str) {
+    let host = catalog_host(&[id], &plugin_replay(&format!("hosters/{id}/replay.json"))).await;
+    let online = host.check_online(page).await.expect(page);
+    assert_eq!(online.state, OnlineState::Online, "{page}");
+    assert_eq!(online.filename.as_deref(), Some(name), "{page}");
+    let gone = host.check_online(offline).await.expect(offline);
+    assert_eq!(gone.state, OnlineState::Offline, "{offline}");
+}
+
+async fn k10_dec(id: &str, page: &str, pkg: &str, urls: &[&str]) {
+    let host = catalog_host(
+        &[id],
+        &plugin_replay(&format!("decrypters/{id}/replay.json")),
+    )
+    .await;
+    let res = host.decrypt_links(page).await.expect(page);
+    assert_eq!(res.package_name.as_deref(), Some(pkg), "{page}");
+    let got: Vec<&str> = res.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(got, urls, "{page}");
+}
+
+#[tokio::test]
+async fn w14_k10_onefootball_decrypt() {
+    let host = catalog_host(
+        &["onefootball"],
+        &plugin_replay("decrypters/onefootball/replay.json"),
+    )
+    .await;
+    let res = host
+        .decrypt_links("https://onefootball.com/es/clips/a1B2c3D4")
+        .await
+        .expect("onefootball");
+    assert_eq!(res.package_name.as_deref(), Some("Sample Match Highlights"));
+    let urls: Vec<&str> = res.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://img.example.invalid/poster1.jpg",
+            "https://video.example.invalid/highlights/abcd1234_720p.mp4",
+            "https://video.example.invalid/highlights/abcd1234_360p.mp4",
+        ]
+    );
+    assert!(
+        host.decrypt_links("https://onefootball.com/es/clips/Gone00001")
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn w14_k10_massengeschmack_hoster() {
+    k10_hoster_online(
+        "massengeschmack",
+        "https://massengeschmack.tv/dl/fktv1/best.mp4",
+        "best.mp4",
+        "https://massengeschmack.tv/dl/gone-episode/best.mp4",
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn w14_k10_massengeschmack_crawler() {
+    let host = catalog_host(
+        &["massengeschmack-list"],
+        &plugin_replay("decrypters/massengeschmack-list/replay.json"),
+    )
+    .await;
+    let res = host
+        .decrypt_links("https://massengeschmack.tv/play/fktv100")
+        .await
+        .expect("massengeschmack-list");
+    assert_eq!(res.package_name.as_deref(), Some("Fernsehkritik-TV 100"));
+    let urls: Vec<&str> = res.links.iter().map(|l| l.url.as_str()).collect();
+    assert!(
+        urls.iter().any(|u| u.contains("/dl/")),
+        "expected dl link in {urls:?}"
+    );
+    assert!(
+        urls.iter().any(|u| u.contains("dl.example.invalid")),
+        "expected media in {urls:?}"
+    );
+    assert!(
+        host.decrypt_links("https://massengeschmack.tv/play/gone999")
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn w14_k10_likee_resolve_and_offline() {
+    k10_hoster(
+        "likee",
+        "https://l.likee.video/v/AbCdEf01",
+        "https://video.example.invalid/likee/12345678.mp4",
+        "@sampleuser - Sample Likee Clip.mp4",
+        "https://l.likee.video/v/Gone00001",
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn w14_k10_gamestar_decrypt() {
+    let host = catalog_host(
+        &["gamestar"],
+        &plugin_replay("decrypters/gamestar/replay.json"),
+    )
+    .await;
+    let res = host
+        .decrypt_links("https://www.gamestar.de/videos/sample-game-review,123456.html")
+        .await
+        .expect("gamestar");
+    assert_eq!(res.package_name.as_deref(), Some("Sample Game Review"));
+    let urls: Vec<&str> = res.links.iter().map(|l| l.url.as_str()).collect();
+    assert!(urls.len() >= 2, "expected >=2 links, got {urls:?}");
+    assert!(
+        urls.contains(&"https://video.example.invalid/gs/sample-720p.mp4"),
+        "expected content url in {urls:?}"
+    );
+    assert!(
+        host.decrypt_links("https://www.gamestar.de/videos/gone-video,999999.html")
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn w14_k10_threecat_decrypt() {
+    k10_dec(
+        "threecat",
+        "https://www.3cat.cat/3cat/sample-show/video/1234567/",
+        "Sample Program - Sample Episode Title",
+        &[
+            "https://media.example.invalid/3cat/video_1080.mp4",
+            "https://media.example.invalid/3cat/video_720.mp4",
+            "https://img.example.invalid/3cat/thumb.jpg",
+        ],
+    )
+    .await;
+    let host = catalog_host(
+        &["threecat"],
+        &plugin_replay("decrypters/threecat/replay.json"),
+    )
+    .await;
+    assert!(
+        host.decrypt_links("https://www.3cat.cat/3cat/gone-show/video/9999999/")
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn w14_k10_gettr_resolve_and_offline() {
+    k10_hoster(
+        "gettr",
+        "https://gettr.com/streaming/abc123def456",
+        "https://hls.example.invalid/gettr/abc123/master.m3u8",
+        "2025-01-01_Sample Post Title.mp4",
+        "https://gettr.com/streaming/gone00000001",
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn w14_k10_music163_hoster() {
+    let host = catalog_host(
+        &["music163"],
+        &plugin_replay("hosters/music163/replay.json"),
+    )
+    .await;
+    let online = host
+        .check_online("https://music.163.com/song?id=1234567")
+        .await
+        .expect("music163 online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(
+        online.filename.as_deref(),
+        Some("Sample Artist - Sample Song.mp3")
+    );
+    let r = host
+        .resolve_download("https://music.163.com/song?id=1234567")
+        .await
+        .expect("music163 resolve");
+    assert_eq!(r.url, "https://m7.music.126.net/20240101123456/abc123.mp3");
+    assert_eq!(
+        r.filename.as_deref(),
+        Some("Sample Artist - Sample Song.mp3")
+    );
+    let offline = host
+        .check_online("https://music.163.com/song?id=9999999")
+        .await
+        .expect("music163 offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn w14_k10_music163_crawler() {
+    k10_dec(
+        "music163-list",
+        "https://music.163.com/album?id=12345",
+        "Sample Artist - Sample Album",
+        &[
+            "http://music.163.com/song?id=111",
+            "http://music.163.com/song?id=222",
+        ],
+    )
+    .await;
+    let host = catalog_host(
+        &["music163-list"],
+        &plugin_replay("decrypters/music163-list/replay.json"),
+    )
+    .await;
+    assert!(
+        host.decrypt_links("https://music.163.com/album?id=99999")
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn w14_k10_odysee_resolve_hls() {
+    k10_hoster(
+        "odysee",
+        "https://odysee.com/@sample-video:abc123def456",
+        "https://cdn.example.invalid/odysee/abc123/master.m3u8",
+        "2025-01-01_Sample Odysee Video.mp4",
+        "https://odysee.com/@gone-video:zzz999",
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn w14_k10_gopro_hoster_head_check() {
+    k10_hoster_state(
+        "gopro",
+        "https://gopro.com/downloadfree/abc123/variant1",
+        "https://gopro.com/downloadfree/gone001/variant1",
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn w14_k10_gopro_crawler_collection() {
+    k10_dec(
+        "gopro-list",
+        "https://gopro.com/v/AbCdEf01",
+        "Sample GoPro Collection",
+        &[
+            "https://gopro.com/downloadfree/media001/source",
+            "https://gopro.com/downloadfree/media002/source",
+        ],
+    )
+    .await;
+    let host = catalog_host(
+        &["gopro-list"],
+        &plugin_replay("decrypters/gopro-list/replay.json"),
+    )
+    .await;
+    assert!(
+        host.decrypt_links("https://gopro.com/v/Gone00001")
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn w14_k10_pluralsight_crawler() {
+    let host = catalog_host(
+        &["pluralsight-list"],
+        &plugin_replay("decrypters/pluralsight-list/replay.json"),
+    )
+    .await;
+    let res = host
+        .decrypt_links("https://app.pluralsight.com/library/courses/abc123def456789012345678")
+        .await
+        .expect("pluralsight-list");
+    assert_eq!(res.package_name.as_deref(), Some("Sample Course"));
+    let urls: Vec<&str> = res.links.iter().map(|l| l.url.as_str()).collect();
+    assert!(
+        urls.iter().any(|u| u.contains("clipId=clip001")),
+        "expected clip link in {urls:?}"
+    );
+    assert!(
+        urls.iter().any(|u| u.contains("files.example.invalid")),
+        "expected direct link in {urls:?}"
+    );
+    assert!(
+        host.decrypt_links("https://app.pluralsight.com/library/courses/gone00000000000000000000")
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn w14_k10_pluralsight_hoster_can_handle() {
+    let host = catalog_host(
+        &["pluralsight"],
+        &plugin_replay("hosters/pluralsight/replay.json"),
+    )
+    .await;
+    assert!(
+        host.find(
+            "https://app.pluralsight.com/course-player?clipId=abc123def456",
+            PluginKind::Hoster
+        )
+        .await
+        .is_some()
+    );
+}
+
+#[tokio::test]
+async fn w14_k10_mocha_my_check_online() {
+    let host = catalog_host(
+        &["mocha-my"],
+        &plugin_replay("hosters/mocha-my/replay.json"),
+    )
+    .await;
+    let online = host
+        .check_online("https://mocha.my/dl/AbCdEf012345")
+        .await
+        .expect("mocha-my online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-file.zip"));
+    let offline = host
+        .check_online("https://mocha.my/dl/Gone000000001")
+        .await
+        .expect("mocha-my offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn w14_k10_can_handle_all() {
+    let host = catalog_host(
+        &[
+            "massengeschmack",
+            "massengeschmack-list",
+            "likee",
+            "onefootball",
+            "gamestar",
+            "threecat",
+            "gettr",
+            "music163",
+            "music163-list",
+            "odysee",
+            "gopro",
+            "gopro-list",
+            "pluralsight",
+            "pluralsight-list",
+            "mocha-my",
+        ],
+        &plugin_replay("hosters/massengeschmack/replay.json"),
+    )
+    .await;
+    let cases: &[(&str, PluginKind)] = &[
+        (
+            "https://massengeschmack.tv/dl/fktv1/best.mp4",
+            PluginKind::Hoster,
+        ),
+        (
+            "https://cdn.massengeschmack.tv/deliver/video.mp4",
+            PluginKind::Hoster,
+        ),
+        ("https://likee.video/@user/video/12345", PluginKind::Hoster),
+        ("https://l.likee.video/v/AbCd", PluginKind::Hoster),
+        (
+            "https://onefootball.com/la/clips/Abc123",
+            PluginKind::Decrypter,
+        ),
+        (
+            "https://gamestar.de/videos/test,123.html",
+            PluginKind::Decrypter,
+        ),
+        (
+            "https://www.3cat.cat/show/video/12345/",
+            PluginKind::Decrypter,
+        ),
+        ("https://gettr.com/streaming/abc123", PluginKind::Hoster),
+        ("https://music.163.com/song?id=12345", PluginKind::Hoster),
+        (
+            "https://music.163.com/album?id=12345",
+            PluginKind::Decrypter,
+        ),
+        ("https://odysee.com/@user:abc123/title", PluginKind::Hoster),
+        ("https://lbry.tv/$/embed/user/file-id", PluginKind::Hoster),
+        (
+            "https://gopro.com/downloadfree/abc/var1",
+            PluginKind::Hoster,
+        ),
+        ("https://gopro.com/v/AbCdEf01", PluginKind::Decrypter),
+        (
+            "https://app.pluralsight.com/course-player?clipId=abc",
+            PluginKind::Hoster,
+        ),
+        (
+            "https://app.pluralsight.com/library/courses/abc123",
+            PluginKind::Decrypter,
+        ),
+        ("https://mocha.my/dl/AbCdEf01", PluginKind::Hoster),
+    ];
+    for (url, kind) in cases {
+        let found = host.find(url, *kind).await.expect(url);
+        match kind {
+            PluginKind::Hoster => {
+                assert!(matches!(&found.kind, PluginKind::Hoster), "{url}")
+            }
+            PluginKind::Decrypter => {
+                assert!(matches!(&found.kind, PluginKind::Decrypter), "{url}")
+            }
+            _ => {}
+        }
+    }
 }

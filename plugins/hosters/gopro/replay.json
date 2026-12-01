@@ -1,0 +1,16 @@
+[
+  {
+    "method": "HEAD",
+    "url": "https://gopro.com/downloadfree/abc123/variant1",
+    "status": 200,
+    "headers": { "content-type": "video/mp4", "content-length": "50000000" },
+    "text": ""
+  },
+  {
+    "method": "HEAD",
+    "url": "https://gopro.com/downloadfree/gone001/variant1",
+    "status": 404,
+    "headers": {},
+    "text": ""
+  }
+]
