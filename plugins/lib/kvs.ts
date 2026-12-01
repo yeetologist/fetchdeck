@@ -109,6 +109,47 @@ export const KVS_YTDLP_SITES: readonly KvsSite[] = [
   { host: "xxxymovies.com" },
   { host: "yeswegays.com" },
   { host: "zbporn.com" },
+  { host: "fapnow.xxx" },
+  { host: "fyxxr.to", aliases: ["fyxstream.cc", "fyxporn.co"] },
+  { host: "kvs-demo.com" },
+  { host: "milffox.com", extraPath: "porn-movies/([A-Za-z0-9-]+)/?" },
+  { host: "mypornhere.com" },
+  { host: "nudeyoga.net", extraPath: "([a-z0-9]+-[a-z0-9-]+)/?" },
+  { host: "nudogram.com" },
+  { host: "ok.xxx" },
+  { host: "perfectgirls.xxx", aliases: ["perfectgirls.net", "perfektdamen.co"] },
+  { host: "pornbimbo.com" },
+  { host: "porngem.com" },
+  { host: "porngo.com" },
+  { host: "pornhat.com" },
+  { host: "pornid.xxx", extraPath: "([a-z0-9]+-[a-z0-9-]+)\\.html" },
+  { host: "porntn.com" },
+  { host: "porntrex.com" },
+  { host: "rule34gen.com" },
+  { host: "rule34video.com", aliases: ["rule34video.party"] },
+  { host: "sex3.com" },
+  { host: "sexvid.xxx", extraPath: "([a-z0-9]+-[a-z0-9-]+)\\.html" },
+  { host: "shooshtime.com" },
+  { host: "sunporno.com", extraPath: "v/(\\d+)/[a-z0-9-]+/?" },
+  { host: "tabootube.xxx" },
+  { host: "theclassicporn.com" },
+  // shortcut: theyarehuge's 720p "?download=true" link is not preferred, add it if streams cap lower.
+  { host: "theyarehuge.com", aliases: ["tryboobs.com"], extraPath: "v/([^/?#]+)/?" },
+  { host: "thothub.org", aliases: ["thothub.to"] },
+  { host: "tubewolf.com", extraPath: "movies/([a-z0-9-]+)/?" },
+  { host: "uiporn.com" },
+  { host: "veryfreeporn.com" },
+  { host: "videocelebs.net", extraPath: "([a-z0-9]+-[a-z0-9-]+)\\.html" },
+  { host: "watcherotic.com" },
+  { host: "watchporn.to" },
+  { host: "whoreshub.com" },
+  { host: "xbabe.com" },
+  { host: "xcafe.com", extraPath: "(\\d+)/?" },
+  { host: "xcum.com", extraPath: "v/(\\d+)/?" },
+  { host: "xfreehd.com", aliases: ["beta.xfreehd.com"] },
+  { host: "xtits.com", aliases: ["xtits.xxx"] },
+  { host: "yogaporn.net", extraPath: "([a-z0-9]+-[a-z0-9-]+)/?" },
+  { host: "yourlust.com" },
 ];
 
 const NON_VIDEO_SEGMENTS = new Set([
@@ -247,7 +288,7 @@ function extractFlashvarMedia(html: string): string | null {
     "video_alt_url3",
     "video_alt_url4",
   ]) {
-    const raw = new RegExp(`\\b${key}:\\s*'([^']+)'`).exec(html)?.[1];
+    const raw = new RegExp(`\\b${key}\\s*[:=]\\s*["']([^"']+)["']`).exec(html)?.[1];
     if (!raw) {
       continue;
     }
@@ -319,11 +360,12 @@ function extractUnfurlMedia(html: string): string | null {
   return best;
 }
 
-function extractSourceTagMedia(ctx: HostContext, html: string): string | null {
+function extractSourceTagMedia(ctx: HostContext, html: string, page: string): string | null {
   let bestUrl: string | null = null;
   let bestScore = -1;
   for (const el of ctx.html.select(html, "source[src]")) {
-    const src = el.attrs.src?.trim();
+    const raw = el.attrs.src?.trim();
+    const src = raw?.startsWith("/") && !raw.startsWith("//") ? new URL(raw, page).href : raw;
     if (!src || !/^https?:\/\//i.test(src) || /\.(?:jpe?g|png|webp)(?:[?#]|$)/i.test(src)) {
       continue;
     }
@@ -358,12 +400,12 @@ export interface KvsPluginOptions {
   readonly followEmbed?: boolean;
 }
 
-function findMedia(ctx: HostContext, html: string): string | null {
+function findMedia(ctx: HostContext, html: string, page: string): string | null {
   return (
     extractFlashvarMedia(html) ??
     extractUnfurlMedia(html) ??
     extractQualityMapMedia(html) ??
-    extractSourceTagMedia(ctx, html)
+    extractSourceTagMedia(ctx, html, page)
   );
 }
 
@@ -396,15 +438,19 @@ export function createKvsHoster(options: KvsPluginOptions): HosterPlugin {
       throw new Error(`${options.id} returned HTTP ${resp.status}`);
     }
 
-    if (/This video is a private video|You are not allowed to watch this video/i.test(resp.text)) {
+    if (
+      /This video is a private video|You are not allowed to watch this video|Log in or sign up for free to access videos/i.test(
+        resp.text,
+      )
+    ) {
       throw new Error(`private video on ${options.id}: account required`);
     }
-    let mediaUrl = findMedia(ctx, resp.text);
+    let mediaUrl = findMedia(ctx, resp.text, parsed.pageUrl);
     if (!mediaUrl && options.followEmbed) {
       const embed = /<iframe[^>]*src="(https?:\/\/[^"]+\/embed\/\d+)\/?"/i.exec(resp.text)?.[1];
       if (embed) {
         const inner = await ctx.http.fetch(embed, { headers: { Referer: parsed.pageUrl } });
-        mediaUrl = inner.status === 200 ? findMedia(ctx, inner.text) : null;
+        mediaUrl = inner.status === 200 ? findMedia(ctx, inner.text, embed) : null;
       }
     }
     if (!mediaUrl) {
