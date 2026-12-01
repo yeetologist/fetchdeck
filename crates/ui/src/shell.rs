@@ -1572,13 +1572,15 @@ impl Shell {
                 .child(div().w(px(130.)).child(Label::new(label).id(label)))
                 .child(div().flex_1().min_w_0().child(content))
         };
+        // A download package has one folder, so a single file can't get its own.
+        let folder_locked = matches!(target, PropertiesTarget::DownloadItem { .. });
         let mut folder_row = h_flex().gap_2().items_center().child(
             div()
                 .flex_1()
                 .min_w_0()
-                .child(Input::new(&self.prop_folder)),
+                .child(Input::new(&self.prop_folder).disabled(folder_locked)),
         );
-        if !self.state.remote {
+        if !self.state.remote && !folder_locked {
             folder_row = folder_row.child(
                 Button::new("prop-browse")
                     .small()
@@ -2103,7 +2105,7 @@ impl Shell {
         }
         view.child(Label::new(
             "Max chunks, hoster rules and the existing-file rule apply to downloads started after \
-             saving; the folder applies to links added after saving.",
+             saving; the folder also moves LinkGrabber packages still on the default folder.",
         ))
         .child(
             Button::new("save-settings")

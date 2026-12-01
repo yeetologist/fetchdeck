@@ -111,6 +111,19 @@ impl LinkGrabberService {
         self.default_download_dir = dir.into();
     }
 
+    /// Folder template new packages get: the default dir, plus `<fd:packagename>` when enabled.
+    #[must_use]
+    pub fn effective_default_dir(&self) -> String {
+        if self.subfolder_by_package && !contains_package_name_var(&self.default_download_dir) {
+            Path::new(&self.default_download_dir)
+                .join(PACKAGE_NAME_VAR)
+                .display()
+                .to_string()
+        } else {
+            self.default_download_dir.clone()
+        }
+    }
+
     /// When enabled, new packages inherit `<default_download_dir>/<fd:packagename>` as a template.
     pub const fn set_subfolder_by_package(&mut self, enabled: bool) {
         self.subfolder_by_package = enabled;
@@ -297,17 +310,7 @@ impl LinkGrabberService {
             }
         }
 
-        let effective_default = if self.subfolder_by_package
-            && !contains_package_name_var(&self.default_download_dir)
-        {
-            Path::new(&self.default_download_dir)
-                .join(PACKAGE_NAME_VAR)
-                .display()
-                .to_string()
-        } else {
-            self.default_download_dir.clone()
-        };
-        let packages = group_into_packages(accepted, &effective_default, &self.rules);
+        let packages = group_into_packages(accepted, &self.effective_default_dir(), &self.rules);
         IngestReport {
             packages,
             filtered_out,

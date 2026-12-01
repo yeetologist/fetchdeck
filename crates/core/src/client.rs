@@ -667,11 +667,16 @@ impl CoreClient {
         let auto = config.plugin_auto_update;
         core.plugin_auto
             .send_if_modified(|v| std::mem::replace(v, auto) != auto);
-        {
+        let (old_dir, new_dir) = {
             let mut grabber = core.grabber.lock().await;
+            let old_dir = grabber.effective_default_dir();
             grabber.set_default_download_dir(config.default_download_dir.clone());
             grabber.set_subfolder_by_package(config.subfolder_by_package);
             grabber.set_dlc_key_service_url(config.dlc_key_service_url.clone());
+            (old_dir, grabber.effective_default_dir())
+        };
+        if old_dir != new_dir {
+            core.retarget_staged_folders(&old_dir, &new_dir).await?;
         }
         core.keep_awake_setting
             .store(config.keep_awake_while_downloading, Ordering::Relaxed);
@@ -1429,6 +1434,24 @@ impl LocalCore {
         Ok(ids)
     }
 
+    /// Moves staged links still on the old default folder to the new one; custom folders stay.
+    async fn retarget_staged_folders(&self, old: &str, new: &str) -> Result<(), CoreError> {
+        let store = self.store.lock().await;
+        for mut record in store.list_staged_links().await? {
+            if record.download_folder != old {
+                continue;
+            }
+            new.clone_into(&mut record.download_folder);
+            if record.link.download_folder.as_deref() == Some(old) {
+                record.link.download_folder = Some(new.to_owned());
+            }
+            store.upsert_staged_link(&record).await?;
+        }
+        drop(store);
+        self.emit(CoreEvent::LinkGrabberChanged);
+        Ok(())
+    }
+
     async fn update_staged_properties(
         &self,
         package_name: &str,
@@ -1455,9 +1478,12 @@ impl LocalCore {
         }
         for record in &mut records {
             record.package_name.clone_from(&clean.package_name);
-            record.download_folder.clone_from(&clean.download_folder);
             record.link.desired_package = Some(clean.package_name.clone());
-            record.link.download_folder = Some(clean.download_folder.clone());
+            // A single-link edit gives only that link its folder; it then shows as its own package.
+            if link_id.is_none_or(|id| id == record.id) {
+                record.download_folder.clone_from(&clean.download_folder);
+                record.link.download_folder = Some(clean.download_folder.clone());
+            }
             record.link.passwords.clone_from(&clean.passwords);
             if link_id.is_none() {
                 record.link.auto_extract = clean.auto_extract;

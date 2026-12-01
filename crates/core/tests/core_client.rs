@@ -622,14 +622,18 @@ async fn update_staged_and_download_properties_and_confirm_links() {
 
     let updated = core.link_grabber().await.expect("staged after update");
     assert!(updated.iter().all(|r| r.package_name == "Renamed"));
-    assert!(updated.iter().all(|r| r.download_folder == custom_folder));
     assert!(updated.iter().all(|r| r.link.passwords == ["s3cr3t"]));
     let first = updated.iter().find(|r| r.id == first_id).expect("first");
+    assert_eq!(first.download_folder, custom_folder);
     assert_eq!(first.link.filename, "video.mp4");
     assert_eq!(first.link.file_type, FileType::Video);
     assert_eq!(first.link.auto_extract, Some(false));
     let second = updated.iter().find(|r| r.id == second_id).expect("second");
     assert_eq!(second.link.auto_extract, None);
+    assert_ne!(
+        second.download_folder, custom_folder,
+        "folder edit stays on that link"
+    );
 
     // Confirm only the first link; the second stays staged.
     let pkg_ids = core
@@ -868,4 +872,67 @@ async fn subfolder_by_package_keeps_template_in_grabber_and_expands_on_confirm()
         dl[0].package.download_folder,
         out.join("FinalAlbum").display().to_string()
     );
+}
+
+#[tokio::test]
+async fn subfolder_toggle_retargets_staged_default_folders() {
+    use fetchdeck_core::client::PropertiesUpdate;
+    use fetchdeck_core::linkgrabber::rules::PACKAGE_NAME_VAR;
+
+    let base = file_server(HashMap::from([
+        ("/f/clip.part1.rar".to_owned(), body(32, 1)),
+        ("/f/clip.part2.rar".to_owned(), body(32, 2)),
+        ("/f/other.mp4".to_owned(), body(32, 3)),
+    ]))
+    .await;
+    let dir = temp_dir("subfolder-retarget");
+    let out = dir.join("out");
+    let core = open_core(&dir.join("q.db"), &out, None).await;
+    core.add_links(&format!(
+        "{base}/f/clip.part1.rar\n{base}/f/clip.part2.rar\n{base}/f/other.mp4"
+    ))
+    .await
+    .expect("add");
+    let update = |name: &str, folder: &str, filename: Option<&str>| PropertiesUpdate {
+        package_name: name.to_owned(),
+        download_folder: folder.to_owned(),
+        filename: filename.map(str::to_owned),
+        passwords: vec![],
+        auto_extract: None,
+    };
+    let staged = core.link_grabber().await.expect("staged");
+    let other = staged
+        .iter()
+        .find(|r| r.link.filename == "other.mp4")
+        .expect("other");
+    core.update_staged_properties(
+        &other.package_name,
+        None,
+        update(&other.package_name, "/custom", None),
+    )
+    .await
+    .expect("custom folder");
+    let folder_of = |records: &[fetchdeck_core::storage::StagedLinkRecord], file: &str| {
+        records
+            .iter()
+            .find(|r| r.link.filename == file)
+            .map(|r| r.download_folder.clone())
+            .expect("record")
+    };
+
+    let mut cfg = core.config().await;
+    cfg.subfolder_by_package = true;
+    core.update_config(cfg.clone()).await.expect("enable");
+    let staged = core.link_grabber().await.expect("staged on");
+    let templated = out.join(PACKAGE_NAME_VAR).display().to_string();
+    assert_eq!(folder_of(&staged, "clip.part1.rar"), templated);
+    assert_eq!(folder_of(&staged, "clip.part2.rar"), templated);
+    assert_eq!(folder_of(&staged, "other.mp4"), "/custom");
+
+    cfg.subfolder_by_package = false;
+    core.update_config(cfg).await.expect("disable");
+    let staged = core.link_grabber().await.expect("staged off");
+    let plain = out.display().to_string();
+    assert_eq!(folder_of(&staged, "clip.part1.rar"), plain);
+    assert_eq!(folder_of(&staged, "other.mp4"), "/custom");
 }
