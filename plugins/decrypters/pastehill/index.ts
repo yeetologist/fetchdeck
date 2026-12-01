@@ -1,14 +1,9 @@
-import { decodeHtmlEntities, parseJsonObject } from "../../lib/common.ts";
+import { decodeHtmlEntities, extractLinks, parseJsonObject } from "../../lib/common.ts";
 import { base64ToBytes } from "../../lib/mega.ts";
 import { blockedError, defineDecrypterPlugin, isChallenge } from "../../sdk/index.ts";
 
 const URL_PATTERN = "^https?://(?:www\\.)?pastehill\\.com/(?:(?:download|embed)/)?([a-z0-9]+)/?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
-const LINK_RE = /https?:\/\/[^\s"'<>]+/gi;
-
-function linksIn(text: string): string[] {
-  return [...new Set((text.match(LINK_RE) ?? []).map((l) => l.replace(/[),.;]+$/, "")))];
-}
 
 function base64Utf8(b64: string): string {
   let pct = "";
@@ -71,7 +66,7 @@ export default defineDecrypterPlugin({
     if (data.status === "error" || typeof data.content !== "string") {
       throw new Error("pastehill returned no paste content");
     }
-    const links = linksIn(decodeHtmlEntities(base64Utf8(data.content)));
+    const links = extractLinks(decodeHtmlEntities(base64Utf8(data.content)));
     if (links.length === 0) {
       throw new Error("pastehill paste contained no links");
     }

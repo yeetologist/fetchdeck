@@ -248,3 +248,10 @@ export function parseUtcDateTime(raw: string | undefined): number | undefined {
     Number.parseInt(match[6], 10),
   );
 }
+
+/** Every distinct http(s) link in plain text, trailing punctuation trimmed. */
+export function extractLinks(text: string): string[] {
+  return [
+    ...new Set((text.match(/https?:\/\/[^\s"'<>]+/gi) ?? []).map((l) => l.replace(/[),.;]+$/, ""))),
+  ];
+}

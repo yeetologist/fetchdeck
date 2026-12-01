@@ -1,13 +1,8 @@
-import { decodeHtmlEntities } from "../../lib/common.ts";
+import { decodeHtmlEntities, extractLinks } from "../../lib/common.ts";
 import { blockedError, defineDecrypterPlugin, isChallenge } from "../../sdk/index.ts";
 
 const URL_PATTERN = "^https?://(?:www\\.)?paste2\\.org/([A-Za-z0-9]+)/?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
-const LINK_RE = /https?:\/\/[^\s"'<>]+/gi;
-
-function linksIn(text: string): string[] {
-  return [...new Set((text.match(LINK_RE) ?? []).map((l) => l.replace(/[),.;]+$/, "")))];
-}
 
 export default defineDecrypterPlugin({
   manifest: {
@@ -37,7 +32,7 @@ export default defineDecrypterPlugin({
     if (code === undefined) {
       throw new Error("paste2.org page without paste content");
     }
-    const links = linksIn(decodeHtmlEntities(code.replace(/<[^>]*>/g, " ")));
+    const links = extractLinks(decodeHtmlEntities(code.replace(/<[^>]*>/g, " ")));
     if (links.length === 0) {
       throw new Error("paste2.org paste contained no links");
     }

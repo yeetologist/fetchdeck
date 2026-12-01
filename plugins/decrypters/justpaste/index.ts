@@ -1,9 +1,8 @@
-import { decodeHtmlEntities } from "../../lib/common.ts";
+import { decodeHtmlEntities, extractLinks } from "../../lib/common.ts";
 import { blockedError, defineDecrypterPlugin, isChallenge } from "../../sdk/index.ts";
 
 const URL_PATTERN = "^https?://(?:www\\.)?(?:justpaste\\.it|jpst\\.it)/([A-Za-z0-9]+)$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
-const LINK_RE = /https?:\/\/[^\s"'<>]+/gi;
 
 export default defineDecrypterPlugin({
   manifest: {
@@ -43,7 +42,7 @@ export default defineDecrypterPlugin({
     }
     // Visible link text only: hrefs go through the site's /redirect/ wrapper.
     const text = decodeHtmlEntities(body.replace(/<[^>]*>/g, " "));
-    const links = [...new Set((text.match(LINK_RE) ?? []).map((l) => l.replace(/[),.;]+$/, "")))];
+    const links = extractLinks(text);
     if (links.length === 0) {
       throw new Error("justpaste.it article contained no links");
     }
