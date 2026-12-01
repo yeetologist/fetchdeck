@@ -90,12 +90,14 @@ export default defineDecrypterPlugin({
     for (const pattern of MEDIA_PATTERNS) {
       const media = pattern.exec(html)?.[1];
       if (media) {
-        return [
-          {
-            url: decodeHtmlEntities(media).replace(/ /g, ""),
-            filename: pageFilename(html, pageUrl),
-          },
-        ];
+        return {
+          links: [
+            {
+              url: decodeHtmlEntities(media).replace(/ /g, ""),
+              filename: pageFilename(html, pageUrl),
+            },
+          ],
+        };
       }
     }
     // shortcut: the self-hosted player needs the flash-player Referer; the download core cannot set one per link.

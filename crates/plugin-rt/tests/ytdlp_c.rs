@@ -1,6 +1,6 @@
-//! Replay tests for the wave-14 batch C media plugins (VideoPress, Rozhlas, ARD Audiothek,
-//! WorldStarHipHop, Apple Trailers, Wikimedia Commons, Google Drive, 3Q SDN, FC2, Myspace,
-//! my.mail.ru, BFI Player, Video Mediaset); fixtures are anonymised per ADR-026.
+//! Replay tests for the wave-14 batch C media plugins (`VideoPress`, Rozhlas, ARD Audiothek,
+//! `WorldStarHipHop`, Apple Trailers, Wikimedia Commons, Google Drive, `3Q SDN`, `FC2`, Myspace,
+//! `my.mail.ru`, BFI Player, Video Mediaset); fixtures are anonymised per ADR-026.
 
 #[path = "support/replay.rs"]
 mod support;
@@ -232,9 +232,9 @@ async fn wikimedia_commons_user_gallery_and_missing() {
         "https://commons.wikimedia.org/wiki/File:Sample_One.jpg"
     );
     assert_eq!(gallery.links[0].filename.as_deref(), Some("Sample_One.jpg"));
-    assert_eq!(gallery.links[0].size_bytes, Some(1572864));
+    assert_eq!(gallery.links[0].size_bytes, Some(1_572_864));
     assert_eq!(gallery.links[1].filename.as_deref(), Some("Sample_Two.jpg"));
-    assert_eq!(gallery.links[1].size_bytes, Some(2097152));
+    assert_eq!(gallery.links[1].size_bytes, Some(2_097_152));
 
     let missing = host
         .decrypt_links("https://commons.wikimedia.org/wiki/Category:Pictures_by_User:Nobody")

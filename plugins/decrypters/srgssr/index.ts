@@ -46,6 +46,7 @@ async function getText(ctx: HostContext, url: string): Promise<{ status: number;
 async function signedHls(ctx: HostContext, master: string): Promise<string> {
   const acl = /^https?:\/\/[^/]+(\/.+\.csmil)/.exec(master)?.[1];
   let url = master;
+  let signedQuery = "";
   if (acl) {
     const tok = await getText(ctx, `https://player.rts.ch/akahd/token?acl=${acl}/*`);
     const auth = parseJsonObject<{ token?: { authparams?: string } }>(tok.text, "srgssr token")
@@ -54,14 +55,20 @@ async function signedHls(ctx: HostContext, master: string): Promise<string> {
     if (!hdnts) {
       throw new Error("srgssr token service returned no authparams");
     }
+    signedQuery = `hdnts=${encodeURIComponent(hdnts).replace(/\*/g, "%2A")}`;
     const sep = url.includes("?") ? "&" : "?";
-    url = `${url}${sep}hdnts=${encodeURIComponent(hdnts).replace(/\*/g, "%2A")}`;
+    url = `${url}${sep}${signedQuery}`;
   }
   const resp = await getText(ctx, url);
   if (resp.status !== 200) {
     throw new Error(`srgssr HLS master returned HTTP ${resp.status}`);
   }
-  return bestHlsUrl(url, resp.text);
+  const best = bestHlsUrl(url, resp.text);
+  // Akamai checks the token per path segment, so the variant needs it too.
+  if (signedQuery && !best.includes("hdnts=")) {
+    return `${best}${best.includes("?") ? "&" : "?"}${signedQuery}`;
+  }
+  return best;
 }
 
 function progressiveUrl(ch: Chapter): string | undefined {
