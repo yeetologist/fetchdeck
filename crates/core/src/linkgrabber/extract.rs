@@ -68,11 +68,8 @@ fn trim_trailing_punctuation(mut s: &str) -> &str {
 }
 
 fn extract_filename_from_url(url: &Url) -> Option<String> {
-    let path = url.path();
-    if path.is_empty() || path.ends_with('/') {
-        return None;
-    }
-    let last_segment = path.rsplit('/').next()?;
+    // "/video/123/some-title/" names the link "some-title", not the placeholder.
+    let last_segment = url.path().trim_end_matches('/').rsplit('/').next()?;
     if last_segment.is_empty() {
         return None;
     }

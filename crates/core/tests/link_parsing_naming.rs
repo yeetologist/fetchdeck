@@ -122,9 +122,14 @@ fn extract_urls_handles_html_punctuation_parens_and_dedup() {
     );
     assert_eq!(links[2].url, "https://cdn.example.org/dir/file.zip");
     assert_eq!(links[2].suggested_filename.as_deref(), Some("file.zip"));
+    let page = extract_urls("https://www.example.com/video/123/some-video-title/");
+    assert_eq!(
+        page[0].suggested_filename.as_deref(),
+        Some("some-video-title")
+    );
 
     assert_eq!(links[3].url, "ftp://mirror.example.net/pub/");
-    assert_eq!(links[3].suggested_filename, None);
+    assert_eq!(links[3].suggested_filename.as_deref(), Some("pub"));
 }
 
 #[test]

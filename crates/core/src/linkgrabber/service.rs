@@ -348,8 +348,7 @@ fn build_grabbed_link(
         .or_else(|| {
             parsed_url
                 .as_ref()
-                .and_then(|u| u.path_segments()?.next_back())
-                .filter(|s| !s.is_empty())
+                .and_then(|u| u.path_segments()?.rev().find(|s| !s.is_empty()))
                 .map(ToOwned::to_owned)
         })
         .unwrap_or_else(|| FALLBACK_FILENAME.to_owned());
