@@ -1,0 +1,29 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.redditmedia.com/mediaembed/iframe1",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><div class=\"embed\"><iframe src=\"//player.example.invalid/embed/abc123\" width=\"640\" height=\"360\"></iframe></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.redditmedia.com/mediaembed/video1",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><div class=\"player\" data-seek-preview-url=\"https://media.example.invalid/clip/preview.mp4\" data-hls-url=\"https://media.example.invalid/hls/master.m3u8\"></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.redditmedia.com/mediaembed/gone1",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>not found</body></html>"
+  }
+]

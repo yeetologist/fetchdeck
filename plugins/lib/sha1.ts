@@ -1,8 +1,8 @@
 import { utf8Bytes } from "./common.ts";
 
-/** Lowercase hex SHA-1 of a UTF-8 string; the plugin sandbox has no Web Crypto. */
-export function sha1Hex(text: string): string {
-  const data = Array.from(utf8Bytes(text));
+/** Raw 20-byte SHA-1 digest; the plugin sandbox has no Web Crypto. */
+export function sha1Bytes(input: Uint8Array): Uint8Array {
+  const data = Array.from(input);
   const bits = data.length * 8;
   data.push(0x80);
   while (data.length % 64 !== 56) data.push(0);
@@ -47,5 +47,34 @@ export function sha1Hex(text: string): string {
     h[3] = ((h[3] ?? 0) + d) | 0;
     h[4] = ((h[4] ?? 0) + e) | 0;
   }
-  return h.map((v) => (v >>> 0).toString(16).padStart(8, "0")).join("");
+  const out: number[] = [];
+  for (const word of h) {
+    out.push((word >>> 24) & 255, (word >>> 16) & 255, (word >>> 8) & 255, word & 255);
+  }
+  return Uint8Array.from(out);
+}
+
+/** HMAC-SHA1 with a 64-byte block (RFC 2104). */
+export function hmacSha1(key: Uint8Array, message: Uint8Array): Uint8Array {
+  let block = key.length > 64 ? sha1Bytes(key) : key;
+  if (block.length < 64) {
+    const padded = new Uint8Array(64);
+    padded.set(block);
+    block = padded;
+  }
+  const inner = new Uint8Array(64 + message.length);
+  const outer = new Uint8Array(84);
+  for (let i = 0; i < 64; i++) {
+    inner[i] = (block[i] ?? 0) ^ 0x36;
+    outer[i] = (block[i] ?? 0) ^ 0x5c;
+  }
+  inner.set(message, 64);
+  outer.set(sha1Bytes(inner), 64);
+  return sha1Bytes(outer);
+}
+
+/** Lowercase hex SHA-1 of a UTF-8 string; the plugin sandbox has no Web Crypto. */
+export function sha1Hex(text: string): string {
+  const digest = sha1Bytes(utf8Bytes(text));
+  return Array.from(digest, (b) => b.toString(16).padStart(2, "0")).join("");
 }

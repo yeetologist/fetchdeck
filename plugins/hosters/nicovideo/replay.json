@@ -1,0 +1,39 @@
+[
+  {
+    "method": "GET",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "url": "https://www.nicovideo.jp/watch/sm9",
+    "status": 200,
+    "text": "<html><head><title>Sample video - Niconico Video</title></head><body><script id=\"js-initial-watch-data\" data-api-data=\"{&quot;video&quot;:{&quot;registeredAt&quot;:&quot;2024-01-01T00:00:00+09:00&quot;,&quot;title&quot;:&quot;Sample video&quot;,&quot;isAuthenticationRequired&quot;:false,&quot;requiresSubscription&quot;:false,&quot;isDeleted&quot;:false,&quot;description&quot;:&quot;A sample video&quot;},&quot;media&quot;:{&quot;delivery&quot;:{&quot;movie&quot;:{&quot;audios&quot;:[{&quot;isAvailable&quot;:true,&quot;id&quot;:&quot;audio-low-1&quot;,&quot;metadata&quot;:{&quot;levelIndex&quot;:0}}],&quot;session&quot;:{&quot;videos&quot;:[&quot;video-hd-1&quot;],&quot;serviceUserId&quot;:&quot;user1&quot;,&quot;audios&quot;:[&quot;audio-low-1&quot;],&quot;token&quot;:&quot;{\\&quot;recipe_id\\&quot;:\\&quot;recipe1\\&quot;,\\&quot;player_id\\&quot;:\\&quot;player1\\&quot;}&quot;,&quot;heartbeatLifetime&quot;:120000,&quot;priority&quot;:5,&quot;signature&quot;:&quot;sig123&quot;,&quot;urls&quot;:[{&quot;url&quot;:&quot;https://domand.example.invalid/api/sm9&quot;,&quot;isWellKnownPort&quot;:false,&quot;isSsl&quot;:true}]},&quot;videos&quot;:[{&quot;isAvailable&quot;:true,&quot;id&quot;:&quot;video-hd-1&quot;,&quot;metadata&quot;:{&quot;levelIndex&quot;:0}}]}}}}\"></script></body></html>"
+  },
+  {
+    "method": "POST",
+    "text": "{\"meta\":{\"status\":201},\"data\":{\"session\":{\"id\":\"session1\",\"content_uri\":\"https://delivery.example.invalid/sm9/sample.m3u8?session=abc\"}}}",
+    "url": "https://domand.example.invalid/api/sm9?_format=json",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "bodyContains": ["video-hd-1"],
+    "status": 201
+  },
+  {
+    "method": "GET",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "url": "https://www.nicovideo.jp/watch/sm404000",
+    "status": 404,
+    "text": "<html><body>not found</body></html>"
+  },
+  {
+    "method": "GET",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "url": "https://www.nicovideo.jp/watch/so39439590",
+    "status": 200,
+    "text": "<html><body><script>{\"meta\":{\"errorCode\":\"FORBIDDEN\",\"reasonCode\":\"DOMESTIC_VIDEO\"}}</script><p>Sorry, this video can only be viewed in the same region where it was uploaded</p></body></html>"
+  }
+]

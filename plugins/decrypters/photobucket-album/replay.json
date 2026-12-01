@@ -1,0 +1,52 @@
+[
+  {
+    "url": "https://app.photobucket.com/api/graphql/v2",
+    "bodyContains": ["GetPublicAlbumDetails", "bbbb-1111"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"errors\":[{\"message\":\"Album not found\"}]}",
+    "method": "POST"
+  },
+  {
+    "url": "https://app.photobucket.com/api/graphql/v2",
+    "bodyContains": ["GetPublicAlbumDetails"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"data\":{\"getPublicAlbumDetails\":{\"id\":\"aaaa-1111\",\"title\":\"Sample album\",\"description\":\"A sample album\",\"nestedAlbumsCount\":1,\"imageCount\":2}}}",
+    "method": "POST"
+  },
+  {
+    "url": "https://app.photobucket.com/api/graphql/v2",
+    "bodyContains": ["GetPublicAlbumImagesV2"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"data\":{\"getPublicAlbumImagesV2\":{\"scrollPointer\":null,\"items\":[{\"id\":\"img1\",\"title\":\"First\",\"originalFilename\":\"first.jpg\",\"isVideoType\":false,\"originalImage\":{\"url\":\"https://media.example.invalid/album/first.jpg\",\"size\":1234}},{\"id\":\"img2\",\"title\":\"Second\",\"originalFilename\":\"second.jpg\",\"originalImage\":{\"url\":\"https://media.example.invalid/album/second.jpg\",\"size\":4321}}]}}}",
+    "method": "POST"
+  },
+  {
+    "url": "https://app.photobucket.com/api/graphql/v2",
+    "bodyContains": ["GetPublicSubAlbumsV2"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"data\":{\"getPublicSubAlbumsV2\":{\"scrollPointer\":null,\"items\":[{\"id\":\"cccc-2222\",\"title\":\"Nested album\",\"imageCount\":1}]}}}",
+    "method": "POST"
+  },
+  {
+    "url": "https://app.photobucket.com/api/graphql/v2",
+    "bodyContains": ["GetAllPublicAlbums"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"data\":{\"getAllPublicAlbums\":[{\"id\":\"aaaa-1111\",\"title\":\"Sample album\",\"imageCount\":2},{\"id\":\"dddd-3333\",\"title\":\"Other album\",\"imageCount\":0}]}}",
+    "method": "POST"
+  }
+]

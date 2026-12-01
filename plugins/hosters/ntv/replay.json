@@ -1,0 +1,38 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.n-tv.de/mediathek/videos/politik/Sample-clip-article23584866.html",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Sample clip</title></head><body><script>window.__STATE__={\"publishedAt\":\"2025-10-31T16:43\",\"headline\":\"Sample clip\",\"web-prog\":\"https:\\/\\/video.example.invalid\\/ContentPoolSample_1506251137.mp4?filter=recode\"};</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.n-tv.de/mediathek/magazine/politik/Hls-clip-article23584867.html",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><script>window.__PLAYER__={headline: \"HLS clip\", publishedDateAsUnixTimeStamp: \"1761928980\", videoM3u8: \"/apple/ContentPoolHls_1506251137.m3u8\"};</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.n-tv.de/mediathek/sendungen/RTLplus/Drm-clip-article20787496.html",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><div class=\"sec-mediathek_sendungen_tvnow\"></div><p>This content is only available on the streaming platform.</p></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.n-tv.de/mediathek/videos/politik/Gone-article1.html",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><title>Seite nicht gefunden</title></html>"
+  }
+]
