@@ -243,5 +243,25 @@
       "content-type": "text/html; charset=UTF-8"
     },
     "text": "<html><head><title>Watch</title></head><body><p>The file was deleted by administration.</p></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://rarlink.com/missing00001",
+    "status": 404,
+    "finalUrl": "https://rarlink.com/missing00001",
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<html><head><title>Download file</title></head><body><h1>File Not Found</h1></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://streamruby.com/missing00001",
+    "status": 200,
+    "finalUrl": "https://streamruby.com/missing00001",
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<html><head><title>Watch</title></head><body><h1>Video not found</h1><p>This scene is missing.</p></body></html>"
   }
 ]

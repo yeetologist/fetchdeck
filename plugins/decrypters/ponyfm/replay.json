@@ -1,0 +1,29 @@
+[
+  {
+    "method": "GET",
+    "url": "https://pony.fm/api/web/tracks/1?log=true",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"track\":{\"id\":1,\"title\":\"Sample Pony Song\",\"streams\":{\"mp3\":\"https://cdn.example.invalid/t1/stream.mp3\"},\"covers\":{\"original\":\"https://cdn.example.invalid/t1/cover.png\"}}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://pony.fm/api/web/tracks/999999?log=true",
+    "status": 403,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"message\":\"Track not found!\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://pony.fm/api/web/albums/10",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"album\":{\"id\":10,\"title\":\"Sample Pony Album\",\"track_count\":1,\"tracks\":[{\"id\":1,\"title\":\"Sample Pony Song\",\"streams\":{\"mp3\":\"https://cdn.example.invalid/t1/stream.mp3\"},\"covers\":{\"original\":\"https://cdn.example.invalid/t1/cover.png\"}}],\"covers\":{\"original\":\"https://cdn.example.invalid/a10/album.jpg\"}}}"
+  }
+]

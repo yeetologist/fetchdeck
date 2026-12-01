@@ -10,7 +10,7 @@ Java plugins with no FetchDeck plugin and no triage entry in `MAP.md`. That cove
 
 None left: Wave 12 (`unit-54`..`unit-119` in `MAP.md`) ported or triaged every row.
 
-## Wave 13 candidates (recovered) (144)
+## Wave 13 candidates (recovered) (132)
 
 Recovered from `census: challenge` false positives (HTTP 200 pages carrying Cloudflare's passive `challenge-platform` beacon), `svn_trunk` API-backed plugins, and prior bot-wall skips that now answer cleanly. Sorted by Tranco rank.
 
@@ -112,27 +112,15 @@ Recovered from `census: challenge` false positives (HTTP 200 pages carrying Clou
 | `OboomIo.java` | hoster | oboom.io |  | from skipped (unit-51-standalone-batch-20); home: http-200; api: https://oboom.io/api/2.0 (http-404) |
 | `OffCloudCom.java` | hoster | offcloud.com |  | from skipped (unit-51-standalone-batch-20); home: http-200; api: https://offcloud.com/api (http-401, ua: JDownloader) |
 | `PanBaiduCom.java` | hoster | pan.baidu.com |  | from skipped (unit-51-standalone-batch-20); home: http-200; api: https://pan.baidu.com/api/getcaptcha (http-200) |
-| `PietsmietDe.java` | decrypter | pietsmiet.de |  | from challenge; home: http-200; api: https://www.pietsmiet.de/api/v1/videos (http-404) |
-| `PixivNetSketch.java` | decrypter | sketch.pixiv.net |  | from challenge; home: http-200; api: https://sketch.pixiv.net/api/walls (http-200) |
 | `PluginForCaptchaSolverAntiCaptchaCom.java` | hoster | anti-captcha.com |  | from skipped (unit-102-never-batch-16); home: http-200; api: https://api.anti-captcha.com (http-405) |
 | `PluginForCaptchaSolverCaptchasIo.java` | hoster | captchas.io |  | from skipped (unit-102-never-batch-16); home: http-200; api: https://api.captchas.io (http-200) |
 | `PluginForCaptchaSolverTwoCaptcha.java` | hoster | 2captcha.com |  | from skipped (unit-103-never-batch-17); home: http-200; api: https://api.2captcha.com (http-200) |
-| `PonyFm.java` | decrypter | pony.fm |  | from challenge; home: http-200; api: https://pony.fm/api/web/tracks (http-200) |
-| `Porn00Org.java` | hoster | porn00.org |  | from challenge; home: http-200 |
-| `PornalinCom.java` | hoster | pornalin.com |  | from challenge; home: http-200 |
-| `PornktuBe.java` | hoster | pornktube.com, pornktube.club, pornktube.tv (+2) |  | from challenge; home: http-200 |
 | `PreFilesCom.java` | hoster | prefiles.com |  | from skipped (unit-104-never-batch-18); home: http-200; was bot-wall skip |
-| `RarlinkCom.java` | hoster | rarlink.com |  | from challenge; home: http-200 |
 | `ReactorCC.java` | decrypter | reactor.cc, joyreactor.cc |  | from skipped (unit-105-never-batch-19); home: http-200; was bot-wall skip |
-| `ReadAllComics.java` | decrypter | readallcomics.com |  | from challenge; home: http-200 |
 | `SexCom.java` | decrypter | sex.com |  | from skipped (unit-107-never-batch-21); home: http-200; was bot-wall skip |
 | `SexComCrawler.java` | decrypter | sex.com |  | from skipped (unit-107-never-batch-21); home: http-200; api: https://shorts.sex.com/api/media/getMedia (http-422) |
-| `Sextube6Com.java` | hoster | sextube-6.com |  | from challenge; home: http-200 |
-| `ShareplaceOrg.java` | hoster | shareplace.org, shareplace.com |  | from challenge; home: http-200 |
-| `SharingWtf.java` | hoster | sharing.wtf, dirrtyshar.es, filesharing.io |  | from challenge; home: http-200 |
 | `SimplyDebridCom.java` | hoster | simply-debrid.com |  | from skipped (unit-51-standalone-batch-20); home: http-200; api: https://simply-debrid.com/api (http-404, ua: Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:26.0) Gecko/20100101 Firefox/26.0) |
 | `SimplyPremiumCom2.java` | hoster | simply-premium.com |  | from skipped (unit-107-never-batch-21); home: http-200; api: https://simply-premium.com/apiV2.php (http-200) |
-| `StreamrubyCom.java` | hoster | streamruby.com |  | from challenge; home: http-200 |
 | `SwiftloadIo.java` | hoster | swiftload.io |  | from skipped (unit-109-never-batch-23); home: http-200; was bot-wall skip |
 | `TengbVn.java` | hoster | 10gb.vn, uploading.vn, files.pw |  | from challenge; home: http-200 |
 | `ThefileslockerCom.java` | hoster | thefileslocker.com |  | from challenge; home: http-200 |
@@ -161,7 +149,7 @@ Recovered from `census: challenge` false positives (HTTP 200 pages carrying Clou
 | `XxxTube.java` | hoster | x-x-x.tube |  | from challenge; home: http-200 |
 | `ZerofsLink.java` | hoster | zerofs.link |  | from challenge; home: http-200 |
 
-## Skipped, with a reason (902)
+## Skipped, with a reason (905)
 
 Triaged and skipped. The reason is in the named `MAP.md` row (changed beyond the reference, discontinued, bot wall, account-only, DRM, multihoster contract gaps, …).
 
@@ -1069,6 +1057,9 @@ Triaged and skipped. The reason is in the named `MAP.md` row (changed beyond the
 | `BestcamTv.java` | hoster | bestcam.tv | 121560 | see MAP.md `unit-126-w13-a-02` |
 | `MylinkLi.java` | decrypter | mylink.vc, mylink.li, mylink.how (+2) |  | see MAP.md `unit-127-w13-b-03` |
 | `NippyShareCom.java` | hoster | nippyfile.com |  | see MAP.md `unit-127-w13-b-03` |
+| `PietsmietDe.java` | decrypter | pietsmiet.de |  | see MAP.md `unit-128-w13-b-04` |
+| `ReadAllComics.java` | decrypter | readallcomics.com |  | see MAP.md `unit-128-w13-b-04` |
+| `Sextube6Com.java` | hoster | sextube-6.com |  | see MAP.md `unit-128-w13-b-04` |
 
 ## Adult, deferred (0)
 

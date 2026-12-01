@@ -177,11 +177,13 @@ export const XFS_SITES: readonly XfsSite[] = [
   { host: "pubg-file.si" },
   { host: "rapidcloud.cc" },
   { host: "rapidx.cloud" },
+  { host: "rarlink.com" },
   { host: "safedock.io" },
   { host: "sakurafile.com" },
   { host: "send.now", aliases: ["send.cm", "tusfiles.com", "tusfiles.net"] },
   { host: "silkfile.com" },
   { host: "streamhg.com", aliases: ["hlsflex.com"] },
+  { host: "streamruby.com" },
   {
     host: "streamwish.com",
     aliases: [
@@ -403,13 +405,13 @@ function isOfflineMarkup(finalUrl: string, html: string): boolean {
   if (/\/404(?:\.html)?(?:[?#]|$)/i.test(finalUrl)) {
     return true;
   }
-  return /(?:file not found|file was removed|file was deleted|no such file|file has been deleted|file you were looking for could not be found|arquivo n[ãa]o encontrado|reason for deletion)/i.test(
+  return /(?:file not found|video not found|file was removed|file was deleted|no such file|file has been deleted|file you were looking for could not be found|arquivo n[ãa]o encontrado|reason for deletion)/i.test(
     html,
   );
 }
 
 function isPremiumOnly(html: string): boolean {
-  return /(?:only available for premium|upgrade your account|available to premium users only|premium account is required|this file can only be downloaded by premium)/i.test(
+  return /(?:only available for premium|upgrade your account|available (?:to|for)[^<]*premium users only|premium account is required|this file can only be downloaded by premium)/i.test(
     html,
   );
 }

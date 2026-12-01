@@ -105,5 +105,25 @@
       "content-type": "text/html; charset=utf-8"
     },
     "text": "<html><head><title>Deleted</title></head><body><div>The video has been deleted</div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.porn00.org/video/sample-porn00-clip/",
+    "status": 200,
+    "finalUrl": "https://www.porn00.org/video/sample-porn00-clip/",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Sample Porn00</title></head><body><script>var flashvars = { video_id: '12345', video_title: 'Sample Porn00 Clip', license_code: '$000000000000000', video_url: 'https://www.porn00.org/get_file/3/0000/12345.mp4/' };</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.pornalin.com/video/sample-pornalin-clip/",
+    "status": 200,
+    "finalUrl": "https://www.pornalin.com/video/sample-pornalin-clip/",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Ignored Title</title></head><body><h2 class=\"title\">Sample Pornalin Clip</h2><script>var flashvars = { video_id: '54321', license_code: '$000000000000000', video_url: 'https://www.pornalin.com/get_file/1/0000/54321.mp4/' };</script></body></html>"
   }
 ]

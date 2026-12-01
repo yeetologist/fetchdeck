@@ -73,5 +73,25 @@
       "content-type": "text/html; charset=utf-8"
     },
     "text": "<!doctype html><html><head><title>Error - IceyFile</title></head><body><div>File not found.</div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://shareplace.org/MISSING1~i",
+    "status": 200,
+    "finalUrl": "https://shareplace.org/error?e=Datei+nicht+gefunden.",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><head><title>Fehler - SharePlace</title></head><body><div>Datei nicht gefunden.</div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://sharing.wtf/MISSING1~i",
+    "status": 200,
+    "finalUrl": "https://sharing.wtf/error.html?e=File+has+been+removed.",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><head><title>Error - sharing.wtf</title></head><body><div>File has been removed.</div></body></html>"
   }
 ]

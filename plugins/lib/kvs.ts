@@ -17,6 +17,8 @@ export const KVS_SITES: readonly KvsSite[] = [
   { host: "freepornvideos.xxx" },
   { host: "katestube.com" },
   { host: "pervclips.com" },
+  { host: "porn00.org" },
+  { host: "pornalin.com" },
   { host: "x-video.tube" },
   { host: "xgroovy.com" },
   { host: "xmegadrive.com" },
@@ -157,10 +159,11 @@ function extractSourceTagMedia(ctx: HostContext, html: string): string | null {
 
 function extractFilename(ctx: HostContext, html: string, fallback: string): string {
   const varTitle = /video_title:\s*'([^']*)'/.exec(html)?.[1];
+  const h2Title = ctx.html.select(html, "h2.title")[0]?.text.trim();
   const h1 = ctx.html.select(html, "h1")[0]?.text.trim();
   const ogTitle = ctx.html.select(html, 'meta[property="og:title"]')[0]?.attrs.content?.trim();
   const docTitle = ctx.html.select(html, "title")[0]?.text.trim();
-  const raw = varTitle || h1 || ogTitle || docTitle || fallback;
+  const raw = varTitle || h2Title || h1 || ogTitle || docTitle || fallback;
   const clean = decodeHtmlEntities(raw).replace(/\s+/g, " ").trim() || fallback;
   return /\.(?:mp4|mkv|webm)$/i.test(clean) ? clean : `${clean}.mp4`;
 }

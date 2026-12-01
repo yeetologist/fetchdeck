@@ -11709,3 +11709,164 @@ async fn w13_b03_xfs_domains_offline() {
         assert_eq!(offline.state, OnlineState::Offline, "{url}");
     }
 }
+
+#[tokio::test]
+async fn pixiv_sketch_decrypt_and_offline() {
+    let host = catalog_host(
+        &["pixiv-sketch"],
+        &plugin_replay("decrypters/pixiv-sketch/replay.json"),
+    )
+    .await;
+
+    let res = host
+        .decrypt_links("https://sketch.pixiv.net/@sampleuser")
+        .await
+        .expect("pixiv-sketch decrypt");
+    assert_eq!(res.package_name.as_deref(), Some("@sampleuser"));
+    let urls: Vec<&str> = res.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://img.example.invalid/sketch/101_201.png",
+            "https://img.example.invalid/sketch/100_200.jpg"
+        ]
+    );
+    assert_eq!(
+        res.links[0].filename.as_deref(),
+        Some("2026-01-15_@sampleuser_101_201.png")
+    );
+    assert_eq!(
+        res.links[1].filename.as_deref(),
+        Some("2026-01-14_@sampleuser_100_200.jpg")
+    );
+
+    assert!(
+        host.decrypt_links("https://sketch.pixiv.net/@missinguser")
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn ponyfm_decrypt_and_offline() {
+    let host = catalog_host(&["ponyfm"], &plugin_replay("decrypters/ponyfm/replay.json")).await;
+
+    let track = host
+        .decrypt_links("https://pony.fm/tracks/1-sample-pony-song")
+        .await
+        .expect("ponyfm track");
+    assert_eq!(track.package_name.as_deref(), Some("Sample Pony Song"));
+    assert_eq!(track.links.len(), 2);
+    assert_eq!(
+        track.links[0].url,
+        "https://cdn.example.invalid/t1/stream.mp3"
+    );
+    assert_eq!(
+        track.links[0].filename.as_deref(),
+        Some("Sample Pony Song.mp3")
+    );
+    assert_eq!(
+        track.links[1].url,
+        "https://cdn.example.invalid/t1/cover.png"
+    );
+    assert_eq!(
+        track.links[1].filename.as_deref(),
+        Some("Sample Pony Song_cover.png")
+    );
+
+    let album = host
+        .decrypt_links("https://pony.fm/albums/10-sample-pony-album")
+        .await
+        .expect("ponyfm album");
+    assert_eq!(album.package_name.as_deref(), Some("Sample Pony Album"));
+    assert_eq!(album.links.len(), 3);
+
+    assert!(
+        host.decrypt_links("https://pony.fm/tracks/999999-missing")
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn pornktube_online_resolve_and_offline() {
+    let host = catalog_host(
+        &["pornktube"],
+        &plugin_replay("hosters/pornktube/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://www.pornktube.com/view/21097/")
+        .await
+        .expect("pornktube check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("Sample KTube Video.mp4"));
+
+    let resolved = host
+        .resolve_download("https://pornktube.com/vid/21097/sample-slug/")
+        .await
+        .expect("pornktube resolve");
+    assert_eq!(
+        resolved.url,
+        "https://d2.vstor.top/whpvid/1796130794/key1080/21000/21097/21097_1080p.mp4"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("Sample KTube Video.mp4"));
+
+    let offline = host
+        .check_online("https://www.pornktube.com/view/999999999/")
+        .await
+        .expect("pornktube offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn w13_b04_kvs_resolve() {
+    let host = catalog_host(&["kvs"], &plugin_replay("hosters/kvs/replay.json")).await;
+
+    let p00 = host
+        .resolve_download("https://www.porn00.org/video/sample-porn00-clip/")
+        .await
+        .expect("porn00 resolve");
+    assert_eq!(p00.url, "https://www.porn00.org/get_file/3/0000/12345.mp4/");
+    assert_eq!(p00.filename.as_deref(), Some("Sample Porn00 Clip.mp4"));
+
+    let pal = host
+        .resolve_download("https://www.pornalin.com/video/sample-pornalin-clip/")
+        .await
+        .expect("pornalin resolve");
+    assert_eq!(
+        pal.url,
+        "https://www.pornalin.com/get_file/1/0000/54321.mp4/"
+    );
+    assert_eq!(pal.filename.as_deref(), Some("Sample Pornalin Clip.mp4"));
+}
+
+#[tokio::test]
+async fn w13_b04_xfs_and_yetishare_offline() {
+    let xfs = catalog_host(
+        &["xfilesharing", "xfilesharing-folder"],
+        &plugin_replay("hosters/xfilesharing/replay.json"),
+    )
+    .await;
+    for url in [
+        "https://rarlink.com/missing00001",
+        "https://streamruby.com/missing00001",
+    ] {
+        let offline = xfs.check_online(url).await.expect("xfs offline");
+        assert_eq!(offline.state, OnlineState::Offline, "{url}");
+    }
+
+    let ys = catalog_host(
+        &["yetishare", "yetishare-folder"],
+        &plugin_replay("hosters/yetishare/replay.json"),
+    )
+    .await;
+    for url in [
+        "https://shareplace.org/MISSING1",
+        "https://sharing.wtf/MISSING1",
+    ] {
+        let offline = ys.check_online(url).await.expect("yetishare offline");
+        assert_eq!(offline.state, OnlineState::Offline, "{url}");
+    }
+}

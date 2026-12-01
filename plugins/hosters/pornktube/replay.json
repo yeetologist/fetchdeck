@@ -1,0 +1,21 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.pornktube.com/view/21097/",
+    "status": 200,
+    "finalUrl": "https://www.pornktube.com/view/21097/",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><head><title>Sample KTube Video - PornKTube</title></head><body><h1>Sample KTube Video</h1><div data-n=\"d2\" data-c=\"aaa;480p;100;10;21097;1796130794;key480\"></div><div data-c=\"bbb;1080p;200;10;21097;1796130794;key1080\"></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.pornktube.com/view/999999999/",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><head><title>Not Found</title></head><body>Video removed at request of the owner</body></html>"
+  }
+]
