@@ -1,0 +1,22 @@
+[
+  {
+    "method": "GET",
+    "url": "https://fullporner.com/watch/6b0d68cc7e3c9641e8e9b50c",
+    "status": 200,
+    "finalUrl": "https://fullporner.com/watch/6b0d68cc7e3c9641e8e9b50c",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body><div class=\"single-video-title box mb-3\">\n  <h2>Sample Scene &amp; Friends</h2></div>\n<iframe width=\"100%\" height=\"315\" src=\"//fullporner.com/player/06dee1765d0b6/4\" sandbox=\"allow-same-origin allow-scripts allow-popups\" frameborder=\"0\" allowfullscreen></iframe></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://fullporner.com/watch/000000000000000000000000",
+    "status": 404,
+    "finalUrl": "https://fullporner.com/watch/000000000000000000000000",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body>Not Found</body></html>"
+  }
+]

@@ -9513,3 +9513,25 @@ async fn bigholestube_online_resolve_and_offline() {
         .expect("bigholestube offline");
     assert_eq!(offline.state, OnlineState::Offline);
 }
+
+#[tokio::test]
+async fn fullporner_resolve_and_offline() {
+    let host = catalog_host(
+        &["fullporner"],
+        &plugin_replay("hosters/fullporner/replay.json"),
+    )
+    .await;
+
+    let vid = host
+        .resolve_download("https://fullporner.com/watch/6b0d68cc7e3c9641e8e9b50c")
+        .await
+        .expect("fullporner resolve");
+    assert_eq!(vid.url, "https://xiaoshenke.net/vid/6b0d5671eed60/720");
+    assert_eq!(vid.filename.as_deref(), Some("Sample Scene & Friends.mp4"));
+
+    let offline = host
+        .check_online("https://fullporner.com/watch/000000000000000000000000")
+        .await
+        .expect("fullporner offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
