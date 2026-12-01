@@ -1,5 +1,5 @@
-//! Replay tests for the wave-14 batch B media plugins (youtu.be redirect, TikTok, Yandex Disk,
-//! Archive.org, VK, SoundCloud, BBC); fixtures are anonymised per ADR-026.
+//! Replay tests for the wave-14 batch B media plugins (youtu.be redirect, `TikTok`, Yandex Disk,
+//! Archive.org, VK, `SoundCloud`, BBC); fixtures are anonymised per ADR-026.
 
 #[path = "support/replay.rs"]
 mod support;
@@ -49,7 +49,7 @@ async fn tiktok_online_and_resolve() {
         online.filename.as_deref(),
         Some("scout2015_Sample clip #test.mp4")
     );
-    assert_eq!(online.size_bytes, Some(1234567));
+    assert_eq!(online.size_bytes, Some(1_234_567));
 
     let resolved = host
         .resolve_download("https://www.tiktok.com/@scout2015/video/6718335390845095173")
@@ -119,7 +119,7 @@ async fn yandex_disk_single_file_and_missing() {
         "https://downloader.example.invalid/disk/graphs.zip"
     );
     assert_eq!(decrypted.links[0].filename.as_deref(), Some("graphs.zip"));
-    assert_eq!(decrypted.links[0].size_bytes, Some(196352));
+    assert_eq!(decrypted.links[0].size_bytes, Some(196_352));
 
     let missing = host
         .decrypt_links("https://disk.yandex.com/d/MISSING")
@@ -147,7 +147,7 @@ async fn archive_org_online_and_offline() {
         online.filename.as_deref(),
         Some("big_buck_bunny_720p_surround.mp4")
     );
-    assert_eq!(online.size_bytes, Some(61878609));
+    assert_eq!(online.size_bytes, Some(61_878_609));
 
     let offline = host
         .check_online("https://archive.org/download/BigBuckBunny_124/Content/missing.mp4")
@@ -187,7 +187,7 @@ async fn archive_org_crawler_lists_item_files() {
         decrypted.links[0].filename.as_deref(),
         Some("big_buck_bunny_720p_surround.mp4")
     );
-    assert_eq!(decrypted.links[0].size_bytes, Some(61878609));
+    assert_eq!(decrypted.links[0].size_bytes, Some(61_878_609));
     assert_eq!(
         decrypted.links[1].url,
         "https://archive.org/download/BigBuckBunny_124/Content/big_buck_bunny_720p_surround.ogv"
@@ -384,7 +384,7 @@ async fn yandex_disk_file_online_resolve_and_missing() {
         .expect("yandex disk check_online");
     assert_eq!(online.state, OnlineState::Online);
     assert_eq!(online.filename.as_deref(), Some("graphs.zip"));
-    assert_eq!(online.size_bytes, Some(196352));
+    assert_eq!(online.size_bytes, Some(196_352));
 
     let resolved = host
         .resolve_download("https://disk.yandex.com/public?hash=FILEKEY%3A%2Fgraphs.zip")
@@ -573,7 +573,7 @@ async fn bandcamp_track_online_resolve_and_missing() {
         online.filename.as_deref(),
         Some("Sample Artist - Sample Track.mp3")
     );
-    assert_eq!(online.size_bytes, Some(2023424));
+    assert_eq!(online.size_bytes, Some(2_023_424));
 
     let resolved = host
         .resolve_download("https://sampleartist.bandcamp.com/track/sample-track")
@@ -799,7 +799,7 @@ async fn yandex_album_original_size_and_model_fallback() {
         .expect("yandex album check_online");
     assert_eq!(online.state, OnlineState::Online);
     assert_eq!(online.filename.as_deref(), Some("sunset.jpg"));
-    assert_eq!(online.size_bytes, Some(482133));
+    assert_eq!(online.size_bytes, Some(482_133));
 
     let resolved = host
         .resolve_download("https://yadi.sk/a/SAMPLEALBUM/5fffffce1939c0c46ffffffe")
@@ -1145,13 +1145,15 @@ async fn artstation_project_and_artist() {
 
 #[tokio::test]
 async fn kaltura_best_flavor() {
+    const EMBED: &str = "https://cdnapisec.kaltura.com/html5/html5lib/v2.89/mwEmbedFrame.php/p/123456/uiconf_id/789/entry_id/1_abc123";
+    const MISSING: &str = "https://cdnapisec.kaltura.com/html5/html5lib/v2.89/mwEmbedFrame.php/p/123456/uiconf_id/789/entry_id/1_gone999";
+
     let host = catalog_host(
         &["kaltura"],
         &plugin_replay("decrypters/kaltura/replay.json"),
     )
     .await;
 
-    const EMBED: &str = "https://cdnapisec.kaltura.com/html5/html5lib/v2.89/mwEmbedFrame.php/p/123456/uiconf_id/789/entry_id/1_abc123";
     let decrypted = host.decrypt_links(EMBED).await.expect("kaltura decrypt");
     assert_eq!(
         decrypted.package_name.as_deref(),
@@ -1167,7 +1169,6 @@ async fn kaltura_best_flavor() {
         Some("Sample Kaltura Video_1920x1080.mp4")
     );
 
-    const MISSING: &str = "https://cdnapisec.kaltura.com/html5/html5lib/v2.89/mwEmbedFrame.php/p/123456/uiconf_id/789/entry_id/1_gone999";
     assert!(host.decrypt_links(MISSING).await.is_err());
 }
 
@@ -1435,7 +1436,7 @@ async fn tvigle_page_best_mp4_and_missing() {
         .expect("tvigle check_online");
     assert_eq!(online.state, OnlineState::Online);
     assert_eq!(online.filename.as_deref(), Some("Sample film.mp4"));
-    assert_eq!(online.size_bytes, Some(1024358515));
+    assert_eq!(online.size_bytes, Some(1_024_358_515));
 
     let resolved = host
         .resolve_download("https://www.tvigle.ru/video/sample-film/")
@@ -1526,7 +1527,7 @@ async fn yourupload_watch_download_and_missing() {
         .expect("yourupload check_online");
     assert_eq!(online.state, OnlineState::Online);
     assert_eq!(online.filename.as_deref(), Some("sample-video.mp4"));
-    assert_eq!(online.size_bytes, Some(1258291));
+    assert_eq!(online.size_bytes, Some(1_258_291));
 
     let resolved = host
         .resolve_download("https://www.yourupload.com/watch/SampleClip")

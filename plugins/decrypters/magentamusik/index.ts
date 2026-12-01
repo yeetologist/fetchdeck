@@ -116,7 +116,9 @@ export default defineDecrypterPlugin({
     version: "0.1.0",
     kind: "decrypter",
     urlPatterns: [
-      "^https?://(?:www\\.)?(?:magenta-musik-360|magentamusik)\\.de/(?!artists|collection|genre|uploads)[\\w\\-/]+",
+      // Rust `regex` has no lookahead: the `artists|collection|genre|uploads` exclusion lives in
+      // `canHandle`.
+      "^https?://(?:www\\.)?(?:magenta-musik-360|magentamusik)\\.de/[\\w\\-/]+",
     ],
   },
 
