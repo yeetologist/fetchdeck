@@ -1,0 +1,56 @@
+[
+  {
+    "method": "GET",
+    "url": "https://imgur.com/ajaxalbums/getimages/a1B2c3D/hit.json?all=true",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"data\":{\"id\":\"a1B2c3D\",\"title\":\"Sample album\",\"images\":[{\"hash\":\"aa11bb2\",\"ext\":\".jpg\",\"title\":\"First\",\"size\":12345,\"datetime\":\"2024-05-01 10:00:00\"},{\"hash\":\"cc33dd4\",\"ext\":\"gif\",\"title\":\"Second\",\"size\":54321},{\"hash\":\"ee55ff6\",\"ext\":\".png?v=1\",\"title\":null,\"size\":777}]},\"success\":true,\"status\":200}"
+  },
+  {
+    "method": "GET",
+    "url": "https://imgur.com/gallery/g1H2i3J/album_images/hit.json?all=true",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"data\":{\"id\":\"g1H2i3J\",\"title\":\"Sample gallery\",\"images\":[{\"hash\":\"gg77hh8\",\"ext\":\".mp4\",\"title\":\"Clip\",\"size\":9000}]},\"success\":true,\"status\":200}"
+  },
+  {
+    "method": "GET",
+    "url": "https://imgur.com/gallery/s9T8u7V/album_images/hit.json?all=true",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"data\":[],\"success\":true,\"status\":200}"
+  },
+  {
+    "method": "GET",
+    "url": "https://imgur.com/s9T8u7V",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><meta property=\"og:image\" content=\"https://i.imgur.com/kk99ll0.jpg\"></head><body>single</body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://imgur.com/zz00yy1",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><meta property=\"og:video\" content=\"https://i.imgur.com/mm22nn3.mp4\"></head><body>gifv</body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://imgur.com/gone456",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>imgur: the simple 404 page</title></head><body>Not found</body></html>"
+  }
+]

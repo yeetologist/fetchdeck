@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.slideshare.net/sampleuser/sample-document",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Sample document</title></head><body><div id=\"slideview-container\"><img data-testid=\"vertical-slide-image\" srcset=\"320w, https://media.example.invalid/slide-1-320.jpg 1024w, https://media.example.invalid/slide-1-1024.jpg 2048w, https://media.example.invalid/slide-1-2048.jpg\" src=\"https://media.example.invalid/slide-1-320.jpg\"><img data-testid=\"vertical-slide-image\" src=\"https://media.example.invalid/slide-2-638.jpg\"><img data-testid=\"vertical-slide-image\" srcset=\"320w, https://media.example.invalid/slide-1-320.jpg 1024w, https://media.example.invalid/slide-1-1024.jpg\" src=\"https://media.example.invalid/slide-1-320.jpg\"></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.slideshare.net/goneuser/gone-deck",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>404 error. Page Not Found.</title></head><body>Sorry, we could not find what you were looking for.</body></html>"
+  }
+]

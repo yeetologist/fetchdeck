@@ -1,0 +1,38 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.imdb.com/title/tt0111161/mediaindex",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>The Shawshank Redemption (1994) - Photo Gallery - IMDb</title></head><body><div class=\"subpage_title_block\"><a itemprop='url'>The Shawshank Redemption</a></div><div class=\"media_index_thumb_list\"><a href=\"/title/tt0111161/mediaviewer/rm4104952064?ref_=tt_md_1\"><img alt=\"Andy and Red in the yard\"></a><a href=\"/title/tt0111161/mediaviewer/rm4104952065/\"><img alt=\"The poster\"></a><a href=\"/title/tt0111161/mediaviewer/rm4104952067?ref_=tt_md_4\" title=\"Brooks\"><img alt=\"Brooks\"></a><a href=\"/title/tt0111161/mediaviewer/rm4104952064?ref_=tt_md_1\"><img alt=\"duplicate\"></a></div><a href=\"/title/tt0111161/mediaindex?page=2&ref_=tt_md_2\">Next</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.imdb.com/title/tt0111161/mediaindex?page=2",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body><div class=\"media_index_thumb_list\"><a href=\"/title/tt0111161/mediaviewer/rm4104952066?ref_=tt_md_3\"><img alt=\"Brooks\"></a></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.imdb.com/title/tt0111161/videogallery",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>The Shawshank Redemption (1994) - Videos - IMDb</title></head><body><div class=\"subpage_title_block\"><a itemprop='url'>The Shawshank Redemption</a></div><div class=\"video_index_thumb_list\"><a href=\"/video/imdb/vi123456789?ref_=tt_vg_1\"><img alt=\"Official Trailer\"></a><a href=\"/video/imdb/vi123456789?ref_=tt_vg_2\"><img alt=\"duplicate\"></a></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.imdb.com/title/tt9999999/mediaindex",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body><div class=\"ilm_notice\"><p>We're sorry. We don't have any videos that match your search.</p></div></body></html>"
+  }
+]

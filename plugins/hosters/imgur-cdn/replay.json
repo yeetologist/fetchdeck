@@ -1,0 +1,21 @@
+[
+  {
+    "method": "HEAD",
+    "url": "https://i.imgur.com/aa11bb2.jpg",
+    "status": 200,
+    "headers": {
+      "content-type": "image/jpeg",
+      "content-length": "12345"
+    },
+    "text": ""
+  },
+  {
+    "method": "HEAD",
+    "url": "https://i.imgur.com/removed1.jpg",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": ""
+  }
+]
