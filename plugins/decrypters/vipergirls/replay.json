@@ -1,0 +1,29 @@
+[
+  {
+    "method": "GET",
+    "url": "https://vipergirls.to/threads/1000-Sample",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=ISO-8859-1"
+    },
+    "text": "<html><body><ol id=\"posts\"><li class=\"postbitlegacy\" id=\"post_11\"><a name=\"post11\" href=\"threads/1000-Sample?p=11\"></a><h2 class=\"title icon\">Sample</h2><div class=\"content\"><div id=\"post_message_11\"><blockquote class=\"postcontent restore \">Sample set<br /><a href=\"https://imgbox.example.invalid/AAA\" target=\"_blank\"><img src=\"https://t.example.invalid/AAA.jpg\" /></a> <a href=\"https://vipergirls.to/members/1-x\">me</a></blockquote></div></div><div class=\"after_content\"></div></li><li class=\"postbitlegacy\" id=\"post_12\"><a name=\"post12\" href=\"threads/1000-Sample?p=12\"></a><h2 class=\"title icon\">Sample</h2><div class=\"content\"><div id=\"post_message_12\"><blockquote class=\"postcontent restore \"><a href=\"https://files.example.invalid/f/one?a=1&amp;b=2\" target=\"_blank\">dl</a></blockquote></div></div><div class=\"after_content\"></div></li></ol><a href=\"threads/1000-Sample/page2?s=abc\" title=\"Next Page\">&gt;</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://vipergirls.to/threads/1000-Sample/page2?s=abc",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=ISO-8859-1"
+    },
+    "text": "<html><body><ol id=\"posts\"><li class=\"postbitlegacy\" id=\"post_13\"><a name=\"post13\" href=\"threads/1000-Sample?p=13\"></a><h2 class=\"title icon\">Sample</h2><div class=\"content\"><div id=\"post_message_13\"><blockquote class=\"postcontent restore \"><a href=\"https://imgbox.example.invalid/AAA\">dupe</a><a href=\"https://imgbox.example.invalid/BBB\">x</a></blockquote></div></div><div class=\"after_content\"></div></li></ol></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://vipergirls.to/threads/1001-Gone",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=ISO-8859-1"
+    },
+    "text": "<html><body><div class=\"standard_error\">Invalid Thread specified.</div></body></html>"
+  }
+]

@@ -10157,3 +10157,30 @@ async fn uboachan_decrypt_and_offline() {
             .is_err()
     );
 }
+
+#[tokio::test]
+async fn vipergirls_decrypt_and_offline() {
+    let host = catalog_host(
+        &["vipergirls"],
+        &plugin_replay("decrypters/vipergirls/replay.json"),
+    )
+    .await;
+    let res = host
+        .decrypt_links("https://vipergirls.to/threads/1000-Sample")
+        .await
+        .expect("vipergirls decrypt");
+    let urls: Vec<&str> = res.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://imgbox.example.invalid/AAA",
+            "https://files.example.invalid/f/one?a=1&b=2",
+            "https://imgbox.example.invalid/BBB"
+        ]
+    );
+    assert!(
+        host.decrypt_links("https://vipergirls.to/threads/1001-Gone")
+            .await
+            .is_err()
+    );
+}
