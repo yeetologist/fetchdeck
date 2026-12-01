@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.iesdouyin.com/web/api/v2/aweme/iteminfo/?item_ids=6718335390845095173",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"item_list\":[{\"create_time\":1567000000,\"author\":{\"nickname\":\"Sample Creator\"},\"share_info\":{\"share_weibo_desc\":\"A sample clip\"},\"video\":{\"play_addr\":{\"url_list\":[\"https://cdn.example.invalid/douyin/720.mp4\",\"https://cdn2.example.invalid/douyin/720.mp4\"]}}}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.iesdouyin.com/web/api/v2/aweme/iteminfo/?item_ids=1111111111111111111",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"item_list\":[]}"
+  }
+]

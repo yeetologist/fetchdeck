@@ -1,0 +1,29 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.ted.com/talks/sample_talk",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body><script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{\"videoData\":{\"title\":\"Sample talk\",\"id\":2323,\"videoPlayerData\":{\"resources\":{\"h264\":[{\"bitrate\":\"320k\",\"file\":\"https://video.example.invalid/talks/320.mp4\"},{\"bitrate\":\"2500k\",\"file\":\"https://video.example.invalid/talks/2500.mp4\"}]}}}}}}</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.ted.com/playlists/1234/sample_playlist",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body><script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{\"playlist\":{\"title\":\"Sample playlist\",\"videos\":{\"nodes\":[{\"canonicalUrl\":\"https://www.ted.com/talks/sample_talk_one\"},{\"canonicalUrl\":\"https://www.ted.com/talks/sample_talk_two\"}]}}}}}</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.ted.com/talks/gone_talk",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body>We could not find that talk.</body></html>"
+  }
+]

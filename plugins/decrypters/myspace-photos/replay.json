@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://myspace.com/sampleuser/photos",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body><ul class=\"photoGrid\"><li class=\"item media photo flexHeight cap size_300\" data-photoId=\"111111\" data-image-url=\"https://img.example.invalid/p/111111/300x300.jpg\" data-title=\"First shot\"><a href=\"/sampleuser/photo/111111\"><img src=\"https://img.example.invalid/p/111111/300x300.jpg\"></a></li><li class=\"item media photo flexHeight cap size_300\" data-photoId=\"222222\" data-image-url=\"https://img.example.invalid/p/222222/300x300.jpg\"><a href=\"/sampleuser/photo/222222\"><img src=\"https://img.example.invalid/p/222222/300x300.jpg\"></a></li></ul></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://myspace.com/nobody/photos",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body>Page not found</body></html>"
+  }
+]

@@ -1,0 +1,38 @@
+[
+  {
+    "method": "GET",
+    "url": "https://cloud-api.yandex.com/v1/disk/public/resources?public_key=FILEKEY&path=%2Fgraphs.zip",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"type\":\"file\",\"name\":\"graphs.zip\",\"path\":\"/graphs.zip\",\"size\":196352,\"mime_type\":\"application/zip\",\"file\":\"https://downloader.example.invalid/disk/graphs.zip\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://cloud-api.yandex.com/v1/disk/public/resources/download?public_key=NOLINK&path=%2Fclip.mp4",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"href\":\"https://downloader.example.invalid/disk/clip.mp4\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://cloud-api.yandex.com/v1/disk/public/resources?public_key=NOLINK&path=%2Fclip.mp4",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"type\":\"file\",\"name\":\"clip.mp4\",\"path\":\"/clip.mp4\",\"size\":2048,\"mime_type\":\"video/mp4\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://cloud-api.yandex.com/v1/disk/public/resources?public_key=MISSING&path=%2F",
+    "status": 404,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":\"NotFoundError\",\"description\":\"Resource not found.\"}"
+  }
+]
