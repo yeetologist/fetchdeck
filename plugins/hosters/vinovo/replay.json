@@ -1,0 +1,64 @@
+[
+  {
+    "method": "GET",
+    "url": "https://vinovo.si/e/samplefile0001",
+    "status": 200,
+    "finalUrl": "https://vinovo.si/e/samplefile0001",
+    "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "set-cookie": "vinovo_sess=sess01; Path=/; HttpOnly"
+    },
+    "text": "<!doctype html><html><head><meta name=\"token\" content=\"0123456789abcdef0123456789abcdef\"><title>Sample Stream Clip</title></head><body><h3>Sample Stream Clip.mp4</h3><div id=\"player\" data-base=\"https://cdn1.example.invalid\"></div></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://vinovo.si/api/file/url/samplefile0001",
+    "bodyContains": ["recaptcha=", "token=0123456789abcdef0123456789abcdef"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":\"ok\",\"token\":\"streamtok123\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://vinovo.to/d/samplefile0002",
+    "status": 200,
+    "finalUrl": "https://vinovo.si/d/samplefile0002",
+    "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "set-cookie": "vinovo_sess=sess02; Path=/; HttpOnly"
+    },
+    "text": "<!doctype html><html><head><meta name=\"token\" content=\"fedcba9876543210fedcba9876543210\"><title>Sample Download Clip</title></head><body><h3>Sample Download Clip.mp4</h3><div id=\"dl\" data-base=\"https://cdn2.example.invalid\"><div class=\"cf-turnstile\" data-sitekey=\"0x4AAAAAABvinovoKey\"></div></div></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://vinovo.si/api/file/url/samplefile0002",
+    "bodyContains": ["recaptcha=", "token=fedcba9876543210fedcba9876543210"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":\"ok\",\"token\":\"prep02\"}"
+  },
+  {
+    "method": "POST",
+    "url": "https://vinovo.si/api/file/urldown/samplefile0002",
+    "bodyContains": ["captcha=SOLVED_VN_TS", "token=fedcba9876543210fedcba9876543210"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":\"ok\",\"url\":\"dlpath/Sample_Download_Clip.mp4\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://vinovo.si/e/missingfile001",
+    "status": 200,
+    "finalUrl": "https://vinovo.si/e/missingfile001",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><head><title>VINOVO</title></head><body><h1>Not found</h1><p>Video not found</p></body></html>"
+  }
+]

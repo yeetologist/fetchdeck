@@ -333,5 +333,15 @@
       "content-type": "text/html; charset=UTF-8"
     },
     "text": "<html><head><title>Download | Uploady.io</title></head><body><h3>File Not Found</h3></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://vipr.im/missing00001",
+    "status": 200,
+    "finalUrl": "https://vipr.im/missing00001",
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<html><head><title>Vipr.im - Free Image Hosting</title></head><body><h4>Image Not Found</h4><span>The image you were looking for could not be found, sorry for any inconvenience.</span></body></html>"
   }
 ]

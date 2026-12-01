@@ -1,0 +1,21 @@
+[
+  {
+    "method": "GET",
+    "url": "https://videofloppy.com/Video/3bb1c706-6c27-4198-acb1-baf522ed2b12/sample-video-title",
+    "status": 200,
+    "finalUrl": "https://videofloppy.com/Video/3bb1c706-6c27-4198-acb1-baf522ed2b12/sample-video-title",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><head><title>Sample Video Title watch online for free online</title></head><body><iframe class=\"embed-responsive-item\" src=\"https://lulustream.com/e//abc123sample\" allowfullscreen></iframe><h3 class=\"card-title\">Sample Video Title watch online</h3></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://videofloppy.com/Video/00000000-0000-0000-0000-000000000000",
+    "status": 500,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": ""
+  }
+]

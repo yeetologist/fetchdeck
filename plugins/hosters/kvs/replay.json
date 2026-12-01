@@ -125,5 +125,83 @@
       "content-type": "text/html; charset=utf-8"
     },
     "text": "<html><head><title>Ignored Title</title></head><body><h2 class=\"title\">Sample Pornalin Clip</h2><script>var flashvars = { video_id: '54321', license_code: '$000000000000000', video_url: 'https://www.pornalin.com/get_file/1/0000/54321.mp4/' };</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.xerotica.com/video/sample-video-57497.html",
+    "status": 200,
+    "finalUrl": "https://www.xerotica.com/video/sample-video-57497.html",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Sample Xerotica Clip - XEROTICA.COM</title></head><body><h1 class=\"s20\">Sample Xerotica Clip</h1><video id=\"thisPlayer\"><source src=\"https://cdn.example.invalid/videos/57497_360p.mp4?ri=500k\" type=\"video/mp4\" title=\"360p\"><source src=\"https://cdn.example.invalid/videos/57497_720p.mp4?ri=2000k\" type=\"video/mp4\" title=\"720p\"></video></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.xerotica.com/video/missing-999999999.html",
+    "status": 200,
+    "finalUrl": "https://www.xerotica.com/video/missing-999999999.html",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Page Not Found - Xerotica</title></head><body><h2>Page Not Found</h2><div class=\"notification error\">Page you are looking for does not exist</div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://x-x-x.tube/videos/2030151/sample-clip/",
+    "status": 200,
+    "finalUrl": "https://x-x-x.tube/videos/2030151/sample-clip/",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Sample XXXTube</title></head><body><script>var flashvars = { video_id: '2030151', video_title: 'Sample XXXTube Clip', license_code: '$000000000000000', video_url: 'https://x-x-x.tube/get_file/1/0000/2030000/2030151/2030151_720p.mp4/' };</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://x-x-x.tube/videos/999999999/missing/",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>404 Not Found</title></head><body>Not Found</body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://sexcams-24.com/videos/540405-sample-clip.html",
+    "status": 200,
+    "finalUrl": "https://sexcams-24.com/videos/540405-sample-clip.html",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Sample Sexcams24</title></head><body><script>var flashvars = { video_id: '540405', video_title: 'Sample Sexcams24 Clip', license_code: '$000000000000000', video_url: 'https://sexcams-24.com/get_file/7/0000/540000/540405/540405.mp4/' };</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://webcamsbabe.com/videos/540405-sample-clip.html",
+    "status": 200,
+    "finalUrl": "https://webcamsbabe.com/videos/540405-sample-clip.html",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Sample WebcamsBabe</title></head><body><script>var flashvars = { video_id: '540405', video_title: 'Sample WebcamsBabe Clip', license_code: '$000000000000000', video_url: 'https://sexcams-24.com/get_file/7/0000/540000/540405/540405.mp4/' };</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://privaterecords.life/videos/68609-sample-clip.html",
+    "status": 200,
+    "finalUrl": "https://privaterecords.life/videos/68609-sample-clip.html",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Sample PrivateRecords</title></head><body><script>var flashvars = { video_id: '68609', video_title: 'Sample PrivateRecords Clip', license_code: '$000000000000000', video_url: 'https://privaterecords.life/get_file/1/0000/68000/68609/68609.mp4/' };</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://sexcams-24.com/videos/999999999-missing.html",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>404 Not Found</title></head><body>Not Found</body></html>"
   }
 ]

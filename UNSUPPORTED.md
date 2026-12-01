@@ -10,7 +10,7 @@ Java plugins with no FetchDeck plugin and no triage entry in `MAP.md`. That cove
 
 None left: Wave 12 (`unit-54`..`unit-119` in `MAP.md`) ported or triaged every row.
 
-## Wave 13 candidates (recovered) (92)
+## Wave 13 candidates (recovered) (84)
 
 Recovered from `census: challenge` false positives (HTTP 200 pages carrying Cloudflare's passive `challenge-platform` beacon), `svn_trunk` API-backed plugins, and prior bot-wall skips that now answer cleanly. Sorted by Tranco rank.
 
@@ -98,18 +98,10 @@ Recovered from `census: challenge` false positives (HTTP 200 pages carrying Clou
 | `Up4streamCom.java` | hoster | up4stream.com, ups2up.fun |  | from skipped (unit-111-never-batch-25); home: http-200; was bot-wall skip |
 | `UploaderJp.java` | hoster | uploader.jp |  | from skipped (unit-96-adult-batch-13); home: http-200; was bot-wall skip |
 | `UploaderJpFolder.java` | decrypter | uploader.jp |  | from skipped (unit-96-adult-batch-13); home: http-200; was bot-wall skip |
-| `VideofloppyCom.java` | decrypter | videofloppy.com |  | from challenge; home: http-200 |
 | `VineCo.java` | hoster | vine.co |  | from skipped (unit-115-never-batch-29); home: http-200; was bot-wall skip |
-| `VinovoTo.java` | hoster | vinovo.to, vinovo.si |  | from challenge; home: http-200 |
-| `ViprIm.java` | hoster | vipr.im |  | from challenge; home: http-200 |
-| `WebcamsbabeCom.java` | hoster | sexcams-24.com, webcamsbabe.com |  | from challenge; home: http-200 |
-| `WickedsickTv.java` | hoster | wickedsick.tv |  | from challenge; home: http-200 |
 | `WunschgutscheinCouponCrawler.java` | decrypter | wunschgutschein.at |  | from skipped (unit-43-standalone-batch-12); home: http-200; api: https://app.wunschgutschein.at/api/v2 (http-404) |
-| `XeroticaCom.java` | hoster | xerotica.com |  | from challenge; home: http-200 |
-| `XxxTube.java` | hoster | x-x-x.tube |  | from challenge; home: http-200 |
-| `ZerofsLink.java` | hoster | zerofs.link |  | from challenge; home: http-200 |
 
-## Skipped, with a reason (922)
+## Skipped, with a reason (923)
 
 Triaged and skipped. The reason is in the named `MAP.md` row (changed beyond the reference, discontinued, bot wall, account-only, DRM, multihoster contract gaps, …).
 
@@ -1037,6 +1029,7 @@ Triaged and skipped. The reason is in the named `MAP.md` row (changed beyond the
 | `MetArtCom.java` | hoster | metartnetwork.com | 94812 | see MAP.md `unit-131-w13-c-00` |
 | `MetArtCom.java` | hoster | metart.com | 110676 | see MAP.md `unit-131-w13-c-00` |
 | `ReactorCC.java` | decrypter | reactor.cc, joyreactor.cc |  | see MAP.md `unit-131-w13-c-00` |
+| `WickedsickTv.java` | hoster | wickedsick.tv |  | see MAP.md `unit-132-w13-b-06` |
 
 ## Adult, deferred (0)
 

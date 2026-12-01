@@ -281,6 +281,7 @@ export const XFS_SITES: readonly XfsSite[] = [
     aliases: ["vidspeed.org", "vidspeeds.com", "vidspeed.net", "vidspeeds.org"],
   },
   { host: "vidzy.org" },
+  { host: "vipr.im" },
   { host: "vtube.network", aliases: ["vtube.to", "vtbe.to"] },
   { host: "wetafiles.com" },
   { host: "wipfiles.net" },
@@ -415,7 +416,7 @@ function isOfflineMarkup(finalUrl: string, html: string): boolean {
   if (/\/404(?:\.html)?(?:[?#]|$)/i.test(finalUrl)) {
     return true;
   }
-  return /(?:file not found|video not found|file was removed|file was deleted|no such file|file has been deleted|file you were looking for could not be found|arquivo n[ãa]o encontrado|reason for deletion)/i.test(
+  return /(?:file not found|image not found|video not found|file was removed|file was deleted|no such file|file has been deleted|(?:file|image) you were looking for could not be found|arquivo n[ãa]o encontrado|reason for deletion)/i.test(
     html,
   );
 }

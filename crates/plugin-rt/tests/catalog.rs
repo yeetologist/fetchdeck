@@ -12413,3 +12413,225 @@ async fn w13_c00_extmatrix_check_online_and_offline() {
         .expect("extmatrix offline");
     assert_eq!(offline.state, OnlineState::Offline);
 }
+
+#[tokio::test]
+async fn w13_b06_xfs_offline() {
+    let xfs = catalog_host(
+        &["xfilesharing", "xfilesharing-folder"],
+        &plugin_replay("hosters/xfilesharing/replay.json"),
+    )
+    .await;
+
+    let offline = xfs
+        .check_online("https://vipr.im/missing00001")
+        .await
+        .expect("vipr.im offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn w13_b06_kvs_resolve_and_offline() {
+    let host = catalog_host(&["kvs"], &plugin_replay("hosters/kvs/replay.json")).await;
+
+    let xer = host
+        .resolve_download("https://www.xerotica.com/video/sample-video-57497.html")
+        .await
+        .expect("xerotica resolve");
+    assert_eq!(
+        xer.url,
+        "https://cdn.example.invalid/videos/57497_720p.mp4?ri=2000k"
+    );
+    assert_eq!(xer.filename.as_deref(), Some("Sample Xerotica Clip.mp4"));
+
+    let xer_off = host
+        .check_online("https://www.xerotica.com/video/missing-999999999.html")
+        .await
+        .expect("xerotica offline");
+    assert_eq!(xer_off.state, OnlineState::Offline);
+
+    let xxx = host
+        .resolve_download("https://x-x-x.tube/videos/2030151/sample-clip/")
+        .await
+        .expect("x-x-x.tube resolve");
+    assert_eq!(
+        xxx.url,
+        "https://x-x-x.tube/get_file/1/0000/2030000/2030151/2030151_720p.mp4/"
+    );
+    assert_eq!(xxx.filename.as_deref(), Some("Sample XXXTube Clip.mp4"));
+
+    let xxx_off = host
+        .check_online("https://x-x-x.tube/videos/999999999/missing/")
+        .await
+        .expect("x-x-x.tube offline");
+    assert_eq!(xxx_off.state, OnlineState::Offline);
+
+    let sc = host
+        .resolve_download("https://sexcams-24.com/videos/540405-sample-clip.html")
+        .await
+        .expect("sexcams-24 resolve");
+    assert_eq!(
+        sc.url,
+        "https://sexcams-24.com/get_file/7/0000/540000/540405/540405.mp4/"
+    );
+    assert_eq!(sc.filename.as_deref(), Some("Sample Sexcams24 Clip.mp4"));
+
+    let wb = host
+        .resolve_download("https://webcamsbabe.com/videos/540405-sample-clip.html")
+        .await
+        .expect("webcamsbabe resolve");
+    assert_eq!(
+        wb.url,
+        "https://sexcams-24.com/get_file/7/0000/540000/540405/540405.mp4/"
+    );
+    assert_eq!(wb.filename.as_deref(), Some("Sample WebcamsBabe Clip.mp4"));
+
+    let pr = host
+        .resolve_download("https://privaterecords.life/videos/68609-sample-clip.html")
+        .await
+        .expect("privaterecords resolve");
+    assert_eq!(
+        pr.url,
+        "https://privaterecords.life/get_file/1/0000/68000/68609/68609.mp4/"
+    );
+    assert_eq!(
+        pr.filename.as_deref(),
+        Some("Sample PrivateRecords Clip.mp4")
+    );
+
+    let sc_off = host
+        .check_online("https://sexcams-24.com/videos/999999999-missing.html")
+        .await
+        .expect("sexcams-24 offline");
+    assert_eq!(sc_off.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn w13_b06_videofloppy_decrypt_and_offline() {
+    let host = catalog_host(
+        &["videofloppy"],
+        &plugin_replay("decrypters/videofloppy/replay.json"),
+    )
+    .await;
+
+    let res = host
+        .decrypt_links(
+            "https://videofloppy.com/Video/3bb1c706-6c27-4198-acb1-baf522ed2b12/sample-video-title",
+        )
+        .await
+        .expect("videofloppy decrypt");
+    assert_eq!(res.package_name.as_deref(), Some("Sample Video Title"));
+    assert_eq!(res.links.len(), 1);
+    assert_eq!(res.links[0].url, "https://lulustream.com/e/abc123sample");
+
+    assert!(
+        host.decrypt_links("https://videofloppy.com/Video/00000000-0000-0000-0000-000000000000")
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn w13_b06_vinovo_resolve_and_offline() {
+    let host = catalog_host(&["vinovo"], &plugin_replay("hosters/vinovo/replay.json")).await;
+    let seen = Arc::new(Mutex::new(None::<(String, CaptchaChallenge)>));
+    let seen_cb = Arc::clone(&seen);
+    host.set_captcha_solver(Arc::new(move |plugin_id, challenge| {
+        let seen_cb = Arc::clone(&seen_cb);
+        Box::pin(async move {
+            *seen_cb.lock().expect("lock seen") = Some((plugin_id, challenge));
+            Ok("SOLVED_VN_TS".to_owned())
+        })
+    }));
+
+    let online = host
+        .check_online("https://vinovo.si/e/samplefile0001")
+        .await
+        .expect("vinovo check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("Sample Stream Clip.mp4"));
+
+    let stream = host
+        .resolve_download("https://vinovo.si/e/samplefile0001")
+        .await
+        .expect("vinovo stream resolve");
+    assert_eq!(stream.url, "https://cdn1.example.invalid/stream/streamtok123");
+    assert_eq!(stream.filename.as_deref(), Some("Sample Stream Clip.mp4"));
+
+    let dl = host
+        .resolve_download("https://vinovo.to/d/samplefile0002")
+        .await
+        .expect("vinovo download resolve");
+    assert_eq!(
+        dl.url,
+        "https://cdn2.example.invalid/download/dlpath/Sample_Download_Clip.mp4?a=0&r="
+    );
+    assert_eq!(dl.filename.as_deref(), Some("Sample Download Clip.mp4"));
+
+    let captured = seen
+        .lock()
+        .expect("lock seen")
+        .take()
+        .expect("turnstile solved");
+    assert_eq!(captured.0, "vinovo");
+    assert!(matches!(
+        captured.1,
+        CaptchaChallenge::Token { ref provider, ref site_key, .. }
+            if provider == "turnstile" && site_key == "0x4AAAAAABvinovoKey"
+    ));
+
+    let offline = host
+        .check_online("https://vinovo.si/e/missingfile001")
+        .await
+        .expect("vinovo offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn w13_b06_zerofs_resolve_and_offline() {
+    let host = catalog_host(&["zerofs"], &plugin_replay("hosters/zerofs/replay.json")).await;
+    let seen = Arc::new(Mutex::new(None::<(String, CaptchaChallenge)>));
+    let seen_cb = Arc::clone(&seen);
+    host.set_captcha_solver(Arc::new(move |plugin_id, challenge| {
+        let seen_cb = Arc::clone(&seen_cb);
+        Box::pin(async move {
+            *seen_cb.lock().expect("lock seen") = Some((plugin_id, challenge));
+            Ok("SOLVED_ZFS_TS".to_owned())
+        })
+    }));
+
+    let online = host
+        .check_online("https://zerofs.link/f/SAMPLEZEROFS0001")
+        .await
+        .expect("zerofs check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-archive.zip"));
+    assert_eq!(online.size_bytes, Some(13_107_200));
+
+    let resolved = host
+        .resolve_download("https://zerofs.link/f/SAMPLEZEROFS0001")
+        .await
+        .expect("zerofs resolve");
+    assert_eq!(
+        resolved.url,
+        "https://cdn.example.invalid/zerofs/SAMPLEZEROFS0001/sample-archive.zip"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample-archive.zip"));
+
+    let captured = seen
+        .lock()
+        .expect("lock seen")
+        .take()
+        .expect("turnstile solved");
+    assert_eq!(captured.0, "zerofs");
+    assert!(matches!(
+        captured.1,
+        CaptchaChallenge::Token { ref provider, ref site_key, .. }
+            if provider == "turnstile" && site_key == "0x4AAAAAABzerofsKey"
+    ));
+
+    let offline = host
+        .check_online("https://zerofs.link/f/MISSING000000000")
+        .await
+        .expect("zerofs offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
