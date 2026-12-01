@@ -55,5 +55,55 @@
       "content-type": "text/html; charset=utf-8"
     },
     "text": "<html><head><title>404 Not Found</title></head><body>Not Found</body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.xozilla.com/videos/658432/sample-clip/",
+    "status": 200,
+    "finalUrl": "https://www.xozilla.com/videos/658432/sample-clip/",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Sample Xozilla</title></head><body><script>var flashvars = { video_id: '658432', video_title: 'Sample Xozilla Clip', license_code: '$000000000000000', video_url: 'https://www.xozilla.com/get_file/8/0000/658000/658432/658432.mp4/' };</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.xxbrits.com/videos/29184/sample-clip/",
+    "status": 200,
+    "finalUrl": "https://www.xxbrits.com/videos/29184/sample-clip/",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Sample XXBrits</title></head><body><script>var flashvars = { video_id: '29184', video_title: 'Sample XXBrits Clip', license_code: '$000000000000000', video_url: 'https://www.xxbrits.com/get_file/1/0000/29000/29184/29184.mp4/' };</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.alotporn.com/video/652303/sample-clip/",
+    "status": 200,
+    "finalUrl": "https://www.alotporn.com/video/652303/sample-clip/",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Sample AlotPorn</title></head><body><h1>Sample AlotPorn Clip</h1><video><source src=\"https://www.alotporn.com/get_file/6/0000/652303.mp4/\" type=\"video/mp4\" label=\"720p\"></video></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.pervclips.com/tube/videos/sample-pervclips-clip/",
+    "status": 200,
+    "finalUrl": "https://www.pervclips.com/tube/videos/sample-pervclips-clip/",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Sample PervClips</title></head><body><script>var flashvars = { video_id: '1064410', video_title: 'Sample PervClips Clip', license_code: '$000000000000000', video_url: 'https://www.pervclips.com/tube/get_file/7/0000/1064410.mp4/' };</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.pervclips.com/tube/videos/missing-pervclips-clip/",
+    "status": 200,
+    "finalUrl": "https://www.pervclips.com/tube/videos/missing-pervclips-clip/",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Deleted</title></head><body><div>The video has been deleted</div></body></html>"
   }
 ]

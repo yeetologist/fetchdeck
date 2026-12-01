@@ -12,12 +12,16 @@ export interface KvsSite extends SiteEntry {
 }
 
 export const KVS_SITES: readonly KvsSite[] = [
+  { host: "alotporn.com" },
   { host: "faapy.com" },
   { host: "freepornvideos.xxx" },
   { host: "katestube.com" },
+  { host: "pervclips.com" },
   { host: "x-video.tube" },
   { host: "xgroovy.com" },
   { host: "xmegadrive.com" },
+  { host: "xozilla.com", aliases: ["xozilla.xxx"] },
+  { host: "xxbrits.com" },
 ];
 
 const NON_VIDEO_SEGMENTS = new Set([
@@ -36,7 +40,7 @@ const NON_VIDEO_SEGMENTS = new Set([
 ]);
 
 const KVS_URL_RE =
-  /^https?:\/\/(?:www\.)?([^/?#]+)\/(?:(videos?)\/([^/?#]+)(?:\/([^/?#]+))?|(embed)\/(\d+))\/?(?:[?#].*)?$/i;
+  /^https?:\/\/(?:www\.)?([^/?#]+)\/(?:(?:tube\/)?(videos?)\/([^/?#]+)(?:\/([^/?#]+))?|(embed)\/(\d+))\/?(?:[?#].*)?$/i;
 
 // Turns a "function/0/" KVS url into the real one: the license code shuffles the 32-char hash.
 export function kvsRealUrl(raw: string, license: string): string {
@@ -71,7 +75,7 @@ export function kvsRealUrl(raw: string, license: string): string {
 
 export function buildKvsUrlPatterns(sites: readonly KvsSite[]): readonly string[] {
   return [
-    `^https?://(?:www\\.)?(?:${hostAlternation(sites)})/(?:videos?/[^/?#]+(?:/[^/?#]+)?|embed/\\d+)/?(?:[?#].*)?$`,
+    `^https?://(?:www\\.)?(?:${hostAlternation(sites)})/(?:(?:tube/)?videos?/[^/?#]+(?:/[^/?#]+)?|embed/\\d+)/?(?:[?#].*)?$`,
   ];
 }
 
@@ -187,7 +191,9 @@ export function createKvsHoster(options: KvsPluginOptions): HosterPlugin {
     if (
       resp.status === 404 ||
       resp.status === 410 ||
-      /(?:video not found|video has been removed|this video was deleted)/i.test(resp.text)
+      /(?:video not found|video has been removed|this video was deleted|the video has been deleted)/i.test(
+        resp.text,
+      )
     ) {
       return { found: false };
     }

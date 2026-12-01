@@ -10,7 +10,7 @@ Java plugins with no FetchDeck plugin and no triage entry in `MAP.md`. That cove
 
 None left: Wave 12 (`unit-54`..`unit-119` in `MAP.md`) ported or triaged every row.
 
-## Wave 13 candidates (recovered) (156)
+## Wave 13 candidates (recovered) (144)
 
 Recovered from `census: challenge` false positives (HTTP 200 pages carrying Cloudflare's passive `challenge-platform` beacon), `svn_trunk` API-backed plugins, and prior bot-wall skips that now answer cleanly. Sorted by Tranco rank.
 
@@ -105,25 +105,13 @@ Recovered from `census: challenge` false positives (HTTP 200 pages carrying Clou
 | `IronfilesNet.java` | hoster | ironfiles.net |  | from skipped (unit-50-standalone-batch-19); home: http-200; api: https://ironfiles.net/api (http-200) |
 | `JoinPeerTubeOrg.java` | hoster | joinpeertube.org |  | from skipped (unit-85-never-batch-11); home: http-200; api: https://instances.joinpeertube.org/api/v1/instances (http-200) |
 | `Keep2ShareCcDecrypter.java` | decrypter | k2s.cc, keep2share.cc, k2share.cc (+6) |  | from skipped (unit-90-never-batch-12); home: http-200; api: https://api.k2s.cc/v1/files (http-401) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | xozilla.com, xozilla.xxx |  | from challenge; home: http-200 |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | xxbrits.com |  | from challenge; home: http-200 |
-| `KernelVideoSharingComV2HostsDefault2.java` | hoster | alotporn.com |  | from challenge; home: http-200 |
 | `LeechallIo.java` | hoster | leechall.io |  | from skipped (mh-04-batch-4); home: http-200; api: https://leechall.io/api (http-200) |
 | `MaisUolComBr.java` | hoster | mais.uol.com.br |  | from skipped (unit-50-standalone-batch-19); home: http-200; api: https://api.mais.uol.com.br/api (http-200) |
-| `Mega4upCom.java` | hoster | mega4upload.net, mega4upload.com, mega4up.org (+1) |  | from challenge; home: http-200 |
-| `MegadbNet.java` | hoster | megadb.net |  | from challenge; home: http-200 |
 | `MetArtCom.java` | hoster | goddessnudes.com |  | from skipped (unit-119-wave12-records); home: http-200; api: https://goddessnudes.com/api/user-data (http-200) |
 | `MetArtCom.java` | hoster | lovehairy.com |  | from skipped (unit-119-wave12-records); home: http-200; api: https://lovehairy.com/api/user-data (http-200) |
-| `MiravdCom.java` | hoster | miravd.com, miravid.club |  | from challenge; home: http-200 |
-| `MiravidClub.java` | hoster | miravid.club |  | from challenge; home: http-200 |
-| `MwdyCc.java` | hoster | mwdy.cc, mwdy.org |  | from challenge; home: http-200 |
-| `MylinkLi.java` | decrypter | mylink.vc, mylink.li, mylink.how (+2) |  | from challenge; home: http-200 |
-| `NippyShareCom.java` | hoster | nippyfile.com |  | from challenge; home: http-200 |
 | `OboomIo.java` | hoster | oboom.io |  | from skipped (unit-51-standalone-batch-20); home: http-200; api: https://oboom.io/api/2.0 (http-404) |
 | `OffCloudCom.java` | hoster | offcloud.com |  | from skipped (unit-51-standalone-batch-20); home: http-200; api: https://offcloud.com/api (http-401, ua: JDownloader) |
-| `OkprimeSite.java` | hoster | okprime.site |  | from challenge; home: http-200 |
 | `PanBaiduCom.java` | hoster | pan.baidu.com |  | from skipped (unit-51-standalone-batch-20); home: http-200; api: https://pan.baidu.com/api/getcaptcha (http-200) |
-| `PervclipsCom.java` | hoster | pervclips.com |  | from challenge; home: http-200 |
 | `PietsmietDe.java` | decrypter | pietsmiet.de |  | from challenge; home: http-200; api: https://www.pietsmiet.de/api/v1/videos (http-404) |
 | `PixivNetSketch.java` | decrypter | sketch.pixiv.net |  | from challenge; home: http-200; api: https://sketch.pixiv.net/api/walls (http-200) |
 | `PluginForCaptchaSolverAntiCaptchaCom.java` | hoster | anti-captcha.com |  | from skipped (unit-102-never-batch-16); home: http-200; api: https://api.anti-captcha.com (http-405) |
@@ -173,7 +161,7 @@ Recovered from `census: challenge` false positives (HTTP 200 pages carrying Clou
 | `XxxTube.java` | hoster | x-x-x.tube |  | from challenge; home: http-200 |
 | `ZerofsLink.java` | hoster | zerofs.link |  | from challenge; home: http-200 |
 
-## Skipped, with a reason (900)
+## Skipped, with a reason (902)
 
 Triaged and skipped. The reason is in the named `MAP.md` row (changed beyond the reference, discontinued, bot wall, account-only, DRM, multihoster contract gaps, …).
 
@@ -1079,6 +1067,8 @@ Triaged and skipped. The reason is in the named `MAP.md` row (changed beyond the
 | `KernelVideoSharingComV2HostsDefault.java` | hoster | nakedtube.com |  | see MAP.md `unit-125-w13-b-02` |
 | `FreetpOrg.java` | hoster | freetp.org | 76175 | see MAP.md `unit-126-w13-a-02` |
 | `BestcamTv.java` | hoster | bestcam.tv | 121560 | see MAP.md `unit-126-w13-a-02` |
+| `MylinkLi.java` | decrypter | mylink.vc, mylink.li, mylink.how (+2) |  | see MAP.md `unit-127-w13-b-03` |
+| `NippyShareCom.java` | hoster | nippyfile.com |  | see MAP.md `unit-127-w13-b-03` |
 
 ## Adult, deferred (0)
 

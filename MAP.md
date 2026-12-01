@@ -15,6 +15,7 @@ A new wave adds its section and unit table here; move it to the archive once the
 | `unit-124-w13-b-01` | `done (2026-12-01)` | Slice B Batch 1 (`replay-only`). Ported (8): `easyupload-us`, `flyfile`, `freedl`, + 4 XFS (`dupload.net`, `fileaxa.com`, `hd-vk.com`, `hxfile.co`), + 1 YetiShare (`iceyfile.com`). Skipped (4): `groovesharing.com` (maintenance/CF403), `heroupload.com` (hijacked/NXDOMAIN), `hexload.com` (reCAPTCHA v3 + fake 200), `tanix.net` (CF403 redirect). |
 | `unit-125-w13-b-02` | `done (2026-12-01)` | Slice B Batch 2 (`replay-only`). Ported (8): `keepshield`, `kenfiles.com` (XFS), + 6 KVS (`faapy.com`, `freepornvideos.xxx`, `katestube.com`, `x-video.tube`, `xgroovy.com`, `xmegadrive.com`). Skipped (4): `imgcubby.com` (changed/redirect), `jioupload.com` (migration/dead), `fapbox.com` and `nakedtube.com` (cam affiliate). |
 | `unit-126-w13-a-02` | `done (2026-12-01)` | Slice A Batch 2 (`replay-only`). Ported (11): `hdporn92`, `ilikecomix`, `gedecomix`, `androidfilehost`, `vexfile`, `mods-to`, `ufile`, `subsource`, `subsource-crawler`, `recordbate`, `rmz`. Skipped (2): `freetp.org` (Turnstile gate/403), `bestcam.tv` (HLS-only). |
+| `unit-127-w13-b-03` | `done (2026-12-01)` | Slice B Batch 3 (`replay-only`). Ported (10): 4 KVS (`xozilla.com`, `xxbrits.com`, `alotporn.com`, `pervclips.com`), 6 XFS (`mega4upload.net`, `megadb.net`, `miravd.com`/`miravid.club`, `mwdy.cc`, `okprime.site`). Skipped (2): `mylink.vc` (dead/changed), `nippyfile.com` (redirected/changed). |
 
 ## Open Work (candidates, wait for the user's direction)
 

@@ -158,12 +158,20 @@ export const XFS_SITES: readonly XfsSite[] = [
       "lplaygo.com",
     ],
   },
+  {
+    host: "mega4upload.net",
+    aliases: ["mega4upload.com", "mega4up.org", "mega4up.com"],
+  },
+  { host: "megadb.net" },
+  { host: "miravd.com", aliases: ["miravid.club"] },
   { host: "mp4plus.org" },
   { host: "mp4upload.com" },
+  { host: "mwdy.cc", aliases: ["mwdy.org"] },
   { host: "myfiles.onl" },
   { host: "myqloud.org" },
   { host: "nowplay.to" },
   { host: "obligao.com" },
+  { host: "okprime.site" },
   { host: "okstream.im" },
   { host: "phun.imagetwist.com" },
   { host: "pubg-file.si" },
@@ -395,7 +403,7 @@ function isOfflineMarkup(finalUrl: string, html: string): boolean {
   if (/\/404(?:\.html)?(?:[?#]|$)/i.test(finalUrl)) {
     return true;
   }
-  return /(?:file not found|file was removed|no such file|file has been deleted|file you were looking for could not be found|arquivo n[ãa]o encontrado|reason for deletion)/i.test(
+  return /(?:file not found|file was removed|file was deleted|no such file|file has been deleted|file you were looking for could not be found|arquivo n[ãa]o encontrado|reason for deletion)/i.test(
     html,
   );
 }
@@ -748,6 +756,7 @@ export function createXfsHoster(options: XfsPluginOptions): HosterPlugin {
             existing || buttonVal || siteOverride?.methodFree || "Free Download",
           );
           form.fields.delete("method_premium");
+          form.fields.delete("mega_premium");
         }
 
         const waitSeconds = extractCountdownSeconds(ctx, curResp.text);

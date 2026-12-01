@@ -11638,3 +11638,74 @@ async fn rmz_decrypt_and_offline() {
             .is_err()
     );
 }
+
+#[tokio::test]
+async fn w13_b03_kvs_resolve_and_offline() {
+    let host = catalog_host(&["kvs"], &plugin_replay("hosters/kvs/replay.json")).await;
+
+    let xoz = host
+        .resolve_download("https://www.xozilla.com/videos/658432/sample-clip/")
+        .await
+        .expect("xozilla resolve");
+    assert_eq!(
+        xoz.url,
+        "https://www.xozilla.com/get_file/8/0000/658000/658432/658432.mp4/"
+    );
+    assert_eq!(xoz.filename.as_deref(), Some("Sample Xozilla Clip.mp4"));
+
+    let xxb = host
+        .resolve_download("https://www.xxbrits.com/videos/29184/sample-clip/")
+        .await
+        .expect("xxbrits resolve");
+    assert_eq!(
+        xxb.url,
+        "https://www.xxbrits.com/get_file/1/0000/29000/29184/29184.mp4/"
+    );
+    assert_eq!(xxb.filename.as_deref(), Some("Sample XXBrits Clip.mp4"));
+
+    let alot = host
+        .resolve_download("https://www.alotporn.com/video/652303/sample-clip/")
+        .await
+        .expect("alotporn resolve");
+    assert_eq!(
+        alot.url,
+        "https://www.alotporn.com/get_file/6/0000/652303.mp4/"
+    );
+    assert_eq!(alot.filename.as_deref(), Some("Sample AlotPorn Clip.mp4"));
+
+    let perv = host
+        .resolve_download("https://www.pervclips.com/tube/videos/sample-pervclips-clip/")
+        .await
+        .expect("pervclips resolve");
+    assert_eq!(
+        perv.url,
+        "https://www.pervclips.com/tube/get_file/7/0000/1064410.mp4/"
+    );
+    assert_eq!(perv.filename.as_deref(), Some("Sample PervClips Clip.mp4"));
+
+    let offline = host
+        .check_online("https://www.pervclips.com/tube/videos/missing-pervclips-clip/")
+        .await
+        .expect("pervclips offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn w13_b03_xfs_domains_offline() {
+    let xfs = catalog_host(
+        &["xfilesharing", "xfilesharing-folder"],
+        &plugin_replay("hosters/xfilesharing/replay.json"),
+    )
+    .await;
+
+    for url in [
+        "https://mega4upload.com/missing00001",
+        "https://megadb.net/missing00001",
+        "https://miravid.club/missing00001",
+        "https://mwdy.cc/missing00001",
+        "https://okprime.site/missing00001",
+    ] {
+        let offline = xfs.check_online(url).await.expect("xfs offline");
+        assert_eq!(offline.state, OnlineState::Offline, "{url}");
+    }
+}

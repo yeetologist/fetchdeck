@@ -193,5 +193,55 @@
       "content-type": "text/html; charset=UTF-8"
     },
     "text": "<html><head><title>Error 404A - File not found &gt; KenFiles</title></head><body><h1>File Not Found</h1></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://mega4upload.net/missing00001",
+    "status": 404,
+    "finalUrl": "https://mega4upload.net/missing00001",
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<html><head><title>Download</title></head><body><h1>File Not Found</h1></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://megadb.net/missing00001",
+    "status": 404,
+    "finalUrl": "https://megadb.net/missing00001",
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<html><head><title>404 - MegaDB</title></head><body><h1>Oops - Page Not Found!</h1></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://miravd.com/missing00001",
+    "status": 200,
+    "finalUrl": "https://miravd.com/missing00001",
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<html><head><title>Watch</title></head><body><b>File Not Found</b></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://mwdy.cc/missing00001",
+    "status": 200,
+    "finalUrl": "https://mwdy.cc/missing00001",
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<html><head><title>Watch</title></head><body><b>File Not Found</b></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://okprime.site/missing00001",
+    "status": 200,
+    "finalUrl": "https://okprime.site/missing00001",
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<html><head><title>Watch</title></head><body><p>The file was deleted by administration.</p></body></html>"
   }
 ]
