@@ -8390,3 +8390,137 @@ async fn pless_gallery_decrypts_images() {
     let missing = host.decrypt_links("https://www.pless.pl/galeria/9/9").await;
     assert!(missing.is_err(), "expected a 404 gallery to fail");
 }
+
+#[tokio::test]
+async fn xfree_online_resolve_and_offline() {
+    let host = catalog_host(&["xfree"], &plugin_replay("hosters/xfree/replay.json")).await;
+
+    let vid = host
+        .resolve_download("https://www.xfree.com/video?id=1611589")
+        .await
+        .expect("xfree resolve");
+    assert_eq!(
+        vid.url,
+        "https://cdn.example.invalid/xfree-prod/a/b/c/sample/full.mp4"
+    );
+    assert_eq!(
+        vid.filename.as_deref(),
+        Some("Sample clip - @someuser's Sex Reel.mp4")
+    );
+
+    let audio = host
+        .resolve_download("https://www.xfree.com/video?id=505648")
+        .await;
+    assert!(audio.is_err(), "audio-only items are unsupported");
+
+    let offline = host
+        .check_online("https://www.xfree.com/video?id=999")
+        .await
+        .expect("xfree offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn liteapks_hoster_and_crawler() {
+    let host = catalog_host(
+        &["liteapks"],
+        &plugin_replay("hosters/liteapks/replay.json"),
+    )
+    .await;
+
+    let b64 = host
+        .resolve_download("https://liteapks.com/download/sample-app-1/1")
+        .await
+        .expect("liteapks data-link resolve");
+    assert!(
+        b64.url
+            .starts_with("https://download.example.invalid/Sample/Sample v1.0.apk?token="),
+        "{}",
+        b64.url
+    );
+    assert_eq!(b64.filename.as_deref(), Some("Sample v1.0.apk"));
+
+    let direct = host
+        .resolve_download("https://liteapks.com/download/sample-app-1/2")
+        .await
+        .expect("liteapks direct resolve");
+    assert_eq!(
+        direct.url,
+        "https://download.example.invalid/Sample/Sample%20v2.apk?token=abc"
+    );
+    assert_eq!(direct.filename.as_deref(), Some("Sample v2.apk"));
+
+    let offline = host
+        .check_online("https://liteapks.com/download/gone-9/1")
+        .await
+        .expect("liteapks offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+
+    let crawler = catalog_host(
+        &["liteapks-crawler"],
+        &plugin_replay("decrypters/liteapks-crawler/replay.json"),
+    )
+    .await;
+    let decrypted = crawler
+        .decrypt_links("https://liteapks.com/sample-app.html")
+        .await
+        .expect("liteapks crawl");
+    assert_eq!(
+        decrypted.package_name.as_deref(),
+        Some("Sample App v1.0 MOD APK")
+    );
+    assert_eq!(decrypted.links.len(), 2);
+    assert_eq!(
+        decrypted.links[0].url,
+        "https://liteapks.com/download/sample-app-1/1"
+    );
+    assert_eq!(decrypted.links[0].size_bytes, Some(330_616_013));
+    assert!(
+        crawler
+            .decrypt_links("https://liteapks.com/blog-post.html")
+            .await
+            .is_err(),
+        "a blog post has no downloads"
+    );
+}
+
+#[tokio::test]
+async fn civitai_models_and_posts() {
+    let host = catalog_host(
+        &["civitai"],
+        &plugin_replay("decrypters/civitai/replay.json"),
+    )
+    .await;
+
+    let model = host
+        .decrypt_links("https://civitai.red/models/257749")
+        .await
+        .expect("civitai model");
+    assert_eq!(model.package_name.as_deref(), Some("Sample Model"));
+    assert_eq!(model.links.len(), 3);
+    assert_eq!(model.links[0].filename.as_deref(), Some("v6.safetensors"));
+    assert_eq!(model.links[0].size_bytes, Some(2 * 1024 * 1024));
+
+    let version = host
+        .decrypt_links("https://civitai.com/models/257749?modelVersionId=290641")
+        .await
+        .expect("civitai version");
+    assert_eq!(version.package_name.as_deref(), Some("Sample Model - V7"));
+    assert_eq!(version.links.len(), 1);
+
+    let post = host
+        .decrypt_links("https://civitai.com/posts/555")
+        .await
+        .expect("civitai post");
+    assert_eq!(post.links.len(), 2);
+    assert_eq!(
+        post.links[1].url,
+        "https://image.civitai.com/key/uuid-2/original=true/2.mp4"
+    );
+
+    assert!(
+        host.decrypt_links("https://civitai.com/models/404")
+            .await
+            .is_err()
+    );
+}

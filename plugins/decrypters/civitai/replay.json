@@ -1,0 +1,32 @@
+[
+  {
+    "method": "GET",
+    "url": "https://civitai.com/api/v1/models/257749",
+    "status": 200,
+    "finalUrl": "https://civitai.com/api/v1/models/257749",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"id\":257749,\"name\":\"Sample Model\",\"modelVersions\":[{\"id\":290640,\"name\":\"V6\",\"files\":[{\"name\":\"v6.safetensors\",\"sizeKB\":2048,\"downloadUrl\":\"https://civitai.com/api/download/models/290640?fileId=228616\"},{\"name\":\"vae.safetensors\",\"sizeKB\":1,\"downloadUrl\":\"https://civitai.com/api/download/models/290640?type=VAE&format=SafeTensor\"}]},{\"id\":290641,\"name\":\"V7\",\"files\":[{\"name\":\"v7.safetensors\",\"sizeKB\":4,\"downloadUrl\":\"https://civitai.com/api/download/models/290641\"}]}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://civitai.com/api/v1/images?postId=555&nsfw=X&limit=200",
+    "status": 200,
+    "finalUrl": "https://civitai.com/api/v1/images?postId=555&nsfw=X&limit=200",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"items\":[{\"id\":1,\"url\":\"https://image.civitai.com/key/uuid-1/original=true/1.jpeg\"},{\"id\":2,\"url\":\"https://image.civitai.com/key/uuid-2/original=true/2.mp4\"}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://civitai.com/api/v1/models/404",
+    "status": 404,
+    "finalUrl": "https://civitai.com/api/v1/models/404",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":\"Model not found\"}"
+  }
+]

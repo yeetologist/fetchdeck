@@ -1,0 +1,32 @@
+[
+  {
+    "method": "GET",
+    "url": "https://liteapks.com/sample-app.html",
+    "status": 200,
+    "finalUrl": "https://liteapks.com/sample-app.html",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><title>Sample</title><body><a href=\"https://liteapks.com/download/sample-app-1\">Download</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://liteapks.com/download/sample-app-1",
+    "status": 200,
+    "finalUrl": "https://liteapks.com/download/sample-app-1",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Sample App v1.0 MOD APK Download</title></head><body><a class=\"dl-item\" href=\"https://liteapks.com/download/sample-app-1/1\"><span class=\"font-semibold group-hover:text-primary transition-colors\">315.3 MB</span></a><a class=\"dl-item\" href=\"https://liteapks.com/download/sample-app-1/2\"><span class=\"x group-hover:text-primary transition-colors\">181 MB</span></a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://liteapks.com/blog-post.html",
+    "status": 200,
+    "finalUrl": "https://liteapks.com/blog-post.html",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><title>Blog</title><body>nothing</body></html>"
+  }
+]

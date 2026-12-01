@@ -1,0 +1,32 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.xfree.com/video?id=1611589",
+    "status": 200,
+    "finalUrl": "https://www.xfree.com/video?id=1611589",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><meta data-n-head=\"ssr\" property=\"og:title\" content=\"Sample clip - @someuser&#x27;s Sex Reel On xfree.com – TikTok Porn &amp;amp; Shorts\"><meta data-n-head=\"ssr\" property=\"og:video\" content=\"https://cdn.example.invalid/xfree-prod/a/b/c/sample/full.mp4\"></head><body>mimeType:\"video/mp4\"</body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.xfree.com/video?id=505648",
+    "status": 200,
+    "finalUrl": "https://www.xfree.com/video?id=505648",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><meta property=\"og:video\" content=\"https://cdn.example.invalid/a.mp4\"></head><body>mimeType:\"audio/mpeg\"</body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.xfree.com/video?id=999",
+    "status": 404,
+    "finalUrl": "https://www.xfree.com/video?id=999",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

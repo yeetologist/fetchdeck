@@ -241,6 +241,16 @@ Order: the 23 premium-capable catalog hosters by Tranco rank (survey of 2026-12-
 
 ---
 
+## Wave 12 — Port the rest of UNSUPPORTED.md (architect Opus, worker Sonnet via Herdr)
+
+Branch `wave-12-port`, worktree `../rust-port`. Source list: `UNSUPPORTED.md` (2026-12-01 snapshot), in this order: "Dead in the census, alive on recheck" (Tranco order, then alphabetical), "Never triaged", "Adult, deferred". Units of 8–10 domains; Java reference in `../svn_trunk/src/jd/plugins/{hoster,decrypter}`. One commit per unit, no push.
+
+| Unit ID | State | Domains | Notes |
+| --- | --- | --- | --- |
+| `unit-54-recheck-batch-1` | `done (2026-12-01)`, `replay-only` (+3 catalog tests, 281 in `catalog.rs`). Written: `xfree` (og:video; audio items rejected), `liteapks` (hoster: direct `download` link or base64 `data-link` + 3 h token) + `liteapks-crawler` (app page → download overview, sizes), `civitai` (decrypter on the public API for .com/.red models, versions and posts; posts capped at 200 images, `/images/` and `/user/` pages skipped as account/scrape-only). Skipped: ixxx.com (`/out/?l=` only 302s to the home page, unverifiable); upskirt.tv, hulkshare.com, ancensored.com (down on recheck: 502/timeouts); gotporn.com, pornhd.com (now aggregators, no video pages); fuqer.com (signed media URL built in JS, changed beyond reference). | ixxx.com, liteapks.com, upskirt.tv, xfree.com, civitai.com (+ civitai.red), hulkshare.com (hoster + folder), ancensored.com, gotporn.com, pornhd.com, fuqer.com | "Alive on recheck" positions 1–10. |
+
+---
+
 ## UI units
 
 | Unit ID | State | Contract | Test gates |

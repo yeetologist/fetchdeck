@@ -1,0 +1,32 @@
+[
+  {
+    "method": "GET",
+    "url": "https://liteapks.com/download/sample-app-1/1",
+    "status": 200,
+    "finalUrl": "https://liteapks.com/download/sample-app-1/1",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><a class=\"dl-item\" data-link=\"aHR0cHM6Ly9kb3dubG9hZC5leGFtcGxlLmludmFsaWQvU2FtcGxlL1NhbXBsZSB2MS4wLmFwaw==\">x</a><span id=\"download-size-label\">(10 MB)</span></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://liteapks.com/download/sample-app-1/2",
+    "status": 200,
+    "finalUrl": "https://liteapks.com/download/sample-app-1/2",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><a href=\"https://download.example.invalid/Sample/Sample%20v2.apk?token=abc\" download>x</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://liteapks.com/download/gone-9/1",
+    "status": 404,
+    "finalUrl": "https://liteapks.com/download/gone-9/1",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]
