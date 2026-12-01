@@ -61,6 +61,7 @@ export const YETISHARE_SITES: readonly YetiShareSite[] = [
   { host: "truefile.cc" },
   { host: "ultimbox.org", aliases: ["ultimbox.com"] },
   { host: "way4share.com" },
+  { host: "xenupload.com" },
 ];
 
 export interface YetiSharePluginOptions {

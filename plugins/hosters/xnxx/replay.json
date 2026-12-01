@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.xnxx.com/video-1abc2d34/sample_clip",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Sample &amp; Clip - XNXX.COM</title></head><body><script>html5player.setVideoTitle('Sample &amp; Clip');\nhtml5player.setEncodedIdVideo('1abc2d34');\nhtml5player.setVideoUrlLow('https://mp4.example.invalid/1abc2d34/mp4_sd.mp4?secure=x,1');\nhtml5player.setVideoUrlHigh('https://mp4.example.invalid/1abc2d34/mp4_hd.mp4?secure=x,1');\nhtml5player.setVideoHLS('https://hls.example.invalid/1abc2d34/hls.m3u8');</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.xnxx.com/video-zzzzzzz9/missing",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Not found - XNXX.COM</title></head><body>Sorry but the page you requested was not found.</body></html>"
+  }
+]

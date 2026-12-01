@@ -10222,3 +10222,22 @@ async fn webarchive_decrypt_and_offline() {
         .is_err()
     );
 }
+
+#[tokio::test]
+async fn xnxx_resolve_and_offline() {
+    let host = catalog_host(&["xnxx"], &plugin_replay("hosters/xnxx/replay.json")).await;
+    let resolved = host
+        .resolve_download("https://www.xnxx.com/video-1abc2d34/sample_clip")
+        .await
+        .expect("xnxx resolve");
+    assert_eq!(
+        resolved.url,
+        "https://mp4.example.invalid/1abc2d34/mp4_hd.mp4?secure=x,1"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("Sample & Clip.mp4"));
+    let offline = host
+        .check_online("https://www.xnxx.com/video-zzzzzzz9/missing")
+        .await
+        .expect("xnxx offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
