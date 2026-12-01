@@ -9860,3 +9860,25 @@ async fn microsoft_download_decrypt_and_offline() {
         .expect_err("offline microsoft download should fail");
     assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
 }
+
+#[tokio::test]
+async fn pornziz_resolve_and_offline() {
+    let host = catalog_host(&["pornziz"], &plugin_replay("hosters/pornziz/replay.json")).await;
+    let resolved = host
+        .resolve_download("https://www.xnhub.com/video/sample-clip-293613.html")
+        .await
+        .expect("pornziz resolve");
+    assert_eq!(
+        resolved.url,
+        "https://videos.example.invalid/videos/6/b/0/d/2/sample.mp4?md5=abc&expires=1"
+    );
+    assert_eq!(
+        resolved.filename.as_deref(),
+        Some("Sample Clip - Part One.mp4")
+    );
+    let offline = host
+        .check_online("https://www.pornziz.com/video/missing-clip-99999.html")
+        .await
+        .expect("pornziz offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}

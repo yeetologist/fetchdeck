@@ -1,0 +1,29 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.xnhub.com/video/sample-clip-293613.html",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><meta property=\"og:title\" content=\"Sample Clip - Part One\"></head><body><div class=\"player\"><iframe scrolling=\"no\"  src=\"https://www.trendyporn.com/embed/184915\" width=\"100%\" height=\"100%\" frameborder=\"0\" allowfullscreen></iframe></div><textarea><iframe src='https://www.xnhub.com/embed/293613' width='640' height='480' frameborder='0'></iframe></textarea></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.trendyporn.com/embed/184915",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><video id=\"video\" class=\"video-js\"><source src=\"https://videos.example.invalid/videos/6/b/0/d/2/sample.mp4?md5=abc&amp;expires=1\" type='video/mp4'/></video></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.pornziz.com/video/missing-clip-99999.html",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]
