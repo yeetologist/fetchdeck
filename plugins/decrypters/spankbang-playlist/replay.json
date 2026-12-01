@@ -1,0 +1,23 @@
+[
+  {
+    "method": "GET",
+    "url": "https://spankbang.com/abc12/playlist/sample+list/",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<a href=\"/abc12-v1aa/playlist/sample+list\">x</a><a href=\"/abc12-v2bb/playlist/sample+list\">y</a><a href=\"/abc12/playlist/sample+list/2/\">2</a>"
+  },
+  {
+    "method": "GET",
+    "url": "https://spankbang.com/abc12/playlist/sample+list/2/",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<a href=\"/abc12-v3cc/playlist/sample+list\">z</a>"
+  },
+  {
+    "method": "GET",
+    "url": "https://spankbang.com/zz99/playlist/gone/",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "Not found"
+  }
+]

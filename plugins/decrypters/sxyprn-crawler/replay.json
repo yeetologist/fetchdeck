@@ -1,0 +1,16 @@
+[
+  {
+    "method": "GET",
+    "url": "https://sxyprn.com/Casting.html",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<div class='post_el_small'><a href='/post/6b0eebf561c1c.html?sk=Casting' class='js-pop'><div class='post_vid_thumb'></div></a><a class='tdn post_time' href='/post/6b0eebf561c1c.html' title='{NEW} https://files.example.invalid/abc\nSample Casting #british'><span>1d</span></a></div><span>x</span> </div> </a> </div><a href='/Casting.html?page=30'>2</a>"
+  },
+  {
+    "method": "GET",
+    "url": "https://sxyprn.com/Nothing.html",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "Not found"
+  }
+]

@@ -1,0 +1,23 @@
+[
+  {
+    "method": "POST",
+    "url": "https://www.xvideos.com/channels/sample-star/videos/new",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"nb_videos\":3,\"nb_per_page\":2,\"current_page\":0,\"videos\":[{\"id\":101,\"eid\":\"aaa111\",\"u\":\"\/prof-video-click\/pornstar\/sample-star\/aaa111\/first_clip\",\"tf\":\"First Clip\"},{\"id\":102,\"eid\":\"bbb222\",\"u\":\"\/prof-video-click\/pornstar\/sample-star\/bbb222\/second_clip\",\"tf\":\"Second Clip\"}]}"
+  },
+  {
+    "method": "POST",
+    "url": "https://www.xvideos.com/channels/sample-star/videos/new/1",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"nb_videos\":3,\"nb_per_page\":2,\"current_page\":1,\"videos\":[{\"id\":103,\"eid\":\"ccc333\",\"u\":\"\/prof-video-click\/pornstar\/sample-star\/ccc333\/third_clip\",\"tf\":\"Third Clip\"}]}"
+  },
+  {
+    "method": "POST",
+    "url": "https://www.xvideos.com/channels/nobody-here/videos/new",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "Not found"
+  }
+]

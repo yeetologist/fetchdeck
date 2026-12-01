@@ -1,0 +1,23 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.pornflip.com/n_o06l3k7Nz/sample-flip-clip",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<video><source src=\"https://hls.example.invalid/uls2/,702/a.mp4,.urlset/master.m3u8?seclink=x&amp;sectime=1\" type=\"application/x-mpegURL\"/></video>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.playvids.com/v/AbC123",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<meta itemprop=\"name\" content=\"Sample Playvids Clip\" /><video data-src480=\"https://cdn.example.invalid/480.mp4\" data-src1080=\"https://cdn.example.invalid/1080.mp4\"></video>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.pornflip.com/zzzzzzzzzzz/gone",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "Video not found<"
+  }
+]

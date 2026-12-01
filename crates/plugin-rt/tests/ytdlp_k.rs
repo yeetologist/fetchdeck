@@ -493,7 +493,11 @@ async fn w14_k04_eroprofile_video_photo_private() {
 
 #[tokio::test]
 async fn w14_k04_thumbzilla_to_pornhub() {
-    let host = catalog_host(&["thumbzilla"], &plugin_replay("decrypters/thumbzilla/replay.json")).await;
+    let host = catalog_host(
+        &["thumbzilla"],
+        &plugin_replay("decrypters/thumbzilla/replay.json"),
+    )
+    .await;
     let res = host
         .decrypt_links("https://www.thumbzilla.com/video/ph5abc123def/sample-clip")
         .await
@@ -527,7 +531,11 @@ async fn w14_k04_pornhub_album_pages() {
         ]
     );
     assert_eq!(res.links[2].filename.as_deref(), Some("1003.mp4"));
-    assert!(host.decrypt_links("https://www.pornhub.com/album/999").await.is_err());
+    assert!(
+        host.decrypt_links("https://www.pornhub.com/album/999")
+            .await
+            .is_err()
+    );
 }
 
 #[tokio::test]
@@ -552,6 +560,254 @@ async fn w14_k04_eroprofile_gallery_pages() {
     );
     assert!(
         host.decrypt_links("https://www.eroprofile.com/m/photos/album/Gone-Album")
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn w14_k05_pornhub_video_and_photo() {
+    k04_hoster(
+        "pornhub",
+        "https://de.pornhub.org/view_video.php?viewkey=ph5abc123def",
+        "https://cdn.example.invalid/1080.mp4",
+        "Sample Clip.mp4",
+        "https://www.pornhub.com/view_video.php?viewkey=ph0gone",
+    )
+    .await;
+    let host = catalog_host(&["pornhub"], &plugin_replay("hosters/pornhub/replay.json")).await;
+    let photo = host
+        .resolve_download("https://www.pornhub.com/photo/1003")
+        .await
+        .expect("photo");
+    assert_eq!(photo.url, "https://img.example.invalid/1003.jpg");
+    assert_eq!(photo.filename.as_deref(), Some("1003.jpg"));
+}
+
+#[tokio::test]
+async fn w14_k05_xvideos_hls_first() {
+    k04_hoster(
+        "xvideos",
+        "https://www.xvideos2.com/video.olpbevlecbe/59911963/0/sample_clip",
+        "https://hls.example.invalid/abc/6/hls.m3u8",
+        "92716696_Sample Clip.mp4",
+        "https://de.xvideos.es/video.zzzzzzzz/1/0/gone",
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn w14_k05_xvideos_profile_pages() {
+    let host = catalog_host(
+        &["xvideos-profile"],
+        &plugin_replay("decrypters/xvideos-profile/replay.json"),
+    )
+    .await;
+    let res = host
+        .decrypt_links("https://www.xvideos.es/pornstars/sample-star")
+        .await
+        .expect("profile");
+    assert_eq!(res.package_name.as_deref(), Some("sample-star"));
+    let urls: Vec<&str> = res.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://www.xvideos.com/video.aaa111/first_clip",
+            "https://www.xvideos.com/video.bbb222/second_clip",
+            "https://www.xvideos.com/video.ccc333/third_clip",
+        ]
+    );
+    assert_eq!(res.links[0].filename.as_deref(), Some("101_First Clip.mp4"));
+    assert!(
+        host.decrypt_links("https://www.xvideos.com/profiles/nobody-here")
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn w14_k05_spankbang_best_progressive() {
+    k04_hoster(
+        "spankbang",
+        "https://de.spankbang.com/8abcd/video/sample+bang",
+        "https://cdn.example.invalid/1080p.mp4?d=1",
+        "Sample Bang.mp4",
+        "https://spankbang.party/9gone/embed/",
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn w14_k05_spankbang_playlist_pages() {
+    let host = catalog_host(
+        &["spankbang-playlist"],
+        &plugin_replay("decrypters/spankbang-playlist/replay.json"),
+    )
+    .await;
+    let res = host
+        .decrypt_links("https://spankbang.com/abc12/playlist/sample+list")
+        .await
+        .expect("playlist");
+    assert_eq!(res.package_name.as_deref(), Some("sample+list"));
+    let urls: Vec<&str> = res.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://spankbang.com/v1aa/video/",
+            "https://spankbang.com/v2bb/video/",
+            "https://spankbang.com/v3cc/video/",
+        ]
+    );
+    let one = host
+        .decrypt_links("https://spankbang.com/abc12-v9zz/playlist/sample+list")
+        .await
+        .expect("entry");
+    assert_eq!(one.links[0].url, "https://spankbang.com/v9zz/video/");
+    assert!(
+        host.decrypt_links("https://spankbang.com/zz99/playlist/gone")
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn w14_k05_eporner_stream_for_free_1080p() {
+    k04_hoster(
+        "eporner",
+        "https://www.eporner.com/hd-porn/8u0Ba1VGkGH/Sample-Morning/",
+        "https://cdn.example.invalid/18938278-1080p.mp4",
+        "Sample Morning.mp4",
+        "https://www.eporner.com/video-zzzzzzzzzzz/x/",
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn w14_k05_sxyprn_decoded_path() {
+    k04_hoster(
+        "sxyprn",
+        "https://www.sxyprn.net/post/6b0dcf0aa960d.html",
+        "https://sxyprn.com/cdn8/NTMtc3h5cHJuLmNvbS0zNA../c6/1s1c1t83zd9j91z46k42zi1d2/WQYLUnfZcLxasn3K67pw3g/1796144248/566v4sdv1s9xf0dpfa6y907f0td/nj6hb50idrc0fu0dana89k6q0bd.vid",
+        "Sample Post Title #Tag1 #Tag2.mp4",
+        "https://sxyprn.com/post/0000000000000.html",
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn w14_k05_sxyprn_crawler_listing() {
+    let host = catalog_host(
+        &["sxyprn-crawler"],
+        &plugin_replay("decrypters/sxyprn-crawler/replay.json"),
+    )
+    .await;
+    let res = host
+        .decrypt_links("https://sxyprn.com/Casting.html")
+        .await
+        .expect("listing");
+    assert_eq!(res.package_name.as_deref(), Some("Casting"));
+    let urls: Vec<&str> = res.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://sxyprn.com/post/6b0eebf561c1c.html",
+            "https://files.example.invalid/abc",
+            "https://sxyprn.com/Casting.html?page=30",
+        ]
+    );
+    assert_eq!(
+        res.links[0].filename.as_deref(),
+        Some("{NEW} Sample Casting #british.mp4")
+    );
+    assert!(
+        host.decrypt_links("https://sxyprn.com/Nothing.html")
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn w14_k05_pornoxo_hls() {
+    k04_hoster(
+        "pornoxo",
+        "https://pornoxo.com/videos/123456/sample-clip/",
+        "https://hls.example.invalid/123456/master.m3u8?media=hls",
+        "Sample Oxo Clip.mp4",
+        "https://www.pornoxo.com/videos/999/gone-clip/",
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn w14_k05_pornflip_hls_and_playvids_progressive() {
+    k04_hoster(
+        "pornflip",
+        "https://www.pornflip.com/de/n_o06l3k7Nz/sample-flip-clip",
+        "https://hls.example.invalid/uls2/,702/a.mp4,.urlset/master.m3u8?seclink=x&sectime=1",
+        "sample flip clip.mp4",
+        "https://www.pornflip.com/zzzzzzzzzzz/gone",
+    )
+    .await;
+    let host = catalog_host(
+        &["pornflip"],
+        &plugin_replay("hosters/pornflip/replay.json"),
+    )
+    .await;
+    let r = host
+        .resolve_download("https://playvids.com/v/AbC123")
+        .await
+        .expect("playvids");
+    assert_eq!(r.url, "https://cdn.example.invalid/1080.mp4");
+    assert_eq!(r.filename.as_deref(), Some("Sample Playvids Clip.mp4"));
+}
+
+#[tokio::test]
+async fn w14_k05_manyvids_teaser_and_free() {
+    k04_hoster(
+        "manyvids",
+        "https://www.manyvids.com/Video/1013813/sample",
+        "https://cdn.example.invalid/preview/1013813_720.mp4",
+        "Sample_Model_Sample Teaser_PREVIEW.mp4",
+        "https://www.manyvids.com/Video/9/x",
+    )
+    .await;
+    let host = catalog_host(
+        &["manyvids"],
+        &plugin_replay("hosters/manyvids/replay.json"),
+    )
+    .await;
+    let r = host
+        .resolve_download("https://www.manyvids.com/Video/2000001/free")
+        .await
+        .expect("free");
+    assert_eq!(
+        r.url,
+        "https://cdn.example.invalid/tc/2000001.mp4?Signature=x"
+    );
+}
+
+#[tokio::test]
+async fn w14_k05_manyvids_profile_pages() {
+    let host = catalog_host(
+        &["manyvids-profile"],
+        &plugin_replay("decrypters/manyvids-profile/replay.json"),
+    )
+    .await;
+    let res = host
+        .decrypt_links("https://www.manyvids.com/Profile/52750/sample-model/Store/Videos/")
+        .await
+        .expect("profile");
+    assert_eq!(res.package_name.as_deref(), Some("sample_model"));
+    let urls: Vec<&str> = res.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://www.manyvids.com/Video/291097/first-clip",
+            "https://www.manyvids.com/Video/291098/second-clip",
+        ]
+    );
+    assert!(
+        host.decrypt_links("https://www.manyvids.com/Profile/1/x")
             .await
             .is_err()
     );

@@ -1,0 +1,23 @@
+[
+  {
+    "method": "GET",
+    "url": "https://sxyprn.com/post/6b0dcf0aa960d.html",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<meta property='og:title' content='Sample Post Title #Tag1 #Tag2   on SexyPorn'/><script src=\"/js/main2.js?100\"></script><span data-vnfo='{\"6b0dcf0aa960d\":\"\/cdn\/c6\/1s1c1t83zd9j91z46k42zi1d2\/WQYLUnfZcLxasn3K67pw3g\/1796144335\/566v4sdv1s9xf0dpfa6y907f0td\/nj6hb50idrc0fu0dana89k6q0bd.vid\"}'></span>"
+  },
+  {
+    "method": "GET",
+    "url": "https://sxyprn.com/js/main2.js?100",
+    "status": 200,
+    "headers": { "content-type": "application/javascript" },
+    "text": "function getvsrc(){ tmp[1]+= \"8\" + \"/\" + boo(ss, es); }"
+  },
+  {
+    "method": "GET",
+    "url": "https://sxyprn.com/post/0000000000000.html",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<span class='page_message'>Post Not Found</span>"
+  }
+]
