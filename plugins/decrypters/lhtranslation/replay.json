@@ -1,0 +1,38 @@
+[
+  {
+    "method": "GET",
+    "url": "https://lhtranslation.net/manga/sample-series/chapter-12/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><h1 id=\"chapter-heading\">Sample Series - Chapter 12</h1><div class=\"reading-content\"><img id=\"image-0\" data-src=\"\n\thttps://cdn.example.invalid/manga/sample/ch12/001.jpg\" /><img id=\"image-1\" data-src=\"https://cdn.example.invalid/manga/sample/ch12/002.jpg\" /></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://lhtranslation.net/manga/sample-series/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><div class=\"post-title\"><h1>Sample Series</h1></div></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://lhtranslation.net/manga/sample-series/ajax/chapters/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<ul><li><a href=\"https://lhtranslation.net/manga/sample-series/chapter-12/\">Chapter 12</a></li><li><a href=\"https://lhtranslation.net/manga/sample-series/chapter-11/\">Chapter 11</a></li></ul>"
+  },
+  {
+    "method": "GET",
+    "url": "https://lhtranslation.net/manga/missing-series/chapter-1/",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

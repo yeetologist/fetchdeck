@@ -1,0 +1,38 @@
+[
+  {
+    "method": "GET",
+    "url": "https://krakenfiles.com/profiles/sampleuser",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><ol class=\"breadcrumb\"><li>Home</li><li>Sample Releases</li></ol><div class=\"nk-file-item\"><a class=\"title\" href=\"/view/file0001/file.html\">pack1.zip</a><div class=\"nk-file-meta\">15.0 MB</div></div><div data-id=\"sub99\" data-dirname=\"Extras\"></div><a rel=\"next\" href=\"/profiles/sampleuser?page=2\">Next</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://krakenfiles.com/profiles/sampleuser?page=2",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><div class=\"nk-file-item\"><a class=\"title\" href=\"/view/file0002/file.html\">pack2.zip</a><div class=\"nk-file-meta\">5.0 MB</div></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://krakenfiles.com/profiles/sampleuser?folder=sub99",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><div class=\"nk-file-item\"><a class=\"title\" href=\"/view/file0003/file.html\">bonus.txt</a><div class=\"nk-file-meta\">1.0 KB</div></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://krakenfiles.com/profiles/missinguser",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

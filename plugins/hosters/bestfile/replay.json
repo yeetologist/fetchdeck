@@ -1,0 +1,30 @@
+[
+  {
+    "method": "GET",
+    "url": "https://bestfile.io/AbCdEf12/file",
+    "status": 200,
+    "finalUrl": "https://bestfile.io/AbCdEf12/file",
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<!doctype html><html><head><meta name=\"csrf-token\" content=\"sampleCsrfToken123\"/></head><body><h1 class=\"filebox-title mb-1\">sample-release.zip</h1><p><strong>File size:</strong> 2.50 MB</p></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://bestfile.io/AbCdEf12/download/create",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"download_link\":\"https://cdn.example.invalid/get/AbCdEf12/sample-release.zip\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://bestfile.io/Missing01/file",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<!doctype html><html><head><title>404 Not Found</title></head><body>Not Found</body></html>"
+  }
+]

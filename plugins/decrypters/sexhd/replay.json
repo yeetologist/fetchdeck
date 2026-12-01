@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://sexhd.pics/gallery/studio/model-name/sample-gallery/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><h4>Gallery : Sample Studio Gallery</h4><div class=\"relativetop\"><a href=\"/direct/studio\"><img src=\"//cdn.example.invalid/pics/thumb.jpg\"></a></div><div class=relativetop><a href=\"//cdn.example.invalid/pics/studio/model-name/sample-gallery/01.jpg\"><img src=\"//cdn.example.invalid/pics/studio/model-name/sample-gallery/hd-01.jpg\"></a></div><div class=relativetop><a href=\"//cdn.example.invalid/pics/studio/model-name/sample-gallery/02.jpg\"><img src=\"//cdn.example.invalid/pics/studio/model-name/sample-gallery/hd-02.jpg\"></a></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://sexhd.pics/gallery/studio/model-name/missing-gallery/",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

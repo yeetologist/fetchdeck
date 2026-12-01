@@ -1,0 +1,36 @@
+[
+  {
+    "method": "GET",
+    "url": "https://zerofs.link/f/SAMPLEZEROFS0001",
+    "status": 200,
+    "finalUrl": "https://zerofs.link/f/SAMPLEZEROFS0001/",
+    "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "set-cookie": "csrftoken=csrf_cookie_01; Path=/"
+    },
+    "text": "<!doctype html><html><head><title>ZeroFS</title></head><body><ul><li><span><b>Name: </b></span>sample-archive.zip<li><span><b>Size: </b></span>12.5 MB<li></ul><div class=\"cf-turnstile\" data-sitekey=\"0x4AAAAAABzerofsKey\"></div><script>const headers = {\"X-CSRFToken\": \"csrf_tok_001\"};</script></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://zerofs.link/f/SAMPLEZEROFS0001/download",
+    "bodyContains": [
+      "csrfmiddlewaretoken=csrf_tok_001",
+      "cf-turnstile-response=SOLVED_ZFS_TS",
+      "turnstile_token=SOLVED_ZFS_TS"
+    ],
+    "status": 200,
+    "headers": {
+      "content-type": "text/plain"
+    },
+    "text": "https://cdn.example.invalid/zerofs/SAMPLEZEROFS0001/sample-archive.zip"
+  },
+  {
+    "method": "GET",
+    "url": "https://zerofs.link/f/MISSING000000000",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Not Found</title></head><body><h1>Not Found</h1></body></html>"
+  }
+]

@@ -1,0 +1,30 @@
+[
+  {
+    "method": "GET",
+    "url": "https://ufile.io/sample01",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><h1 class=\"file-name\">sample-upload.zip</h1><p>File Size: 16 MB</p><input type=\"hidden\" name=\"csrf_test_name\" value=\"deadbeef1234\" /><div class=\"g-recaptcha\" data-sitekey=\"6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI\"></div><a class=\"download\">Download</a></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://ufile.io/ajax/generate_download/",
+    "bodyContains": ["SOLVED_TOKEN"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "\"https://down.example.invalid/dl/sample01/sample-upload.zip\""
+  },
+  {
+    "method": "GET",
+    "url": "https://ufile.io/missing01",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><p>File no longer available</p></body></html>"
+  }
+]

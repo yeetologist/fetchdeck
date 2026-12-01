@@ -1,0 +1,30 @@
+[
+  {
+    "method": "GET",
+    "url": "https://webmshare.com/abCd12",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><meta property=\"og:title\" content=\"Sample Clip — webmshare\" /></head><body><script>var report_id = 'abCd12';</script><a href=\"/play/abCd12\">Play</a></body></html>"
+  },
+  {
+    "method": "HEAD",
+    "url": "https://webmshare.com/download-webm/abCd12",
+    "status": 200,
+    "headers": {
+      "content-type": "video/webm",
+      "content-length": "2048576"
+    },
+    "text": ""
+  },
+  {
+    "method": "GET",
+    "url": "https://webmshare.com/MISSING9",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body>Not Found</body></html>"
+  }
+]

@@ -1,0 +1,39 @@
+[
+  {
+    "method": "GET",
+    "url": "https://livemixtapes.com/mixtape/sample-artist-sample-tape",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Sample Artist - Sample Tape Mixtape Hosted by DJ Sample</title><meta property=\"og:image\" content=\"https://livemixtapes.com/images/share/60600.webp\"></head><body><p>NO SIGN UP / LOGIN REQUIRED</p></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.livemixtapes.com/v3/mixtapes/60600/download",
+    "status": 201,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"download_url\":\"https://cdn-files.example.invalid/zip/60600/Sample_Artist-Sample_Tape.zip?sig=ok\"}"
+  },
+  {
+    "method": "HEAD",
+    "url": "https://club.livemixtapes.com/play/936379",
+    "finalUrl": "https://cdn-stream.example.invalid/content/sample-track.mp3?sig=ok",
+    "status": 200,
+    "headers": {
+      "content-type": "audio/mpeg"
+    },
+    "text": ""
+  },
+  {
+    "method": "GET",
+    "url": "https://livemixtapes.com/mixtape/missing-tape",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><title>404 Not Found</title></html>"
+  }
+]

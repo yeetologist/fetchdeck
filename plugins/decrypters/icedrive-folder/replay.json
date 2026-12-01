@@ -1,0 +1,38 @@
+[
+  {
+    "method": "GET",
+    "url": "https://icedrive.net/s/SAMPLEFOLDER01",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><h1>Sample Share</h1><button onclick=\"downloadFolderZip('FLD_ROOT')\">Download ZIP</button></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://icedrive.net/API/Internal/V1/?request=collection&type=public&folderId=FLD_ROOT&sess=1",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":false,\"results\":2,\"data\":[{\"id\":\"101\",\"filename\":\"track1.flac\",\"filesize\":10485760,\"isFolder\":false},{\"id\":\"FLD_SUB\",\"filename\":\"extras\",\"isFolder\":true}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://icedrive.net/API/Internal/V1/?request=collection&type=public&folderId=FLD_SUB&sess=1",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":false,\"results\":1,\"data\":[{\"id\":\"202\",\"filename\":\"notes.txt\",\"filesize\":2048,\"isFolder\":false}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://icedrive.net/s/MISSINGFOLDER",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><p>File Not Found</p></body></html>"
+  }
+]

@@ -33,10 +33,13 @@ export const XFS_SITE_OVERRIDES: Readonly<Record<string, XfsSiteOverride>> = {};
 
 /** 98 census-ok XFileSharingPro domains (with movedTo domains promoted and old hosts kept as aliases). */
 export const XFS_SITES: readonly XfsSite[] = [
+  { host: "10gb.download", aliases: ["10gb.vn"] },
   { host: "1vid.xyz" },
   { host: "abstream.to" },
   { host: "anafast.org" },
+  { host: "apkadmin.com" },
   { host: "asfile.al" },
+  { host: "beatexs.com" },
   { host: "bezsms.org" },
   { host: "brupload.net" },
   { host: "btafile.com" },
@@ -73,9 +76,15 @@ export const XFS_SITES: readonly XfsSite[] = [
       "clickndownload.cfd",
     ],
   },
+  { host: "cloubix.com" },
   { host: "cloud-share.in" },
   { host: "cloudghost.net", aliases: ["elephantafiles.com"] },
   { host: "cosmobox.org" },
+  {
+    host: "dailyuploads.net",
+    aliases: ["dailyuploads.cc", "dailyuploads.im", "dailyuploads.io"],
+  },
+  { host: "daofile.com", aliases: ["dsht.link"] },
   { host: "datavaults.co" },
   { host: "ddownload.com", aliases: ["ddl.to"] },
   { host: "depic.me" },
@@ -85,6 +94,7 @@ export const XFS_SITES: readonly XfsSite[] = [
   { host: "downloadwella.com" },
   // shortcut: Cloudflare Turnstile on the free form is not solved, upgrade when the family handles .cf-turnstile
   { host: "downup.me", aliases: ["downup.space", "dwp.la"] },
+  { host: "dupload.net", aliases: ["dupload.org", "dupload.com"] },
   { host: "easybytez.org" },
   { host: "elitefile.net", aliases: ["elfile.net"] },
   { host: "ex-load.com" },
@@ -95,6 +105,7 @@ export const XFS_SITES: readonly XfsSite[] = [
   { host: "fastream.to" },
   { host: "file-upload.org", aliases: ["file-up.org"] },
   { host: "file.al", aliases: ["1f.al"] },
+  { host: "fileaxa.com" },
   { host: "fileblade.com" },
   { host: "filedot.sc", aliases: ["filedot.st", "filedot.to", "filedot.xyz", "filedot.top"] },
   { host: "filefox.cc" },
@@ -108,8 +119,10 @@ export const XFS_SITES: readonly XfsSite[] = [
   { host: "firefiles.org" },
   { host: "forafile.com" },
   { host: "fsvid.lol" },
+  { host: "hd-vk.com" },
   { host: "hot4share.com" },
   { host: "hotlink.cc", aliases: ["redirect.codes"] },
+  { host: "hxfile.co" },
   {
     host: "imagetwist.com",
     aliases: ["croea.com", "imageshimage.com", "imagexport.com", "imagenpic.com"],
@@ -129,6 +142,7 @@ export const XFS_SITES: readonly XfsSite[] = [
       "katfile.cloud",
     ],
   },
+  { host: "kenfiles.com", aliases: ["kfs.space"] },
   { host: "larhu.website", aliases: ["larhu.com"] },
   {
     host: "lulustream.com",
@@ -145,22 +159,32 @@ export const XFS_SITES: readonly XfsSite[] = [
       "lplaygo.com",
     ],
   },
+  {
+    host: "mega4upload.net",
+    aliases: ["mega4upload.com", "mega4up.org", "mega4up.com"],
+  },
+  { host: "megadb.net" },
+  { host: "miravd.com", aliases: ["miravid.club"] },
   { host: "mp4plus.org" },
   { host: "mp4upload.com" },
+  { host: "mwdy.cc", aliases: ["mwdy.org"] },
   { host: "myfiles.onl" },
   { host: "myqloud.org" },
   { host: "nowplay.to" },
   { host: "obligao.com" },
+  { host: "okprime.site" },
   { host: "okstream.im" },
   { host: "phun.imagetwist.com" },
   { host: "pubg-file.si" },
   { host: "rapidcloud.cc" },
   { host: "rapidx.cloud" },
+  { host: "rarlink.com" },
   { host: "safedock.io" },
   { host: "sakurafile.com" },
   { host: "send.now", aliases: ["send.cm", "tusfiles.com", "tusfiles.net"] },
   { host: "silkfile.com" },
   { host: "streamhg.com", aliases: ["hlsflex.com"] },
+  { host: "streamruby.com" },
   {
     host: "streamwish.com",
     aliases: [
@@ -209,10 +233,17 @@ export const XFS_SITES: readonly XfsSite[] = [
   },
   { host: "subyshare.com" },
   { host: "takefile.link" },
+  { host: "thefileslocker.net", aliases: ["thefileslocker.com"] },
   { host: "theuser.cloud" },
   { host: "tiny-files.com" },
   { host: "transfaze.com" },
   { host: "tstorage.info" },
+  { host: "turbovid.me" },
+  { host: "ubiqfile.com" },
+  {
+    host: "up-4ever.net",
+    aliases: ["upload-4ever.com", "up-4ever.org", "up-4ever.com", "up-4.net"],
+  },
   { host: "upload42.com" },
   { host: "uploadao.com" },
   { host: "uploadcloud.pro" },
@@ -222,6 +253,8 @@ export const XFS_SITES: readonly XfsSite[] = [
   },
   { host: "uploadhive.com" },
   { host: "uploadhub.pics", aliases: ["uploadhub.ws", "uploadhub.io"] },
+  { host: "uploadrar.com", aliases: ["uploadrar.net", "cloud.getpczone.com"] },
+  { host: "uploady.io", aliases: ["uploadydl.com", "uploady.to"] },
   { host: "upzur.com" },
   {
     host: "uqload.vc",
@@ -248,6 +281,7 @@ export const XFS_SITES: readonly XfsSite[] = [
     aliases: ["vidspeed.org", "vidspeeds.com", "vidspeed.net", "vidspeeds.org"],
   },
   { host: "vidzy.org" },
+  { host: "vipr.im" },
   { host: "vtube.network", aliases: ["vtube.to", "vtbe.to"] },
   { host: "wetafiles.com" },
   { host: "wipfiles.net" },
@@ -382,13 +416,13 @@ function isOfflineMarkup(finalUrl: string, html: string): boolean {
   if (/\/404(?:\.html)?(?:[?#]|$)/i.test(finalUrl)) {
     return true;
   }
-  return /(?:file not found|file was removed|no such file|file has been deleted|file you were looking for could not be found|arquivo n[ãa]o encontrado|reason for deletion)/i.test(
+  return /(?:file not found|image not found|video not found|file was removed|file was deleted|no such file|file has been deleted|(?:file|image) you were looking for could not be found|arquivo n[ãa]o encontrado|reason for deletion)/i.test(
     html,
   );
 }
 
 function isPremiumOnly(html: string): boolean {
-  return /(?:only available for premium|upgrade your account|available to premium users only|premium account is required|this file can only be downloaded by premium)/i.test(
+  return /(?:only available for premium|upgrade your account|available (?:to|for)[^<]*premium users only|premium account is required|this file can only be downloaded by premium)/i.test(
     html,
   );
 }
@@ -545,6 +579,8 @@ function extractDirectDownloadUrl(
     "a#direct_link[href]",
     "a.download-btn[href]",
     ".download-btn a[href]",
+    "a.btn-dow[href]",
+    'a[title^="Download file" i][href]',
   ]) {
     const href = ctx.html.select(resp.text, selector)[0]?.attrs.href?.trim();
     if (href && !href.startsWith("#") && !/^javascript:/i.test(href)) {
@@ -733,6 +769,7 @@ export function createXfsHoster(options: XfsPluginOptions): HosterPlugin {
             existing || buttonVal || siteOverride?.methodFree || "Free Download",
           );
           form.fields.delete("method_premium");
+          form.fields.delete("mega_premium");
         }
 
         const waitSeconds = extractCountdownSeconds(ctx, curResp.text);

@@ -1,0 +1,30 @@
+[
+  {
+    "method": "GET",
+    "url": "https://api.anonfilesnew.com/v3/file/SampleFid01/info",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":true,\"data\":{\"file\":{\"url\":{\"short\":\"https://anonfilesnew.com/SampleFid01\"},\"metadata\":{\"id\":\"SampleFid01\",\"name\":\"sample-archive.zip\",\"size\":{\"bytes\":1048576,\"readable\":\"1 MB\"}}}}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://anonfilesnew.com/SampleFid01",
+    "status": 200,
+    "finalUrl": "https://anonfilesnew.com/SampleFid01",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><head><title>sample-archive.zip - AnonFiles</title></head><body><a href=\"https://cdn.example.invalid/f/01234567-89ab-cdef-0123-456789abcdef/sample-archive.zip\" download=\"sample-archive.zip\">Download (1 MB)</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.anonfilesnew.com/v3/file/MissingFid01/info",
+    "status": 404,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"data\":{\"file\":{\"code\":33,\"message\":\"The file you are looking for does not exist.\",\"type\":\"ERROR_FILE_NOT_FOUND\"}}}"
+  }
+]

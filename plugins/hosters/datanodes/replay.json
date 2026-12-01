@@ -1,0 +1,44 @@
+[
+  {
+    "method": "GET",
+    "url": "https://datanodes.to/aaaaaaaaaaaa",
+    "status": 200,
+    "finalUrl": "https://datanodes.to/aaaaaaaaaaaa",
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<!doctype html><html><head><title>Download sample-bundle.7z - DataNodes</title></head><body><file-actions link=\"https://datanodes.to/aaaaaaaaaaaa/sample-bundle.7z\"></file-actions><span>Size: 15.00 MB</span><form id=\"downloadForm\" method=\"POST\" action=\"https://datanodes.to/aaaaaaaaaaaa\"><input type=\"hidden\" name=\"op\" value=\"download1\"/><input type=\"hidden\" name=\"id\" value=\"aaaaaaaaaaaa\"/><button type=\"submit\" name=\"method_free\" value=\"Free Download\">Free Download</button></form></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://datanodes.to/aaaaaaaaaaaa",
+    "bodyContains": ["op=download1", "method_free=Free%20Download"],
+    "status": 200,
+    "finalUrl": "https://datanodes.to/aaaaaaaaaaaa",
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<!doctype html><html><head><title>sample-bundle.7z</title></head><body><download-countdown countdown=\"1\" rand=\"randtok1\" dl-token=\"dltok1\" referer=\"https://datanodes.to/aaaaaaaaaaaa\" free-method=\"Free Download &gt;&gt;\"></download-countdown></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://datanodes.to/aaaaaaaaaaaa",
+    "bodyContains": ["op=download2", "g_captch__a=1", "rand=randtok1", "dl_token=dltok1"],
+    "status": 200,
+    "finalUrl": "https://datanodes.to/aaaaaaaaaaaa",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"url\":\"https%3A%2F%2Fcdn.example.invalid%2Fd%2Faaaaaaaaaaaa%2Fsample-bundle.7z\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://datanodes.to/missing00001",
+    "status": 404,
+    "finalUrl": "https://datanodes.to/download",
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<!doctype html><html><head><title>File not found - DataNodes</title></head><body><h1>File not found</h1></body></html>"
+  }
+]

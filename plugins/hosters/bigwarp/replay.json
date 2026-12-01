@@ -1,0 +1,33 @@
+[
+  {
+    "method": "GET",
+    "url": "https://bigwarp.pro/d/aaaaaaaaaaaa_n",
+    "status": 200,
+    "finalUrl": "https://bigwarp.pro/d/aaaaaaaaaaaa_n",
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<!doctype html><html><head><title>BigWarp</title></head><body><form method=\"POST\" id=\"F1\" action=\"\"><input type=\"hidden\" name=\"op\" value=\"download_orig\"/><input type=\"hidden\" name=\"id\" value=\"aaaaaaaaaaaa\"/><input type=\"hidden\" name=\"mode\" value=\"n\"/><input type=\"hidden\" name=\"hash\" value=\"sample-hash-123\"/><button>Download File <b>sample-clip.mp4</b> 7.4 MB</button></form></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://bigwarp.pro/d/aaaaaaaaaaaa_n",
+    "bodyContains": ["op=download_orig", "id=aaaaaaaaaaaa", "hash=sample-hash-123"],
+    "status": 200,
+    "finalUrl": "https://bigwarp.pro/d/aaaaaaaaaaaa_n",
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<!doctype html><html><head><title>BigWarp</title></head><body><a href=\"https://cdn.example.invalid/v/01/00000/aaaaaaaaaaaa_n/sample-clip.mp4?t=tok123\">Direct Download Link</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://bigwarp.pro/d/missing00001_n",
+    "status": 200,
+    "finalUrl": "https://bigwarp.pro/d/missing00001_n",
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<!doctype html><html><head><title>BigWarp</title></head><body><b>No such file</b></body></html>"
+  }
+]

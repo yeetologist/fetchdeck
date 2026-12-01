@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://goonbox.cr/api/images/abcXYZ1",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"is_deleted\":false,\"image\":{\"deleted_at\":null,\"original_url\":\"https://cdn.example.invalid/images/sample.jpg\",\"original_filename\":\"sample.jpg\",\"size_bytes\":345678}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://goonbox.cr/api/images/missing1",
+    "status": 404,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"message\":\"Image not found\"}"
+  }
+]

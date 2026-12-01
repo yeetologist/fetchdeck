@@ -1,0 +1,30 @@
+[
+  {
+    "method": "GET",
+    "url": "https://api.subsource.net/v1/subtitle/sample-movie-2024/english/123456",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"subtitle\":{\"size\":24576,\"download_token\":\"tok_sub_001\"}}"
+  },
+  {
+    "method": "HEAD",
+    "url": "https://api.subsource.net/v1/subtitle/download/tok_sub_001",
+    "status": 200,
+    "headers": {
+      "content-type": "application/zip",
+      "content-disposition": "attachment; filename=\"sample-movie-2024_english_123456.zip\""
+    },
+    "text": ""
+  },
+  {
+    "method": "GET",
+    "url": "https://api.subsource.net/v1/subtitle/missing-movie/english/999999",
+    "status": 404,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":true,\"message\":\"Subtitle not found\"}"
+  }
+]

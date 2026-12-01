@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://ilikecomix.com/3d-cgi-comics/sample-comic/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><meta property=\"og:title\" content=\"Sample Comic - Porn Comics | Ilike Comix\" /></head><body><template data-pswp-cascade-image><img src=\"https://ilikecomix.com/comic/2026/01/page01.webp\" class=\"pswp-cascade__img\"></template><template data-pswp-cascade-image><img src=\"https://ilikecomix.com/comic/2026/01/page02.webp\" class=\"pswp-cascade__img\"></template></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://ilikecomix.com/3d-cgi-comics/missing-comic/",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

@@ -1,0 +1,51 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.contasturbo.com/login/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body><form action=\"/login/\" method=\"post\"><input name=\"email\" type=\"text\"><input name=\"password\" type=\"password\"></form></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://www.contasturbo.com/login/",
+    "bodyContains": ["email=sample-user", "password=sample-pass"],
+    "status": 200,
+    "headers": {
+      "set-cookie": "ct_auth=FAKEAUTH01; path=/; HttpOnly, ct_user=FAKEUSER01; path=/; HttpOnly"
+    },
+    "text": "ok"
+  },
+  {
+    "method": "POST",
+    "url": "https://www.contasturbo.com/login/",
+    "bodyContains": ["email=sample-user", "password=BADPASS0000"],
+    "status": 200,
+    "headers": {
+      "set-cookie": "ct_user=deleted; path=/; HttpOnly"
+    },
+    "text": "<html><body><form action=\"/login/\" method=\"post\"></form></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.contasturbo.com/gerador/",
+    "finalUrl": "https://www.contasturbo.com/gerador/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body><div>Premium válida por 10 dias e 5 horas</div><div class=\"logo_servers\"><div><span>example.com</span></div></div><div class=\"logo_servers\"><div><span>example.net</span></div></div></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://www.contasturbo.com/api/ext/linkRequest/",
+    "bodyContains": ["links=https%3A%2F%2Fexample.com%2Ffile%2FAAAAAAAA"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"url\":\"https://cdn.contasturbo.com/dl/ABCDEF123456/sample-file.bin\"}"
+  }
+]

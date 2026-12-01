@@ -1,0 +1,31 @@
+[
+  {
+    "method": "GET",
+    "url": "https://files.fm/f/abc123def",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><script>var arrDisplayNames = [\"sample-pack.zip\"]; var arrSizesInBytes = [5242880];</script></html>"
+  },
+  {
+    "method": "HEAD",
+    "url": "https://files.fm/down.php?i=abc123def",
+    "status": 200,
+    "headers": {
+      "content-type": "application/octet-stream",
+      "content-length": "5242880",
+      "content-disposition": "attachment; filename=\"sample-pack.zip\""
+    },
+    "text": ""
+  },
+  {
+    "method": "GET",
+    "url": "https://files.fm/f/missing001",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>Not Found</body></html>"
+  }
+]

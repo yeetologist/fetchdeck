@@ -1,0 +1,207 @@
+[
+  {
+    "method": "GET",
+    "url": "https://faapy.com/videos/44877/sample-clip/",
+    "status": 200,
+    "finalUrl": "https://faapy.com/videos/44877/sample-clip/",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Sample Faapy</title></head><body><script>var flashvars = { video_id: '44877', video_title: 'Sample Faapy Clip', license_code: '$000000000000000', video_url: 'https://faapy.com/get_file/1/0000/44000/44877/44877.mp4/', video_alt_url: 'https://faapy.com/get_file/1/1111/44000/44877/44877_720p.mp4/' };</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.freepornvideos.xxx/videos/93747172/sample-clip/",
+    "status": 200,
+    "finalUrl": "https://www.freepornvideos.xxx/videos/93747172/sample-clip/",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Sample FPV</title></head><body><h1>Sample FPV Clip</h1><video><source src=\"https://www.freepornvideos.xxx/get_file/1/aaa/93747172_480m.mp4/\" type=\"video/mp4\" label=\"480p\"><source src=\"https://www.freepornvideos.xxx/get_file/1/bbb/93747172_720m.mp4/\" type=\"video/mp4\" label=\"720p\"></video></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://xgroovy.com/videos/731722/sample-clip/",
+    "status": 200,
+    "finalUrl": "https://xgroovy.com/videos/731722/sample-clip/",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Sample XGroovy</title></head><body><h1>Sample XGroovy Clip</h1><video><source src=\"https://xgroovy.com/get_file/1/aaa/731722.mp4/\" type=\"video/mp4\" title=\"480p\"><source src=\"https://xgroovy.com/get_file/1/bbb/731722_1080p.mp4/\" type=\"video/mp4\" title=\"1080p\"></video></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.katestube.com/videos/999999999/missing/",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>404 Not Found</title></head><body>Not Found</body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://x-video.tube/video/999999999/missing/",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>404 Not Found</title></head><body>Not Found</body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.xmegadrive.com/videos/missing-slug-999999/",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>404 Not Found</title></head><body>Not Found</body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.xozilla.com/videos/658432/sample-clip/",
+    "status": 200,
+    "finalUrl": "https://www.xozilla.com/videos/658432/sample-clip/",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Sample Xozilla</title></head><body><script>var flashvars = { video_id: '658432', video_title: 'Sample Xozilla Clip', license_code: '$000000000000000', video_url: 'https://www.xozilla.com/get_file/8/0000/658000/658432/658432.mp4/' };</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.xxbrits.com/videos/29184/sample-clip/",
+    "status": 200,
+    "finalUrl": "https://www.xxbrits.com/videos/29184/sample-clip/",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Sample XXBrits</title></head><body><script>var flashvars = { video_id: '29184', video_title: 'Sample XXBrits Clip', license_code: '$000000000000000', video_url: 'https://www.xxbrits.com/get_file/1/0000/29000/29184/29184.mp4/' };</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.alotporn.com/video/652303/sample-clip/",
+    "status": 200,
+    "finalUrl": "https://www.alotporn.com/video/652303/sample-clip/",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Sample AlotPorn</title></head><body><h1>Sample AlotPorn Clip</h1><video><source src=\"https://www.alotporn.com/get_file/6/0000/652303.mp4/\" type=\"video/mp4\" label=\"720p\"></video></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.pervclips.com/tube/videos/sample-pervclips-clip/",
+    "status": 200,
+    "finalUrl": "https://www.pervclips.com/tube/videos/sample-pervclips-clip/",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Sample PervClips</title></head><body><script>var flashvars = { video_id: '1064410', video_title: 'Sample PervClips Clip', license_code: '$000000000000000', video_url: 'https://www.pervclips.com/tube/get_file/7/0000/1064410.mp4/' };</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.pervclips.com/tube/videos/missing-pervclips-clip/",
+    "status": 200,
+    "finalUrl": "https://www.pervclips.com/tube/videos/missing-pervclips-clip/",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Deleted</title></head><body><div>The video has been deleted</div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.porn00.org/video/sample-porn00-clip/",
+    "status": 200,
+    "finalUrl": "https://www.porn00.org/video/sample-porn00-clip/",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Sample Porn00</title></head><body><script>var flashvars = { video_id: '12345', video_title: 'Sample Porn00 Clip', license_code: '$000000000000000', video_url: 'https://www.porn00.org/get_file/3/0000/12345.mp4/' };</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.pornalin.com/video/sample-pornalin-clip/",
+    "status": 200,
+    "finalUrl": "https://www.pornalin.com/video/sample-pornalin-clip/",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Ignored Title</title></head><body><h2 class=\"title\">Sample Pornalin Clip</h2><script>var flashvars = { video_id: '54321', license_code: '$000000000000000', video_url: 'https://www.pornalin.com/get_file/1/0000/54321.mp4/' };</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.xerotica.com/video/sample-video-57497.html",
+    "status": 200,
+    "finalUrl": "https://www.xerotica.com/video/sample-video-57497.html",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Sample Xerotica Clip - XEROTICA.COM</title></head><body><h1 class=\"s20\">Sample Xerotica Clip</h1><video id=\"thisPlayer\"><source src=\"https://cdn.example.invalid/videos/57497_360p.mp4?ri=500k\" type=\"video/mp4\" title=\"360p\"><source src=\"https://cdn.example.invalid/videos/57497_720p.mp4?ri=2000k\" type=\"video/mp4\" title=\"720p\"></video></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.xerotica.com/video/missing-999999999.html",
+    "status": 200,
+    "finalUrl": "https://www.xerotica.com/video/missing-999999999.html",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Page Not Found - Xerotica</title></head><body><h2>Page Not Found</h2><div class=\"notification error\">Page you are looking for does not exist</div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://x-x-x.tube/videos/2030151/sample-clip/",
+    "status": 200,
+    "finalUrl": "https://x-x-x.tube/videos/2030151/sample-clip/",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Sample XXXTube</title></head><body><script>var flashvars = { video_id: '2030151', video_title: 'Sample XXXTube Clip', license_code: '$000000000000000', video_url: 'https://x-x-x.tube/get_file/1/0000/2030000/2030151/2030151_720p.mp4/' };</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://x-x-x.tube/videos/999999999/missing/",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>404 Not Found</title></head><body>Not Found</body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://sexcams-24.com/videos/540405-sample-clip.html",
+    "status": 200,
+    "finalUrl": "https://sexcams-24.com/videos/540405-sample-clip.html",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Sample Sexcams24</title></head><body><script>var flashvars = { video_id: '540405', video_title: 'Sample Sexcams24 Clip', license_code: '$000000000000000', video_url: 'https://sexcams-24.com/get_file/7/0000/540000/540405/540405.mp4/' };</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://webcamsbabe.com/videos/540405-sample-clip.html",
+    "status": 200,
+    "finalUrl": "https://webcamsbabe.com/videos/540405-sample-clip.html",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Sample WebcamsBabe</title></head><body><script>var flashvars = { video_id: '540405', video_title: 'Sample WebcamsBabe Clip', license_code: '$000000000000000', video_url: 'https://sexcams-24.com/get_file/7/0000/540000/540405/540405.mp4/' };</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://privaterecords.life/videos/68609-sample-clip.html",
+    "status": 200,
+    "finalUrl": "https://privaterecords.life/videos/68609-sample-clip.html",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Sample PrivateRecords</title></head><body><script>var flashvars = { video_id: '68609', video_title: 'Sample PrivateRecords Clip', license_code: '$000000000000000', video_url: 'https://privaterecords.life/get_file/1/0000/68000/68609/68609.mp4/' };</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://sexcams-24.com/videos/999999999-missing.html",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>404 Not Found</title></head><body>Not Found</body></html>"
+  }
+]

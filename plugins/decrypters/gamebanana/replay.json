@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://gamebanana.com/apiv12/Mod/1001/ProfilePage",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"_sName\":\"Sample Mod\",\"_aFiles\":[{\"_sFile\":\"sample_mod_v1.zip\",\"_nFilesize\":123456,\"_sDownloadUrl\":\"https://gamebanana.com/dl/90001\"}],\"_aAlternateFileSources\":[{\"url\":\"https://mirror.example.invalid/sample_mod_v1.zip\"}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://gamebanana.com/apiv12/Mod/999999/ProfilePage",
+    "status": 404,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"_sErrorCode\":\"NO_SUCH_RECORD\",\"_sErrorMessage\":\"This Mod doesn't exist\"}"
+  }
+]

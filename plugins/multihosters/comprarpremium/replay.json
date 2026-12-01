@@ -1,0 +1,49 @@
+[
+  {
+    "method": "POST",
+    "url": "https://comprarpremium.com/acoes/deslogado/logar.php",
+    "bodyContains": ["login=sample-user", "senha=sample-pass"],
+    "status": 200,
+    "headers": {
+      "set-cookie": "utmhb=FAKETOKEN0000; path=/; HttpOnly"
+    },
+    "text": "ok"
+  },
+  {
+    "method": "POST",
+    "url": "https://comprarpremium.com/acoes/deslogado/logar.php",
+    "bodyContains": ["login=sample-user", "senha=BADPASS0000"],
+    "status": 200,
+    "headers": {},
+    "text": "Login/E-mail ou senha inválida"
+  },
+  {
+    "method": "GET",
+    "url": "https://comprarpremium.com/gerador/",
+    "status": 200,
+    "finalUrl": "https://comprarpremium.com/gerador/",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body><textarea id=\"BaixarLinkstxt\"></textarea></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://comprarpremium.com/contas-ativas/",
+    "status": 200,
+    "finalUrl": "https://comprarpremium.com/contas-ativas/",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body><p>Acesso premium aos servidores <span style=\"color:green\">example.com, 1ficher, kee2share, example.net</span></p></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://baixarpremium.net/api/index.php?link=68747470733a2f2f6578616d706c652e636f6d2f66696c652f4141414141414141&keypass=FAKETOKEN0000&cp=1",
+    "status": 200,
+    "headers": {
+      "content-type": "text/plain"
+    },
+    "text": "https://download.example.invalid/d/ABCDEF123456/sample-file.bin"
+  }
+]

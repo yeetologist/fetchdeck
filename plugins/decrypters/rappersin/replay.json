@@ -1,0 +1,38 @@
+[
+  {
+    "method": "GET",
+    "url": "https://rappers.in/track/TRACK001",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"AudioObject\",\"contentUrl\":\"https://cdn.example.invalid/audio/track001.mp3\",\"name\":\"First Beat\"}</script></head><body><script>var songsObject = [{\"name\":\"\",\"url\":\"\"}];</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://rappers.in/track/TRACK002",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body><script>var songsObject = [{\"name\":\"Second Beat\",\"url\":\"https://cdn.example.invalid/audio/track002.mp3\"}];\n</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://rappers.in/album/ALBUM001",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body><div class=\"al_artist\"><a href=\"/u/1\">Sample Artist</a></div><a data-load=\"album/ALBUM001\">Sample Tape</a><button onclick=\"playSong('TRACK001')\"></button><button onclick=\"playSong('TRACK002')\"></button></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://rappers.in/track/MISSING1",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body>Not Found</body></html>"
+  }
+]

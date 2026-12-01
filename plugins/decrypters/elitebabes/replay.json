@@ -1,0 +1,29 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.elitebabes.com/sample-model-gallery-1001/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><ul><li><a href=\"https://cdn.example.invalid/content/1001/01_1800.jpg\" data-width=\"1800\"></a></li><li><a href=\"https://cdn.example.invalid/content/1001/02_1800.jpg\" data-width=\"1800\"></a></li></ul></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.elitebabes.com/sample-video-clip-1002/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><video><source src=\"https://media.example.invalid/videos/sample.mp4?ri=2000k&#038;rs=400k\" type=\"video/mp4\" /></video></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.elitebabes.com/missing-gallery-9999/",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

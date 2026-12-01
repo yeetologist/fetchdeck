@@ -1,0 +1,72 @@
+[
+  {
+    "method": "POST",
+    "url": "https://www.extmatrix.com/v2/api/auth/login",
+    "bodyContains": ["\"password\":\"sample-pass\""],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "set-cookie": "em_session=FAKESESSION01; Path=/; HttpOnly"
+    },
+    "text": "{\"user\":{\"id\":1001,\"name\":\"sample-user\",\"isPremium\":true,\"premiumEnd\":1798761600}}"
+  },
+  {
+    "method": "POST",
+    "url": "https://www.extmatrix.com/v2/api/auth/login",
+    "bodyContains": ["\"password\":\"freepass000\""],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "set-cookie": "em_session=FAKESESSION02; Path=/; HttpOnly"
+    },
+    "text": "{\"user\":{\"id\":1002,\"name\":\"free-user\",\"isPremium\":false,\"premiumEnd\":0}}"
+  },
+  {
+    "method": "POST",
+    "url": "https://www.extmatrix.com/v2/api/auth/login",
+    "bodyContains": ["\"password\":\"BADPASS0000\""],
+    "status": 401,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":{\"code\":\"invalid_credentials\",\"message\":\"Invalid username or password\",\"details\":{\"captchaRequired\":false}}}"
+  },
+  {
+    "method": "POST",
+    "url": "https://www.extmatrix.com/v2/api/auth/login",
+    "bodyContains": ["\"password\":\"CAPTCHAPASS\""],
+    "status": 403,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":{\"code\":\"captcha_required\",\"message\":\"Captcha verification required\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.extmatrix.com/v2/api/download/SAMPLE01",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"viewer\":{\"loggedIn\":true},\"file\":{\"name\":\"sample-archive.zip\",\"size\":1048576,\"premiumOnly\":true,\"unavailable\":false}}"
+  },
+  {
+    "method": "POST",
+    "url": "https://www.extmatrix.com/v2/api/download/SAMPLE01/link",
+    "bodyContains": ["{}"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"url\":\"https://cdn.example.invalid/dl/SAMPLE01/sample-archive.zip\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.extmatrix.com/v2/api/download/SAMPLE01",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"viewer\":{\"loggedIn\":false}}"
+  }
+]

@@ -1,0 +1,44 @@
+[
+  {
+    "method": "GET",
+    "url": "https://uploadcafe.com/missing001",
+    "status": 200,
+    "finalUrl": "https://uploadcafe.com/missing001",
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<html><head><title>Uploadcafe - File Not Found</title></head><body><h1>File Not Found</h1></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://uploadcafe.com/samplefile01",
+    "status": 200,
+    "finalUrl": "https://uploadcafe.com/samplefile01",
+    "headers": {
+      "content-type": "text/html; charset=UTF-8",
+      "set-cookie": "uploadcafe_session=sess123; Path=/; HttpOnly"
+    },
+    "text": "<html><head><title>Uploadcafe - Download sample-archive</title></head><body><div>File Name</div><div title=\"sample-archive.zip\">sample-archive.zip</div><div>Size</div><div>24.5 MB</div><div class=\"cf-turnstile\" data-sitekey=\"0x4AAAAAABuploadcafeKey\"></div><script>const fileId = 99881; const csrfToken = \"csrf_sample_001\";</script></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://uploadcafe.com/download/samplefile01/verify",
+    "status": 200,
+    "finalUrl": "https://uploadcafe.com/download/samplefile01/verify",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "bodyContains": ["\"cf-turnstile-response\":\"SOLVED_UC_TS\""],
+    "text": "{\"success\":true}"
+  },
+  {
+    "method": "GET",
+    "url": "https://uploadcafe.com/download/samplefile01/prepare",
+    "status": 200,
+    "finalUrl": "https://uploadcafe.com/download/samplefile01/prepare",
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<html><body><form id=\"download-form\" method=\"GET\" action=\"https://cdn.uploadcafe.com/dl/sample-archive.zip\"><input type=\"hidden\" name=\"token\" value=\"signed123\"/></form></body></html>"
+  }
+]

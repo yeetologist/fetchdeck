@@ -1,0 +1,51 @@
+[
+  {
+    "method": "POST",
+    "url": "https://k2s.cc/api/v2/getfilestatus",
+    "bodyContains": ["\"id\":\"aaaaaaaaaaaaa\""],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":\"success\",\"name\":\"Sample K2S Folder\",\"is_available\":true,\"is_folder\":true,\"files\":[{\"id\":\"bbbbbbbbbbbbb\",\"name\":\"sample-part1.rar\",\"size\":1048576,\"is_folder\":false},{\"id\":\"ccccccccccccc\",\"name\":\"Subfolder\",\"is_folder\":true}]}"
+  },
+  {
+    "method": "POST",
+    "url": "https://k2s.cc/api/v2/getfilestatus",
+    "bodyContains": ["\"id\":\"ddddddddddddd\""],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":\"success\",\"name\":\"V1 Folder\",\"is_available\":true,\"is_folder\":true,\"files\":[]}"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.k2s.cc/v1/auth/token",
+    "bodyContains": ["\"client_id\":\"k2s_web_app\""],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"access_token\":\"FAKE_K2S_TOKEN\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.k2s.cc/v1/files?limit=50&offset=0&sort=name&folderId=ddddddddddddd&withFolders=true",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"total\":1,\"items\":[{\"id\":\"eeeeeeeeeeeee\",\"name\":\"v1-file.zip\",\"size\":2097152,\"type\":\"file\"}]}"
+  },
+  {
+    "method": "POST",
+    "url": "https://k2s.cc/api/v2/getfilestatus",
+    "bodyContains": ["\"id\":\"missing000001\""],
+    "status": 406,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":\"error\",\"code\":406,\"errorCode\":20,\"message\":\"File not available\"}"
+  }
+]

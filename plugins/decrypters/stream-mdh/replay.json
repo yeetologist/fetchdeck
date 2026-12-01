@@ -1,0 +1,31 @@
+[
+  {
+    "method": "GET",
+    "url": "https://stream-mdh.co/video/10001/sample-clip",
+    "status": 200,
+    "finalUrl": "https://stream-mdh.co/video/10001/sample-clip",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Sample Clip</title></head><body><script>var _evitem = 'sampleKey1.sampleIv1'; embedDecrypt('enAvMDZzSG4wNTJ4RTh5ZmJWNmNwd29BL2ZtQUt5NFAya2o5bGszT0ZEOWM5bUJSeE5IWFh1eGFTUVRCMi93bA==');</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://stream-mdh.co/embed/sample-embed-1",
+    "status": 200,
+    "finalUrl": "https://stream-mdh.co/embed/sample-embed-1",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body><iframe src=\"https://cdn.example.invalid/embed/fallback1\"></iframe></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://stream-mdh.co/video/99999/missing",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body>Not Found</body></html>"
+  }
+]

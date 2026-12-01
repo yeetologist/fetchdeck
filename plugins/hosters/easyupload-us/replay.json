@@ -1,0 +1,30 @@
+[
+  {
+    "method": "GET",
+    "url": "https://easyupload.us/SampleFid001/file",
+    "status": 200,
+    "finalUrl": "https://easyupload.us/SampleFid001/file",
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<!doctype html><html><head><meta name=\"csrf-token\" content=\"sampleCsrfEasy123\"/></head><body><p class=\"filebox-title mb-1\">sample-upload.tar.gz</p><p><strong>File size:</strong> 3.00 MB</p><span class=\"counter-number\">1</span></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://easyupload.us/SampleFid001/download/create",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"type\":\"success\",\"download_link\":\"https://cdn.example.invalid/dl/SampleFid001/sample-upload.tar.gz\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://easyupload.us/MissingFid01/file",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<!doctype html><html><head><title>404 Page Not Found</title></head><body>404</body></html>"
+  }
+]

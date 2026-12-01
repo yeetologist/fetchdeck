@@ -1,0 +1,57 @@
+[
+  {
+    "method": "GET",
+    "url": "https://app.box.com/s/aaaaaaaaaaaaaaaaaaaa",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><script>Box.config.requestToken = 'reqtok_sample_1';</script></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://app.box.com/s/aaaaaaaaaaaaaaaaaaaa/file/100001",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><title>sample-archive.zip | Box</title></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://app.box.com/app-api/enduserapp/elements/tokens",
+    "bodyContains": ["file_100001"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"file_100001\":{\"read\":\"readtok_sample_1\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.box.com/2.0/files/100001?fields=permissions,shared_link,sha1,file_version,name,size,extension,representations,watermark_info,authenticated_download_url,is_download_available",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"name\":\"sample-archive.zip\",\"size\":2048576,\"permissions\":{\"can_download\":true},\"file_version\":{\"id\":\"900001\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.box.com/2.0/files/100001?fields=download_url",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"download_url\":\"https://dl.example.invalid/box/sample-archive.zip?token=abc\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://app.box.com/s/missingmissing000000",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Box | 404 Page Not Found</title></head></html>"
+  }
+]

@@ -1,0 +1,77 @@
+[
+  {
+    "method": "POST",
+    "url": "https://auth.save.tv/token",
+    "bodyContains": ["password=sample-pass"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"access_token\":\"FAKETOKEN01\",\"refresh_token\":\"FAKEREFRESH01\",\"expires_in\":3599}"
+  },
+  {
+    "method": "POST",
+    "url": "https://auth.save.tv/token",
+    "bodyContains": ["password=freepass000"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"access_token\":\"FREETOKEN02\",\"refresh_token\":\"FREEREFRESH02\",\"expires_in\":3599}"
+  },
+  {
+    "method": "POST",
+    "url": "https://auth.save.tv/token",
+    "bodyContains": ["password=BADPASS0000"],
+    "status": 400,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":\"invalid_request\",\"error_description\":\"Invalid resource owner credentials.\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.save.tv/v3/user?fields=contract.isrunning%2C%20contract.packagename",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"contract\":{\"isRunning\":true,\"packageName\":\"Save.TV XL\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.save.tv/v3/user?fields=contract.isrunning%2C%20contract.packagename",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"contract\":{\"isRunning\":false,\"packageName\":\"Free\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.save.tv/v3/records/12345678?fields=adfreeavailable%2Cformats%2Cformats.recordformat.id%2Ctelecast.title%2Ctelecast.subtitle",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"adFreeAvailable\":true,\"formats\":[{\"recordFormat\":{\"id\":5}},{\"recordFormat\":{\"id\":6}}],\"telecast\":{\"title\":\"Sample Show\",\"subTitle\":\"Pilot\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.save.tv/v3/records/12345678/downloads/6?adfree=true",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"downloadUrl\":\"https://cdn.example.invalid/dl/12345678/Sample_Show.mp4?sig=ok\",\"fileName\":\"Sample_Show_HD.mp4\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.save.tv/v3/records/99999999?fields=adfreeavailable%2Cformats%2Cformats.recordformat.id%2Ctelecast.title%2Ctelecast.subtitle",
+    "status": 401,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "[{\"id\":\"UNAUTHORIZED\"}]"
+  }
+]

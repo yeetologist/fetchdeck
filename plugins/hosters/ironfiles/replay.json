@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://ironfiles.net/api/fileInfo/file/10001/key/abc123",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"result\":true,\"filename\":\"sample-archive.zip\",\"size\":\"1024\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://ironfiles.net/api/fileInfo/file/99999",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"result\":false,\"message\":\"File not found\"}"
+  }
+]

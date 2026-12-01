@@ -1,0 +1,29 @@
+[
+  {
+    "method": "GET",
+    "url": "https://dancehallarena.com/sample-artist-sample-track/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body><iframe src=\"https://www.youtube.com/embed/SAMPLE123\"></iframe><a href=\"https://files.example.invalid/file/SAMPLE01\" target=\"_blank\" rel=\"noopener nofollow\">Download</a><a href=\"https://www.facebook.com/Dancehallarena/\" target=\"_blank\">FB</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://dancehallarena.com/category/dancehall/singles/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body><a href=\"https://dancehallarena.com/sample-artist-sample-track/\">Track 1</a><a href=\"https://dancehallarena.com/second-track/\">Track 2</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://dancehallarena.com/missing-track/",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body>Not Found</body></html>"
+  }
+]

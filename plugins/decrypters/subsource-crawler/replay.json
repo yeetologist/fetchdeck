@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://api.subsource.net/v1/subtitles/sample-movie-2024",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"movie\":{\"title\":\"Sample Movie (2024)\"},\"subtitles\":[{\"id\":123456,\"language\":\"english\",\"link\":\"sample-movie-2024/english/123456\"},{\"id\":123457,\"language\":\"spanish\",\"link\":\"/sample-movie-2024/spanish/123457\"}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.subsource.net/v1/subtitles/missing-movie",
+    "status": 404,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":true,\"message\":\"Media not found\"}"
+  }
+]

@@ -1,0 +1,40 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.sex.com/en/pics/2067416",
+    "status": 200,
+    "finalUrl": "https://www.sex.com/en/pics/2067416",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><head><title>Sample Photo Title Pic | Sex.com</title><link rel=\"preload\" as=\"image\" href=\"https://cdn.example.invalid/images/pinporn/2020/02/22/22653845.jpg?width=620\"/></head><body><img class=\"pin-carousel-image\" src=\"https://cdn.example.invalid/images/pinporn/2020/02/22/22653845.jpg?width=620\" alt=\"Sample Photo Title\"/></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.sex.com/en/gifs/339769",
+    "status": 200,
+    "finalUrl": "https://www.sex.com/en/gifs/339769",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><head><title>Sample Gif Title Gif | Sex.com</title><link rel=\"preload\" as=\"image\" href=\"https://cdn.example.invalid/images/pinporn/2019/10/25/22041967.webp?width=620\"/></head><body><img src=\"https://cdn.example.invalid/images/pinporn/2019/10/25/22041967.webp?width=620\" alt=\"Sample Gif Title\"/></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://shorts.sex.com/api/media/getMedia?relativeUrl=samplecreator%2Fvideo%2Fsample-short-clip",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"media\":{\"subscriptionRequired\":false,\"mediaPurchaseRequired\":false,\"caption\":\"Sample Short Clip\",\"sources\":[{\"fullPath\":\"https://cdn.example.invalid/videos/short_1080p.mp4\"}]}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.sex.com/en/pics/999999999",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>404 Not Found</title></head><body>Not Found</body></html>"
+  }
+]

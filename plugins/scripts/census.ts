@@ -36,6 +36,13 @@ const CHALLENGE_MARKERS = [
   "challenge-platform",
 ] as const;
 
+function isChallengeResponse(status: number, body: string): boolean {
+  if (status !== 403 && status !== 503) {
+    return false;
+  }
+  return CHALLENGE_MARKERS.some((marker) => body.includes(marker));
+}
+
 const USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
@@ -220,7 +227,7 @@ async function checkCandidate(candidate: Candidate, fingerprint: RegExp): Promis
     // Ignore unparseable final URL.
   }
 
-  const hasChallenge = CHALLENGE_MARKERS.some((marker) => body.includes(marker));
+  const hasChallenge = isChallengeResponse(response.status, body);
   if (hasChallenge) {
     return {
       domain: candidate.domain,
@@ -596,7 +603,7 @@ async function checkStandaloneDomain(domain: string): Promise<StandaloneLiveness
     // Ignore unparseable final URL.
   }
 
-  const hasChallenge = CHALLENGE_MARKERS.some((marker) => body.includes(marker));
+  const hasChallenge = isChallengeResponse(response.status, body);
   if (hasChallenge) {
     return {
       alive: true,

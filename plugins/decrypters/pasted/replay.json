@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://controlc.com/abc12345",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><div class=\"paste-content\" tabindex=\"0\">Mirror 1: https://host1.example.invalid/file/111<br/>Mirror 2: https://host2.example.invalid/file/222</div></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://controlc.com/missing00",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>404 - Not found</body></html>"
+  }
+]

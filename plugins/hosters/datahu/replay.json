@@ -1,0 +1,41 @@
+[
+  {
+    "method": "GET",
+    "url": "https://data.hu/api.php?act=check_download_links&links=https%3A%2F%2Fdata.hu%2Fget%2F123456%2Fsample-archive.zip",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":0,\"link_info\":{\"https:\\/\\/data.hu\\/get\\/123456\\/sample-archive.zip\":{\"status\":\"online\",\"filename\":\"sample-archive.zip\",\"filesize\":\"10.00 MB\",\"info\":\"\"}}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://data.hu/get/123456/sample-archive.zip",
+    "status": 200,
+    "finalUrl": "https://data.hu/get/123456/sample-archive.zip",
+    "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "set-cookie": "PHPSESSID=sess_datahu_01; path=/"
+    },
+    "text": "<!doctype html><html><head><title>Data.hu</title></head><body><form id=\"captcha_form\" method=\"POST\" action=\"/download_captcha.php\"><input type=\"hidden\" name=\"id\" value=\"123456\"/><div class=\"g-recaptcha\" data-sitekey=\"6LcSampleDataHuKey\"></div></form></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://data.hu/download_captcha.php",
+    "bodyContains": ["id=123456", "g-recaptcha-response=SOLVED_DH_RC"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"redirect\":\"https://ddl1.data.hu/get/123456/999/sample-archive.zip\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://data.hu/api.php?act=check_download_links&links=https%3A%2F%2Fdata.hu%2Fget%2F999999%2Fmissing.zip",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":0,\"link_info\":{\"https:\\/\\/data.hu\\/get\\/999999\\/missing.zip\":{\"status\":\"offline\"}}}"
+  }
+]

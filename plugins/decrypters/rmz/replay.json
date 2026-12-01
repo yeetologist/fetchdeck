@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://rmz.cr/release/sample-movie-2024-1080p",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>RapidMoviez - Sample Movie 2024 1080p</title></head><body><pre class=\"links\"><!--sse-->https://host1.example.invalid/view/AAA111<!--/sse--></pre><pre class=\"links\"><!--sse-->https://host2.example.invalid/BBB222<!--/sse--></pre><img src=\"https://rmz.cr/data/images/movies/2024/sample.jpg\" /></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://rmz.cr/release/missing-release",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

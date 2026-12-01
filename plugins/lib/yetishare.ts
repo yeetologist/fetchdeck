@@ -43,6 +43,7 @@ export const YETISHARE_SITES: readonly YetiShareSite[] = [
   { host: "filezog.com" },
   { host: "fireload.com" },
   { host: "gfxfile.com" },
+  { host: "iceyfile.com", aliases: ["iceyfile.net"] },
   { host: "imgporn.to" },
   { host: "iosddl.net" },
   { host: "iwara.zip" },
@@ -56,6 +57,8 @@ export const YETISHARE_SITES: readonly YetiShareSite[] = [
   { host: "rapidshare.io" },
   { host: "rapidstone.com" },
   { host: "sbupload.com", aliases: ["usersdownload.com"] },
+  { host: "shareplace.org", aliases: ["shareplace.com"] },
+  { host: "sharing.wtf", aliases: ["dirrtyshar.es", "filesharing.io"] },
   { host: "sqzfile.com" },
   { host: "syncs.online" },
   { host: "truefile.cc" },
@@ -233,7 +236,7 @@ function isPremiumOnly(finalUrl: string, html: string): boolean {
   if (errParam && /\b(?:premium|upgrade|register\s+for\s+a\s+premium)\b/i.test(errParam)) {
     return true;
   }
-  return /(?:this file is only available (?:to|for) premium|only premium (?:users|members) can download|you must (?:be a )?register(?:ed)?(?: for a premium account)?|premium account (?:is )?required to download|error_you_must_register_for_a_premium_account)/i.test(
+  return /(?:this file is only available (?:to|for) premium|only premium (?:users|members) can download|you must (?:be a )?register(?:ed)?(?: for a premium account)?|premium account (?:is )?required to download|error_you_must_register_for_a_premium_account|you are now required to login in order to download|you need to be a (?:member|registered user) to download|you must be a registered member)/i.test(
     html,
   );
 }
@@ -250,7 +253,7 @@ function isPasswordProtected(finalUrl: string, html: string): boolean {
 }
 
 function isOfflineMarkup(finalUrl: string, html: string): boolean {
-  if (/\/error\?e=/i.test(finalUrl)) {
+  if (/\/error(?:\.html)?\?e=/i.test(finalUrl)) {
     return true;
   }
   return (

@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.furaffinity.net/view/1001/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Sample Art -- Fur Affinity</title></head><body><img id=\"submissionImg\" data-fullview-src=\"//d.furaffinity.net/art/sampleuser/1700000000.sampleuser_art.jpg\" /><div class=\"download fullsize\"><a href=\"//d.furaffinity.net/art/sampleuser/1700000000.sampleuser_art.jpg\">Download</a></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.furaffinity.net/view/999999999/",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>System Error</title></head><body><h2>System Error</h2></body></html>"
+  }
+]

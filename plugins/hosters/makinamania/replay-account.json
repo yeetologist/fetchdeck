@@ -1,0 +1,45 @@
+[
+  {
+    "method": "POST",
+    "url": "https://www.makinamania.net/index.php?action=login2",
+    "bodyContains": ["user=sample-user", "passwrd=sample-pass"],
+    "status": 302,
+    "finalUrl": "https://www.makinamania.net/index.php?action=login2;sa=check;member=101",
+    "headers": {
+      "location": "https://www.makinamania.net/index.php?action=login2;sa=check;member=101",
+      "set-cookie": "SMFCookie10=FAKESESSION01; Path=/; HttpOnly"
+    },
+    "text": ""
+  },
+  {
+    "method": "POST",
+    "url": "https://www.makinamania.net/index.php?action=login2",
+    "bodyContains": ["passwrd=BADPASS0000"],
+    "status": 200,
+    "finalUrl": "https://www.makinamania.net/index.php?action=login2",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body>Usuario desconocido.</body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.makinamania.net/descargar-Member_Track",
+    "status": 200,
+    "finalUrl": "https://www.makinamania.net/descargar-Member_Track",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><meta property=\"og:title\" content=\"Member Track\" /></head><body><a href=\"https://machines.makinamania.com/descargas/descarga.php?id=MEM01\">Download</a></body></html>"
+  },
+  {
+    "method": "HEAD",
+    "url": "https://machines.makinamania.com/descargas/descarga.php?id=MEM01",
+    "status": 200,
+    "finalUrl": "https://cdn.example.invalid/file/makina-downloads/Member_Track_(MAKINAMANIA.COM).mp3",
+    "headers": {
+      "content-type": "audio/mpeg"
+    },
+    "text": ""
+  }
+]

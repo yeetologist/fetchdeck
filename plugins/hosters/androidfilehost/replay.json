@@ -1,0 +1,50 @@
+[
+  {
+    "method": "GET",
+    "url": "https://androidfilehost.com/?fid=1100223344",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><input type=\"hidden\" id=\"filename\" value=\"sample-rom-1.0.zip\" /><input type=\"hidden\" name=\"file_size\" id=\"file_size\" value=\"104857600\" /></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://androidfilehost.com/libs/otf/checks.otf.php",
+    "bodyContains": ["w=waitingtime"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"waitTime\":\"0\"}"
+  },
+  {
+    "method": "POST",
+    "url": "https://androidfilehost.com/libs/otf/mirrors.otf.php",
+    "bodyContains": ["fid=1100223344"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"STATUS\":\"1\",\"CODE\":\"200\",\"MIRRORS\":[{\"url\":\"https://dl1.example.invalid/dl/abc/sample-rom-1.0.zip\"}]}"
+  },
+  {
+    "method": "HEAD",
+    "url": "https://dl1.example.invalid/dl/abc/sample-rom-1.0.zip",
+    "status": 200,
+    "headers": {
+      "content-type": "application/zip",
+      "content-length": "104857600"
+    },
+    "text": ""
+  },
+  {
+    "method": "GET",
+    "url": "https://androidfilehost.com/?fid=9999999999",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><h1>404 not found</h1></body></html>"
+  }
+]

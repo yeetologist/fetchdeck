@@ -1,0 +1,30 @@
+[
+  {
+    "method": "GET",
+    "url": "https://nfo.scene-rls.net/view/83028647",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Sample NFO</title></head><body><h1>Sample.Movie.2026.1080p</h1><form method=\"POST\" action=\"\"><div class=\"item\"><label for=\"acopy\">Click to Show Links: </label><button type=\"submit\" value=\"submit\" name=\"submit\">Download Links</button></div></form></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://nfo.scene-rls.net/view/83028647",
+    "bodyContains": ["submit=submit"],
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><h1>Sample.Movie.2026.1080p</h1><div class=\"links\"><a href=\"https://host1.example.invalid/view/AAA/sample.mp4\">Part 1</a><a href=\"https://host1.example.invalid/view/BBB/sample.srt\">Sub</a><a href=\"https://scene-rls.net/\">Home</a></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://nfo.scene-rls.net/view/99999999",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

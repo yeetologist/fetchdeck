@@ -1,0 +1,39 @@
+[
+  {
+    "method": "GET",
+    "url": "https://krakenfiles.com/json/ab12cd34ef",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"hash\":\"ab12cd34ef\",\"title\":\"sample-mix.mp3\",\"size\":\"12.50 MB\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://krakenfiles.com/view/ab12cd34ef/file.html",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><form id=\"dl-form\" action=\"/download/ab12cd34ef\" method=\"post\"><input type=\"hidden\" name=\"token\" value=\"tok123\" /><div class=\"cf-turnstile\" data-sitekey=\"0x4AAAAAAATESTKF\"></div><button type=\"submit\">Download</button></form></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://krakenfiles.com/download/ab12cd34ef",
+    "bodyContains": ["cf-turnstile-response=SOLVED_TOKEN", "token=tok123"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":\"ok\",\"url\":\"https://s1.example.invalid/download/ab12cd34ef/sample-mix.mp3\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://krakenfiles.com/json/missing00",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "[]"
+  }
+]

@@ -1761,3 +1761,771 @@ async fn jumploads_free_account_uses_free_path() {
     );
     assert_eq!(resolved.filename.as_deref(), Some("sample-file.zip"));
 }
+
+// ── extmatrix: JSON API login with session cookie; premium account required to download ──
+
+const EXTMATRIX_URL: &str = "https://www.extmatrix.com/v2/files/SAMPLE01/sample-archive.zip.html";
+const EXTMATRIX_DL: &str = "https://cdn.example.invalid/dl/SAMPLE01/sample-archive.zip";
+
+#[tokio::test]
+async fn extmatrix_login_reports_premium() {
+    let host = hoster_host(
+        "extmatrix",
+        only(account_replay("extmatrix"), "\"isPremium\":true"),
+    )
+    .await;
+    let info = host
+        .login("extmatrix", "acc-1", &creds("sample-pass"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(true));
+    assert_eq!(info.expires_at, Some(1_798_761_600_000));
+    assert_eq!(info.session.as_deref(), Some("em_session=FAKESESSION01"));
+}
+
+#[tokio::test]
+async fn extmatrix_premium_resolves_direct() {
+    let entries = account_replay("extmatrix")
+        .into_iter()
+        .filter(|e| e.text.contains("\"loggedIn\":true") || e.url.ends_with("/link"))
+        .collect();
+    let host = hoster_host("extmatrix", entries).await;
+    let resolved = host
+        .resolve_download_with(
+            "extmatrix",
+            EXTMATRIX_URL,
+            "acc-1",
+            &creds_with("sample-pass", "em_session=FAKESESSION01"),
+        )
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, EXTMATRIX_DL);
+    assert_eq!(resolved.filename.as_deref(), Some("sample-archive.zip"));
+}
+
+#[tokio::test]
+async fn extmatrix_bad_credentials_are_invalid() {
+    let entries = account_replay("extmatrix")
+        .into_iter()
+        .filter(|e| e.text.contains("invalid_credentials") || e.text.contains("\"loggedIn\":false"))
+        .collect();
+    let host = hoster_host("extmatrix", entries).await;
+    let info = host
+        .login("extmatrix", "acc-1", &creds("BADPASS0000"))
+        .await
+        .expect("login");
+    assert!(!info.valid);
+    assert_eq!(
+        resolve_kind(
+            &host,
+            "extmatrix",
+            EXTMATRIX_URL,
+            &creds_with("sample-pass", "em_session=STALESESSION01")
+        )
+        .await,
+        AccountErrorKind::Invalid
+    );
+
+    let captcha_host = hoster_host(
+        "extmatrix",
+        only(account_replay("extmatrix"), "captcha_required"),
+    )
+    .await;
+    let captcha = captcha_host
+        .login("extmatrix", "acc-1", &creds("CAPTCHAPASS"))
+        .await;
+    assert!(captcha.is_err(), "{captcha:?}");
+}
+
+#[tokio::test]
+async fn extmatrix_free_account_cannot_resolve() {
+    let host = hoster_host(
+        "extmatrix",
+        only(account_replay("extmatrix"), "\"isPremium\":false"),
+    )
+    .await;
+    let info = host
+        .login("extmatrix", "acc-1", &creds("freepass000"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(false));
+    assert_eq!(info.session, None);
+
+    let err = host
+        .resolve_download_with("extmatrix", EXTMATRIX_URL, "acc-1", &creds("freepass000"))
+        .await
+        .expect_err("free account cannot resolve extmatrix");
+    assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
+}
+
+// ── livemixtapes: REST v3 auth/login + bearer token for member-only mixtapes ────────────
+
+const LIVEMIXTAPES_MEMBER_URL: &str = "https://livemixtapes.com/mixtape/members-only-tape";
+const LIVEMIXTAPES_STALE_URL: &str = "https://livemixtapes.com/mixtape/stale-session-tape";
+
+#[tokio::test]
+async fn livemixtapes_login_reports_premium() {
+    let host = hoster_host(
+        "livemixtapes",
+        only_body(account_replay("livemixtapes"), "sample-pass"),
+    )
+    .await;
+    let info = host
+        .login("livemixtapes", "acc-1", &creds("sample-pass"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(true));
+    assert_eq!(
+        info.session.as_deref(),
+        Some("{\"token\":\"FAKETOKEN01\",\"userId\":1001}")
+    );
+}
+
+#[tokio::test]
+async fn livemixtapes_member_resolves_with_account() {
+    let mut entries = only_url(account_replay("livemixtapes"), "members-only-tape");
+    entries.extend(only_url(
+        account_replay("livemixtapes"),
+        "/v3/mixtapes/70700/download",
+    ));
+    let host = hoster_host("livemixtapes", entries).await;
+    let resolved = host
+        .resolve_download_with(
+            "livemixtapes",
+            LIVEMIXTAPES_MEMBER_URL,
+            "acc-1",
+            &creds_with("sample-pass", "{\"token\":\"FAKETOKEN01\",\"userId\":1001}"),
+        )
+        .await
+        .expect("resolve");
+    assert_eq!(
+        resolved.url,
+        "https://cdn-files.example.invalid/zip/70700/VIP_Artist-Members_Tape.zip?sig=vip"
+    );
+    assert_eq!(
+        resolved.filename.as_deref(),
+        Some("VIP Artist - Members Tape.zip")
+    );
+}
+
+#[tokio::test]
+async fn livemixtapes_bad_credentials_and_stale_session_are_invalid() {
+    let mut entries = only_body(account_replay("livemixtapes"), "BADPASS0000");
+    entries.extend(only_url(
+        account_replay("livemixtapes"),
+        "stale-session-tape",
+    ));
+    entries.extend(only_url(
+        account_replay("livemixtapes"),
+        "/v3/mixtapes/70701/download",
+    ));
+    let host = hoster_host("livemixtapes", entries).await;
+    let info = host
+        .login("livemixtapes", "acc-1", &creds("BADPASS0000"))
+        .await
+        .expect("login");
+    assert!(!info.valid);
+    assert_eq!(
+        resolve_kind(
+            &host,
+            "livemixtapes",
+            LIVEMIXTAPES_STALE_URL,
+            &creds_with("sample-pass", "{\"token\":\"STALETOKEN\",\"userId\":1001}")
+        )
+        .await,
+        AccountErrorKind::Invalid
+    );
+}
+
+#[tokio::test]
+async fn livemixtapes_free_account_keeps_session() {
+    let host = hoster_host(
+        "livemixtapes",
+        only_body(account_replay("livemixtapes"), "freepass000"),
+    )
+    .await;
+    let info = host
+        .login("livemixtapes", "acc-1", &creds("freepass000"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(false));
+    assert_eq!(
+        info.session.as_deref(),
+        Some("{\"token\":\"FREETOKEN02\",\"userId\":1002}")
+    );
+}
+
+// ── savetv: OAuth2 password grant + API v3 records download ─────────────────────────────
+
+const SAVETV_URL: &str =
+    "https://www.save.tv/STV/M/obj/archive/VideoArchiveDetails.cfm?TelecastID=12345678";
+const SAVETV_STALE_URL: &str =
+    "https://www.save.tv/STV/M/obj/archive/VideoArchiveDetails.cfm?TelecastID=99999999";
+
+#[tokio::test]
+async fn savetv_login_reports_premium() {
+    let mut entries = only_body(account_replay("savetv"), "sample-pass");
+    entries.extend(only(account_replay("savetv"), "\"isRunning\":true"));
+    let host = hoster_host("savetv", entries).await;
+    let info = host
+        .login("savetv", "acc-1", &creds("sample-pass"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(true));
+    assert_eq!(
+        info.session.as_deref(),
+        Some("{\"accessToken\":\"FAKETOKEN01\",\"refreshToken\":\"FAKEREFRESH01\"}")
+    );
+}
+
+#[tokio::test]
+async fn savetv_premium_resolves_direct() {
+    let host = hoster_host(
+        "savetv",
+        only_url(account_replay("savetv"), "/records/12345678"),
+    )
+    .await;
+    let resolved = host
+        .resolve_download_with(
+            "savetv",
+            SAVETV_URL,
+            "acc-1",
+            &creds_with(
+                "sample-pass",
+                "{\"accessToken\":\"FAKETOKEN01\",\"refreshToken\":\"FAKEREFRESH01\"}",
+            ),
+        )
+        .await
+        .expect("resolve");
+    assert_eq!(
+        resolved.url,
+        "https://cdn.example.invalid/dl/12345678/Sample_Show.mp4?sig=ok"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("Sample_Show_HD.mp4"));
+}
+
+#[tokio::test]
+async fn savetv_bad_credentials_are_invalid() {
+    let mut entries = only_body(account_replay("savetv"), "BADPASS0000");
+    entries.extend(only_url(account_replay("savetv"), "/records/99999999"));
+    let host = hoster_host("savetv", entries).await;
+    let info = host
+        .login("savetv", "acc-1", &creds("BADPASS0000"))
+        .await
+        .expect("login");
+    assert!(!info.valid);
+    assert_eq!(
+        resolve_kind(
+            &host,
+            "savetv",
+            SAVETV_STALE_URL,
+            &creds_with("sample-pass", "{\"accessToken\":\"STALETOKEN\"}")
+        )
+        .await,
+        AccountErrorKind::Invalid
+    );
+}
+
+#[tokio::test]
+async fn savetv_free_account_cannot_resolve() {
+    let mut entries = only_body(account_replay("savetv"), "freepass000");
+    entries.extend(only(account_replay("savetv"), "\"isRunning\":false"));
+    let host = hoster_host("savetv", entries).await;
+    let info = host
+        .login("savetv", "acc-1", &creds("freepass000"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(false));
+    assert_eq!(info.session, None);
+
+    let err = host
+        .resolve_download_with("savetv", SAVETV_URL, "acc-1", &creds("freepass000"))
+        .await
+        .expect_err("free account cannot resolve savetv");
+    assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
+}
+
+// ── makinamania: SMF forum login2, session cookie unlocks member downloads ───────────────
+
+const MAKINAMANIA_URL: &str = "https://www.makinamania.net/descargar-Member_Track";
+
+#[tokio::test]
+async fn makinamania_login_reports_free() {
+    let host = hoster_host(
+        "makinamania",
+        only_body(account_replay("makinamania"), "sample-pass"),
+    )
+    .await;
+    let info = host
+        .login("makinamania", "acc-1", &creds("sample-pass"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(false));
+    assert_eq!(info.session.as_deref(), Some("SMFCookie10=FAKESESSION01"));
+}
+
+#[tokio::test]
+async fn makinamania_bad_credentials_are_invalid() {
+    let host = hoster_host(
+        "makinamania",
+        only_body(account_replay("makinamania"), "BADPASS0000"),
+    )
+    .await;
+    let info = host
+        .login("makinamania", "acc-1", &creds("BADPASS0000"))
+        .await
+        .expect("login");
+    assert!(!info.valid);
+}
+
+#[tokio::test]
+async fn makinamania_account_resolves_download() {
+    let entries = account_replay("makinamania")
+        .into_iter()
+        .filter(|e| e.url.contains("Member_Track") || e.url.contains("MEM01"))
+        .collect();
+    let host = hoster_host("makinamania", entries).await;
+    let resolved = host
+        .resolve_download_with(
+            "makinamania",
+            MAKINAMANIA_URL,
+            "acc-1",
+            &creds_with("sample-pass", "SMFCookie10=FAKESESSION01"),
+        )
+        .await
+        .expect("resolve");
+    assert_eq!(
+        resolved.url,
+        "https://cdn.example.invalid/file/makina-downloads/Member_Track_(MAKINAMANIA.COM).mp3"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("Member_Track.mp3"));
+}
+
+// ── fast2share: API v1 bearer token login, premium downloads via /v1/files/{uuid}/download ─
+
+const FAST2SHARE_URL: &str = "https://fast2share.com/f/3f1c0000-0000-4000-8000-000000000001";
+const FAST2SHARE_DL: &str = "https://cdn.example.invalid/dl/3f1c0000/sample-report.pdf?sig=abc";
+
+#[tokio::test]
+async fn fast2share_login_reports_premium() {
+    let entries = account_replay("fast2share")
+        .into_iter()
+        .filter(|e| {
+            !e.text.contains("f2s_FREETOKEN0000")
+                && !e.text.contains("free@example.invalid")
+                && !e.text.contains("Invalid email or password")
+                && !e.text.contains("Invalid bearer token")
+        })
+        .collect();
+    let host = hoster_host("fast2share", entries).await;
+    let info = host
+        .login("fast2share", "acc-1", &creds("sample-pass"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(true));
+    assert_eq!(info.expires_at, Some(1_798_761_600_000));
+    assert_eq!(info.traffic_left_bytes, Some(85_899_345_920));
+    assert_eq!(info.session.as_deref(), Some("f2s_FAKETOKEN0000"));
+}
+
+#[tokio::test]
+async fn fast2share_premium_resolves_direct() {
+    let entries = only_url(
+        account_replay("fast2share"),
+        "3f1c0000-0000-4000-8000-000000000001",
+    )
+    .into_iter()
+    .filter(|e| !e.text.contains("Invalid bearer token"))
+    .collect();
+    let host = hoster_host("fast2share", entries).await;
+    let resolved = host
+        .resolve_download_with(
+            "fast2share",
+            FAST2SHARE_URL,
+            "acc-1",
+            &creds_with("sample-pass", "f2s_FAKETOKEN0000"),
+        )
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, FAST2SHARE_DL);
+    assert_eq!(resolved.filename.as_deref(), Some("sample-report.pdf"));
+}
+
+#[tokio::test]
+async fn fast2share_bad_credentials_are_invalid() {
+    let entries = account_replay("fast2share")
+        .into_iter()
+        .filter(|e| {
+            e.text.contains("Invalid email or password") || e.text.contains("Invalid bearer token")
+        })
+        .collect();
+    let host = hoster_host("fast2share", entries).await;
+    let info = host
+        .login("fast2share", "acc-1", &creds("BADPASS0000"))
+        .await
+        .expect("login");
+    assert!(!info.valid);
+    assert_eq!(
+        resolve_kind(
+            &host,
+            "fast2share",
+            FAST2SHARE_URL,
+            &creds_with("sample-pass", "f2s_STALETOKEN0000")
+        )
+        .await,
+        AccountErrorKind::Invalid
+    );
+}
+
+#[tokio::test]
+async fn fast2share_free_account_cannot_resolve() {
+    let mut entries: Vec<RecordedResponse> = account_replay("fast2share")
+        .into_iter()
+        .filter(|e| e.text.contains("f2s_FREETOKEN0000") || e.text.contains("free@example.invalid"))
+        .collect();
+    entries.extend(free_replay("fast2share"));
+    let host = hoster_host("fast2share", entries).await;
+
+    let info = host
+        .login("fast2share", "acc-1", &creds("freepass000"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(false));
+    assert_eq!(info.session, None);
+
+    let err = host
+        .resolve_download_with("fast2share", FAST2SHARE_URL, "acc-1", &creds("freepass000"))
+        .await
+        .expect_err("free account cannot resolve fast2share via API");
+    assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
+}
+
+// ── datahu: API check_login_data + get_direct_link ───────────────────────────────────────
+
+const DATAHU_URL: &str = "https://data.hu/get/123456/sample-archive.zip";
+const DATAHU_DL: &str = "https://ddl2.data.hu/get/123456/888/sample-archive.zip";
+
+#[tokio::test]
+async fn datahu_login_reports_premium() {
+    let host = hoster_host(
+        "datahu",
+        only(account_replay("datahu"), "\"type\":\"premium\""),
+    )
+    .await;
+    let info = host
+        .login("datahu", "acc-1", &creds("sample-pass"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(true));
+    assert_eq!(info.expires_at, Some(1_798_761_600_000));
+    assert_eq!(info.session, None);
+}
+
+#[tokio::test]
+async fn datahu_premium_resolves_direct() {
+    let entries = account_replay("datahu")
+        .into_iter()
+        .filter(|e| e.text.contains("link_info") || e.text.contains("direct_link"))
+        .collect();
+    let host = hoster_host("datahu", entries).await;
+    let resolved = host
+        .resolve_download_with("datahu", DATAHU_URL, "acc-1", &creds("sample-pass"))
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, DATAHU_DL);
+    assert_eq!(resolved.filename.as_deref(), Some("sample-archive.zip"));
+}
+
+#[tokio::test]
+async fn datahu_bad_or_non_premium_rejected() {
+    let host = hoster_host(
+        "datahu",
+        only(account_replay("datahu"), "wrong username or password"),
+    )
+    .await;
+    let info = host
+        .login("datahu", "acc-1", &creds("BADPASS0000"))
+        .await
+        .expect("login");
+    assert!(!info.valid);
+
+    let free_host = hoster_host("datahu", only(account_replay("datahu"), "no premium")).await;
+    let free_info = free_host
+        .login("datahu", "acc-1", &creds("freepass000"))
+        .await
+        .expect("free login");
+    assert!(!free_info.valid);
+
+    let mut stale_entries = only(account_replay("datahu"), "link_info");
+    stale_entries.extend(only_url(
+        only(account_replay("datahu"), "wrong username or password"),
+        "get_direct_link",
+    ));
+    let stale_host = hoster_host("datahu", stale_entries).await;
+    assert_eq!(
+        resolve_kind(&stale_host, "datahu", DATAHU_URL, &creds("STALEPASS01")).await,
+        AccountErrorKind::Invalid
+    );
+}
+
+// ── twojplik: JSON session API + premium directlink ─────────────────────────────────────
+
+const TWOJPLIK_URL: &str = "https://twojplik.to/download/SAMPLEFILECODE123456/sample-archive.zip";
+
+#[tokio::test]
+async fn twojplik_login_reports_premium() {
+    let host = hoster_host("twojplik", account_replay("twojplik")).await;
+    let info = host
+        .login("twojplik", "acc-1", &creds("sample-pass"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(true));
+    assert_eq!(info.expires_at, Some(1_798_761_600_000));
+    assert_eq!(info.traffic_left_bytes, Some(1_073_741_824));
+    assert_eq!(info.session.as_deref(), Some("FAKESESSION01"));
+}
+
+#[tokio::test]
+async fn twojplik_premium_resolves_direct() {
+    let host = hoster_host("twojplik", account_replay("twojplik")).await;
+    let resolved = host
+        .resolve_download_with(
+            "twojplik",
+            TWOJPLIK_URL,
+            "acc-1",
+            &creds_with("sample-pass", "FAKESESSION01"),
+        )
+        .await
+        .expect("resolve");
+    assert_eq!(
+        resolved.url,
+        "https://cdn.example.invalid/dl/SAMPLEFILECODE123456/sample-archive.zip"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample-archive.zip"));
+}
+
+#[tokio::test]
+async fn twojplik_bad_credentials_are_invalid() {
+    let host = hoster_host("twojplik", account_replay("twojplik")).await;
+    let info = host
+        .login("twojplik", "acc-1", &creds("BADPASS0000"))
+        .await
+        .expect("login");
+    assert!(!info.valid);
+    assert_eq!(
+        resolve_kind(
+            &host,
+            "twojplik",
+            TWOJPLIK_URL,
+            &creds_with("sample-pass", "STALESESSION01")
+        )
+        .await,
+        AccountErrorKind::Invalid
+    );
+}
+
+#[tokio::test]
+async fn twojplik_free_account_cannot_resolve() {
+    let host = hoster_host("twojplik", account_replay("twojplik")).await;
+    let info = host
+        .login("twojplik", "acc-1", &creds("freepass000"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(false));
+    assert_eq!(info.session, None);
+
+    let err = host
+        .resolve_download_with("twojplik", TWOJPLIK_URL, "acc-1", &creds("freepass000"))
+        .await
+        .expect_err("free account cannot resolve twojplik");
+    assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
+}
+
+// ── icerbox: Bearer token API login, premium downloads via /api/v1/dl/ticket ────────────
+
+const ICERBOX_URL: &str = "https://icerbox.com/SAMPLE01";
+const ICERBOX_DL: &str = "https://cdn.example.invalid/dl/SAMPLE01/sample-archive.zip";
+
+#[tokio::test]
+async fn icerbox_login_reports_premium() {
+    let entries = account_replay("icerbox")
+        .into_iter()
+        .filter(|e| {
+            !e.text.contains("FREETOKEN0000")
+                && !e.text.contains("\"has_premium\":false")
+                && !e.text.contains("\"status_code\":401")
+        })
+        .collect();
+    let host = hoster_host("icerbox", entries).await;
+    let info = host
+        .login("icerbox", "acc-1", &creds("sample-pass"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(true));
+    assert_eq!(info.expires_at, Some(1_798_761_600_000));
+    assert_eq!(info.traffic_left_bytes, Some(19_500_000));
+    assert_eq!(info.session.as_deref(), Some("FAKETOKEN0000"));
+}
+
+#[tokio::test]
+async fn icerbox_premium_resolves_direct() {
+    let entries = account_replay("icerbox")
+        .into_iter()
+        .filter(|e| e.status == 200 && (e.url.contains("files?") || e.url.contains("dl/ticket")))
+        .collect();
+    let host = hoster_host("icerbox", entries).await;
+    let resolved = host
+        .resolve_download_with(
+            "icerbox",
+            ICERBOX_URL,
+            "acc-1",
+            &creds_with("sample-pass", "FAKETOKEN0000"),
+        )
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, ICERBOX_DL);
+    assert_eq!(resolved.filename.as_deref(), Some("sample-archive.zip"));
+}
+
+#[tokio::test]
+async fn icerbox_bad_credentials_are_invalid() {
+    let entries = account_replay("icerbox")
+        .into_iter()
+        .filter(|e| e.status == 401 || e.url.contains("files?ids=SAMPLE01"))
+        .collect();
+    let host = hoster_host("icerbox", entries).await;
+    let info = host
+        .login("icerbox", "acc-1", &creds("BADPASS0000"))
+        .await
+        .expect("login");
+    assert!(!info.valid);
+    assert_eq!(
+        resolve_kind(
+            &host,
+            "icerbox",
+            ICERBOX_URL,
+            &creds_with("sample-pass", "STALETOKEN000")
+        )
+        .await,
+        AccountErrorKind::Invalid
+    );
+}
+
+#[tokio::test]
+async fn icerbox_free_account_cannot_resolve() {
+    let mut entries: Vec<RecordedResponse> = account_replay("icerbox")
+        .into_iter()
+        .filter(|e| e.text.contains("FREETOKEN0000") || e.text.contains("\"has_premium\":false"))
+        .collect();
+    entries.extend(free_replay("icerbox"));
+    let host = hoster_host("icerbox", entries).await;
+
+    let info = host
+        .login("icerbox", "acc-1", &creds("freepass000"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(false));
+    assert_eq!(info.session, None);
+
+    let err = host
+        .resolve_download_with("icerbox", ICERBOX_URL, "acc-1", &creds("freepass000"))
+        .await
+        .expect_err("free account cannot resolve icerbox");
+    assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
+}
+
+// ── ironfiles: /api/auth PHPSESSID login, premium cookie unlocks /download/file/id/ ─────
+
+const IRONFILES_URL: &str = "https://ironfiles.net/file/download/id/10001/key/abc123";
+
+#[tokio::test]
+async fn ironfiles_login_reports_premium() {
+    let host = hoster_host(
+        "ironfiles",
+        only_body(account_replay("ironfiles"), "sample-pass"),
+    )
+    .await;
+    let info = host
+        .login("ironfiles", "acc-1", &creds("sample-pass"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(true));
+    assert_eq!(info.session.as_deref(), Some("PHPSESSID=FAKESESSION01"));
+}
+
+#[tokio::test]
+async fn ironfiles_premium_resolves_direct() {
+    let host = hoster_host(
+        "ironfiles",
+        only_url(account_replay("ironfiles"), "fileInfo"),
+    )
+    .await;
+    let resolved = host
+        .resolve_download_with(
+            "ironfiles",
+            IRONFILES_URL,
+            "acc-1",
+            &creds_with("sample-pass", "PHPSESSID=FAKESESSION01"),
+        )
+        .await
+        .expect("resolve");
+    assert_eq!(
+        resolved.url,
+        "https://ironfiles.net/download/file/id/10001/key/abc123"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample-archive.zip"));
+    assert_eq!(
+        resolved.headers.get("Cookie").map(String::as_str),
+        Some("PHPSESSID=FAKESESSION01")
+    );
+}
+
+#[tokio::test]
+async fn ironfiles_bad_credentials_are_invalid() {
+    let host = hoster_host(
+        "ironfiles",
+        only_body(account_replay("ironfiles"), "BADPASS0000"),
+    )
+    .await;
+    let info = host
+        .login("ironfiles", "acc-1", &creds("BADPASS0000"))
+        .await
+        .expect("login");
+    assert!(!info.valid);
+}
+
+#[tokio::test]
+async fn ironfiles_free_account_cannot_resolve() {
+    let mut entries = only_body(account_replay("ironfiles"), "freepass000");
+    entries.extend(free_replay("ironfiles"));
+    let host = hoster_host("ironfiles", entries).await;
+
+    let info = host
+        .login("ironfiles", "acc-1", &creds("freepass000"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(false));
+    assert_eq!(info.session, None);
+
+    let err = host
+        .resolve_download_with("ironfiles", IRONFILES_URL, "acc-1", &creds("freepass000"))
+        .await
+        .expect_err("free account cannot resolve ironfiles");
+    assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
+}

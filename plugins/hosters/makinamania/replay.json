@@ -1,0 +1,33 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.makinamania.net/descargar-Sample_Track_Mix",
+    "status": 200,
+    "finalUrl": "https://www.makinamania.net/descargar-Sample_Track_Mix",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><meta property=\"og:title\" content=\"Sample Track - Mix\" /></head><body><div>Tamaño : 110.98 MB</div><a href=\"https://machines.makinamania.com/descargas/descarga.php?id=SAMPLE1&m=MA==&c=abc123\">Download</a></body></html>"
+  },
+  {
+    "method": "HEAD",
+    "url": "https://machines.makinamania.com/descargas/descarga.php?id=SAMPLE1&m=MA==&c=abc123",
+    "status": 200,
+    "finalUrl": "https://cdn.example.invalid/file/makina-downloads/Sample_Track_Mix_(MAKINAMANIA.COM).mp3",
+    "headers": {
+      "content-type": "audio/mpeg",
+      "content-length": "116370964"
+    },
+    "text": ""
+  },
+  {
+    "method": "GET",
+    "url": "https://www.makinamania.net/descargar-Missing_Track",
+    "status": 200,
+    "finalUrl": "https://www.makinamania.net/index.php?descargas-busca=Missing_Track",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body>No results</body></html>"
+  }
+]
