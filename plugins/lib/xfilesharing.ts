@@ -31,7 +31,7 @@ export interface XfsSiteOverride {
 /** Per-domain overrides for XFileSharingPro hosts that deviate from defaults. */
 export const XFS_SITE_OVERRIDES: Readonly<Record<string, XfsSiteOverride>> = {};
 
-/** 67 census-ok XFileSharingPro domains (with movedTo domains promoted and old hosts kept as aliases). */
+/** 68 census-ok XFileSharingPro domains (with movedTo domains promoted and old hosts kept as aliases). */
 export const XFS_SITES: readonly XfsSite[] = [
   { host: "1vid.xyz" },
   { host: "abstream.to" },
@@ -97,6 +97,7 @@ export const XFS_SITES: readonly XfsSite[] = [
   { host: "filefox.cc" },
   { host: "fileserve.com" },
   { host: "filespace.com", aliases: ["spaceforfiles.com"] },
+  { host: "filespayouts.com", aliases: ["filespayout.com"] },
   { host: "filextras.com" },
   { host: "firefiles.org" },
   { host: "fsvid.lol" },

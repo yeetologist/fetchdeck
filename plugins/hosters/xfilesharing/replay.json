@@ -83,5 +83,15 @@
       "content-type": "text/html"
     },
     "text": "<html><head><title>DL-file.com - File Storage</title></head><body><div id=\"container\"><br><br><b>File Not Found</b><br><br></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://filespayouts.com/missing00001",
+    "status": 404,
+    "finalUrl": "https://filespayouts.com/missing00001",
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<html><head><title>Download </title></head><body><div class=\"container\"><h1>File Not Found</h1><p>The file you were looking for could not be found, sorry for any inconvenience.</p></div></body></html>"
   }
 ]

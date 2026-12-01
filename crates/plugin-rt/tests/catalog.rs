@@ -9305,3 +9305,18 @@ async fn boyztube_resolve_and_offline() {
         .expect("boyztube offline");
     assert_eq!(offline.state, OnlineState::Offline);
 }
+
+#[tokio::test]
+async fn filespayouts_xfs_offline() {
+    let host = catalog_host(
+        &["xfilesharing", "xfilesharing-folder"],
+        &plugin_replay("hosters/xfilesharing/replay.json"),
+    )
+    .await;
+
+    let offline = host
+        .check_online("https://filespayout.com/missing00001")
+        .await
+        .expect("filespayouts offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
