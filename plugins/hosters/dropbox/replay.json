@@ -1,0 +1,31 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.dropbox.com/s/abc123/sample-video.mp4?dl=1",
+    "status": 206,
+    "headers": {
+      "content-type": "video/mp4",
+      "content-range": "bytes 0-0/4096",
+      "content-disposition": "attachment; filename=\"sample-video.mp4\"; filename*=UTF-8''sample-video.mp4"
+    },
+    "text": ""
+  },
+  {
+    "method": "GET",
+    "url": "https://www.dropbox.com/s/missing456/gone.mp4?dl=1",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<!DOCTYPE html><html><body><img src=\"/static/images/sharing/error_404.svg\"><h1>Not Found</h1></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.dropbox.com/s/locked789/secret.pdf?dl=1",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<!DOCTYPE html><html><body><form id=\"password-form\" action=\"/sm/password?content_id=CONTENT1\"><input name=\"password\"></form></body></html>"
+  }
+]

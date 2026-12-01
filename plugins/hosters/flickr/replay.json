@@ -1,0 +1,47 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.flickr.com/photos/flickr/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<!DOCTYPE html><html><body><script>root.YUI_config.flickr.api.site_key = \"replaykey123\";</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.flickr.com/services/rest?method=flickr.photos.getInfo&photo_id=123456789012&extras=media%2Cpath_alias%2Cowner_name%2Crealname%2Cdescription%2Curl_o%2Curl_6k%2Curl_5k%2Curl_4k%2Curl_3k%2Curl_k%2Curl_h%2Curl_l%2Curl_c%2Curl_z%2Curl_m%2Curl_w%2Curl_n%2Curl_s%2Curl_q%2Curl_t%2Curl_sq&api_key=replaykey123&format=json&nojsoncallback=1",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"stat\":\"ok\",\"photo\":{\"id\":\"123456789012\",\"secret\":\"abc123\",\"media\":\"photo\",\"pathalias\":\"sampleuser\",\"title\":{\"_content\":\"Sunset over the harbor\"},\"owner\":{\"nsid\":\"12345@N04\",\"path_alias\":\"sampleuser\"},\"url_z\":\"https://live.staticflickr.com/65535/123456789012_abc123_z.jpg\",\"url_o\":\"https://live.staticflickr.com/65535/123456789012_abc123_o.jpg\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.flickr.com/services/rest?method=flickr.photos.getInfo&photo_id=223344556677&extras=media%2Cpath_alias%2Cowner_name%2Crealname%2Cdescription%2Curl_o%2Curl_6k%2Curl_5k%2Curl_4k%2Curl_3k%2Curl_k%2Curl_h%2Curl_l%2Curl_c%2Curl_z%2Curl_m%2Curl_w%2Curl_n%2Curl_s%2Curl_q%2Curl_t%2Curl_sq&api_key=replaykey123&format=json&nojsoncallback=1",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"stat\":\"ok\",\"photo\":{\"id\":\"223344556677\",\"secret\":\"vid123\",\"media\":\"video\",\"pathalias\":\"sampleuser\",\"title\":{\"_content\":\"Harbor timelapse\"},\"owner\":{\"nsid\":\"12345@N04\",\"path_alias\":\"sampleuser\"}}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.flickr.com/services/rest?method=flickr.video.getStreamInfo&photo_id=223344556677&secret=vid123&api_key=replaykey123&format=json&nojsoncallback=1",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"stat\":\"ok\",\"streams\":{\"stream\":[{\"type\":\"700\",\"_content\":\"https://live.staticflickr.com/video/223344556677/vid123/700.mp4\"},{\"type\":\"iphone_wifi\",\"_content\":\"https://live.staticflickr.com/video/223344556677/vid123/iphone_wifi.mp4\"}]}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.flickr.com/services/rest?method=flickr.photos.getInfo&photo_id=999999999999&extras=media%2Cpath_alias%2Cowner_name%2Crealname%2Cdescription%2Curl_o%2Curl_6k%2Curl_5k%2Curl_4k%2Curl_3k%2Curl_k%2Curl_h%2Curl_l%2Curl_c%2Curl_z%2Curl_m%2Curl_w%2Curl_n%2Curl_s%2Curl_q%2Curl_t%2Curl_sq&api_key=replaykey123&format=json&nojsoncallback=1",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"stat\":\"fail\",\"code\":1,\"message\":\"Photo \\\"999999999999\\\" not found (invalid ID)\"}"
+  }
+]
