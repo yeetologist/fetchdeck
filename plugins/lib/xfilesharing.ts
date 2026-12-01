@@ -31,7 +31,7 @@ export interface XfsSiteOverride {
 /** Per-domain overrides for XFileSharingPro hosts that deviate from defaults. */
 export const XFS_SITE_OVERRIDES: Readonly<Record<string, XfsSiteOverride>> = {};
 
-/** 79 census-ok XFileSharingPro domains (with movedTo domains promoted and old hosts kept as aliases). */
+/** 80 census-ok XFileSharingPro domains (with movedTo domains promoted and old hosts kept as aliases). */
 export const XFS_SITES: readonly XfsSite[] = [
   { host: "1vid.xyz" },
   { host: "abstream.to" },
@@ -147,6 +147,7 @@ export const XFS_SITES: readonly XfsSite[] = [
   },
   { host: "mp4plus.org" },
   { host: "mp4upload.com" },
+  { host: "myfiles.onl" },
   { host: "myqloud.org" },
   { host: "nowplay.to" },
   { host: "okstream.im" },

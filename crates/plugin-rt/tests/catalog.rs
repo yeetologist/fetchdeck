@@ -9814,3 +9814,49 @@ async fn sweetporn_crawl_and_missing() {
             .is_err()
     );
 }
+
+#[tokio::test]
+async fn redirector_microsoft_fwlink() {
+    let host = catalog_host(
+        &["redirector"],
+        &plugin_replay("decrypters/redirector/replay.json"),
+    )
+    .await;
+
+    let res = host
+        .decrypt_links("https://go.microsoft.com/fwlink/?linkid=2088631")
+        .await
+        .expect("fwlink decrypt");
+    assert_eq!(res.links.len(), 1);
+    assert_eq!(
+        res.links[0].url,
+        "https://download.microsoft.com/download/0/0/0/sample/SampleSetup.exe"
+    );
+}
+
+#[tokio::test]
+async fn microsoft_download_decrypt_and_offline() {
+    let host = catalog_host(
+        &["microsoft-download"],
+        &plugin_replay("decrypters/microsoft-download/replay.json"),
+    )
+    .await;
+
+    let res = host
+        .decrypt_links("https://www.microsoft.com/en-us/download/details.aspx?id=12345")
+        .await
+        .expect("microsoft download decrypt");
+    assert_eq!(res.package_name.as_deref(), Some("Sample Tool"));
+    assert_eq!(res.links.len(), 1);
+    assert_eq!(
+        res.links[0].url,
+        "https://download.microsoft.com/download/0/0/0/00000000-0000-0000-0000-000000000000/SampleTool_x64.exe"
+    );
+    assert_eq!(res.links[0].size_bytes, Some(720_229_728));
+
+    let err = host
+        .decrypt_links("https://www.microsoft.com/en-us/download/details.aspx?id=99999")
+        .await
+        .expect_err("offline microsoft download should fail");
+    assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
+}

@@ -1,0 +1,22 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.microsoft.com/en-us/download/details.aspx?id=12345",
+    "status": 200,
+    "finalUrl": "https://www.microsoft.com/en-us/download/details.aspx?id=12345",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Download Sample Tool from Official Microsoft Download Center</title></head><body><script>window.__DLCDetails__={\"dlcDetailsView\":{\"downloadFile\":[{\"isPrimary\":\"False\",\"name\":\"SampleTool_x64.exe\",\"url\":\"https://download.microsoft.com/download/0/0/0/00000000-0000-0000-0000-000000000000/SampleTool_x64.exe\",\"size\":\"720229728\",\"version\":\"1.0.0\",\"datePublished\":\"11/23/2026 5:47:12 PM\"}],\"localeDropdown\":[]}}</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.microsoft.com/en-us/download/details.aspx?id=99999",
+    "status": 200,
+    "finalUrl": "https://www.microsoft.com/en-us/download/404Error.aspx",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>We're sorry, this download is no longer available.</body></html>"
+  }
+]

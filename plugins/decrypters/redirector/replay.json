@@ -97,5 +97,15 @@
       "content-type": "text/html"
     },
     "text": "Not Found"
+  },
+  {
+    "method": "GET",
+    "url": "https://go.microsoft.com/fwlink/?linkid=2088631",
+    "status": 302,
+    "finalUrl": "https://go.microsoft.com/fwlink/?linkid=2088631",
+    "headers": {
+      "location": "https://download.microsoft.com/download/0/0/0/sample/SampleSetup.exe"
+    },
+    "text": ""
   }
 ]
