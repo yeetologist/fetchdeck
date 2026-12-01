@@ -1,0 +1,32 @@
+[
+  {
+    "method": "GET",
+    "url": "https://dramacool9.com.ro/the-substitute-2026-episode-4.html",
+    "status": 200,
+    "finalUrl": "https://dramacool9.com.ro/the-substitute-2026-episode-4.html",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>The Substitute (2026) Episode 4 English SUB - Dramacool</title></head><body><div class=\"play\" data-src=\"https://vidbasic.top/embed/8rqwrxj6ql9\"></div><img data-src=\"https://dramacool9.com.ro/wp-content/uploads/cover.jpg\"><iframe id=\"video-frame\"\n src=\"https://vidbasic.top/embed/8rqwrxj6ql9\"\n allowfullscreen></iframe><div data-src=\"https://other.example.invalid/e/abc&amp;x=1\"></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://dramacool9.com.ro/gone-episode-1.html",
+    "status": 404,
+    "finalUrl": "https://dramacool9.com.ro/gone-episode-1.html",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  },
+  {
+    "method": "GET",
+    "url": "https://dramacool9.com.ro/empty-page.html",
+    "status": 200,
+    "finalUrl": "https://dramacool9.com.ro/empty-page.html",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Empty</title></head><body>nothing</body></html>"
+  }
+]

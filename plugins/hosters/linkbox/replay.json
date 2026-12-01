@@ -1,0 +1,42 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.linkbox.to/api/file/detail?platform=web&pf=web&lan=en&needUser=1&needTpInfo=1&token=&itemId=j70",
+    "status": 200,
+    "finalUrl": "https://www.linkbox.to/api/file/detail?platform=web&pf=web&lan=en&needUser=1&needTpInfo=1&token=&itemId=j70",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"data\":{\"itemInfo\":{\"name\":\"Sample Clip\",\"size\":1048576,\"sub_type\":\"mp4\",\"url\":\"https://cdn.example.invalid/sample/clip.mp4?sign=abc\"}},\"status\":1}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.linkbox.to/api/file/detail?platform=web&pf=web&lan=en&needUser=1&needTpInfo=1&token=&itemId=j71",
+    "status": 200,
+    "finalUrl": "https://www.linkbox.to/api/file/detail?platform=web&pf=web&lan=en&needUser=1&needTpInfo=1&token=&itemId=j71",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"data\":null,\"status\":1}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.linkbox.to/api/file/detail?platform=web&pf=web&lan=en&needUser=1&needTpInfo=1&token=&itemId=j72",
+    "status": 200,
+    "finalUrl": "https://www.linkbox.to/api/file/detail?platform=web&pf=web&lan=en&needUser=1&needTpInfo=1&token=&itemId=j72",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"data\":{\"itemInfo\":{\"name\":\"Private.zip\",\"size\":2048,\"sub_type\":\"zip\",\"url\":\"\"}},\"status\":1}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.linkbox.to/api/file/detail?platform=web&pf=web&lan=en&needUser=1&needTpInfo=1&token=&itemId=fp123",
+    "status": 200,
+    "finalUrl": "https://www.linkbox.to/api/file/detail?platform=web&pf=web&lan=en&needUser=1&needTpInfo=1&token=&itemId=fp123",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"data\":{\"itemInfo\":{\"name\":\"Folder item.bin\",\"size\":10,\"sub_type\":\"\",\"url\":\"https://cdn.example.invalid/f.bin\"}},\"status\":1}"
+  }
+]

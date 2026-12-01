@@ -1,0 +1,32 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.amateurmasturbations.com/video/sample-clip-100024522.html",
+    "status": 200,
+    "finalUrl": "https://www.amateurmasturbations.com/video/sample-clip-100024522.html",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><iframe scrolling=\"no\" src=\"https://www.redgifs.com/ifr/samplegifname\" frameborder=\"0\"></iframe><iframe width=\"240\" src=\"https://bngdin.com/promo.php?c=1&amp;type=dynamic_banner\"></iframe></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.amateurmasturbations.com/video/missing-1.html",
+    "status": 404,
+    "finalUrl": "https://www.amateurmasturbations.com/video/missing-1.html",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.amateurmasturbations.com/video/noembed-2.html",
+    "status": 200,
+    "finalUrl": "https://www.amateurmasturbations.com/video/noembed-2.html",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>no player</body></html>"
+  }
+]

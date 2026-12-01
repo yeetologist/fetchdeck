@@ -8635,3 +8635,109 @@ async fn porncide_resolve_and_offline() {
         .expect("porncide offline");
     assert_eq!(offline.state, OnlineState::Offline);
 }
+
+#[tokio::test]
+async fn linkbox_resolve_offline_and_account_only() {
+    let host = catalog_host(&["linkbox"], &plugin_replay("hosters/linkbox/replay.json")).await;
+
+    let info = host
+        .check_online("https://www.linkbox.to/file/ajcw0")
+        .await
+        .expect("linkbox online");
+    assert_eq!(info.state, OnlineState::Online);
+    assert_eq!(info.filename.as_deref(), Some("Sample Clip.mp4"));
+    assert_eq!(info.size_bytes, Some(1_048_576));
+
+    let vid = host
+        .resolve_download("https://linkbox.zone/f-detail/ajcw0")
+        .await
+        .expect("linkbox resolve");
+    assert_eq!(
+        vid.url,
+        "https://cdn.example.invalid/sample/clip.mp4?sign=abc"
+    );
+    assert_eq!(vid.filename.as_deref(), Some("Sample Clip.mp4"));
+
+    let fp = host
+        .resolve_download("https://www.linkbox.to/file/fp123")
+        .await
+        .expect("linkbox fp id");
+    assert_eq!(fp.filename.as_deref(), Some("Folder item.bin"));
+
+    let offline = host
+        .check_online("https://www.linkbox.to/file/ajcx0")
+        .await
+        .expect("linkbox offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+
+    assert!(
+        host.resolve_download("https://www.linkbox.to/file/ajcy0")
+            .await
+            .is_err(),
+        "a file without a public direct url needs an account"
+    );
+}
+
+#[tokio::test]
+async fn dramacool9_crawl_embeds() {
+    let host = catalog_host(
+        &["dramacool9"],
+        &plugin_replay("decrypters/dramacool9/replay.json"),
+    )
+    .await;
+    let res = host
+        .decrypt_links("https://dramacool9.com.ro/the-substitute-2026-episode-4.html")
+        .await
+        .expect("dramacool9 crawl");
+    assert_eq!(
+        res.package_name.as_deref(),
+        Some("The Substitute (2026) Episode 4 English SUB")
+    );
+    let urls: Vec<&str> = res.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://vidbasic.top/embed/8rqwrxj6ql9",
+            "https://other.example.invalid/e/abc&x=1"
+        ]
+    );
+    assert!(
+        host.decrypt_links("https://dramacool9.com.ro/gone-episode-1.html")
+            .await
+            .is_err()
+    );
+    assert!(
+        host.decrypt_links("https://dramacool9.com.ro/empty-page.html")
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn amateurmasturbations_crawl_embeds() {
+    let host = catalog_host(
+        &["amateurmasturbations"],
+        &plugin_replay("decrypters/amateurmasturbations/replay.json"),
+    )
+    .await;
+    let res = host
+        .decrypt_links("https://www.amateurmasturbations.com/video/sample-clip-100024522.html")
+        .await
+        .expect("amateurmasturbations crawl");
+    assert_eq!(res.package_name.as_deref(), Some("sample-clip-100024522"));
+    assert_eq!(res.links.len(), 1);
+    assert_eq!(
+        res.links[0].url,
+        "https://www.redgifs.com/ifr/samplegifname"
+    );
+    for missing in ["missing-1", "noembed-2"] {
+        assert!(
+            host.decrypt_links(&format!(
+                "https://www.amateurmasturbations.com/video/{missing}.html"
+            ))
+            .await
+            .is_err(),
+            "{missing}"
+        );
+    }
+}
