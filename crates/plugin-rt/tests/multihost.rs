@@ -1548,3 +1548,87 @@ async fn comprarpremium_bad_password_is_invalid() {
         "{err:?}"
     );
 }
+
+#[tokio::test]
+async fn contasturbo_login_reports_premium_and_hosts() {
+    let host = multihost_host("contasturbo", replay("contasturbo/replay.json")).await;
+    let info = host
+        .login("contasturbo", "acc-1", &comprarpremium_creds("sample-pass"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(true));
+    assert!(info.expires_at.is_some());
+    assert_eq!(
+        info.session.as_deref(),
+        Some("ct_auth=FAKEAUTH01; ct_user=FAKEUSER01")
+    );
+    for domain in ["example.com", "example.net"] {
+        assert!(info.hosts.contains(&domain.to_owned()), "{:?}", info.hosts);
+    }
+}
+
+#[tokio::test]
+async fn contasturbo_resolves_unlocked_link() {
+    let host = multihost_host("contasturbo", replay("contasturbo/replay.json")).await;
+    let resolved = host
+        .resolve_download_with(
+            "contasturbo",
+            OK_URL,
+            "acc-1",
+            &comprarpremium_creds("sample-pass"),
+        )
+        .await
+        .expect("resolve");
+    assert_eq!(
+        resolved.url,
+        "https://cdn.contasturbo.com/dl/ABCDEF123456/sample-file.bin"
+    );
+}
+
+#[tokio::test]
+async fn contasturbo_stored_session_skips_login() {
+    let host = only("contasturbo", |r| r.url.contains("/api/ext/linkRequest/")).await;
+    let creds = Credentials {
+        username: "sample-user".to_owned(),
+        password: "sample-pass".to_owned(),
+        session: Some("ct_auth=FAKEAUTH01; ct_user=FAKEUSER01".to_owned()),
+    };
+    let resolved = host
+        .resolve_download_with("contasturbo", OK_URL, "acc-1", &creds)
+        .await
+        .expect("resolve");
+    assert_eq!(
+        resolved.url,
+        "https://cdn.contasturbo.com/dl/ABCDEF123456/sample-file.bin"
+    );
+}
+
+#[tokio::test]
+async fn contasturbo_bad_password_is_invalid() {
+    let host = multihost_host("contasturbo", replay("contasturbo/replay.json")).await;
+    let info = host
+        .login("contasturbo", "acc-1", &comprarpremium_creds("BADPASS0000"))
+        .await
+        .expect("login");
+    assert!(!info.valid);
+
+    let err = host
+        .resolve_download_with(
+            "contasturbo",
+            OK_URL,
+            "acc-1",
+            &comprarpremium_creds("BADPASS0000"),
+        )
+        .await;
+    assert!(
+        matches!(
+            err,
+            Err(PluginError::Account {
+                kind: AccountErrorKind::Invalid,
+                ..
+            })
+        ),
+        "{err:?}"
+    );
+}

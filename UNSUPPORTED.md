@@ -10,7 +10,7 @@ Java plugins with no FetchDeck plugin and no triage entry in `MAP.md`. That cove
 
 None left: Wave 12 (`unit-54`..`unit-119` in `MAP.md`) ported or triaged every row.
 
-## Wave 13 candidates (recovered) (47)
+## Wave 13 candidates (recovered) (34)
 
 Recovered from `census: challenge` false positives (HTTP 200 pages carrying Cloudflare's passive `challenge-platform` beacon), `svn_trunk` API-backed plugins, and prior bot-wall skips that now answer cleanly. Sorted by Tranco rank.
 
@@ -18,19 +18,6 @@ Recovered from `census: challenge` false positives (HTTP 200 pages carrying Clou
 |---|---|---|---|---|
 | `PlayhydraxCom.java` | hoster | playhydrax.com, abyss.to, abysscdn.com | 736284 | from challenge; home: http-200 |
 | `DncHllArCom.java` | decrypter | dancehallarena.com | 913834 | from challenge; home: http-200 |
-| `AppFrameIo.java` | decrypter | app.frame.io |  | from skipped; home: http-200; api: https://api.frame.io/v2/review_links (http-404) |
-| `AudioMackComHoster.java` | hoster | audiomack.com |  | from skipped (unit-61-never-batch-2); home: http-200; api: https://api.audiomack.com (http-200) |
-| `BaixarPremiumNet.java` | hoster | baixarpremium.net |  | from skipped (unit-48-standalone-batch-17); home: http-200; api: https://baixarpremium.net/api/index.php (http-200) |
-| `BigfileCc.java` | decrypter | bigfile.cc |  | from skipped (unit-59-recheck-batch-4); home: http-200; was bot-wall skip |
-| `CboxeraCom.java` | hoster | cboxera.com |  | from skipped (mh-02-batch-2); home: http-200; api: https://api.cboxera.com (http-404, ua: JDownloader) |
-| `ChThnhInfo.java` | hoster | chauthanh.info |  | from skipped (unit-48-standalone-batch-17); home: http-200; was bot-wall skip |
-| `ChThnhInfoCrawler.java` | decrypter | chauthanh.info |  | from skipped (unit-48-standalone-batch-17); home: http-200; was bot-wall skip |
-| `CloudMailRu.java` | hoster | cloud.mail.ru |  | from skipped (unit-48-standalone-batch-17); home: http-200; api: https://cloud.mail.ru/api/v2 (http-200) |
-| `ContasturboCom.java` | hoster | contasturbo.com |  | from skipped (mh-02-batch-2); home: http-200; api: https://contasturbo.com/api/ext/linkRequest (http-200) |
-| `DailyleechCom.java` | hoster | dailyleech.com |  | from skipped (mh-03-batch-3); home: http-200; api: https://dailyleech.com/v2/jdownloader (http-200) |
-| `DoubleJNetAu.java` | hoster | doublej.net.au |  | from skipped (unit-49-standalone-batch-18); home: http-200; api: https://program.abcradio.net.au/api/v1/programitems (http-200, ua: Opera/9.80 (Windows NT 6.1; Win64; x64) Presto/2.12.388 Version/12.17) |
-| `FbjavNet.java` | decrypter | fbjav.net |  | from skipped (unit-81-adult-batch-8); home: http-200; was bot-wall skip |
-| `FileBitPl.java` | hoster | filebit.pl |  | from skipped (mh-04-batch-4); home: http-200; api: https://filebit.pl/api/index.php (http-200, ua: JDownloader) |
 | `FourShareVn.java` | hoster | 4share.vn |  | from skipped (unit-47-standalone-batch-16); home: http-200; api: https://api.4share.vn/api/v1 (http-200) |
 | `FreediscussionsCom.java` | hoster | freediscussions.com |  | from skipped (unit-79-never-batch-9); home: http-200; api: https://janus.freediscussions.com/graphql (http-400) |
 | `HighWayMe2.java` | hoster | high-way.me |  | from skipped (unit-82-never-batch-10); home: http-200; api: https://high-way.me/apiV2.php (http-200) |
@@ -64,7 +51,7 @@ Recovered from `census: challenge` false positives (HTTP 200 pages carrying Clou
 | `VineCo.java` | hoster | vine.co |  | from skipped (unit-115-never-batch-29); home: http-200; was bot-wall skip |
 | `WunschgutscheinCouponCrawler.java` | decrypter | wunschgutschein.at |  | from skipped (unit-43-standalone-batch-12); home: http-200; api: https://app.wunschgutschein.at/api/v2 (http-404) |
 
-## Skipped, with a reason (948)
+## Skipped, with a reason (960)
 
 Triaged and skipped. The reason is in the named `MAP.md` row (changed beyond the reference, discontinued, bot wall, account-only, DRM, multihoster contract gaps, …).
 
@@ -1018,6 +1005,18 @@ Triaged and skipped. The reason is in the named `MAP.md` row (changed beyond the
 | `MetArtCom.java` | hoster | straplez.com | 586541 | see MAP.md `unit-135-w13-c-02` |
 | `MetArtCom.java` | hoster | rylskyart.com | 671977 | see MAP.md `unit-135-w13-c-02` |
 | `MetArtCom.java` | hoster | domai.com | 728171 | see MAP.md `unit-135-w13-c-02` |
+| `AppFrameIo.java` | decrypter | app.frame.io |  | see MAP.md `unit-136-w13-c-03` |
+| `AudioMackComHoster.java` | hoster | audiomack.com |  | see MAP.md `unit-136-w13-c-03` |
+| `BaixarPremiumNet.java` | hoster | baixarpremium.net |  | see MAP.md `unit-136-w13-c-03` |
+| `BigfileCc.java` | decrypter | bigfile.cc |  | see MAP.md `unit-136-w13-c-03` |
+| `CboxeraCom.java` | hoster | cboxera.com |  | see MAP.md `unit-136-w13-c-03` |
+| `ChThnhInfo.java` | hoster | chauthanh.info |  | see MAP.md `unit-136-w13-c-03` |
+| `ChThnhInfoCrawler.java` | decrypter | chauthanh.info |  | see MAP.md `unit-136-w13-c-03` |
+| `CloudMailRu.java` | hoster | cloud.mail.ru |  | see MAP.md `unit-136-w13-c-03` |
+| `DailyleechCom.java` | hoster | dailyleech.com |  | see MAP.md `unit-136-w13-c-03` |
+| `DoubleJNetAu.java` | hoster | doublej.net.au |  | see MAP.md `unit-136-w13-c-03` |
+| `FbjavNet.java` | decrypter | fbjav.net |  | see MAP.md `unit-136-w13-c-03` |
+| `FileBitPl.java` | hoster | filebit.pl |  | see MAP.md `unit-136-w13-c-03` |
 
 ## Adult, deferred (0)
 
