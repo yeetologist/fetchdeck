@@ -9985,3 +9985,22 @@ async fn otaku_attitude_decrypt_and_offline() {
             .is_err()
     );
 }
+
+#[tokio::test]
+async fn pornve_resolve_and_offline() {
+    let host = catalog_host(&["pornve"], &plugin_replay("hosters/pornve/replay.json")).await;
+    let vid = host
+        .resolve_download("https://www.pornve.com/video/62069/sample-clip/")
+        .await
+        .expect("pornve resolve");
+    assert_eq!(
+        vid.url,
+        "https://pornve.com/get_file/54/2ce145aae93e59736e95ce3d0ee0de08/62000/62069/62069_1080p.mp4/?v-acctoken=CCCC"
+    );
+    assert_eq!(vid.filename.as_deref(), Some("Sample \"Clip\" S1:E1.mp4"));
+    let offline = host
+        .check_online("https://pornve.com/embed/999999999")
+        .await
+        .expect("pornve offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}

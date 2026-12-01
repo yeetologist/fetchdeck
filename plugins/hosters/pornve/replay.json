@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://pornve.com/video/62069/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Sample</title></head><script>var flashvars = { video_id: '62069', video_title: 'Sample &#34;Clip&#34; S1:E1', license_code: '$437179514423317', video_url: 'https://pornve.com/get_file/54/1b4aa940466be5c775060a9f7c3539e9/62000/62069/62069.mp4/?v-acctoken=AAAA', postfix: '.mp4', video_alt_url: 'https://pornve.com/get_file/54/78723aac9d9b3afde07b532386591217/62000/62069/62069_720p.mp4/?v-acctoken=BBBB', video_alt_url2: 'https://pornve.com/get_file/54/2ce145aae93e59736e95ce3d0ee0de08/62000/62069/62069_1080p.mp4/?v-acctoken=CCCC', video_alt_url2_text: '1080p', embed: '1' };</script></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://pornve.com/video/999999999/",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>404 Not Found</title></head><body>404</body></html>"
+  }
+]
