@@ -1,0 +1,40 @@
+[
+  {
+    "method": "POST",
+    "url": "https://gql.twitch.tv/gql",
+    "bodyContains": ["1234567890"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"data\":{\"video\":{\"title\":\"Sample stream rerun\",\"playbackAccessToken\":{\"signature\":\"sig123\",\"value\":\"{\\\"authorization\\\":{\\\"forbidden\\\":false}}\"}}}}"
+  },
+  {
+    "method": "POST",
+    "url": "https://gql.twitch.tv/gql",
+    "bodyContains": ["9999999999"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"data\":{\"video\":null}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://clips.twitch.tv/AwesomeClipSlug",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><meta property=\"og:title\" content=\"A very nice play\"><meta property=\"og:video\" content=\"https://clips.example.invalid/AwesomeClipSlug.mp4\"></head><body>clip</body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://clips.twitch.tv/MissingClipSlug",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Twitch</title></head><body>Not found</body></html>"
+  }
+]

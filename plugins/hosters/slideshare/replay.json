@@ -1,0 +1,47 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.slideshare.net/sampleuser/sample-deck-video",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Sample video deck</title></head><body><div id=\"slideview-container\"><script>slideshare_object, {\"slideshow\":{\"id\":123456,\"title\":\"Sample video deck\",\"type\":\"video\"}});</script><iframe src=\"https://www.slideshare.net/slideshow/embed_code/key/AbCdEf123\"></iframe></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.slideshare.net/slideshow/embed_code/key/AbCdEf123",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body><div class=\"video-player\"><video src=\"//media.example.invalid/160818dataanalytics-video-SD.mp4\" controls></video></div></body></html>"
+  },
+  {
+    "method": "HEAD",
+    "url": "https://media.example.invalid/160818dataanalytics-video-HD.mp4",
+    "status": 403,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": ""
+  },
+  {
+    "method": "GET",
+    "url": "https://www.slideshare.net/sampleuser/sample-document",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Sample document</title></head><body><div id=\"slideview-container\"><script>slideshare_object, {\"slideshow\":{\"id\":654321,\"title\":\"Sample document\",\"type\":\"document\"}});</script></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.slideshare.net/goneuser/gone-deck",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>404 error. Page Not Found.</title></head><body>Sorry, we could not find what you were looking for.</body></html>"
+  }
+]

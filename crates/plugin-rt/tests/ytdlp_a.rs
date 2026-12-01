@@ -39,8 +39,11 @@ async fn vimeo_prefers_progressive_and_falls_back_to_hls() {
 
 #[tokio::test]
 async fn vimeo_lists_decrypts_a_channel_page() {
-    let host = catalog_host(&["vimeo-lists"], &plugin_replay("decrypters/vimeo-lists/replay.json"))
-        .await;
+    let host = catalog_host(
+        &["vimeo-lists"],
+        &plugin_replay("decrypters/vimeo-lists/replay.json"),
+    )
+    .await;
 
     let decrypted = host
         .decrypt_links("https://vimeo.com/samplestaff/videos")
@@ -51,9 +54,14 @@ async fn vimeo_lists_decrypts_a_channel_page() {
         Some("Videos of samplestaff on Vimeo")
     );
     let urls: Vec<&str> = decrypted.links.iter().map(|l| l.url.as_str()).collect();
-    assert_eq!(urls, ["https://vimeo.com/11111111", "https://vimeo.com/222222222"]);
+    assert_eq!(
+        urls,
+        ["https://vimeo.com/11111111", "https://vimeo.com/222222222"]
+    );
 
-    let empty = host.decrypt_links("https://vimeo.com/emptychannel/videos").await;
+    let empty = host
+        .decrypt_links("https://vimeo.com/emptychannel/videos")
+        .await;
     assert!(
         matches!(empty, Err(PluginError::Execution(ref m)) if m.contains("no videos")),
         "{empty:?}"
@@ -76,7 +84,10 @@ async fn dzen_returns_the_hls_master() {
         .resolve_download("https://dzen.ru/video/watch/0123456789abcdef01234567")
         .await
         .expect("resolve");
-    assert_eq!(resolved.url, "https://cdn.example.invalid/v/stream_720.m3u8");
+    assert_eq!(
+        resolved.url,
+        "https://cdn.example.invalid/v/stream_720.m3u8"
+    );
     assert_eq!(resolved.filename.as_deref(), Some("Sample clip.mp4"));
 
     let gone = host
@@ -182,7 +193,9 @@ async fn dropbox_folder_lists_files_and_subfolders() {
         "https://www.dropbox.com/sh/abc123/def456/subfolder"
     );
 
-    let gone = host.decrypt_links("https://www.dropbox.com/sh/gone000/zzz999").await;
+    let gone = host
+        .decrypt_links("https://www.dropbox.com/sh/gone000/zzz999")
+        .await;
     assert!(
         matches!(gone, Err(PluginError::Execution(ref m)) if m.contains("not found")),
         "{gone:?}"
@@ -245,7 +258,9 @@ async fn tumblr_posts_decrypt_media_and_upgrade_videos() {
         ]
     );
 
-    let gone = host.decrypt_links("https://www.tumblr.com/goneblog/999999999").await;
+    let gone = host
+        .decrypt_links("https://www.tumblr.com/goneblog/999999999")
+        .await;
     assert!(
         matches!(gone, Err(PluginError::Execution(ref m)) if m.contains("not found")),
         "{gone:?}"
@@ -362,5 +377,521 @@ async fn flickr_albums_decrypts_sets_galleries_groups_and_users() {
     assert!(
         matches!(empty, Err(PluginError::Execution(ref m)) if m.contains("empty")),
         "{empty:?}"
+    );
+}
+
+#[tokio::test]
+async fn ebay_keeps_only_the_largest_image_renditions() {
+    let host = catalog_host(&["ebay"], &plugin_replay("decrypters/ebay/replay.json")).await;
+
+    let decrypted = host
+        .decrypt_links("https://www.ebay.com/itm/123456789012")
+        .await
+        .expect("decrypt listing");
+    assert_eq!(
+        decrypted.package_name.as_deref(),
+        Some("Sample Camera Body - Black")
+    );
+    let urls: Vec<&str> = decrypted.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://media.example.invalid/images/g/bbb/s-l1600.jpg",
+            "https://media.example.invalid/images/g/ccc/s-l1600.jpg",
+        ]
+    );
+    assert_eq!(
+        decrypted.links[0].filename.as_deref(),
+        Some("123456789012_1.jpg")
+    );
+    assert_eq!(
+        decrypted.links[1].filename.as_deref(),
+        Some("123456789012_2.jpg")
+    );
+
+    let gone = host
+        .decrypt_links("https://www.ebay.com/itm/999999999999")
+        .await;
+    assert!(
+        matches!(gone, Err(PluginError::Execution(ref m)) if m.contains("not found")),
+        "{gone:?}"
+    );
+}
+
+#[tokio::test]
+async fn imdb_resolves_photos_and_videos() {
+    let host = catalog_host(&["imdb"], &plugin_replay("hosters/imdb/replay.json")).await;
+
+    let photo = host
+        .check_online("https://www.imdb.com/title/tt0111161/mediaviewer/rm4104952064")
+        .await
+        .expect("check photo");
+    assert_eq!(photo.state, OnlineState::Online);
+    assert_eq!(
+        photo.filename.as_deref(),
+        Some("The Shawshank Redemption_4104952064_Andy and Red in the yard.jpg")
+    );
+
+    let resolved_photo = host
+        .resolve_download("https://www.imdb.com/title/tt0111161/mediaviewer/rm4104952064")
+        .await
+        .expect("resolve photo");
+    assert_eq!(
+        resolved_photo.url,
+        "https://media.example.invalid/images/rm4104952064.jpg"
+    );
+
+    let resolved_video = host
+        .resolve_download("https://www.imdb.com/video/imdb/vi123456789")
+        .await
+        .expect("resolve video");
+    assert_eq!(
+        resolved_video.url,
+        "https://media.example.invalid/vi123456789/master.m3u8"
+    );
+    assert_eq!(
+        resolved_video.filename.as_deref(),
+        Some("123456789_Official Trailer.mp4")
+    );
+
+    let gone = host
+        .check_online("https://www.imdb.com/video/imdb/vi999999999")
+        .await
+        .expect("check offline");
+    assert_eq!(gone.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn imdb_media_index_decrypts_every_page() {
+    let host = catalog_host(
+        &["imdb-media"],
+        &plugin_replay("decrypters/imdb-media/replay.json"),
+    )
+    .await;
+
+    let decrypted = host
+        .decrypt_links("https://www.imdb.com/title/tt0111161/mediaindex")
+        .await
+        .expect("decrypt media index");
+    assert_eq!(
+        decrypted.package_name.as_deref(),
+        Some("The Shawshank Redemption")
+    );
+    let urls: Vec<&str> = decrypted.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://www.imdb.com/title/tt0111161/mediaviewer/rm4104952064",
+            "https://www.imdb.com/title/tt0111161/mediaviewer/rm4104952065",
+            "https://www.imdb.com/title/tt0111161/mediaviewer/rm4104952067",
+            "https://www.imdb.com/title/tt0111161/mediaviewer/rm4104952066",
+        ]
+    );
+    assert_eq!(
+        decrypted.links[2].filename.as_deref(),
+        Some("The Shawshank Redemption_4104952067_Brooks.jpg")
+    );
+
+    let empty = host
+        .decrypt_links("https://www.imdb.com/title/tt9999999/mediaindex")
+        .await;
+    assert!(
+        matches!(empty, Err(PluginError::Execution(ref m)) if m.contains("not found")),
+        "{empty:?}"
+    );
+
+    let videos = host
+        .decrypt_links("https://www.imdb.com/title/tt0111161/videogallery")
+        .await
+        .expect("decrypt video gallery");
+    assert_eq!(
+        videos.links[0].url,
+        "https://www.imdb.com/video/imdb/vi123456789"
+    );
+    assert_eq!(videos.links.len(), 1);
+}
+
+#[tokio::test]
+async fn slideshare_falls_back_to_the_sd_video() {
+    let host = catalog_host(
+        &["slideshare"],
+        &plugin_replay("hosters/slideshare/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://www.slideshare.net/sampleuser/sample-deck-video")
+        .await
+        .expect("check online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("Sample video deck.mp4"));
+
+    let video = host
+        .resolve_download("https://www.slideshare.net/sampleuser/sample-deck-video")
+        .await
+        .expect("resolve video");
+    assert_eq!(
+        video.url,
+        "https://media.example.invalid/160818dataanalytics-video-SD.mp4"
+    );
+    assert_eq!(video.filename.as_deref(), Some("Sample video deck.mp4"));
+
+    let document = host
+        .resolve_download("https://www.slideshare.net/sampleuser/sample-document")
+        .await;
+    assert!(
+        matches!(document, Err(PluginError::Execution(ref m)) if m.contains("account")),
+        "{document:?}"
+    );
+
+    let gone = host
+        .check_online("https://www.slideshare.net/goneuser/gone-deck")
+        .await
+        .expect("check offline");
+    assert_eq!(gone.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn slideshare_slides_decrypts_the_best_renditions() {
+    let host = catalog_host(
+        &["slideshare-slides"],
+        &plugin_replay("decrypters/slideshare-slides/replay.json"),
+    )
+    .await;
+
+    let decrypted = host
+        .decrypt_links("https://de.slideshare.net/sampleuser/sample-document")
+        .await
+        .expect("decrypt slides");
+    assert_eq!(decrypted.package_name.as_deref(), Some("Sample document"));
+    let urls: Vec<&str> = decrypted.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://media.example.invalid/slide-1-2048.jpg",
+            "https://media.example.invalid/slide-2-638.jpg",
+        ]
+    );
+    assert_eq!(
+        decrypted.links[0].filename.as_deref(),
+        Some("Sample document-1.jpg")
+    );
+
+    let gone = host
+        .decrypt_links("https://www.slideshare.net/goneuser/gone-deck")
+        .await;
+    assert!(
+        matches!(gone, Err(PluginError::Execution(ref m)) if m.contains("not found")),
+        "{gone:?}"
+    );
+}
+
+#[tokio::test]
+async fn spiegel_decrypts_videos_galleries_and_short_urls() {
+    let host = catalog_host(
+        &["spiegel"],
+        &plugin_replay("decrypters/spiegel/replay.json"),
+    )
+    .await;
+
+    let video = host
+        .decrypt_links("https://www.spiegel.de/kultur/sample-article-a-1234567.html")
+        .await
+        .expect("decrypt video");
+    let urls: Vec<&str> = video.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://cdn.example.invalid/v1.mp4",
+            "https://cdn.example.invalid/v2.mp4",
+        ]
+    );
+    assert_eq!(
+        video.links[0].filename.as_deref(),
+        Some("2023-11-14_Sample clip_hoch.mp4")
+    );
+
+    let gallery = host
+        .decrypt_links("https://www.spiegel.de/fotostrecke/sample-gallery-123456.html")
+        .await
+        .expect("decrypt gallery");
+    assert_eq!(gallery.package_name.as_deref(), Some("sample gallery"));
+    let urls: Vec<&str> = gallery.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://media.example.invalid/g1.jpg",
+            "https://media.example.invalid/g2.jpg",
+        ]
+    );
+    assert_eq!(
+        gallery.links[1].filename.as_deref(),
+        Some("sample gallery-2.jpg")
+    );
+
+    let short = host
+        .decrypt_links("https://spon.de/abC12")
+        .await
+        .expect("decrypt short url");
+    assert_eq!(
+        short.links[0].url,
+        "https://www.spiegel.de/kultur/sample-article-a-1234567.html"
+    );
+
+    let gone = host
+        .decrypt_links("https://www.spiegel.de/kultur/gone-a-9999999.html")
+        .await;
+    assert!(
+        matches!(gone, Err(PluginError::Execution(ref m)) if m.contains("not found")),
+        "{gone:?}"
+    );
+}
+
+#[tokio::test]
+async fn bilibili_video_decrypts_progressive_parts() {
+    let host = catalog_host(
+        &["bilibili-video"],
+        &plugin_replay("decrypters/bilibili-video/replay.json"),
+    )
+    .await;
+
+    let decrypted = host
+        .decrypt_links("https://www.bilibili.com/video/BV1xx411c7mD")
+        .await
+        .expect("decrypt video");
+    assert_eq!(decrypted.package_name.as_deref(), Some("Sample video"));
+    let urls: Vec<&str> = decrypted.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://upos-sz-mirrorcoso1.bilivideo.com/upgcxcode/sample-1.mp4",
+            "https://upos-sz-mirrorcoso1.bilivideo.com/upgcxcode/sample-2.mp4",
+        ]
+    );
+    assert_eq!(
+        decrypted.links[0].filename.as_deref(),
+        Some("Sample video P1 Part A.mp4")
+    );
+    assert_eq!(
+        decrypted.links[1].filename.as_deref(),
+        Some("Sample video P2 Part B.mp4")
+    );
+    assert_eq!(decrypted.links[0].size_bytes, Some(2048));
+
+    let dash = host
+        .decrypt_links("https://www.bilibili.com/video/BV1dashonly1")
+        .await;
+    assert!(
+        matches!(dash, Err(PluginError::Execution(ref m)) if m.contains("needs DASH")),
+        "{dash:?}"
+    );
+
+    let gone = host
+        .decrypt_links("https://www.bilibili.com/video/BV1missing99")
+        .await;
+    assert!(
+        matches!(gone, Err(PluginError::Execution(ref m)) if m.contains("not found")),
+        "{gone:?}"
+    );
+}
+
+#[tokio::test]
+async fn bilibili_cdn_downloads_need_the_referer() {
+    let host = catalog_host(
+        &["bilibili-cdn"],
+        &plugin_replay("hosters/bilibili-cdn/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://upos-sz-mirrorcoso1.bilivideo.com/upgcxcode/sample-1.mp4")
+        .await
+        .expect("check online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-1.mp4"));
+    assert_eq!(online.size_bytes, Some(2048));
+
+    let resolved = host
+        .resolve_download("https://upos-sz-mirrorcoso1.bilivideo.com/upgcxcode/sample-1.mp4")
+        .await
+        .expect("resolve");
+    assert_eq!(
+        resolved.headers.get("Referer").map(String::as_str),
+        Some("https://www.bilibili.com/")
+    );
+
+    let gone = host
+        .check_online("https://upos-sz-mirrorcoso1.bilivideo.com/upgcxcode/gone-1.mp4")
+        .await
+        .expect("check offline");
+    assert_eq!(gone.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn dailymotion_decrypts_videos_short_urls_and_playlists() {
+    let host = catalog_host(
+        &["dailymotion"],
+        &plugin_replay("decrypters/dailymotion/replay.json"),
+    )
+    .await;
+
+    let single = host
+        .decrypt_links("https://www.dailymotion.com/video/x8abc12")
+        .await
+        .expect("decrypt video");
+    assert_eq!(single.package_name.as_deref(), Some("Sample clip"));
+    assert_eq!(
+        single.links[0].url,
+        "https://cdn.example.invalid/hls/master.m3u8"
+    );
+    assert_eq!(single.links[0].filename.as_deref(), Some("Sample clip.mp4"));
+
+    let short = host
+        .decrypt_links("https://dai.ly/x8abc12")
+        .await
+        .expect("decrypt short url");
+    assert_eq!(
+        short.links[0].url,
+        "https://cdn.example.invalid/hls/master.m3u8"
+    );
+
+    let playlist = host
+        .decrypt_links("https://www.dailymotion.com/playlist/x7sample")
+        .await
+        .expect("decrypt playlist");
+    assert_eq!(playlist.package_name.as_deref(), Some("Sample playlist"));
+    let urls: Vec<&str> = playlist.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://cdn.example.invalid/hls/master.m3u8",
+            "https://cdn.example.invalid/hls/second.m3u8",
+        ]
+    );
+
+    let gone = host
+        .decrypt_links("https://www.dailymotion.com/video/x8gone99")
+        .await;
+    assert!(
+        matches!(gone, Err(PluginError::Execution(ref m)) if m.contains("not found")),
+        "{gone:?}"
+    );
+}
+
+#[tokio::test]
+async fn imgur_decrypts_albums_galleries_and_single_images() {
+    let host = catalog_host(&["imgur"], &plugin_replay("decrypters/imgur/replay.json")).await;
+
+    let album = host
+        .decrypt_links("https://imgur.com/a/a1B2c3D")
+        .await
+        .expect("decrypt album");
+    let urls: Vec<&str> = album.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://i.imgur.com/aa11bb2.jpg",
+            "https://i.imgur.com/cc33dd4.gif",
+            "https://i.imgur.com/ee55ff6.png",
+        ]
+    );
+    assert_eq!(
+        album.links[0].filename.as_deref(),
+        Some("aa11bb2_First.jpg")
+    );
+    assert_eq!(album.links[0].size_bytes, Some(12345));
+
+    let gallery = host
+        .decrypt_links("https://imgur.com/gallery/g1H2i3J")
+        .await
+        .expect("decrypt gallery");
+    assert_eq!(gallery.links[0].url, "https://i.imgur.com/gg77hh8.mp4");
+
+    let single_gallery = host
+        .decrypt_links("https://imgur.com/gallery/s9T8u7V")
+        .await
+        .expect("decrypt single-image gallery");
+    assert_eq!(
+        single_gallery.links[0].url,
+        "https://i.imgur.com/kk99ll0.jpg"
+    );
+
+    let image = host
+        .decrypt_links("https://imgur.com/zz00yy1")
+        .await
+        .expect("decrypt gifv page");
+    assert_eq!(image.links[0].url, "https://i.imgur.com/mm22nn3.mp4");
+
+    let gone = host.decrypt_links("https://imgur.com/gone456").await;
+    assert!(
+        matches!(gone, Err(PluginError::Execution(ref m)) if m.contains("not found")),
+        "{gone:?}"
+    );
+}
+
+#[tokio::test]
+async fn imgur_cdn_checks_sizes() {
+    let host = catalog_host(
+        &["imgur-cdn"],
+        &plugin_replay("hosters/imgur-cdn/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://i.imgur.com/aa11bb2.jpg")
+        .await
+        .expect("check online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("aa11bb2.jpg"));
+    assert_eq!(online.size_bytes, Some(12345));
+
+    let gone = host
+        .check_online("https://i.imgur.com/removed1.jpg")
+        .await
+        .expect("check offline");
+    assert_eq!(gone.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn twitch_resolves_vods_and_clips() {
+    let host = catalog_host(&["twitch"], &plugin_replay("hosters/twitch/replay.json")).await;
+
+    let vod = host
+        .resolve_download("https://www.twitch.tv/videos/1234567890")
+        .await
+        .expect("resolve vod");
+    assert!(
+        vod.url
+            .starts_with("https://usher.ttvnw.net/vod/1234567890.m3u8?allow_source=true"),
+        "{}",
+        vod.url
+    );
+    assert!(vod.url.contains("nauthsig=sig123"), "{}", vod.url);
+    assert_eq!(vod.filename.as_deref(), Some("Sample stream rerun.mp4"));
+
+    let clip = host
+        .resolve_download("https://clips.twitch.tv/AwesomeClipSlug")
+        .await
+        .expect("resolve clip");
+    assert_eq!(
+        clip.url,
+        "https://clips.example.invalid/AwesomeClipSlug.mp4"
+    );
+    assert_eq!(clip.filename.as_deref(), Some("A very nice play.mp4"));
+
+    let gone = host
+        .resolve_download("https://www.twitch.tv/videos/9999999999")
+        .await;
+    assert!(
+        matches!(gone, Err(PluginError::Execution(ref m)) if m.contains("not found")),
+        "{gone:?}"
+    );
+
+    let missing_clip = host
+        .resolve_download("https://clips.twitch.tv/MissingClipSlug")
+        .await;
+    assert!(
+        matches!(missing_clip, Err(PluginError::Execution(ref m)) if m.contains("not found")),
+        "{missing_clip:?}"
     );
 }
