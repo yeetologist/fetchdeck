@@ -10113,3 +10113,47 @@ async fn textup_decrypt_and_offline() {
             .is_err()
     );
 }
+
+#[tokio::test]
+async fn pornziz_vidxporn_resolve() {
+    let host = catalog_host(&["pornziz"], &plugin_replay("hosters/pornziz/replay.json")).await;
+    let resolved = host
+        .resolve_download("https://www.vidxporn.com/video/sample-scene-101305.html")
+        .await
+        .expect("vidxporn resolve");
+    assert_eq!(
+        resolved.url,
+        "https://videos.example.invalid/videos/6/b/0/d/2/scene.mp4?md5=def&expires=2"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("Sample Scene.mp4"));
+}
+
+#[tokio::test]
+async fn uboachan_decrypt_and_offline() {
+    let host = catalog_host(
+        &["uboachan"],
+        &plugin_replay("decrypters/uboachan/replay.json"),
+    )
+    .await;
+    let res = host
+        .decrypt_links("https://uboachan.net/mud/res/31.html")
+        .await
+        .expect("uboachan decrypt");
+    assert_eq!(
+        res.package_name.as_deref(),
+        Some("/mud/ - Sample help thread")
+    );
+    let urls: Vec<&str> = res.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://uboachan.net/mud/src/1593840323311.jpg",
+            "https://uboachan.net/mud/src/1653292913776.png"
+        ]
+    );
+    assert!(
+        host.decrypt_links("https://uboachan.net/mud/res/999999.html")
+            .await
+            .is_err()
+    );
+}

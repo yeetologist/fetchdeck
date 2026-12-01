@@ -25,5 +25,14 @@
       "content-type": "text/html"
     },
     "text": "Not Found"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.vidxporn.com/video/sample-scene-101305.html",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><meta property=\"og:title\" content=\"Sample Scene\"></head><body><video id=\"video\"><source src=\"https://videos.example.invalid/videos/6/b/0/d/2/scene.mp4?md5=def&amp;expires=2\" type='video/mp4'/></video><textarea><iframe src='https://www.vidxporn.com/embed/101305' width='640' height='480' frameborder='0'></iframe></textarea></body></html>"
   }
 ]

@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://uboachan.net/mud/res/31.html",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>/mud/ - Sample help thread</title></head><body><div class=\"thread\" id=\"thread_31\" data-board=\"mud\"><div class=\"files\"><div class=\"file\"><p class=\"fileinfo\">File: <a href=\"/mud/src/1593840323311.jpg\">1593840323311.jpg</a></p><a href=\"/mud/src/1593840323311.jpg\" target=\"_blank\"><img class=\"post-image\" src=\"/mud/thumb/1593840323311.png\"></a></div></div><div class=\"post reply\"><p class=\"fileinfo\">File: <a href=\"/mud/src/1653292913776.png\">1653292913776.png</a></p></div></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://uboachan.net/mud/res/999999.html",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>404 File Not Found</body></html>"
+  }
+]

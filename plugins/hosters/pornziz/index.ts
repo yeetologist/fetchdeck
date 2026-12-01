@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?(?:pornziz\\.com/video/[a-z0-9\\-]+-\\d+\\.html|xnhub\\.com/(?:video/[a-z0-9\\-]+-\\d+\\.html|embed/\\d+))";
+  "^https?://(?:www\\.)?(?:pornziz\\.com/video/[a-z0-9\\-]+-\\d+\\.html|(?:xnhub|vidxporn)\\.com/(?:video/[a-z0-9\\-]+-\\d+\\.html|embed/\\d+))";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const SOURCE_RE = /<source src="(https?[^<>"]+)"/;
 
@@ -58,7 +58,7 @@ async function fetchVideo(ctx: HostContext, url: string) {
 export default defineHosterPlugin({
   manifest: {
     id: "pornziz",
-    name: "PornZiz / XnHub",
+    name: "PornZiz / XnHub / VidXPorn",
     version: "0.1.0",
     kind: "hoster",
     urlPatterns: [URL_PATTERN],
