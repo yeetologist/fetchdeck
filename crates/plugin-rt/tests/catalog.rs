@@ -9535,3 +9535,26 @@ async fn fullporner_resolve_and_offline() {
         .expect("fullporner offline");
     assert_eq!(offline.state, OnlineState::Offline);
 }
+
+#[tokio::test]
+async fn pisshamster_resolve_and_offline() {
+    let host = catalog_host(
+        &["pisshamster"],
+        &plugin_replay("hosters/pisshamster/replay.json"),
+    )
+    .await;
+    let vid = host
+        .resolve_download("https://pisshamster.com/99530-sample-clip/")
+        .await
+        .expect("pisshamster resolve");
+    assert_eq!(
+        vid.url,
+        "https://media.example.invalid/a/output_abc_high.mp4?verify=1-AAA%3D"
+    );
+    assert_eq!(vid.filename.as_deref(), Some("She's Sample & Clip.mp4"));
+    let offline = host
+        .check_online("https://pisshamster.com/1-uncategorized/")
+        .await
+        .expect("pisshamster offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}

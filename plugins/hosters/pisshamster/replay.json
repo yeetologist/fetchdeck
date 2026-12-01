@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://pisshamster.com/99530-sample-clip/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<html><head><title>She&#039;s Sample &amp; Clip - Pisshamster.com</title></head><body><div class=\"responsive-player video-player\"><video controls><source\nsrc=\"https://media.example.invalid/a/output_abc_high.mp4?verify=1-AAA%3D\"\ntype=\"video/mp4\"\ntitle=\"high\"><source\nsrc=\"https://media.example.invalid/a/output_abc_low.mp4?verify=1-BBB%3D\"\ntype=\"video/mp4\"\ntitle=\"low\"></video></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://pisshamster.com/1-uncategorized/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<html><head><title>Uncategorized - Pisshamster.com</title></head><body><div class=\"videos-list\"></div></body></html>"
+  }
+]
