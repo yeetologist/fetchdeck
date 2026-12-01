@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://pastebin.com/raw/Ab12Cd34",
+    "status": 200,
+    "headers": {
+      "content-type": "text/plain; charset=utf-8"
+    },
+    "text": "Sample links\r\nhttps://files.example.invalid/f/one\r\nhttps://mega.nz/file/AAAA#bbbb.\r\n"
+  },
+  {
+    "method": "GET",
+    "url": "https://pastebin.com/raw/Gone0000",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Pastebin.com - Not Found (#404)</title></head><body><h1>Not Found (#404)</h1></body></html>"
+  }
+]

@@ -9882,3 +9882,106 @@ async fn pornziz_resolve_and_offline() {
         .expect("pornziz offline");
     assert_eq!(offline.state, OnlineState::Offline);
 }
+
+#[tokio::test]
+async fn pastebin_decrypt_and_offline() {
+    let host = catalog_host(
+        &["pastebin"],
+        &plugin_replay("decrypters/pastebin/replay.json"),
+    )
+    .await;
+    let res = host
+        .decrypt_links("https://pastebin.com/Ab12Cd34")
+        .await
+        .expect("pastebin decrypt");
+    let urls: Vec<&str> = res.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://files.example.invalid/f/one",
+            "https://mega.nz/file/AAAA#bbbb"
+        ]
+    );
+    assert!(
+        host.decrypt_links("https://pastebin.com/raw/Gone0000")
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn paste2_decrypt_and_offline() {
+    let host = catalog_host(&["paste2"], &plugin_replay("decrypters/paste2/replay.json")).await;
+    let res = host
+        .decrypt_links("https://paste2.org/NK9UavK6")
+        .await
+        .expect("paste2 decrypt");
+    let urls: Vec<&str> = res.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://files.example.invalid/f/one",
+            "https://files.example.invalid/f/two?a=1&b=2"
+        ]
+    );
+    assert!(
+        host.decrypt_links("https://paste2.org/gone1234")
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn pastehill_decrypt_and_offline() {
+    let host = catalog_host(
+        &["pastehill"],
+        &plugin_replay("decrypters/pastehill/replay.json"),
+    )
+    .await;
+    let res = host
+        .decrypt_links("https://pastehill.com/abc123xyz")
+        .await
+        .expect("pastehill decrypt");
+    assert_eq!(res.package_name.as_deref(), Some("Sample Paste"));
+    let urls: Vec<&str> = res.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://files.example.invalid/f/one",
+            "https://mega.nz/file/AAAA#bbbb"
+        ]
+    );
+    assert!(
+        host.decrypt_links("https://pastehill.com/gone99")
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn otaku_attitude_decrypt_and_offline() {
+    let host = catalog_host(
+        &["otaku-attitude"],
+        &plugin_replay("decrypters/otaku-attitude/replay.json"),
+    )
+    .await;
+    let res = host
+        .decrypt_links("https://otaku-attitude.net/fiche-anime-483-a-channel.html")
+        .await
+        .expect("otaku-attitude decrypt");
+    assert_eq!(res.package_name.as_deref(), Some("A-Channel"));
+    let urls: Vec<&str> = res.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://otaku-attitude.net/launch-download-1-483-ddl-1.html",
+            "https://otaku-attitude.net/launch-download-1-483-ddl-3.html"
+        ]
+    );
+    assert_eq!(res.links[0].size_bytes, Some(257 * 1024 * 1024));
+    assert!(
+        host.decrypt_links("https://otaku-attitude.net/fiche-anime-1-gone.html")
+            .await
+            .is_err()
+    );
+}

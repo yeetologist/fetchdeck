@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://otaku-attitude.net/fiche-anime-483-a-channel.html",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><h1 itemprop=\"name\">A-Channel <a href=\"#\">fav</a></h1><span class=\"fiche_id\">483</span><table><tr class=\"download cell_impaire\" id=\"1\" ><td class=\"cell\"><strong>12</strong></td><td class=\"cell\">H264</td><td class=\"cell\">1280×720px</td><td class=\"cell\">24:00</td><td class=\"cell\">257 Mo</td><td class=\"cell\">27.05.2012</td><td class=\"cell\">2 173 fois</td></tr>\n<tr class=\"download\" id=\"3\" ><td class=\"cell\"><strong>11</strong></td><td class=\"cell\">H264</td><td class=\"cell\">1280×720px</td><td class=\"cell\">24:15</td><td class=\"cell\">260 Mo</td><td class=\"cell\">27.05.2012</td><td class=\"cell\">2 334 fois</td></tr>\n<tr class=\"download cell_impaire bonus\" id=\"9\" ><td class=\"cell cell_bonus\">subs.zip</td></tr></table></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://otaku-attitude.net/fiche-anime-1-gone.html",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>Page introuvable</body></html>"
+  }
+]

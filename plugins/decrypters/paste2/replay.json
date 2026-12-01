@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://paste2.org/NK9UavK6",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Paste2.org - Viewing Paste NK9UavK6</title></head><body><div id=\"container\"><ol class='highlight code'>\n\t<li id='line-0'><div><span></span>https://files.example.invalid/f/one</div></li>\n\t<li id='line-1'><div>https://files.example.invalid/f/two?a=1&amp;b=2</div></li>\n</ol></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://paste2.org/gone1234",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Paste2.org - Page Not Found</title></head><body></body></html>"
+  }
+]

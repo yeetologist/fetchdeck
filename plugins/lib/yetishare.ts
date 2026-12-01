@@ -28,6 +28,7 @@ export interface YetiShareSite extends SiteEntry {
 
 export const YETISHARE_SITES: readonly YetiShareSite[] = [
   { host: "1cloudfile.com" },
+  { host: "1filesharing.com" },
   { host: "anonzip.com" },
   { host: "asdocs.net", aliases: ["asdfiles.com"] },
   { host: "bippupload.com" },

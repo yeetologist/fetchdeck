@@ -1,0 +1,30 @@
+[
+  {
+    "method": "GET",
+    "url": "https://pastehill.com/abc123xyz",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><meta name=\"csrf-token\" content=\"SAMPLETOKEN\"><meta name=\"twitter:title\" content=\"Sample Paste\"></head><body><div id=\"paste\"></div></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://pastehill.com/get-paste",
+    "bodyContains": ["slug=abc123xyz", "_token=SAMPLETOKEN"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":\"success\",\"content\":\"TWlycm9yIGxpc3Q6Cmh0dHBzOi8vZmlsZXMuZXhhbXBsZS5pbnZhbGlkL2Yvb25lCmh0dHBzOi8vbWVnYS5uei9maWxlL0FBQUEjYmJiYg==\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://pastehill.com/gone99",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>404</body></html>"
+  }
+]
