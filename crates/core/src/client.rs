@@ -1817,7 +1817,8 @@ impl LocalCore {
     }
 
     /// Own hoster accounts, then covering multihost accounts, then the hoster plugin free;
-    /// with no hoster plugin, covering multihost accounts, then `yt-dlp`, else the URL as-is.
+    /// with no hoster plugin, covering multihost accounts, then `yt-dlp` for web pages (an error
+    /// without it), else the URL as-is.
     async fn resolve(
         &self,
         item: &DownloadItemRecord,
@@ -1854,13 +1855,19 @@ impl LocalCore {
                 ));
             }
         }
-        if ytdlp::available()
-            && self
-                .engine
-                .probe(&item.url, &[])
-                .await
-                .is_ok_and(|p| is_html(p.content_type.as_deref()))
+        // A web page nothing handles would otherwise be saved as the page itself.
+        if self
+            .engine
+            .probe(&item.url, &[])
+            .await
+            .is_ok_and(|p| is_html(p.content_type.as_deref()))
         {
+            if !ytdlp::available() {
+                return Err(format!(
+                    "unsupported link: {} is a web page no plugin handles (install yt-dlp to try it)",
+                    item.url
+                ));
+            }
             let r = ytdlp::resolve_download(&item.url)
                 .await
                 .map_err(|e| e.to_string())?;

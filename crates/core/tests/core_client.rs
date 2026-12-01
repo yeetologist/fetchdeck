@@ -71,8 +71,13 @@ async fn file_server(files: HashMap<String, Vec<u8>>) -> String {
                 } else {
                     String::new()
                 };
+                let kind = if path.starts_with("/page/") {
+                    "text/html"
+                } else {
+                    "application/octet-stream"
+                };
                 let header = format!(
-                    "HTTP/1.1 {status}\r\naccept-ranges: bytes\r\ncontent-type: application/octet-stream\r\ncontent-length: {}\r\nconnection: close\r\n{content_range}\r\n",
+                    "HTTP/1.1 {status}\r\naccept-ranges: bytes\r\ncontent-type: {kind}\r\ncontent-length: {}\r\nconnection: close\r\n{content_range}\r\n",
                     end + 1 - start
                 );
                 if socket.write_all(header.as_bytes()).await.is_err() || head {
@@ -260,6 +265,36 @@ async fn pause_survives_restart_and_crash_states_recover() {
     })
     .await;
     assert_eq!(std::fs::read(dir.join("out/big.bin")).expect("file"), data);
+}
+
+#[tokio::test]
+async fn unhandled_web_page_fails_instead_of_saving_the_page() {
+    let base = file_server(HashMap::from([(
+        "/page/watch".to_owned(),
+        b"<html>video page</html>".to_vec(),
+    )]))
+    .await;
+    let dir = temp_dir("webpage");
+    let core = open_core(&dir.join("q.db"), &dir.join("out"), None).await;
+    let mut events = core.subscribe();
+    core.add_links(&format!("{base}/page/watch"))
+        .await
+        .expect("add");
+    core.confirm_all().await.expect("confirm");
+    core.start_all().await.expect("start");
+    // With yt-dlp on PATH its generic extractor rejects the page; without it core refuses.
+    wait_for(&mut events, |e| {
+        matches!(
+            e,
+            CoreEvent::ItemState {
+                status: DownloadStatus::Failed,
+                ..
+            }
+        )
+    })
+    .await;
+    let saved = std::fs::read_dir(dir.join("out")).map_or(0, Iterator::count);
+    assert_eq!(saved, 0, "the page itself must not be saved");
 }
 
 #[tokio::test]

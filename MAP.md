@@ -7,7 +7,6 @@ A new wave adds its section and unit table here; move it to the archive once the
 ## Open Work (candidates, wait for the user's direction)
 
 **Engine / plugin runtime**
-- An unhandled web page (or a failed first probe) falls through to a raw download saved as `download.bin`; it should fail with an "unsupported link" error instead (`CoreClient::resolve`).
 - Binary `http.fetch` (image CAPTCHAs: XFS image variant, FastShare, Nitroflare legacy, uloz.to, …), POST-body downloads (Upfiles, ZMags, Smash refresh) and a no-follow fetch option (`getshared`).
 - Host crypto helper (MD5 / SHA-1 / PBKDF2 / RSA): unblocks MEGA login + MAC check, sendspace, webshare.
 - CAPTCHA on login through the broker (filefactory); broken-plugin retry on every hot-reload poll; file-picker extension filter.
