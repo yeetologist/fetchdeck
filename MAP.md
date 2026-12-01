@@ -1,6 +1,6 @@
 # FetchDeck Map
 
-**Repository:** `https://github.com/yeetologist/fetchdeck` (GPLv3). Waves 1–13 are done; every unit row (`unit-01`..`unit-140`, `upd-*`, `acc-*`, `mh-*`, `f-*`, `cs-*`, `ha-*`, `ui-*`) and the per-wave notes are in [docs/archive/MAP-history.md](docs/archive/MAP-history.md). ADRs: [DECISIONS.md](DECISIONS.md).
+**Repository:** `https://github.com/yeetologist/fetchdeck` (GPLv3). Waves 1–14 are done (Wave 14 on `wave-14-ytdlp-port`, ready to merge into `main`); every unit row (`unit-01`..`unit-140`, `upd-*`, `acc-*`, `mh-*`, `f-*`, `cs-*`, `ha-*`, `ui-*`) and the per-wave notes are in [docs/archive/MAP-history.md](docs/archive/MAP-history.md). ADRs: [DECISIONS.md](DECISIONS.md).
 
 A new wave adds its section and unit table here; move it to the archive once the wave is merged.
 
