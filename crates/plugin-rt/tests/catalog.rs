@@ -10184,3 +10184,41 @@ async fn vipergirls_decrypt_and_offline() {
             .is_err()
     );
 }
+
+#[tokio::test]
+async fn webarchive_decrypt_and_offline() {
+    let host = catalog_host(
+        &["webarchive"],
+        &plugin_replay("decrypters/webarchive/replay.json"),
+    )
+    .await;
+    let res = host
+        .decrypt_links(
+            "https://web.archive.org/web/20110101003724/http://example.com/files/manual.pdf",
+        )
+        .await
+        .expect("webarchive direct");
+    assert_eq!(
+        res.links[0].url,
+        "https://web.archive.org/web/20110101003724if_/http://example.com/files/manual.pdf"
+    );
+    let res = host
+        .decrypt_links("https://web.archive.org/web/20110101003724/http://example.com/")
+        .await
+        .expect("webarchive page");
+    let urls: Vec<&str> = res.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://web.archive.org/web/20110101003724if_/http://example.com/dl/tool.zip",
+            "https://web.archive.org/web/20110101003724if_/http://example.com/doc/a.pdf"
+        ]
+    );
+    assert!(
+        host.decrypt_links(
+            "https://web.archive.org/web/20110101003724/http://example.com/gone.zip"
+        )
+        .await
+        .is_err()
+    );
+}

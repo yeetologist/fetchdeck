@@ -1,0 +1,38 @@
+[
+  {
+    "method": "HEAD",
+    "url": "https://web.archive.org/web/20110101003724if_/http://example.com/files/manual.pdf",
+    "status": 200,
+    "headers": {
+      "content-type": "application/pdf"
+    },
+    "text": ""
+  },
+  {
+    "method": "HEAD",
+    "url": "https://web.archive.org/web/20110101003724if_/http://example.com/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": ""
+  },
+  {
+    "method": "GET",
+    "url": "https://web.archive.org/web/20110101003724if_/http://example.com/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body><a href=\"https://web.archive.org/web/20110101003724/http://example.com/about.html\">About</a><a href=\"https://web.archive.org/web/20110101003724/http://example.com/dl/tool.zip\">Tool</a><img src=\"https://web.archive.org/web/20110101003724im_/http://example.com/logo.gif\"><a href=\"https://web.archive.org/web/20110101003724/http://example.com/dl/tool.zip\">dup</a><a href=\"https://web.archive.org/web/20110101003724/http://example.com/doc/a.pdf?x=1\">A</a></body></html>"
+  },
+  {
+    "method": "HEAD",
+    "url": "https://web.archive.org/web/20110101003724if_/http://example.com/gone.zip",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": ""
+  }
+]

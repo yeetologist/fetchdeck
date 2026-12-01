@@ -31,7 +31,7 @@ export interface XfsSiteOverride {
 /** Per-domain overrides for XFileSharingPro hosts that deviate from defaults. */
 export const XFS_SITE_OVERRIDES: Readonly<Record<string, XfsSiteOverride>> = {};
 
-/** 95 census-ok XFileSharingPro domains (with movedTo domains promoted and old hosts kept as aliases). */
+/** 98 census-ok XFileSharingPro domains (with movedTo domains promoted and old hosts kept as aliases). */
 export const XFS_SITES: readonly XfsSite[] = [
   { host: "1vid.xyz" },
   { host: "abstream.to" },
@@ -249,6 +249,9 @@ export const XFS_SITES: readonly XfsSite[] = [
   },
   { host: "vidzy.org" },
   { host: "vtube.network", aliases: ["vtube.to", "vtbe.to"] },
+  { host: "wetafiles.com" },
+  { host: "wipfiles.net" },
+  { host: "world-files.com" },
   { host: "xfilesharing.com" },
   { host: "ximagesharing.com" },
   { host: "xubster.com" },
