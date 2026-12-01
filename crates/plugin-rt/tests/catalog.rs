@@ -10050,3 +10050,44 @@ async fn redgifs_profile_decrypt_and_offline() {
             .is_err()
     );
 }
+
+#[tokio::test]
+async fn simple_gallery_decrypt_and_offline() {
+    let host = catalog_host(
+        &["simple-gallery"],
+        &plugin_replay("decrypters/simple-gallery/replay.json"),
+    )
+    .await;
+    let res = host
+        .decrypt_links("https://babesource.com/galleries/sample-model-site-100001.html")
+        .await
+        .expect("babesource decrypt");
+    assert_eq!(
+        res.package_name.as_deref(),
+        Some("Sample Model - Site | BabeSource.com")
+    );
+    assert_eq!(res.links.len(), 10);
+    assert_eq!(
+        res.links[0].url,
+        "https://babesource.com/media/galleries/abc123/001.jpg"
+    );
+    assert_eq!(res.links[9].filename.as_deref(), Some("image_10.jpg"));
+    let res = host
+        .decrypt_links("https://xxxporn.pics/sex/sample-gallery")
+        .await
+        .expect("xxxporn.pics decrypt");
+    let urls: Vec<&str> = res.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://xxxporn.pics/pics/s/one.jpg",
+            "https://media.example.invalid/pics/s/two.jpg"
+        ]
+    );
+    assert_eq!(res.links[0].filename.as_deref(), Some("image_1.jpg"));
+    assert!(
+        host.decrypt_links("https://babesource.com/galleries/gone-100002.html")
+            .await
+            .is_err()
+    );
+}

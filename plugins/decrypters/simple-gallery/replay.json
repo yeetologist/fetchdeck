@@ -1,0 +1,29 @@
+[
+  {
+    "method": "GET",
+    "url": "https://babesource.com/galleries/sample-model-site-100001.html",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Sample Model - Site | BabeSource.com</title></head><body><a href=\"https://babesource.com/media/galleries/abc123/001.jpg\"><img src=\"/t/0.jpg\"></a><a href=\"https://babesource.com/media/galleries/abc123/002.jpg\"><img src=\"/t/1.jpg\"></a><a href=\"https://babesource.com/media/galleries/abc123/003.jpg\"><img src=\"/t/2.jpg\"></a><a href=\"https://babesource.com/media/galleries/abc123/004.jpg\"><img src=\"/t/3.jpg\"></a><a href=\"https://babesource.com/media/galleries/abc123/005.jpg\"><img src=\"/t/4.jpg\"></a><a href=\"https://babesource.com/media/galleries/abc123/006.jpg\"><img src=\"/t/5.jpg\"></a><a href=\"https://babesource.com/media/galleries/abc123/007.jpg\"><img src=\"/t/6.jpg\"></a><a href=\"https://babesource.com/media/galleries/abc123/008.jpg\"><img src=\"/t/7.jpg\"></a><a href=\"https://babesource.com/media/galleries/abc123/009.jpg\"><img src=\"/t/8.jpg\"></a><a href=\"https://babesource.com/media/galleries/abc123/010.jpg\"><img src=\"/t/9.jpg\"></a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://xxxporn.pics/sex/sample-gallery",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Sample Gallery xxx porn pics</title></head><body><a href=\"/pics/s/one.jpg\">1</a><a href=\"https://media.example.invalid/pics/s/two.jpg/\">2</a><a href=\"/pics/s/one.jpg\">dup</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://babesource.com/galleries/gone-100002.html",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Not found</title></head><body></body></html>"
+  }
+]
