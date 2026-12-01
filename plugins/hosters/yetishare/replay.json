@@ -63,5 +63,15 @@
       "content-type": "text/html; charset=utf-8"
     },
     "text": "<!doctype html><html><head><title>Upgrade</title></head><body><p>Upgrade to download this file.</p></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://iceyfile.com/MISSING1~i",
+    "status": 200,
+    "finalUrl": "https://iceyfile.com/error?e=File+not+found.",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><head><title>Error - IceyFile</title></head><body><div>File not found.</div></body></html>"
   }
 ]

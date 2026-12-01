@@ -1,0 +1,49 @@
+[
+  {
+    "method": "GET",
+    "url": "https://freedl.ink/aaaaaaaaaaaa",
+    "status": 200,
+    "finalUrl": "https://frdl.hk/aaaaaaaaaaaa",
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<!doctype html><html><head><title>Download sample-pack.zip - FreeDL</title></head><body><h2>sample-pack.zip (8.00 MB)</h2><form method=\"POST\" action=\"\"><input type=\"hidden\" name=\"op\" value=\"download1\"/><input type=\"hidden\" name=\"id\" value=\"aaaaaaaaaaaa\"/><input type=\"hidden\" name=\"fname\" value=\"sample-pack.zip\"/><button type=\"submit\" name=\"method_free\" value=\"Free Download\">Free Download</button></form></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://frdl.hk/aaaaaaaaaaaa",
+    "bodyContains": ["op=download1", "download_free=1", "method_free=Free%20Download"],
+    "status": 200,
+    "finalUrl": "https://frdl.hk/aaaaaaaaaaaa",
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<!doctype html><html><head><title>sample-pack.zip</title></head><body><script>var sec = 1;</script><form name=\"FREE1\" method=\"POST\" action=\"https://frdl.hk/aaaaaaaaaaaa\"><input type=\"hidden\" name=\"op\" value=\"download2\"/><input type=\"hidden\" name=\"id\" value=\"aaaaaaaaaaaa\"/><input type=\"hidden\" name=\"rand\" value=\"frdlrand1\"/><input type=\"hidden\" name=\"adblock_detected\" value=\"\"/><div class=\"g-recaptcha\" data-sitekey=\"6LcSampleFrdlKey01\"></div></form></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://frdl.hk/aaaaaaaaaaaa",
+    "bodyContains": [
+      "op=download2",
+      "adblock_detected=0",
+      "download_free=1",
+      "g-recaptcha-response=SOLVED_FRDL_RC"
+    ],
+    "status": 200,
+    "finalUrl": "https://frdl.hk/aaaaaaaaaaaa",
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<!doctype html><html><head><title>sample-pack.zip</title></head><body><a class=\"download-btn\" href=\"https://cdn.example.invalid/d/aaaaaaaaaaaa/sample-pack.zip\">Download</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://frdl.my/missing00001",
+    "status": 404,
+    "finalUrl": "https://frdl.my/missing00001",
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<!doctype html><html><head><title>Download</title></head><body><h1>File Not Found</h1></body></html>"
+  }
+]

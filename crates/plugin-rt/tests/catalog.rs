@@ -10792,6 +10792,35 @@ async fn wallhaven_resolve_and_offline() {
         .check_online("https://wallhaven.cc/w/missing0")
         .await
         .expect("wallhaven offline");
+async fn easyupload_us_online_resolve_and_offline() {
+    let host = catalog_host(
+        &["easyupload-us"],
+        &plugin_replay("hosters/easyupload-us/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://easyupload.us/SampleFid001/file")
+        .await
+        .expect("easyupload-us check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-upload.tar.gz"));
+    assert_eq!(online.size_bytes, Some(3_145_728));
+
+    let resolved = host
+        .resolve_download("https://easyupload.us/SampleFid001/preview")
+        .await
+        .expect("easyupload-us resolve");
+    assert_eq!(
+        resolved.url,
+        "https://cdn.example.invalid/dl/SampleFid001/sample-upload.tar.gz"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample-upload.tar.gz"));
+
+    let offline = host
+        .check_online("https://easyupload.us/MissingFid01/file")
+        .await
+        .expect("easyupload-us offline");
     assert_eq!(offline.state, OnlineState::Offline);
 }
 
@@ -10830,6 +10859,89 @@ async fn modthesims_resolve_and_offline() {
         .check_online("https://modthesims.info/getfile.php?file=9999999")
         .await
         .expect("modthesims offline");
+async fn flyfile_online_resolve_and_offline() {
+    let host = catalog_host(&["flyfile"], &plugin_replay("hosters/flyfile/replay.json")).await;
+    let seen = Arc::new(Mutex::new(None::<(String, CaptchaChallenge)>));
+    let seen_cb = Arc::clone(&seen);
+    host.set_captcha_solver(Arc::new(move |plugin_id, challenge| {
+        let seen_cb = Arc::clone(&seen_cb);
+        Box::pin(async move {
+            *seen_cb.lock().expect("lock seen") = Some((plugin_id, challenge));
+            Ok("SOLVED_FLYFILE_TS".to_owned())
+        })
+    }));
+
+    let online = host
+        .check_online("https://flyfile.app/v/AbCdEf1234")
+        .await
+        .expect("flyfile check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-video.mp4"));
+    assert_eq!(online.size_bytes, Some(5_242_880));
+
+    let resolved = host
+        .resolve_download("https://flyfile.app/v/AbCdEf1234")
+        .await
+        .expect("flyfile resolve");
+    assert_eq!(resolved.url, "https://dl1.example.invalid/download/dlTok999");
+    assert_eq!(resolved.filename.as_deref(), Some("sample-video.mp4"));
+    let captured = seen
+        .lock()
+        .expect("lock seen")
+        .take()
+        .expect("turnstile solved");
+    assert_eq!(captured.0, "flyfile");
+    assert!(matches!(
+        captured.1,
+        CaptchaChallenge::Token { ref provider, ref site_key, .. }
+            if provider == "turnstile" && site_key == "0x4AAAAAADQoQ3fUclo7VmxF"
+    ));
+
+    let offline = host
+        .check_online("https://flyfile.app/v/Missing000")
+        .await
+        .expect("flyfile offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn freedl_online_resolve_and_offline() {
+    let host = catalog_host(&["freedl"], &plugin_replay("hosters/freedl/replay.json")).await;
+    let seen = Arc::new(Mutex::new(None::<(String, CaptchaChallenge)>));
+    let seen_cb = Arc::clone(&seen);
+    host.set_captcha_solver(Arc::new(move |plugin_id, challenge| {
+        let seen_cb = Arc::clone(&seen_cb);
+        Box::pin(async move {
+            *seen_cb.lock().expect("lock seen") = Some((plugin_id, challenge));
+            Ok("SOLVED_FRDL_RC".to_owned())
+        })
+    }));
+
+    let resolved = host
+        .resolve_download("https://freedl.ink/aaaaaaaaaaaa")
+        .await
+        .expect("freedl resolve");
+    assert_eq!(
+        resolved.url,
+        "https://cdn.example.invalid/d/aaaaaaaaaaaa/sample-pack.zip"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample-pack.zip"));
+    let captured = seen
+        .lock()
+        .expect("lock seen")
+        .take()
+        .expect("recaptcha solved");
+    assert_eq!(captured.0, "freedl");
+    assert!(matches!(
+        captured.1,
+        CaptchaChallenge::Token { ref provider, ref site_key, .. }
+            if provider == "recaptcha" && site_key == "6LcSampleFrdlKey01"
+    ));
+
+    let offline = host
+        .check_online("https://frdl.my/missing00001")
+        .await
+        .expect("freedl offline");
     assert_eq!(offline.state, OnlineState::Offline);
 }
 
@@ -11069,4 +11181,32 @@ async fn sexhd_decrypt_and_offline() {
             .await
             .is_err()
     );
+}
+async fn w13_b01_xfs_and_yetishare_offline() {
+    let xfs = catalog_host(
+        &["xfilesharing", "xfilesharing-folder"],
+        &plugin_replay("hosters/xfilesharing/replay.json"),
+    )
+    .await;
+
+    for url in [
+        "https://dupload.net/missing00001",
+        "https://fileaxa.com/missing00001",
+        "https://hd-vk.com/missing00001",
+        "https://hxfile.co/missing00001",
+    ] {
+        let offline = xfs.check_online(url).await.expect("xfs offline");
+        assert_eq!(offline.state, OnlineState::Offline, "{url}");
+    }
+
+    let ys = catalog_host(
+        &["yetishare", "yetishare-folder"],
+        &plugin_replay("hosters/yetishare/replay.json"),
+    )
+    .await;
+    let offline = ys
+        .check_online("https://iceyfile.com/MISSING1")
+        .await
+        .expect("iceyfile offline");
+    assert_eq!(offline.state, OnlineState::Offline);
 }

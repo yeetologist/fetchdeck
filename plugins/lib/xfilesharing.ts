@@ -93,6 +93,7 @@ export const XFS_SITES: readonly XfsSite[] = [
   { host: "downloadwella.com" },
   // shortcut: Cloudflare Turnstile on the free form is not solved, upgrade when the family handles .cf-turnstile
   { host: "downup.me", aliases: ["downup.space", "dwp.la"] },
+  { host: "dupload.net", aliases: ["dupload.org", "dupload.com"] },
   { host: "easybytez.org" },
   { host: "elitefile.net", aliases: ["elfile.net"] },
   { host: "ex-load.com" },
@@ -103,6 +104,7 @@ export const XFS_SITES: readonly XfsSite[] = [
   { host: "fastream.to" },
   { host: "file-upload.org", aliases: ["file-up.org"] },
   { host: "file.al", aliases: ["1f.al"] },
+  { host: "fileaxa.com" },
   { host: "fileblade.com" },
   { host: "filedot.sc", aliases: ["filedot.st", "filedot.to", "filedot.xyz", "filedot.top"] },
   { host: "filefox.cc" },
@@ -116,8 +118,10 @@ export const XFS_SITES: readonly XfsSite[] = [
   { host: "firefiles.org" },
   { host: "forafile.com" },
   { host: "fsvid.lol" },
+  { host: "hd-vk.com" },
   { host: "hot4share.com" },
   { host: "hotlink.cc", aliases: ["redirect.codes"] },
+  { host: "hxfile.co" },
   {
     host: "imagetwist.com",
     aliases: ["croea.com", "imageshimage.com", "imagexport.com", "imagenpic.com"],
@@ -553,6 +557,7 @@ function extractDirectDownloadUrl(
     "a#direct_link[href]",
     "a.download-btn[href]",
     ".download-btn a[href]",
+    "a.btn-dow[href]",
   ]) {
     const href = ctx.html.select(resp.text, selector)[0]?.attrs.href?.trim();
     if (href && !href.startsWith("#") && !/^javascript:/i.test(href)) {

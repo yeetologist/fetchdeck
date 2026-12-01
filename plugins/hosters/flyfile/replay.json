@@ -1,0 +1,48 @@
+[
+  {
+    "method": "GET",
+    "url": "https://api.flyfile.app/api/public/file/AbCdEf1234",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"token\":\"AbCdEf1234\",\"name\":\"sample-video.mp4\",\"size\":5242880,\"status\":\"READY\",\"videoSettings\":{\"disableDownload\":false}}"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.flyfile.app/api/download/nonce",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"nonce\":\"sampleNonce001\"}"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.flyfile.app/api/download/assign/AbCdEf1234",
+    "bodyContains": ["\"nonce\":\"sampleNonce001\"", "\"turnstileToken\":\"SOLVED_FLYFILE_TS\""],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"url\":\"https://dl1.example.invalid\",\"token\":\"dlTok999\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://dl1.example.invalid/prepare/dlTok999",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"ok\":true}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.flyfile.app/api/public/file/Missing000",
+    "status": 404,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"message\":\"Invalid or expired link\"}"
+  }
+]

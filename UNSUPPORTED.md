@@ -10,7 +10,7 @@ Java plugins with no FetchDeck plugin and no triage entry in `MAP.md`. That cove
 
 None left: Wave 12 (`unit-54`..`unit-119` in `MAP.md`) ported or triaged every row.
 
-## Wave 13 candidates (recovered) (193)
+## Wave 13 candidates (recovered) (181)
 
 Recovered from `census: challenge` false positives (HTTP 200 pages carrying Cloudflare's passive `challenge-platform` beacon), `svn_trunk` API-backed plugins, and prior bot-wall skips that now answer cleanly. Sorted by Tranco rank.
 
@@ -106,25 +106,13 @@ Recovered from `census: challenge` false positives (HTTP 200 pages carrying Clou
 | `ContasturboCom.java` | hoster | contasturbo.com |  | from skipped (mh-02-batch-2); home: http-200; api: https://contasturbo.com/api/ext/linkRequest (http-200) |
 | `DailyleechCom.java` | hoster | dailyleech.com |  | from skipped (mh-03-batch-3); home: http-200; api: https://dailyleech.com/v2/jdownloader (http-200) |
 | `DoubleJNetAu.java` | hoster | doublej.net.au |  | from skipped (unit-49-standalone-batch-18); home: http-200; api: https://program.abcradio.net.au/api/v1/programitems (http-200, ua: Opera/9.80 (Windows NT 6.1; Win64; x64) Presto/2.12.388 Version/12.17) |
-| `DuploadNet.java` | hoster | dupload.net, dupload.org, dupload.com |  | from challenge; home: http-200 |
-| `EasyuploadUs.java` | hoster | easyupload.us |  | from challenge; home: http-200 |
 | `FbjavNet.java` | decrypter | fbjav.net |  | from skipped (unit-81-adult-batch-8); home: http-200; was bot-wall skip |
-| `FileaxaCom.java` | hoster | fileaxa.com |  | from challenge; home: http-200 |
 | `FileBitPl.java` | hoster | filebit.pl |  | from skipped (mh-04-batch-4); home: http-200; api: https://filebit.pl/api/index.php (http-200, ua: JDownloader) |
-| `FlyfileApp.java` | hoster | flyfile.app |  | from challenge; home: http-200; api: https://api.flyfile.app/api (http-404) |
 | `FourShareVn.java` | hoster | 4share.vn |  | from skipped (unit-47-standalone-batch-16); home: http-200; api: https://api.4share.vn/api/v1 (http-200) |
 | `FreediscussionsCom.java` | hoster | freediscussions.com |  | from skipped (unit-79-never-batch-9); home: http-200; api: https://janus.freediscussions.com/graphql (http-400) |
-| `FreedlInk.java` | hoster | freedl.ink, frdl.to, frdl.io (+2) |  | from challenge; home: http-200 |
-| `GrooveSharingCom.java` | hoster | groovesharing.com, groovestreams.com, 01files.me |  | from challenge; home: http-200 |
-| `HdVkCom.java` | hoster | hd-vk.com |  | from challenge; home: http-200 |
-| `HerouploadCom.java` | hoster | heroupload.com, heroupload.us |  | from challenge; home: http-200 |
-| `HexloadCom.java` | hoster | hexload.com, hexupload.net, hexupload.com |  | from challenge; home: http-200 |
-| `HighpornNet.java` | decrypter | tanix.net |  | from challenge; home: http-200 |
 | `HighWayMe2.java` | hoster | high-way.me |  | from skipped (unit-82-never-batch-10); home: http-200; api: https://high-way.me/apiV2.php (http-200) |
-| `HxfileCo.java` | hoster | hxfile.co |  | from challenge; home: http-200 |
 | `IcerBoxCom.java` | decrypter | icerbox.com |  | from skipped (unit-50-standalone-batch-19); home: http-200; api: https://icerbox.com/api/v1/folder (http-422) |
 | `IcerBoxCom.java` | hoster | icerbox.com |  | from skipped (unit-50-standalone-batch-19); home: http-200; api: https://icerbox.com/api/v1 (http-404) |
-| `IceyfileCom.java` | hoster | iceyfile.com, iceyfile.net |  | from challenge; home: http-200 |
 | `ImcontentMe.java` | decrypter | player.imcontent.me |  | from skipped (unit-84-adult-batch-9); home: http-200; api: https://player.imcontent.me/v2/getVideo (http-200) |
 | `ImdbComCrawler.java` | decrypter | imdb.com |  | from skipped (unit-85-never-batch-11); home: http-202; was bot-wall skip |
 | `ImgcubbyCom.java` | hoster | imgcubby.com |  | from challenge; home: http-200 |
@@ -210,7 +198,7 @@ Recovered from `census: challenge` false positives (HTTP 200 pages carrying Clou
 | `XxxTube.java` | hoster | x-x-x.tube |  | from challenge; home: http-200 |
 | `ZerofsLink.java` | hoster | zerofs.link |  | from challenge; home: http-200 |
 
-## Skipped, with a reason (890)
+## Skipped, with a reason (894)
 
 Triaged and skipped. The reason is in the named `MAP.md` row (changed beyond the reference, discontinued, bot wall, account-only, DRM, multihoster contract gaps, …).
 
@@ -1106,6 +1094,10 @@ Triaged and skipped. The reason is in the named `MAP.md` row (changed beyond the
 | `DbreeOrg.java` | hoster | dbree.org, dbree.me |  | see MAP.md `unit-122-w13-b-00` |
 | `HogTv.java` | hoster | hog.tv, hog.mobi | 18786 | see MAP.md `unit-123-w13-a-01` |
 | `PicdropCom.java` | hoster | picdrop.com | 24333 | see MAP.md `unit-123-w13-a-01` |
+| `GrooveSharingCom.java` | hoster | groovesharing.com, groovestreams.com, 01files.me |  | see MAP.md `unit-124-w13-b-01` |
+| `HerouploadCom.java` | hoster | heroupload.com, heroupload.us |  | see MAP.md `unit-124-w13-b-01` |
+| `HexloadCom.java` | hoster | hexload.com, hexupload.net, hexupload.com |  | see MAP.md `unit-124-w13-b-01` |
+| `HighpornNet.java` | decrypter | tanix.net |  | see MAP.md `unit-124-w13-b-01` |
 
 ## Adult, deferred (0)
 
