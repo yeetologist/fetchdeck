@@ -10,7 +10,7 @@ Java plugins with no FetchDeck plugin and no triage entry in `MAP.md`. That cove
 
 None left: Wave 12 (`unit-54`..`unit-119` in `MAP.md`) ported or triaged every row.
 
-## Wave 13 candidates (recovered) (217)
+## Wave 13 candidates (recovered) (205)
 
 Recovered from `census: challenge` false positives (HTTP 200 pages carrying Cloudflare's passive `challenge-platform` beacon), `svn_trunk` API-backed plugins, and prior bot-wall skips that now answer cleanly. Sorted by Tranco rank.
 
@@ -107,28 +107,16 @@ Recovered from `census: challenge` false positives (HTTP 200 pages carrying Clou
 | `MetArtCom.java` | hoster | domai.com | 728171 | from skipped (unit-119-wave12-records); home: http-200; api: https://domai.com/api/user-data (http-200) |
 | `PlayhydraxCom.java` | hoster | playhydrax.com, abyss.to, abysscdn.com | 736284 | from challenge; home: http-200 |
 | `DncHllArCom.java` | decrypter | dancehallarena.com | 913834 | from challenge; home: http-200 |
-| `AbdlSt.java` | decrypter | abdl.st |  | from challenge; home: http-200; api: https://abdl.st/api/verify-turnstile (http-405) |
-| `AnonymfileCom.java` | hoster | anonfilesnew.com |  | from challenge; home: http-200 |
-| `ApkadminCom.java` | hoster | apkadmin.com |  | from challenge; home: http-200 |
 | `AppFrameIo.java` | decrypter | app.frame.io |  | from skipped; home: http-200; api: https://api.frame.io/v2/review_links (http-404) |
 | `AudioMackComHoster.java` | hoster | audiomack.com |  | from skipped (unit-61-never-batch-2); home: http-200; api: https://api.audiomack.com (http-200) |
 | `BaixarPremiumNet.java` | hoster | baixarpremium.net |  | from skipped (unit-48-standalone-batch-17); home: http-200; api: https://baixarpremium.net/api/index.php (http-200) |
-| `BaixarPremiumNetComprarpremiumCom.java` | hoster | comprarpremium.com |  | from challenge; home: http-200 |
-| `BeatexsCom.java` | hoster | beatexs.com |  | from challenge; home: http-200 |
-| `BestfileIo.java` | hoster | bestfile.io |  | from challenge; home: http-200 |
 | `BigfileCc.java` | decrypter | bigfile.cc |  | from skipped (unit-59-recheck-batch-4); home: http-200; was bot-wall skip |
-| `BigwarpIo.java` | hoster | bigwarp.pro, bigwarp.io, bigwarp.art (+1) |  | from challenge; home: http-200 |
 | `CboxeraCom.java` | hoster | cboxera.com |  | from skipped (mh-02-batch-2); home: http-200; api: https://api.cboxera.com (http-404, ua: JDownloader) |
 | `ChThnhInfo.java` | hoster | chauthanh.info |  | from skipped (unit-48-standalone-batch-17); home: http-200; was bot-wall skip |
 | `ChThnhInfoCrawler.java` | decrypter | chauthanh.info |  | from skipped (unit-48-standalone-batch-17); home: http-200; was bot-wall skip |
-| `CloubixCom.java` | hoster | cloubix.com |  | from challenge; home: http-200 |
 | `CloudMailRu.java` | hoster | cloud.mail.ru |  | from skipped (unit-48-standalone-batch-17); home: http-200; api: https://cloud.mail.ru/api/v2 (http-200) |
 | `ContasturboCom.java` | hoster | contasturbo.com |  | from skipped (mh-02-batch-2); home: http-200; api: https://contasturbo.com/api/ext/linkRequest (http-200) |
 | `DailyleechCom.java` | hoster | dailyleech.com |  | from skipped (mh-03-batch-3); home: http-200; api: https://dailyleech.com/v2/jdownloader (http-200) |
-| `DailyuploadsNet.java` | hoster | dailyuploads.net, dailyuploads.cc, dailyuploads.im (+2) |  | from challenge; home: http-200 |
-| `DaofileCom.java` | hoster | daofile.com, dsht.link |  | from challenge; home: http-200 |
-| `DatanodesTo.java` | hoster | datanodes.to |  | from challenge; home: http-200 |
-| `DbreeOrg.java` | hoster | dbree.org, dbree.me |  | from challenge; home: http-200 |
 | `DoubleJNetAu.java` | hoster | doublej.net.au |  | from skipped (unit-49-standalone-batch-18); home: http-200; api: https://program.abcradio.net.au/api/v1/programitems (http-200, ua: Opera/9.80 (Windows NT 6.1; Win64; x64) Presto/2.12.388 Version/12.17) |
 | `DuploadNet.java` | hoster | dupload.net, dupload.org, dupload.com |  | from challenge; home: http-200 |
 | `EasyuploadUs.java` | hoster | easyupload.us |  | from challenge; home: http-200 |
@@ -234,7 +222,7 @@ Recovered from `census: challenge` false positives (HTTP 200 pages carrying Clou
 | `XxxTube.java` | hoster | x-x-x.tube |  | from challenge; home: http-200 |
 | `ZerofsLink.java` | hoster | zerofs.link |  | from challenge; home: http-200 |
 
-## Skipped, with a reason (887)
+## Skipped, with a reason (888)
 
 Triaged and skipped. The reason is in the named `MAP.md` row (changed beyond the reference, discontinued, bot wall, account-only, DRM, multihoster contract gaps, …).
 
@@ -1127,6 +1115,7 @@ Triaged and skipped. The reason is in the named `MAP.md` row (changed beyond the
 | `LiveStreamCom.java` | decrypter | livestream.com | 5389 | see MAP.md `unit-121-w13-a-00` |
 | `LiveStreamCom.java` | hoster | livestream.com | 5389 | see MAP.md `unit-121-w13-a-00` |
 | `VidyardCom.java` | hoster | vidyard.com | 7455 | see MAP.md `unit-121-w13-a-00` |
+| `DbreeOrg.java` | hoster | dbree.org, dbree.me |  | see MAP.md `unit-122-w13-b-00` |
 
 ## Adult, deferred (0)
 

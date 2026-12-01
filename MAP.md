@@ -10,6 +10,7 @@ A new wave adds its section and unit table here; move it to the archive once the
 |---|---|---|
 | `unit-120-wave13-census` | `done (2026-12-01)` | Fixed `census.ts` 403/503 challenge gating, added `recheck-unsupported.ts`, recovered 233 rows (148 challenge false-positives, 1 challenge API-only, 63 skipped API-backed, 21 skipped bot-wall now ok) into `UNSUPPORTED.md`. |
 | `unit-121-w13-a-00` | `done (2026-12-01)` | Slice A Batch 0 (`replay-only`). Ported (10): `box`, `box-folder`, `mediafire-folder`, `furaffinity`, `furaffinity-crawler`, `gamebanana`, `topky`, `elitebabes`, `filesfm`, `filesfm-folder`. Skipped (6): `pixiv.net` (internal URLs/reCAPTCHA login), `rule34.xxx` (API key + 403 wall), `f95zone.to` (login-only dummy), `livestream.com` (hoster+decrypter, discontinued → vimeo), `vidyard.com` (yt-dlp). |
+| `unit-122-w13-b-00` | `done (2026-12-01)` | Slice B Batch 0 (`replay-only`). Ported (11): `abdl`, `anonfilesnew`, `comprarpremium`, `bestfile`, `bigwarp`, `datanodes`, + 5 XFS (`apkadmin.com`, `beatexs.com`, `cloubix.com`, `dailyuploads.net`, `daofile.com`). Skipped (1): `dbree.org` (redirected/changed + JS bot challenge). |
 
 ## Open Work (candidates, wait for the user's direction)
 

@@ -1,0 +1,37 @@
+[
+  {
+    "method": "GET",
+    "url": "https://abdl.st/video/sample-video-slug",
+    "status": 200,
+    "finalUrl": "https://abdl.st/video/sample-video-slug",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><head><title>Sample Video Title - ABDL.ST</title></head><body><h1>Sample Video Title</h1><div id=\"turnstile-section\"></div></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://abdl.st/api/verify-turnstile",
+    "bodyContains": [
+      "name=\"turnstile-token\"",
+      "SOLVED_ABDL_TS_TOKEN",
+      "name=\"video-slug\"",
+      "sample-video-slug"
+    ],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":true,\"k2sLink\":\"https://files.example.invalid/file/abc123def456/sample-video.mp4\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://abdl.st/video/missing-video-slug",
+    "status": 200,
+    "finalUrl": "https://abdl.st/video/missing-video-slug",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><head><title>Video Not Found</title></head><body><h1>Video Not Found</h1></body></html>"
+  }
+]

@@ -93,5 +93,55 @@
       "content-type": "text/html; charset=UTF-8"
     },
     "text": "<html><head><title>Download </title></head><body><div class=\"container\"><h1>File Not Found</h1><p>The file you were looking for could not be found, sorry for any inconvenience.</p></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://apkadmin.com/missing00001",
+    "status": 200,
+    "finalUrl": "https://apkadmin.com/missing00001",
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<html><head><title>Download</title></head><body><b>File Not Found</b></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://beatexs.com/missing00001",
+    "status": 200,
+    "finalUrl": "https://beatexs.com/missing00001",
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<html><head><title>Beatexs</title></head><body><h2>Error 404 : File Not Found</h2><p>The file you were looking for could not be found, sorry for any inconvenience.</p></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://cloubix.com/missing00001",
+    "status": 404,
+    "finalUrl": "https://cloubix.com/missing00001",
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<html><head><title>Download</title></head><body><h1>File Not Found</h1></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://dailyuploads.net/missing00001",
+    "status": 404,
+    "finalUrl": "https://dailyuploads.net/missing00001",
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<html><head><title>Download</title></head><body><h1>File Not Found</h1></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://daofile.com/missing00001",
+    "status": 200,
+    "finalUrl": "https://daofile.com/missing00001",
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<html><head><title>Download</title></head><body><b>File Not Found</b></body></html>"
   }
 ]

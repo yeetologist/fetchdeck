@@ -1461,3 +1461,90 @@ async fn zapiszse_unsupported_host_is_host_unavailable() {
     let host = only("zapiszse", |r| !r.text.contains("INVALID_API_KEY")).await;
     check_host_errors(&host, "zapiszse", "FAKEKEY0000", &[DOWN_URL]).await;
 }
+
+fn comprarpremium_creds(password: &str) -> Credentials {
+    Credentials {
+        username: "sample-user".to_owned(),
+        password: password.to_owned(),
+        session: None,
+    }
+}
+
+#[tokio::test]
+async fn comprarpremium_login_reports_premium_and_hosts() {
+    let host = multihost_host("comprarpremium", replay("comprarpremium/replay.json")).await;
+    let info = host
+        .login("comprarpremium", "acc-1", &comprarpremium_creds("sample-pass"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(true));
+    assert_eq!(info.session.as_deref(), Some("FAKETOKEN0000"));
+    for domain in ["example.com", "1fichier.com", "keep2share.cc", "example.net"] {
+        assert!(info.hosts.contains(&domain.to_owned()), "{:?}", info.hosts);
+    }
+}
+
+#[tokio::test]
+async fn comprarpremium_resolves_unlocked_link() {
+    let host = multihost_host("comprarpremium", replay("comprarpremium/replay.json")).await;
+    let resolved = host
+        .resolve_download_with(
+            "comprarpremium",
+            OK_URL,
+            "acc-1",
+            &comprarpremium_creds("sample-pass"),
+        )
+        .await
+        .expect("resolve");
+    assert_eq!(
+        resolved.url,
+        "https://download.example.invalid/d/ABCDEF123456/sample-file.bin"
+    );
+}
+
+#[tokio::test]
+async fn comprarpremium_stored_session_skips_login() {
+    let host = only("comprarpremium", |r| r.url.contains("/api/index.php")).await;
+    let creds = Credentials {
+        username: "sample-user".to_owned(),
+        password: "sample-pass".to_owned(),
+        session: Some("FAKETOKEN0000".to_owned()),
+    };
+    let resolved = host
+        .resolve_download_with("comprarpremium", OK_URL, "acc-1", &creds)
+        .await
+        .expect("resolve");
+    assert_eq!(
+        resolved.url,
+        "https://download.example.invalid/d/ABCDEF123456/sample-file.bin"
+    );
+}
+
+#[tokio::test]
+async fn comprarpremium_bad_password_is_invalid() {
+    let host = multihost_host("comprarpremium", replay("comprarpremium/replay.json")).await;
+    let info = host
+        .login("comprarpremium", "acc-1", &comprarpremium_creds("BADPASS0000"))
+        .await
+        .expect("login");
+    assert!(!info.valid);
+    let err = host
+        .resolve_download_with(
+            "comprarpremium",
+            OK_URL,
+            "acc-1",
+            &comprarpremium_creds("BADPASS0000"),
+        )
+        .await;
+    assert!(
+        matches!(
+            err,
+            Err(PluginError::Account {
+                kind: AccountErrorKind::Invalid,
+                ..
+            })
+        ),
+        "{err:?}"
+    );
+}

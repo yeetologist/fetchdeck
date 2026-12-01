@@ -10286,6 +10286,70 @@ async fn box_resolve_and_offline() {
     assert_eq!(
         resolved.url,
         "https://dl.example.invalid/box/sample-archive.zip?token=abc"
+async fn abdl_decrypt_and_offline() {
+    let host = catalog_host(&["abdl"], &plugin_replay("decrypters/abdl/replay.json")).await;
+    let seen = Arc::new(Mutex::new(None::<(String, CaptchaChallenge)>));
+    let seen_cb = Arc::clone(&seen);
+    host.set_captcha_solver(Arc::new(move |plugin_id, challenge| {
+        let seen_cb = Arc::clone(&seen_cb);
+        Box::pin(async move {
+            *seen_cb.lock().expect("lock seen") = Some((plugin_id, challenge));
+            Ok("SOLVED_ABDL_TS_TOKEN".to_owned())
+        })
+    }));
+
+    let res = host
+        .decrypt_links("https://abdl.st/video/sample-video-slug")
+        .await
+        .expect("abdl decrypt");
+    assert_eq!(res.package_name.as_deref(), Some("Sample Video Title"));
+    let urls: Vec<&str> = res.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        ["https://files.example.invalid/file/abc123def456/sample-video.mp4"]
+    );
+    let captured = seen
+        .lock()
+        .expect("lock seen")
+        .take()
+        .expect("turnstile solved");
+    assert_eq!(captured.0, "abdl");
+    assert!(matches!(
+        captured.1,
+        CaptchaChallenge::Token { ref provider, ref site_key, .. }
+            if provider == "turnstile" && site_key == "0x4AAAAAABgccoPrNI6Z55n_"
+    ));
+
+    assert!(
+        host.decrypt_links("https://abdl.st/video/missing-video-slug")
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn anonfilesnew_online_resolve_and_offline() {
+    let host = catalog_host(
+        &["anonfilesnew"],
+        &plugin_replay("hosters/anonfilesnew/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://anonfilesnew.com/SampleFid01")
+        .await
+        .expect("anonfilesnew check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-archive.zip"));
+    assert_eq!(online.size_bytes, Some(1_048_576));
+
+    let resolved = host
+        .resolve_download("https://anonfilesnew.com/SampleFid01")
+        .await
+        .expect("anonfilesnew resolve");
+    assert_eq!(
+        resolved.url,
+        "https://cdn.example.invalid/f/01234567-89ab-cdef-0123-456789abcdef/sample-archive.zip"
     );
     assert_eq!(resolved.filename.as_deref(), Some("sample-archive.zip"));
 
@@ -10293,6 +10357,9 @@ async fn box_resolve_and_offline() {
         .check_online("https://app.box.com/s/missingmissing000000/file/100001")
         .await
         .expect("box offline");
+        .check_online("https://anonfilesnew.com/MissingFid01")
+        .await
+        .expect("anonfilesnew offline");
     assert_eq!(offline.state, OnlineState::Offline);
 }
 
@@ -10409,6 +10476,31 @@ async fn furaffinity_resolve_and_offline() {
         .check_online("https://www.furaffinity.net/view/999999999")
         .await
         .expect("furaffinity offline");
+async fn bestfile_online_resolve_and_offline() {
+    let host = catalog_host(&["bestfile"], &plugin_replay("hosters/bestfile/replay.json")).await;
+
+    let online = host
+        .check_online("https://bestfile.io/AbCdEf12/file")
+        .await
+        .expect("bestfile check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-release.zip"));
+    assert_eq!(online.size_bytes, Some(2_621_440));
+
+    let resolved = host
+        .resolve_download("https://bestfile.io/en/AbCdEf12/file")
+        .await
+        .expect("bestfile resolve");
+    assert_eq!(
+        resolved.url,
+        "https://cdn.example.invalid/get/AbCdEf12/sample-release.zip"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample-release.zip"));
+
+    let offline = host
+        .check_online("https://bestfile.io/Missing01/file")
+        .await
+        .expect("bestfile offline");
     assert_eq!(offline.state, OnlineState::Offline);
 }
 
@@ -10565,6 +10657,31 @@ async fn filesfm_resolve_and_offline() {
         .check_online("https://files.fm/f/missing001")
         .await
         .expect("filesfm offline");
+async fn bigwarp_online_resolve_and_offline() {
+    let host = catalog_host(&["bigwarp"], &plugin_replay("hosters/bigwarp/replay.json")).await;
+
+    let online = host
+        .check_online("https://bigwarp.pro/aaaaaaaaaaaa")
+        .await
+        .expect("bigwarp check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-clip.mp4"));
+    assert_eq!(online.size_bytes, Some(7_759_462));
+
+    let resolved = host
+        .resolve_download("https://bigwarp.io/embed-aaaaaaaaaaaa.html")
+        .await
+        .expect("bigwarp resolve");
+    assert_eq!(
+        resolved.url,
+        "https://cdn.example.invalid/v/01/00000/aaaaaaaaaaaa_n/sample-clip.mp4?t=tok123"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample-clip.mp4"));
+
+    let offline = host
+        .check_online("https://bigwarp.pro/missing00001")
+        .await
+        .expect("bigwarp offline");
     assert_eq!(offline.state, OnlineState::Offline);
 }
 
@@ -10594,4 +10711,54 @@ async fn filesfm_folder_decrypt_and_offline() {
             .await
             .is_err()
     );
+async fn datanodes_online_resolve_and_offline() {
+    let host = catalog_host(
+        &["datanodes"],
+        &plugin_replay("hosters/datanodes/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://datanodes.to/aaaaaaaaaaaa")
+        .await
+        .expect("datanodes check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-bundle.7z"));
+    assert_eq!(online.size_bytes, Some(15_728_640));
+
+    let resolved = host
+        .resolve_download("https://datanodes.to/aaaaaaaaaaaa")
+        .await
+        .expect("datanodes resolve");
+    assert_eq!(
+        resolved.url,
+        "https://cdn.example.invalid/d/aaaaaaaaaaaa/sample-bundle.7z"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample-bundle.7z"));
+
+    let offline = host
+        .check_online("https://datanodes.to/missing00001")
+        .await
+        .expect("datanodes offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn w13_b00_xfs_domains_offline() {
+    let host = catalog_host(
+        &["xfilesharing", "xfilesharing-folder"],
+        &plugin_replay("hosters/xfilesharing/replay.json"),
+    )
+    .await;
+
+    for url in [
+        "https://apkadmin.com/missing00001",
+        "https://beatexs.com/missing00001",
+        "https://cloubix.com/missing00001",
+        "https://dailyuploads.cc/missing00001",
+        "https://dsht.link/missing00001",
+    ] {
+        let offline = host.check_online(url).await.expect("xfs offline");
+        assert_eq!(offline.state, OnlineState::Offline, "{url}");
+    }
 }
