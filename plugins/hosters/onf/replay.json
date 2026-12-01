@@ -1,0 +1,30 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.nfb.ca/remote/services/oembed/?url=https%3A%2F%2Fwww.nfb.ca%2Ffilm%2Fsample-film&format=json",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"type\":\"video\",\"title\":\"Sample Film\",\"video_description\":\"A sample.\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.nfb.ca/film/sample-film/embed/player/?player_mode=&embed_mode=0&context_type=film",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<script>var player = { source: 'https://cdn.example.invalid/film/sample/master.m3u8', autoplay: false };</script>"
+  },
+  {
+    "method": "GET",
+    "url": "https://cdn.example.invalid/film/sample/master.m3u8",
+    "status": 200,
+    "headers": { "content-type": "application/vnd.apple.mpegurl" },
+    "text": "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=4000000,RESOLUTION=1920x1080\n1080/index.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=900000,RESOLUTION=640x360\n360/index.m3u8\n"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.onf.ca/remote/services/oembed/?url=https%3A%2F%2Fwww.onf.ca%2Ffilm%2Ffilm-disparu&format=json",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "Not found"
+  }
+]

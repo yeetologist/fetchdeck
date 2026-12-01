@@ -1,0 +1,47 @@
+[
+  {
+    "method": "GET",
+    "url": "https://api.ardmediathek.de/page-gateway/pages/ard/item/Y3JpZDovL3NhbXBsZQ?embedded=false&mcV6=true",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"widgets\": [{\"type\": \"player_ondemand\", \"title\": \"Sample Doku\", \"broadcastedOn\": \"2026-11-25T20:15:00Z\", \"blockedByFsk\": false, \"mediaCollection\": {\"embedded\": {\"streams\": [{\"kindName\": \"DGS\", \"media\": [{\"mimeType\": \"video/mp4\", \"url\": \"https://media.example.invalid/dgs_1080.mp4\", \"maxVResolutionPx\": 1080, \"audios\": [{\"kind\": \"standard\"}]}]}, {\"kindName\": \"Normal\", \"media\": [{\"mimeType\": \"application/vnd.apple.mpegurl\", \"url\": \"https://media.example.invalid/master.m3u8\", \"maxVResolutionPx\": 1080, \"audios\": [{\"kind\": \"standard\"}]}, {\"mimeType\": \"video/mp4\", \"url\": \"https://media.example.invalid/sample_960.mp4\", \"maxVResolutionPx\": 540, \"audios\": [{\"kind\": \"standard\"}]}, {\"mimeType\": \"video/mp4\", \"url\": \"https://media.example.invalid/sample_1920.mp4\", \"maxVResolutionPx\": 1080, \"audios\": [{\"kind\": \"standard\"}]}, {\"mimeType\": \"video/mp4\", \"url\": \"https://media.example.invalid/sample_ad_1920.mp4\", \"maxVResolutionPx\": 1080, \"audios\": [{\"kind\": \"audio-description\"}]}]}]}}}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.tagesschau.de/multimedia/video/video-123456.html",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><div data-ts_component='ts-mediaplayer' data-config='{&quot;mc&quot;: {&quot;_type&quot;: &quot;video&quot;, &quot;_info&quot;: {&quot;clipTitle&quot;: &quot;Sample Tagesschau Clip&quot;, &quot;clipDate&quot;: &quot;01.12.2026 20:00&quot;, &quot;channelTitle&quot;: &quot;tagesschau&quot;}, &quot;streams&quot;: [{&quot;kindName&quot;: &quot;Normal&quot;, &quot;media&quot;: [{&quot;mimeType&quot;: &quot;application/vnd.apple.mpegurl&quot;, &quot;url&quot;: &quot;https://media.example.invalid/ts/master.m3u8&quot;, &quot;audios&quot;: [{&quot;kind&quot;: &quot;standard&quot;}]}]}]}}'></div></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://media.example.invalid/ts/master.m3u8",
+    "status": 200,
+    "headers": {
+      "content-type": "application/vnd.apple.mpegurl"
+    },
+    "text": "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=500000,RESOLUTION=480x270\nts_270.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=5000000,RESOLUTION=1920x1080\nts_1080.m3u8\n"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.mdr.de/mediathek/mdr-videos/d/video-99999-avCustom.xml",
+    "status": 200,
+    "headers": {
+      "content-type": "application/xml"
+    },
+    "text": "<avDocument><headline>Sample MDR Clip</headline><assets><asset><profileName>720p</profileName><frameWidth>1280</frameWidth><frameHeight>720</frameHeight><progressiveDownloadUrl>https://media.example.invalid/mdr_720.mp4</progressiveDownloadUrl></asset><asset><frameHeight>360</frameHeight><progressiveDownloadUrl>https://media.example.invalid/mdr_360.mp4</progressiveDownloadUrl></asset></assets></avDocument>"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.ardmediathek.de/page-gateway/pages/ard/item/Z29uZQ?embedded=false&mcV6=true",
+    "status": 404,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{}"
+  }
+]
