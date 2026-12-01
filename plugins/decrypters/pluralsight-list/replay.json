@@ -1,0 +1,16 @@
+[
+  {
+    "method": "GET",
+    "url": "https://app.pluralsight.com/course-player/api/v1/table-of-contents/course/abc123def456789012345678",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"title\":\"Sample Course\",\"modules\":[{\"title\":\"Module One\",\"contentItems\":[{\"type\":\"clip\",\"id\":\"clip001\",\"title\":\"Introduction\",\"version\":1,\"duration\":300},{\"type\":\"clip\",\"id\":\"clip002\",\"title\":\"Setup\",\"version\":1,\"duration\":600}]},{\"title\":\"Module Two\",\"contentItems\":[{\"type\":\"clip\",\"id\":\"clip003\",\"title\":\"Deep Dive\",\"version\":1,\"duration\":900},{\"type\":\"link\",\"id\":\"lnk001\",\"title\":\"Slides.pdf\",\"url\":\"https://files.example.invalid/pluralsight/slides.pdf\"}]}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://app.pluralsight.com/course-player/api/v1/table-of-contents/course/gone00000000000000000000",
+    "status": 404,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"error\":\"not found\"}"
+  }
+]

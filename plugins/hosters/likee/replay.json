@@ -1,0 +1,25 @@
+[
+  {
+    "method": "GET",
+    "url": "https://l.likee.video/v/AbCdEf01",
+    "status": 302,
+    "finalUrl": "https://likee.video/@sampleuser/video/12345678?postId=12345678",
+    "headers": { "location": "https://likee.video/@sampleuser/video/12345678?postId=12345678" },
+    "text": ""
+  },
+  {
+    "method": "POST",
+    "url": "https://api.like-video.com/likee-activity-flow-micro/videoApi/getVideoInfo",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"code\":0,\"data\":{\"videoList\":[{\"postId\":\"12345678\",\"title\":\"Sample Likee Clip\",\"nickname\":\"sampleuser\",\"postTime\":\"1735689600\",\"videoUrl\":\"https://video.example.invalid/likee/12345678_4.mp4\"}]}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://l.likee.video/v/Gone00001",
+    "status": 302,
+    "finalUrl": "https://likee.video/404",
+    "headers": { "location": "https://likee.video/404" },
+    "text": ""
+  }
+]

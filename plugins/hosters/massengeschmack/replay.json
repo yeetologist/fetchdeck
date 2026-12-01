@@ -1,0 +1,16 @@
+[
+  {
+    "method": "HEAD",
+    "url": "https://massengeschmack.tv/dl/fktv1/best.mp4",
+    "status": 200,
+    "headers": { "content-type": "video/mp4", "content-length": "50000000" },
+    "text": ""
+  },
+  {
+    "method": "HEAD",
+    "url": "https://massengeschmack.tv/dl/gone-episode/best.mp4",
+    "status": 404,
+    "headers": {},
+    "text": ""
+  }
+]

@@ -1,0 +1,16 @@
+[
+  {
+    "method": "GET",
+    "url": "https://onefootball.com/proxy-web-experience/es/tv-hub/videos/a1B2c3D4",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"title\":\"Sample Match Highlights\",\"videojsPlayer\":{\"playlist\":[{\"poster\":\"https://img.example.invalid/poster1.jpg\",\"sources\":[{\"src\":\"https://video.example.invalid/highlights/abcd1234_720p.mp4\"},{\"src\":\"https://video.example.invalid/highlights/abcd1234_360p.mp4\"}]}]}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://onefootball.com/proxy-web-experience/es/tv-hub/videos/Gone00001",
+    "status": 404,
+    "headers": { "content-type": "text/plain" },
+    "text": "null"
+  }
+]

@@ -1,0 +1,16 @@
+[
+  {
+    "method": "GET",
+    "url": "https://dinamics.ccma.cat/pvideo/media.jsp?media=video&version=0s&idint=1234567",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"informacio\":{\"titol\":\"Sample Episode Title\",\"programa\":\"Sample Program\",\"descripcio\":\"A sample episode.\"},\"media\":{\"url\":[{\"file\":\"https://media.example.invalid/3cat/video_1080.mp4\",\"label\":\"1080p\"},{\"file\":\"https://media.example.invalid/3cat/video_720.mp4\",\"label\":\"720p\"}]},\"imatges\":{\"url\":\"https://img.example.invalid/3cat/thumb.jpg\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://dinamics.ccma.cat/pvideo/media.jsp?media=video&version=0s&idint=9999999",
+    "status": 404,
+    "headers": { "content-type": "application/json" },
+    "text": "{}"
+  }
+]
