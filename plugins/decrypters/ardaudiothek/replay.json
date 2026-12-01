@@ -1,0 +1,22 @@
+[
+  {
+    "method": "POST",
+    "url": "https://api.ardaudiothek.de/graphql",
+    "bodyContains": ["item(id:$id)"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"data\":{\"item\":{\"id\":\"12345\",\"title\":\"Sample Episode\",\"audioList\":[{\"href\":\"https://cdn.example.invalid/low.mp3\",\"distributionType\":\"stream\",\"audioBitrate\":64},{\"href\":\"https://cdn.example.invalid/high.mp3\",\"distributionType\":\"download\",\"audioBitrate\":128}]}}}"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.ardaudiothek.de/graphql",
+    "bodyContains": ["show(id:$id)"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"data\":{\"show\":{\"id\":\"67890\",\"title\":\"Sample Show\",\"items\":{\"pageInfo\":{\"hasNextPage\":false,\"endCursor\":null},\"nodes\":[{\"id\":\"1\",\"title\":\"Episode One\",\"audioList\":[{\"href\":\"https://cdn.example.invalid/ep1.mp3\",\"distributionType\":\"download\",\"audioBitrate\":128}]},{\"id\":\"2\",\"title\":\"Episode Two\",\"audioList\":[{\"href\":\"https://cdn.example.invalid/ep2.mp3\",\"distributionType\":\"download\",\"audioBitrate\":128}]}]}}}}"
+  }
+]

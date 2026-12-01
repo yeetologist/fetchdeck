@@ -1,0 +1,16 @@
+[
+  {
+    "method": "GET",
+    "url": "https://dvojka.rozhlas.cz/sample-episode-8689401",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><head><meta property=\"og:title\" content=\"Sample Episode\" /></head><body><div data-player='{\"data\":{\"playlist\":[{\"title\":\"Track One\",\"audioLinks\":[{\"url\":\"https://portal.rozhlas.cz/sites/default/files/audios/aaa111.mp3\"},{\"url\":\"https://croaod.cz/stream/bbb222.m4a/chunklist.m3u8\"},{\"url\":\"https://example.invalid/dash.mpd\"}]}]}}'></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://dvojka.rozhlas.cz/missing-episode-7654321",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body>Page not found</body></html>"
+  }
+]

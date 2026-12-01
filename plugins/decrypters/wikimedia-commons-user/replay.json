@@ -1,0 +1,16 @@
+[
+  {
+    "method": "GET",
+    "url": "https://commons.wikimedia.org/w/index.php?title=Category:Pictures_by_User:SampleUser&filefrom=",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body><div>out of 2 total</div><ul><li class=\"gallerybox\"><a href=\"/wiki/File:Sample_One.jpg\" title=\"File:Sample_One.jpg\"><img></a><span>1.5 MB</span></li><li class=\"gallerybox\"><a href=\"/wiki/File:Sample_Two.jpg\" title=\"File:Sample_Two.jpg\"><img></a><span>2 MB</span></li></ul></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://commons.wikimedia.org/w/index.php?title=Category:Pictures_by_User:Nobody&filefrom=",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body>Not found</body></html>"
+  }
+]

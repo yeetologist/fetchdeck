@@ -1,0 +1,16 @@
+[
+  {
+    "method": "GET",
+    "url": "https://my.mail.ru/mail/sampleuser/photo?album_id=42",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body><h1 class=\"l-header1\">Sample Album</h1><script>var cfg={\"imagesOffset\":2,\"imagesTotal\":2};</script><div class=\"l-catalog_item\" data-bubble-config='{\"id\":1}'><a href=\"https://my.mail.ru/mail/sampleuser/photo/111/1.html\" style=\"background-image:url(https://img.example.invalid/p/111/1/p-1.jpg)\">x</a></div><div class=\"l-catalog_item\" data-bubble-config='{\"id\":2}'><a href=\"https://my.mail.ru/mail/sampleuser/photo/222/2.html\" style=\"background-image:url(https://img.example.invalid/p/222/2/p-2.jpg)\">y</a></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://my.mail.ru/mail/sampleuser/photo?album_id=missing",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body>Not found</body></html>"
+  }
+]
