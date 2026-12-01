@@ -9701,3 +9701,49 @@ async fn justpaste_crawl_article() {
             .is_err()
     );
 }
+
+#[tokio::test]
+async fn porrfilmer_resolve_and_offline() {
+    let host = catalog_host(
+        &["porrfilmer"],
+        &plugin_replay("hosters/porrfilmer/replay.json"),
+    )
+    .await;
+    let vid = host
+        .resolve_download("https://porrfilmer.biz/video/3424/sample-clip")
+        .await
+        .expect("porrfilmer resolve");
+    assert_eq!(
+        vid.url,
+        "https://vs6.example.invalid/s/2/2b/abc.mp4?md5=x&expires=1"
+    );
+    assert_eq!(vid.filename.as_deref(), Some("Sample & Clip.mp4"));
+    let offline = host
+        .check_online("https://porrfilmer.biz/video/99999999/gone")
+        .await
+        .expect("porrfilmer offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn rule34paheal_crawl_and_missing() {
+    let host = catalog_host(
+        &["rule34paheal"],
+        &plugin_replay("decrypters/rule34paheal/replay.json"),
+    )
+    .await;
+    let list = host
+        .decrypt_links("https://rule34.paheal.net/post/list/Sample_Tag/1")
+        .await
+        .expect("rule34paheal crawl");
+    assert_eq!(list.package_name.as_deref(), Some("Sample_Tag"));
+    assert_eq!(list.links.len(), 3);
+    assert_eq!(
+        list.links[2].url,
+        "https://r34i.paheal-cdn.net/0a/e0/0ae0c6eca21f4d3ffca4b1972c8dfafb"
+    );
+    let missing = host
+        .decrypt_links("https://rule34.paheal.net/post/list/missing_tag/1")
+        .await;
+    assert!(missing.is_err(), "expected missing tag to fail");
+}

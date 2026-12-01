@@ -1,0 +1,29 @@
+[
+  {
+    "method": "GET",
+    "url": "https://rule34.paheal.net/post/list/Sample_Tag/1",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><section id='image-list'><div class='shm-thumb thumb'><a class='shm-thumb-link' href='/post/view/1'><img src='https://r34t.paheal.net/45/14/4514101a400d3c21909c8856b8575905' /></a><br /><a href='https://r34i.paheal-cdn.net/45/14/4514101a400d3c21909c8856b8575905'>File Only</a></div><div class='shm-thumb thumb'><a class='shm-thumb-link' href='/post/view/1'><img src='https://r34t.paheal.net/d5/15/d515f6f33df7ba4309913ca72c9ce048' /></a><br /><a href='https://r34i.paheal-cdn.net/d5/15/d515f6f33df7ba4309913ca72c9ce048'>File Only</a></div></section><section id='paginator'>First | Prev | <a href='/post/list/Sample_Tag/2'>Next</a></section></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://rule34.paheal.net/post/list/Sample_Tag/2",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><section id='image-list'><div class='shm-thumb thumb'><a class='shm-thumb-link' href='/post/view/1'><img src='https://r34t.paheal.net/d5/15/d515f6f33df7ba4309913ca72c9ce048' /></a><br /><a href='https://r34i.paheal-cdn.net/d5/15/d515f6f33df7ba4309913ca72c9ce048'>File Only</a></div><div class='shm-thumb thumb'><a class='shm-thumb-link' href='/post/view/1'><img src='https://r34t.paheal.net/0a/e0/0ae0c6eca21f4d3ffca4b1972c8dfafb' /></a><br /><a href='https://r34i.paheal-cdn.net/0a/e0/0ae0c6eca21f4d3ffca4b1972c8dfafb'>File Only</a></div></section><section id='paginator'><a href='/post/list/Sample_Tag/1'>Prev</a> | Next</section></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://rule34.paheal.net/post/list/missing_tag/1",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><h3>No Images Found</h3></body></html>"
+  }
+]

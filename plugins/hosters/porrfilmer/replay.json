@@ -1,0 +1,22 @@
+[
+  {
+    "method": "GET",
+    "url": "https://porrfilmer.biz/video/3424/sample-clip",
+    "status": 200,
+    "finalUrl": "https://porrfilmer.biz/video/3424/sample-clip",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><h1 class=\"fx-1\">Sample &amp; Clip</h1><video><source src=\"https://vs6.example.invalid/s/2/2b/abc.mp4?md5=x&amp;expires=1\" type=\"video/mp4\"/></video><a href=\"/video/3424/sample-clip\">x</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://porrfilmer.biz/video/99999999/gone",
+    "status": 404,
+    "finalUrl": "https://porrfilmer.biz/video/99999999/gone",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]
