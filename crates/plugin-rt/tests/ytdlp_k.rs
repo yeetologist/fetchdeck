@@ -255,3 +255,140 @@ async fn w14_k02_kvs_api_hotmovs_resolve() {
     );
     assert_eq!(r.filename.as_deref(), Some("Sample Hotmovs Clip.mp4"));
 }
+
+#[tokio::test]
+async fn w14_k03_kvs_ytdlp_page_shapes() {
+    let host = catalog_host(
+        &["kvs-ytdlp"],
+        &plugin_replay("hosters/kvs-ytdlp/replay.json"),
+    )
+    .await;
+    let r = host
+        .resolve_download("https://theclassicporn.com/videos/95255/sample-clip/")
+        .await
+        .expect("theclassicporn resolve");
+    assert_eq!(
+        r.url,
+        "https://cdn.example.invalid/get_file/1/aaa/95000/95255/95255_t.mp4/"
+    );
+    assert_eq!(r.filename.as_deref(), Some("Sample Classic Clip.mp4"));
+    let r = host
+        .resolve_download("https://mypornhere.com/videos/356000/356129/")
+        .await
+        .expect("mypornhere resolve");
+    assert_eq!(
+        r.url,
+        "https://mypornhere.com/contents/videos/356000/356129/356129.mp4"
+    );
+    let r = host
+        .resolve_download("https://www.sexvid.xxx/sample-sexvid-clip.html")
+        .await
+        .expect("sexvid resolve");
+    assert_eq!(
+        r.url,
+        "https://cdn.example.invalid/get_file/3/bbb/92000/92390/92390_720p.mp4/"
+    );
+    assert_eq!(r.filename.as_deref(), Some("Sample Sexvid Clip.mp4"));
+    let private = host
+        .resolve_download("https://porntn.com/video/40749/sample-clip/")
+        .await;
+    assert!(private.is_err(), "login-only video must not resolve");
+    let offline = host
+        .check_online("https://www.xcum.com/v/999999/")
+        .await
+        .expect("xcum offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn w14_k03_kvs_api_vxxx_resolve() {
+    let host = catalog_host(&["kvs-api"], &plugin_replay("hosters/kvs-api/replay.json")).await;
+    let r = host
+        .resolve_download("https://vxxx.com/video-1723793/")
+        .await
+        .expect("vxxx resolve");
+    assert_eq!(
+        r.url,
+        "https://cdn.example.invalid/get_file/1/bbb/1723000/1723793/1723793_hq.mp4/"
+    );
+    assert_eq!(r.filename.as_deref(), Some("Sample Vxxx Clip.mp4"));
+}
+
+#[tokio::test]
+async fn w14_k03_can_handle_new_domains() {
+    let host = catalog_host(
+        &["kvs-ytdlp", "kvs-api"],
+        &plugin_replay("hosters/kvs-ytdlp/replay.json"),
+    )
+    .await;
+    let ytdlp = [
+        "https://watcherotic.com/video/sample-clip/",
+        "https://nudeyoga.net/sample-clip/",
+        "https://yogaporn.net/sample-clip/",
+        "https://www.tabootube.xxx/video/sample-clip",
+        "https://theclassicporn.com/videos/95255/sample-clip/",
+        "https://watchporn.to/video/171830/sample-clip/",
+        "https://www.fapnow.xxx/videos/287154/sample-clip/",
+        "https://mypornhere.com/videos/356000/356129/",
+        "https://nudogram.com/videos/2198/sample-clip/",
+        "https://porntn.com/video/40749/sample-clip/",
+        "https://shooshtime.com/videos/688974/sample-clip/",
+        "https://www.kvs-demo.com/video/2188/easy/",
+        "https://www.milffox.com/porn-movies/3e58481995086383cc9c82a59d3f9d1d/",
+        "https://ok.xxx/video/809980/",
+        "https://www.perfectgirls.xxx/video/814447/",
+        "https://www.perfectgirls.net/video/814447/",
+        "https://perfektdamen.co/video/814447/",
+        "https://pornbimbo.com/video/78098/sample-clip",
+        "https://www.porngem.com/videos/sample-clip-124249/",
+        "https://www.porngo.com/videos/2034246/sample-clip/",
+        "https://pornhat.com/video/sample-clip/",
+        "https://porntrex.com/video/3425801/sample-clip",
+        "https://rule34gen.com/video/55877/sample-clip/",
+        "https://rule34video.com/video/4756046/sample-clip/",
+        "https://rule34video.party/video/4756046/sample-clip/",
+        "https://sex3.com/video/12345/",
+        "https://www.pornid.xxx/sample-clip.html",
+        "https://www.sexvid.xxx/sample-clip.html",
+        "https://www.sunporno.com/v/62950/sample-clip/",
+        "https://www.theyarehuge.com/v/sample-clip/",
+        "https://www.tryboobs.com/v/sample-clip/",
+        "https://thothub.org/videos/1603087/sample-clip/",
+        "https://thothub.to/videos/1603087/sample-clip/",
+        "https://tubewolf.com/movies/sample-clip/",
+        "https://www.uiporn.com/videos/sample-clip-59934/",
+        "https://www.veryfreeporn.com/videos/16016848/sample-clip/",
+        "https://videocelebs.net/sample-clip.html",
+        "https://fyxxr.to/video/sample-clip/",
+        "https://fyxstream.cc/video/sample-clip/",
+        "https://fyxporn.co/video/sample-clip/",
+        "https://www.whoreshub.com/videos/780774/sample-clip/",
+        "https://xbabe.com/videos/sample-clip/",
+        "https://xcafe.com/330888/",
+        "https://xcum.com/v/306339/",
+        "https://beta.xfreehd.com/video/1100981/sample-clip",
+        "https://www.xtits.com/videos/139598/sample-clip/",
+        "https://xtits.xxx/videos/139598/sample-clip/",
+        "https://yourlust.com/videos/sample-clip.html",
+    ];
+    for url in ytdlp {
+        let found = host.find(url, PluginKind::Hoster).await.expect(url);
+        assert_eq!(found.id, "kvs-ytdlp", "{url}");
+    }
+    let api = [
+        "https://hdzog.com/videos/3056481/sample-clip/",
+        "https://videohdzog.com/videos/3056481/sample-clip/",
+        "https://hdzog.tube/videos/3056481/sample-clip/",
+        "https://txxx.com/videos/21877315/sample-clip/",
+        "https://txxx.me/videos/21877315/sample-clip/",
+        "https://tubecup.com/videos/21877315/sample-clip/",
+        "https://videotxxx.com/videos/21877315/sample-clip/",
+        "https://txxxporn.tube/videos/21877315/sample-clip/",
+        "https://vjav.com/videos/997797/sample-clip/",
+        "https://vxxx.com/video-1723793/",
+    ];
+    for url in api {
+        let found = host.find(url, PluginKind::Hoster).await.expect(url);
+        assert_eq!(found.id, "kvs-api", "{url}");
+    }
+}

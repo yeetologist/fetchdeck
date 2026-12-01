@@ -6,7 +6,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_RE =
-  /^https?:\/\/(?:www\.)?(hclips\.com|videohclips\.com|privatehomeclips\.com|abxxx\.com|hotmovs\.(?:com|tube)|upornia\.(?:com|tube)|tubepornclassic\.com|thegay\.com|ooxxx\.com|mrgay\.com|bdsmx\.tube)\/(?:embed\/(\d+)|videos?\/(\d+)(?:\/[^/?#]*)?|videos\/[^/?#]*?-(\d+))\/?(?:[?#].*)?$/i;
+  /^https?:\/\/(?:www\.)?(hclips\.com|videohclips\.com|privatehomeclips\.com|abxxx\.com|hotmovs\.(?:com|tube)|upornia\.(?:com|tube)|tubepornclassic\.com|thegay\.com|ooxxx\.com|mrgay\.com|bdsmx\.tube|(?:video)?hdzog\.com|hdzog\.tube|(?:video)?txxx\.com|txxx\.me|txxxporn\.tube|tubecup\.com|vjav\.com|vxxx\.com)\/(?:embed[/-](\d+)|videos?[/-](\d+)(?:\/[^/?#]*)?|videos\/[^/?#]*?-(\d+))\/?(?:[?#].*)?$/i;
 const HEIGHTS: Record<string, number> = {
   "_sd.mp4": 480,
   ".mp4": 480,
@@ -19,8 +19,12 @@ const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789
 function parse(url: string): { host: string; id: string } | null {
   const m = URL_RE.exec(url);
   const id = m?.[2] ?? m?.[3] ?? m?.[4];
-  // videohclips.com redirects to hclips.com.
-  return m && id ? { host: m[1].toLowerCase().replace("videohclips", "hclips"), id } : null;
+  // video<site>.com and tubecup.com redirect to the main site.
+  const host = m?.[1]
+    .toLowerCase()
+    .replace(/^video/, "")
+    .replace("tubecup.com", "txxx.com");
+  return host && id ? { host, id } : null;
 }
 
 // Rendition urls are base64 over a lookalike-Cyrillic alphabet ("." = "+", "," = "/", "~" = pad).
