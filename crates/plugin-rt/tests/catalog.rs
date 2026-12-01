@@ -8850,3 +8850,76 @@ async fn cum_st_post_profile_and_offline() {
         .expect_err("missing cum.st post");
     assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
 }
+
+#[tokio::test]
+async fn anotepad_crawl_note() {
+    let host = catalog_host(
+        &["anotepad"],
+        &plugin_replay("decrypters/anotepad/replay.json"),
+    )
+    .await;
+    let res = host
+        .decrypt_links("https://anotepad.com/notes/abc123de")
+        .await
+        .expect("anotepad crawl");
+    assert_eq!(res.package_name.as_deref(), Some("sample note"));
+    let urls: Vec<&str> = res.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://files.example.invalid/f/one",
+            "https://other.example.invalid/d?a=1&b=2"
+        ]
+    );
+    assert!(
+        host.decrypt_links("https://anotepad.com/notes/gone0000")
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn aparat_crawl_best_quality() {
+    let host = catalog_host(&["aparat"], &plugin_replay("decrypters/aparat/replay.json")).await;
+    let res = host
+        .decrypt_links("https://www.aparat.com/v/u9PyD")
+        .await
+        .expect("aparat crawl");
+    assert_eq!(res.package_name.as_deref(), Some("Sample Video"));
+    assert_eq!(res.links.len(), 1);
+    assert_eq!(res.links[0].url, "https://cdn.example.invalid/v-720p.mp4");
+    assert_eq!(
+        res.links[0].filename.as_deref(),
+        Some("Sample Video_720p.mp4")
+    );
+    assert!(
+        host.decrypt_links("https://www.aparat.com/v/gone1")
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn badjojo_crawl_source() {
+    let host = catalog_host(
+        &["badjojo"],
+        &plugin_replay("decrypters/badjojo/replay.json"),
+    )
+    .await;
+    let res = host
+        .decrypt_links("https://www.badjojo.com/72243424/sample-clip/")
+        .await
+        .expect("badjojo crawl");
+    assert_eq!(res.package_name.as_deref(), Some("Sample Clip"));
+    assert_eq!(res.links.len(), 1);
+    assert_eq!(
+        res.links[0].url,
+        "https://xhamster.com/videos/sample-clip-xhABC12"
+    );
+    for url in [
+        "https://www.pornmaki.com/1/gone-clip/",
+        "https://www.badjojo.com/2/moved-clip/",
+    ] {
+        assert!(host.decrypt_links(url).await.is_err(), "{url}");
+    }
+}

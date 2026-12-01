@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://anotepad.com/notes/abc123de",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>sample note - Online Notepad</title></head><body><div class=\"note-content\"><div class=\"richtext\"><p><span><a href=\"/link-check?u=1.XYZ&amp;n=2\" title=\"https://files.example.invalid/f/one\" rel=\"nofollow ugc\">https://files.example.invalid/f/one </a>text <a href=\"/link-check?u=1.ABC&amp;n=3\">https://other.example.invalid/d?a=1&amp;b=2</a>.</span></p></div></div><p class=\"sub-header\"></p></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://anotepad.com/notes/gone0000",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><div>This note either is private or has been deleted.<br><br></div></body></html>"
+  }
+]

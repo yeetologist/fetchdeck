@@ -1,0 +1,30 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.badjojo.com/72243424/sample-clip/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Sample Clip - badjojo.com</title></head><body><li>\n<h4>Source</h4>\n<a href=\"/out.php?siteid=16&amp;id=72243424&amp;url=https%3A%2F%2Fxhamster.com%2Fvideos%2Fsample-clip-xhABC12\" onclick=\"\">view on xHamster</a>\n</li></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.pornmaki.com/1/gone-clip/",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>Not found</body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.badjojo.com/2/moved-clip/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "finalUrl": "https://www.badjojo.com/",
+    "text": "<html><body>home</body></html>"
+  }
+]
