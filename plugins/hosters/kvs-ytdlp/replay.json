@@ -1,0 +1,92 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.3movs.com/videos/469291/sample-clip/",
+    "status": 200,
+    "finalUrl": "https://www.3movs.com/videos/469291/sample-clip/",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body><script>var flashvars = { video_id: '469291', video_title: 'Sample 3movs Clip', license_code: '$000000000000000', video_url: 'https://cdn.example.invalid/get_file/8/aaa/469000/469291/469291.mp4/', video_url_text: 'High Quality', video_alt_url: 'https://cdn.example.invalid/get_file/8/bbb/469000/469291/469291_lq.mp4/', video_alt_url_text: 'Low Quality' };</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.fapnado.xxx/videos/79417/sample-clip/",
+    "status": 200,
+    "finalUrl": "https://www.fapnado.xxx/videos/79417/sample-clip/",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Sample Fapnado Clip</title></head><body><script>function unfash(h) {var a = '59230349905716806800799377149365';}</script><script>(()=>{var o;let pll=document.getElementById('pll');o = document.createElement('source');o.setAttribute('src', unfurl(\"https://www.fapnado.xxx/get_file/3/d30922e0e909087b6ab1dadcf107518d/79000/79417/79417_360p.mp4/?br=620\"));o.setAttribute(\"type\",\"video/mp4\");o.setAttribute('title',\"360p\");pll.appendChild(o);o = document.createElement('source');o.setAttribute('src', unfurl(\"https://www.fapnado.xxx/get_file/3/d30922e0e909087b6ab1dadcf107518d/79000/79417/79417_720p.mp4/?br=1500\"));o.setAttribute(\"type\",\"video/mp4\");o.setAttribute('title',\"720p\");pll.appendChild(o);})();</script><a href=\"/embed/79417\">embed</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://anyporn.com/1174584/",
+    "status": 200,
+    "finalUrl": "https://anyporn.com/1174584/",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body><h1>Sample Anyporn Clip</h1><script>var sources = { 360 : 'https://cdn.example.invalid/get_file/1/aaa/1174000/1174584/1174584_360p.mp4/', 720 : 'https://cdn.example.invalid/get_file/1/bbb/1174000/1174584/1174584.mp4/' };</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.cartoontube.xxx/video8034/sample-clip/",
+    "status": 200,
+    "finalUrl": "https://www.cartoontube.xxx/video8034/sample-clip/",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body><script>var flashvars = { video_title: 'Sample Cartoon Clip', video_url: 'https://cdn.example.invalid/get_file/1/aaa/8000/8034/8034.mp4/' };</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.camwhoreshd.com/videos/2437519/sample-clip/",
+    "status": 200,
+    "finalUrl": "https://www.camwhoreshd.com/videos/2437519/sample-clip/",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Sample CamwhoresHD Clip</title></head><body><h1>Sample CamwhoresHD Clip</h1><div><iframe width=\"800\" height=\"408\" src=\"https://www.camwhores.lol/embed/17525101\" frameborder=\"0\"></iframe></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.camwhores.lol/embed/17525101",
+    "status": 200,
+    "finalUrl": "https://www.camwhores.lol/embed/17525101",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body><script>var flashvars = { video_url: 'https://cdn.example.invalid/get_file/5/aaa/17525000/17525101/17525101.mp4/', video_alt_url: 'https://cdn.example.invalid/get_file/5/bbb/17525000/17525101/17525101_720p.mp4/' };</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.camwhoresbay.com/videos/402696/sample-clip/",
+    "status": 200,
+    "finalUrl": "https://www.camwhoresbay.com/videos/402696/sample-clip/",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body><div class=\"message\">This video is a private video uploaded by someone. Only active members can watch private videos.</div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.bravoporn.com/videos/1339351/",
+    "status": 200,
+    "finalUrl": "https://www.bravoporn.com/videos/1339351/",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body><h1>Sample Bravoporn Clip</h1><video><source src=\"https://cdn.example.invalid/get_file/1/aaa/1339000/1339351/1339351_360p.mp4/\" type=\"video/mp4\"><source src=\"https://cdn.example.invalid/get_file/1/bbb/1339000/1339351/1339351_hq.mp4/\" type=\"video/mp4\"></video></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.hdtube.porn/videos/missing-sample-clip/",
+    "status": 404,
+    "finalUrl": "https://www.hdtube.porn/videos/missing-sample-clip/",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Page not Found - HD Porn Tube</title></head></html>"
+  }
+]

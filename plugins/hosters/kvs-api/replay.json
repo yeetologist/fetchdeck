@@ -1,0 +1,32 @@
+[
+  {
+    "method": "GET",
+    "url": "https://hclips.com/api/json/video/86400/10000000/10710000/10710069.json",
+    "status": 200,
+    "finalUrl": "https://hclips.com/api/json/video/86400/10000000/10710000/10710069.json",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"video\": {\"video_id\": \"10710069\", \"title\": \"Sample Hclips Clip\", \"status_id\": \"1\", \"is_private\": \"0\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://hclips.com/api/videofile.php?video_id=10710069&lifetime=8640000",
+    "status": 200,
+    "finalUrl": "https://hclips.com/api/videofile.php?video_id=10710069&lifetime=8640000",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "[{\"format\": \"_sd.mp4\", \"video_url\": \"/get_file/13/aaa/10710000/10710069/10710069.mp4/\"}, {\"format\": \"_hq.mp4\", \"video_url\": \"L2dldF9maWxlLzЕzLzU2Y2Q2ZTc1ZjFhМ2UzМmQxМWVkOTFkNmQ5ZmQxNWRhZDZjYjU4YmY5Мy8xМDcxМDАwМС8xМDcxМDА2OS8xМDcxМDА2OV9ocS5tcDQvP2Q9NDc5JmJyPTIxNiZ0aT0xNzk2МTМ4NDk5\"}]"
+  },
+  {
+    "method": "GET",
+    "url": "https://abxxx.com/api/json/video/86400/0/999000/999999.json",
+    "status": 200,
+    "finalUrl": "https://abxxx.com/api/json/video/86400/0/999000/999999.json",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\": 1, \"code\": \"video_not_found\"}"
+  }
+]
