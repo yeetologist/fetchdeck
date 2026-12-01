@@ -1474,13 +1474,22 @@ fn comprarpremium_creds(password: &str) -> Credentials {
 async fn comprarpremium_login_reports_premium_and_hosts() {
     let host = multihost_host("comprarpremium", replay("comprarpremium/replay.json")).await;
     let info = host
-        .login("comprarpremium", "acc-1", &comprarpremium_creds("sample-pass"))
+        .login(
+            "comprarpremium",
+            "acc-1",
+            &comprarpremium_creds("sample-pass"),
+        )
         .await
         .expect("login");
     assert!(info.valid);
     assert_eq!(info.premium, Some(true));
     assert_eq!(info.session.as_deref(), Some("FAKETOKEN0000"));
-    for domain in ["example.com", "1fichier.com", "keep2share.cc", "example.net"] {
+    for domain in [
+        "example.com",
+        "1fichier.com",
+        "keep2share.cc",
+        "example.net",
+    ] {
         assert!(info.hosts.contains(&domain.to_owned()), "{:?}", info.hosts);
     }
 }
@@ -1525,7 +1534,11 @@ async fn comprarpremium_stored_session_skips_login() {
 async fn comprarpremium_bad_password_is_invalid() {
     let host = multihost_host("comprarpremium", replay("comprarpremium/replay.json")).await;
     let info = host
-        .login("comprarpremium", "acc-1", &comprarpremium_creds("BADPASS0000"))
+        .login(
+            "comprarpremium",
+            "acc-1",
+            &comprarpremium_creds("BADPASS0000"),
+        )
         .await
         .expect("login");
     assert!(!info.valid);

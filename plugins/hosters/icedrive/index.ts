@@ -146,31 +146,31 @@ export default defineHosterPlugin({
   async checkOnline(ctx, url): Promise<CheckResult> {
     const legacy = await resolveNumericFileId(ctx, url);
     if (legacy.offline) {
-      return { online: false };
+      return { state: "offline" };
     }
     if (!legacy.fileId) {
       return {
-        online: true,
-        fileName: legacy.fileName,
-        fileSize: legacy.fileSize,
+        state: "online",
+        filename: legacy.fileName,
+        sizeBytes: legacy.fileSize,
       };
     }
 
     const res = await fetchDownloadEntry(ctx, legacy.fileId);
     if (res.offline) {
-      return { online: false };
+      return { state: "offline" };
     }
     if (!res.entry) {
       return {
-        online: true,
-        fileName: legacy.fileName,
-        fileSize: legacy.fileSize,
+        state: "online",
+        filename: legacy.fileName,
+        sizeBytes: legacy.fileSize,
       };
     }
     return {
-      online: true,
-      fileName: res.entry.filename?.trim() || legacy.fileName,
-      fileSize: parseEntrySize(res.entry.filesize) ?? legacy.fileSize,
+      state: "online",
+      filename: res.entry.filename?.trim() || legacy.fileName,
+      sizeBytes: parseEntrySize(res.entry.filesize) ?? legacy.fileSize,
     };
   },
 
@@ -189,8 +189,8 @@ export default defineHosterPlugin({
     }
     return {
       url: res.entry.url,
-      fileName: res.entry.filename?.trim() || legacy.fileName,
-      fileSize: parseEntrySize(res.entry.filesize) ?? legacy.fileSize,
+      filename: res.entry.filename?.trim() || legacy.fileName,
+      sizeBytes: parseEntrySize(res.entry.filesize) ?? legacy.fileSize,
     };
   },
 });

@@ -189,6 +189,9 @@ pub struct ResolvedDownload {
     pub headers: BTreeMap<String, String>,
     #[serde(default)]
     pub cipher: Option<ContentCipher>,
+    /// The URL is an HLS playlist (`.m3u8`); the core downloads the stream itself.
+    #[serde(default)]
+    pub hls: bool,
 }
 
 /// Single link returned by a decrypter plugin, with optional metadata (ADR-025).

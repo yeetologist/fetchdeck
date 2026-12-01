@@ -46,6 +46,8 @@ pub enum DownloadError {
     Cancelled,
     #[error("download failed after {attempts} attempts: {last_error}")]
     RetriesExhausted { attempts: u32, last_error: String },
+    #[error("HLS download failed: {0}")]
+    Hls(String),
 }
 
 /// Live control signal sent to an active download task.
@@ -895,7 +897,7 @@ async fn prepare_part_file(part_path: &Path, content_length: Option<u64>) -> io:
     Ok(())
 }
 
-async fn verify_part_checksum(
+pub(super) async fn verify_part_checksum(
     part_path: &Path,
     spec: Option<ChecksumSpec>,
 ) -> Result<Option<ChecksumResult>, DownloadError> {
@@ -922,7 +924,7 @@ async fn verify_part_checksum(
     Ok(Some(result))
 }
 
-async fn sleep_or_cancel(
+pub(super) async fn sleep_or_cancel(
     delay: Duration,
     control: &mut watch::Receiver<DownloadControl>,
 ) -> Result<(), DownloadError> {
@@ -938,7 +940,7 @@ async fn sleep_or_cancel(
     }
 }
 
-fn apply_headers(
+pub(super) fn apply_headers(
     mut builder: reqwest::RequestBuilder,
     headers: &[(String, String)],
 ) -> reqwest::RequestBuilder {
@@ -1057,7 +1059,7 @@ fn resolve_filename(request: &DownloadRequest, probe: &ProbeInfo) -> String {
     "download.bin".to_owned()
 }
 
-fn emit_progress(
+pub(super) fn emit_progress(
     tx: Option<&watch::Sender<DownloadProgress>>,
     downloaded_bytes: u64,
     total_bytes: Option<u64>,
@@ -1094,7 +1096,7 @@ fn is_retryable_reqwest(err: &reqwest::Error) -> bool {
     err.is_timeout() || err.is_connect() || err.is_body() || err.is_request()
 }
 
-fn is_retryable_error(err: &DownloadError) -> bool {
+pub(super) fn is_retryable_error(err: &DownloadError) -> bool {
     match err {
         DownloadError::Http(e) => is_retryable_reqwest(e),
         DownloadError::HttpStatus { status, .. } => {

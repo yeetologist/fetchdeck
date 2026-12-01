@@ -76,6 +76,6 @@ export default defineDecrypterPlugin({
     if (found.length === 0) {
       throw new Error("no valid target url inside base64 payload");
     }
-    return found.map((link) => ({ url: link }));
+    return found;
   },
 });
