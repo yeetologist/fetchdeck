@@ -8,6 +8,8 @@ export interface PluginManifest {
   readonly urlPatterns: readonly string[];
   /** Lowest host API level this plugin needs (default 1); older hosts refuse to load it. */
   readonly minHostApi?: number;
+  /** Media site: the host tries yt-dlp first when installed and falls back to this plugin. */
+  readonly preferYtdlp?: boolean;
 }
 
 export interface HttpRequestOptions {

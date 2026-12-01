@@ -72,6 +72,9 @@ pub struct PluginManifest {
     /// Populated by the host from `typeof plugin.login === "function"` at load time.
     #[serde(default)]
     pub supports_accounts: bool,
+    /// Media-site plugin: `yt-dlp` resolves first when installed, this plugin is the fallback.
+    #[serde(default)]
+    pub prefer_ytdlp: bool,
 }
 
 /// Plaintext account credentials passed transiently to a matching hoster plugin (ADR-021).

@@ -1842,7 +1842,8 @@ impl LocalCore {
         }
     }
 
-    /// Own hoster accounts, then covering multihost accounts, then the hoster plugin free;
+    /// Own hoster accounts, then covering multihost accounts, then the hoster plugin free
+    /// (`yt-dlp` before it when the plugin sets `preferYtdlp` and yt-dlp is installed);
     /// with no hoster plugin, covering multihost accounts, then `yt-dlp` for web pages (an error
     /// without it), else the URL as-is.
     async fn resolve(
@@ -1865,6 +1866,17 @@ impl LocalCore {
                 .await?
             {
                 Some(resolved) => Some(resolved),
+                None if hoster.as_ref().is_some_and(|m| m.prefer_ytdlp) && ytdlp::available() => {
+                    // yt-dlp first for media sites; the ported plugin is the fallback.
+                    match ytdlp::resolve_download(&item.url).await {
+                        Ok(r) => Some(r),
+                        Err(_) => Some(
+                            host.resolve_download(&item.url)
+                                .await
+                                .map_err(|e| e.to_string())?,
+                        ),
+                    }
+                }
                 None if hoster.is_some() => Some(
                     host.resolve_download(&item.url)
                         .await
