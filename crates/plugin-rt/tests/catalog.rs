@@ -10091,3 +10091,25 @@ async fn simple_gallery_decrypt_and_offline() {
             .is_err()
     );
 }
+
+#[tokio::test]
+async fn textup_decrypt_and_offline() {
+    let host = catalog_host(&["textup"], &plugin_replay("decrypters/textup/replay.json")).await;
+    let res = host
+        .decrypt_links("https://textup.fr/24100J3")
+        .await
+        .expect("textup decrypt");
+    let urls: Vec<&str> = res.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://files.example.invalid/f/one",
+            "https://files.example.invalid/f/two?a=1&b=2"
+        ]
+    );
+    assert!(
+        host.decrypt_links("https://textup.fr/gone1234")
+            .await
+            .is_err()
+    );
+}

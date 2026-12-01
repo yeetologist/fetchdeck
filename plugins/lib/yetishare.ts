@@ -57,6 +57,7 @@ export const YETISHARE_SITES: readonly YetiShareSite[] = [
   { host: "rapidstone.com" },
   { host: "sbupload.com", aliases: ["usersdownload.com"] },
   { host: "sqzfile.com" },
+  { host: "syncs.online" },
   { host: "truefile.cc" },
   { host: "ultimbox.org", aliases: ["ultimbox.com"] },
   { host: "way4share.com" },

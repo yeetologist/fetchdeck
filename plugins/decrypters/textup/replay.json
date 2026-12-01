@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://textup.fr/24100J3",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=iso-8859-1"
+    },
+    "text": "<html><head><title>TextUp</title></head><body><div id=\"page-inner\">\n\t\t<div id=\"text\" class=\"standard bbcode\">\n\t\t<p><a href=\"https://files.example.invalid/f/one\">https://files.example.invalid/f/one</a></p><p>https://files.example.invalid/f/two?a=1&amp;b=2</p></div>\t</div>\n</div>\n<div id=\"dialog-edit\" class=\"dialog\"></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://textup.fr/gone1234",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>404</body></html>"
+  }
+]
