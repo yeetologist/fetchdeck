@@ -13034,3 +13034,26 @@ async fn w13_c02_datahu_online_resolve_and_offline() {
         .expect("datahu offline");
     assert_eq!(offline.state, OnlineState::Offline);
 }
+
+#[tokio::test]
+async fn w13_c06_twojplik_check_online_and_offline() {
+    let host = catalog_host(
+        &["twojplik"],
+        &plugin_replay("hosters/twojplik/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://twojplik.to/download/SAMPLEFILECODE123456/sample-archive.zip")
+        .await
+        .expect("twojplik check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-archive.zip"));
+    assert_eq!(online.size_bytes, Some(1_048_576));
+
+    let offline = host
+        .check_online("https://plik.to/MISSINGFILECODE99999")
+        .await
+        .expect("twojplik offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}

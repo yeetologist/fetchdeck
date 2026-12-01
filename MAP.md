@@ -25,6 +25,7 @@ A new wave adds its section and unit table here; move it to the archive once the
 | `unit-134-w13-a-04` | `done (2026-12-01)` | Slice A Batch 4 (`replay-only`). Ported (7): `makinamania` (+ `accounts.rs`), `rappersin`, `stream-mdh`, `fast2share` (+ `accounts.rs`), `webmshare`, `hotpornfile`, `girlsreleased`. Skipped (5): `boysfood.com` (cam aggregator), `canna-power.to` (binary PNG CAPTCHA), `bc.vc` (dead/NXDOMAIN), `ponselharian.com` (WP/anti-bot), `fc.lc` (multi-step ad wall/dead). |
 | `unit-135-w13-c-02` | `done (2026-12-01)` | Slice C Batch 2 (`replay-only`). Ported (1): `datahu` (+ `accounts.rs`). Skipped (11): 9 MetArt domains (reCAPTCHA v2 account-only), `zbigz.com` (reCAPTCHA v2 login), `hqmaturetube.com` (Cloudflare 403). |
 | `unit-136-w13-c-03` | `done (2026-12-01)` | Slice C Batch 3 (`replay-only`). Ported (1): `contasturbo` (multihoster). Skipped (12): `app.frame.io` (v2 retired), `audiomack.com` (yt-dlp), `baixarpremium.net` (login image CAPTCHA), `bigfile.cc` and `fbjav.net` (parked), `cboxera.com` (login reCAPTCHA), `chauthanh.info` (hoster+crawler, CF403), `cloud.mail.ru` (challenge gate), `dailyleech.com` and `filebit.pl` (async polling contract), `doublej.net.au` (redesigned/HLS). |
+| `unit-137-w13-c-06` | `done (2026-12-01)` | Slice C Batch 6 (`replay-only`). Ported (1): `twojplik` (+ `accounts.rs`). Skipped (5): `up4stream.com` (parked), `uploader.jp` (hoster+folder, CF403), `vine.co` (discontinued), `wunschgutschein.at` (mutating voucher/SPA). |
 
 ## Open Work (candidates, wait for the user's direction)
 

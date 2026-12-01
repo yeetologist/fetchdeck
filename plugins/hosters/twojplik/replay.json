@@ -1,0 +1,22 @@
+[
+  {
+    "method": "POST",
+    "url": "https://jd2.twojplik.pl/api/v1/file/getFilesData",
+    "bodyContains": ["SAMPLEFILECODE123456"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "text": "{\"status\":true,\"alertType\":\"success\",\"alertText\":\"OK\",\"data\":{\"files\":[{\"code\":\"SAMPLEFILECODE123456\",\"name\":\"sample-archive.zip\",\"size\":1048576,\"status\":true}]}}"
+  },
+  {
+    "method": "POST",
+    "url": "https://jd2.twojplik.pl/api/v1/file/getFilesData",
+    "bodyContains": ["MISSINGFILECODE99999"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "text": "{\"status\":true,\"alertType\":\"success\",\"alertText\":\"OK\",\"data\":{\"files\":[{\"status\":false,\"url\":\"MISSINGFILECODE99999\"}]}}"
+  }
+]

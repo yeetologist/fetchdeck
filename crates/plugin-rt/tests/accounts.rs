@@ -2247,3 +2247,78 @@ async fn datahu_bad_or_non_premium_rejected() {
         AccountErrorKind::Invalid
     );
 }
+
+// ── twojplik: JSON session API + premium directlink ─────────────────────────────────────
+
+const TWOJPLIK_URL: &str = "https://twojplik.to/download/SAMPLEFILECODE123456/sample-archive.zip";
+
+#[tokio::test]
+async fn twojplik_login_reports_premium() {
+    let host = hoster_host("twojplik", account_replay("twojplik")).await;
+    let info = host
+        .login("twojplik", "acc-1", &creds("sample-pass"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(true));
+    assert_eq!(info.expires_at, Some(1_798_761_600_000));
+    assert_eq!(info.traffic_left_bytes, Some(1_073_741_824));
+    assert_eq!(info.session.as_deref(), Some("FAKESESSION01"));
+}
+
+#[tokio::test]
+async fn twojplik_premium_resolves_direct() {
+    let host = hoster_host("twojplik", account_replay("twojplik")).await;
+    let resolved = host
+        .resolve_download_with(
+            "twojplik",
+            TWOJPLIK_URL,
+            "acc-1",
+            &creds_with("sample-pass", "FAKESESSION01"),
+        )
+        .await
+        .expect("resolve");
+    assert_eq!(
+        resolved.url,
+        "https://cdn.example.invalid/dl/SAMPLEFILECODE123456/sample-archive.zip"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample-archive.zip"));
+}
+
+#[tokio::test]
+async fn twojplik_bad_credentials_are_invalid() {
+    let host = hoster_host("twojplik", account_replay("twojplik")).await;
+    let info = host
+        .login("twojplik", "acc-1", &creds("BADPASS0000"))
+        .await
+        .expect("login");
+    assert!(!info.valid);
+    assert_eq!(
+        resolve_kind(
+            &host,
+            "twojplik",
+            TWOJPLIK_URL,
+            &creds_with("sample-pass", "STALESESSION01")
+        )
+        .await,
+        AccountErrorKind::Invalid
+    );
+}
+
+#[tokio::test]
+async fn twojplik_free_account_cannot_resolve() {
+    let host = hoster_host("twojplik", account_replay("twojplik")).await;
+    let info = host
+        .login("twojplik", "acc-1", &creds("freepass000"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(false));
+    assert_eq!(info.session, None);
+
+    let err = host
+        .resolve_download_with("twojplik", TWOJPLIK_URL, "acc-1", &creds("freepass000"))
+        .await
+        .expect_err("free account cannot resolve twojplik");
+    assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
+}

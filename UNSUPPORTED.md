@@ -10,7 +10,7 @@ Java plugins with no FetchDeck plugin and no triage entry in `MAP.md`. That cove
 
 None left: Wave 12 (`unit-54`..`unit-119` in `MAP.md`) ported or triaged every row.
 
-## Wave 13 candidates (recovered) (34)
+## Wave 13 candidates (recovered) (28)
 
 Recovered from `census: challenge` false positives (HTTP 200 pages carrying Cloudflare's passive `challenge-platform` beacon), `svn_trunk` API-backed plugins, and prior bot-wall skips that now answer cleanly. Sorted by Tranco rank.
 
@@ -44,14 +44,8 @@ Recovered from `census: challenge` false positives (HTTP 200 pages carrying Clou
 | `SimplyDebridCom.java` | hoster | simply-debrid.com |  | from skipped (unit-51-standalone-batch-20); home: http-200; api: https://simply-debrid.com/api (http-404, ua: Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:26.0) Gecko/20100101 Firefox/26.0) |
 | `SimplyPremiumCom2.java` | hoster | simply-premium.com |  | from skipped (unit-107-never-batch-21); home: http-200; api: https://simply-premium.com/apiV2.php (http-200) |
 | `SwiftloadIo.java` | hoster | swiftload.io |  | from skipped (unit-109-never-batch-23); home: http-200; was bot-wall skip |
-| `TwojplikPl.java` | hoster | twojplik.to, twojplik.pl, plik.to |  | from skipped (unit-52-standalone-batch-21); home: http-200; was bot-wall skip |
-| `Up4streamCom.java` | hoster | up4stream.com, ups2up.fun |  | from skipped (unit-111-never-batch-25); home: http-200; was bot-wall skip |
-| `UploaderJp.java` | hoster | uploader.jp |  | from skipped (unit-96-adult-batch-13); home: http-200; was bot-wall skip |
-| `UploaderJpFolder.java` | decrypter | uploader.jp |  | from skipped (unit-96-adult-batch-13); home: http-200; was bot-wall skip |
-| `VineCo.java` | hoster | vine.co |  | from skipped (unit-115-never-batch-29); home: http-200; was bot-wall skip |
-| `WunschgutscheinCouponCrawler.java` | decrypter | wunschgutschein.at |  | from skipped (unit-43-standalone-batch-12); home: http-200; api: https://app.wunschgutschein.at/api/v2 (http-404) |
 
-## Skipped, with a reason (960)
+## Skipped, with a reason (965)
 
 Triaged and skipped. The reason is in the named `MAP.md` row (changed beyond the reference, discontinued, bot wall, account-only, DRM, multihoster contract gaps, …).
 
@@ -1017,6 +1011,11 @@ Triaged and skipped. The reason is in the named `MAP.md` row (changed beyond the
 | `DoubleJNetAu.java` | hoster | doublej.net.au |  | see MAP.md `unit-136-w13-c-03` |
 | `FbjavNet.java` | decrypter | fbjav.net |  | see MAP.md `unit-136-w13-c-03` |
 | `FileBitPl.java` | hoster | filebit.pl |  | see MAP.md `unit-136-w13-c-03` |
+| `Up4streamCom.java` | hoster | up4stream.com, ups2up.fun |  | see MAP.md `unit-137-w13-c-06` |
+| `UploaderJp.java` | hoster | uploader.jp |  | see MAP.md `unit-137-w13-c-06` |
+| `UploaderJpFolder.java` | decrypter | uploader.jp |  | see MAP.md `unit-137-w13-c-06` |
+| `VineCo.java` | hoster | vine.co |  | see MAP.md `unit-137-w13-c-06` |
+| `WunschgutscheinCouponCrawler.java` | decrypter | wunschgutschein.at |  | see MAP.md `unit-137-w13-c-06` |
 
 ## Adult, deferred (0)
 
