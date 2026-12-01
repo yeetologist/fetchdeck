@@ -9422,3 +9422,26 @@ async fn datoid_online_resolve_and_offline() {
         .expect("datoid offline");
     assert_eq!(offline.state, OnlineState::Offline);
 }
+
+#[tokio::test]
+async fn baddiesonly_resolve_and_offline() {
+    let host = catalog_host(
+        &["baddiesonly"],
+        &plugin_replay("hosters/baddiesonly/replay.json"),
+    )
+    .await;
+    let vid = host
+        .resolve_download("https://baddiesonly.tv/videos/23821/sample-clip/")
+        .await
+        .expect("baddiesonly resolve");
+    assert_eq!(
+        vid.url,
+        "https://baddiesonly.tv/get_file/3/1111/23000/23821/23821_720p.mp4/?v-acctoken=def"
+    );
+    assert_eq!(vid.filename.as_deref(), Some("Sample & Clip.mp4"));
+    let offline = host
+        .check_online("https://www.baddiesonly.tv/embed/1")
+        .await
+        .expect("baddiesonly offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}

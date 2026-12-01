@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://baddiesonly.tv/videos/23821/sample-clip/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Sample Clip – Sextapes Video | BaddiesOnly</title></head><script>var flashvars = {video_id: '23821', video_title: 'Sample &amp; Clip', license_code: '$000000000000000', video_url: 'https://baddiesonly.tv/get_file/3/0000/23000/23821/23821.mp4/?v-acctoken=abc', postfix: '.mp4', video_url_text: '480p', video_alt_url: 'https://baddiesonly.tv/get_file/3/1111/23000/23821/23821_720p.mp4/?v-acctoken=def', video_alt_url_text: '720p'};</script></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://baddiesonly.tv/videos/1/x/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>404 Not Found</title></head><body>404</body></html>"
+  }
+]
