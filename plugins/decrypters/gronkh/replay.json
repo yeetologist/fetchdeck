@@ -1,0 +1,30 @@
+[
+  {
+    "method": "GET",
+    "url": "https://api.gronkh.tv/v1/video/info?episode=1234",
+    "status": 200,
+    "headers": { "content-type": "application/json; charset=utf-8" },
+    "text": "{\"title\":\"Sample episode\",\"episode\":1234}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.gronkh.tv/v1/video/playlist?episode=1234",
+    "status": 200,
+    "headers": { "content-type": "application/json; charset=utf-8" },
+    "text": "{\"playlist_url\":\"https://hls.example.invalid/sample/master.m3u8\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.gronkh.tv/v1/video/info?episode=9999",
+    "status": 200,
+    "headers": { "content-type": "application/json; charset=utf-8" },
+    "text": "{}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.gronkh.tv/v1/video/playlist?episode=9999",
+    "status": 200,
+    "headers": { "content-type": "application/json; charset=utf-8" },
+    "text": "{}"
+  }
+]

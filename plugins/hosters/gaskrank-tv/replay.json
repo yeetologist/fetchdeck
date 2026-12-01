@@ -1,0 +1,17 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.gaskrank.tv/tv/motorrad-fun/sample-clip-3117.htm",
+    "status": 200,
+    "headers": { "content-type": "text/html; charset=utf-8" },
+    "text": "<html><head><title>Sample clip</title></head><body><video id=\"player\"><source src=\"https://movies.example.invalid/200803/sample-480.mp4\" type=\"video/mp4\" label=\"480p\" res=480><source src=\"https://movies.example.invalid/200803/sample-720.mp4\" type=\"video/mp4\" label=\"720p\" res=720></video></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.gaskrank.tv/tv/motorrad-fun/gone-clip.htm",
+    "status": 404,
+    "finalUrl": "https://www.gaskrank.tv/404.php",
+    "headers": { "content-type": "text/html; charset=utf-8" },
+    "text": "<html><body>Not Found</body></html>"
+  }
+]

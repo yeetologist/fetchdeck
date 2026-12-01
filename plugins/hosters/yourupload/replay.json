@@ -1,0 +1,23 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.yourupload.com/watch/SampleClip",
+    "status": 200,
+    "headers": { "content-type": "text/html; charset=utf-8" },
+    "text": "<html><body><div class=\"container\" id=\"player\">\n  <h1>sample-video.mp4</h1>\n</div><table><tr><td>Size</td><td>1.2 MB</td></tr></table><a href=\"/download?file=12345\">Download</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.yourupload.com/download?file=12345",
+    "status": 200,
+    "headers": { "content-type": "text/html; charset=utf-8" },
+    "text": "<html><body><h1>Download sample-video.mp4</h1><a class=\"btn\" data-url=\"/download?file=12345&amp;sig=sample\">Start</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.yourupload.com/watch/GoneClip",
+    "status": 404,
+    "headers": { "content-type": "text/html; charset=utf-8" },
+    "text": "<html><body>Not Found</body></html>"
+  }
+]

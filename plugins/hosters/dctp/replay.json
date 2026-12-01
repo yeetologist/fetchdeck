@@ -1,0 +1,23 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.dctp.tv/filme/weltbauen-atlantropa",
+    "status": 200,
+    "headers": { "content-type": "text/html; charset=utf-8" },
+    "text": "<html><body><script type=\"application/json\">{\"props\":{\"pageProps\":{\"media\":{\"title\":\"Weltbauen, ein Architektentraum der Moderne\",\"airdate\":\"29/03/1999\",\"web_airdate\":\"25/05/2018\",\"uuid\":\"65117b02ac4c42b68c4fe3b64c4707c8\",\"is_wide\":true,\"description\":\"sample\"}}}}</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.dctp.tv/filme/portrait-im-hochformat",
+    "status": 200,
+    "headers": { "content-type": "text/html; charset=utf-8" },
+    "text": "<html><body><script>window.__PRELOADED_STATE__ = {\"ivms\":{\"media_items\":[{\"title\":\"Portrait im Hochformat\",\"web_airdate\":\"01/02/2020\",\"uuid\":\"aaaabbbbccccdddd\",\"is_wide\":false}]}};</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.dctp.tv/filme/gone-film",
+    "status": 404,
+    "headers": { "content-type": "text/html; charset=utf-8" },
+    "text": "<html><body>Not Found</body></html>"
+  }
+]

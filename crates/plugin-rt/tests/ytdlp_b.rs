@@ -1399,3 +1399,348 @@ async fn ninegag_video_and_missing() {
         .expect("9gag offline check_online");
     assert_eq!(offline.state, OnlineState::Offline);
 }
+
+#[tokio::test]
+async fn clypit_clip_online_resolve_and_missing() {
+    let host = catalog_host(&["clypit"], &plugin_replay("hosters/clypit/replay.json")).await;
+
+    let online = host
+        .check_online("https://clyp.it/AbCd1234")
+        .await
+        .expect("clypit check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("Sample & Clip.mp3"));
+
+    let resolved = host
+        .resolve_download("https://clyp.it/AbCd1234")
+        .await
+        .expect("clypit resolve_download");
+    assert_eq!(resolved.url, "https://a.example.invalid/AbCd1234.mp3");
+    assert_eq!(resolved.filename.as_deref(), Some("Sample & Clip.mp3"));
+
+    let offline = host
+        .check_online("https://clyp.it/Missing1")
+        .await
+        .expect("clypit offline check_online");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn tvigle_page_best_mp4_and_missing() {
+    let host = catalog_host(&["tvigle"], &plugin_replay("hosters/tvigle/replay.json")).await;
+
+    let online = host
+        .check_online("https://www.tvigle.ru/video/sample-film/")
+        .await
+        .expect("tvigle check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("Sample film.mp4"));
+    assert_eq!(online.size_bytes, Some(1024358515));
+
+    let resolved = host
+        .resolve_download("https://www.tvigle.ru/video/sample-film/")
+        .await
+        .expect("tvigle resolve_download");
+    assert_eq!(
+        resolved.url,
+        "https://distribution.example.invalid/2016/clip-720.mp4?quality=720"
+    );
+
+    let offline = host
+        .check_online("https://www.tvigle.ru/video/gone-film/")
+        .await
+        .expect("tvigle offline check_online");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn dlive_broadcast_hls_and_missing() {
+    let host = catalog_host(&["dlive"], &plugin_replay("hosters/dlive/replay.json")).await;
+
+    let online = host
+        .check_online("https://dlive.tv/p/samplestreamer+sample-stream")
+        .await
+        .expect("dlive check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(
+        online.filename.as_deref(),
+        Some("samplestreamer_2025-05-01_Sample broadcast.mp4")
+    );
+
+    let resolved = host
+        .resolve_download("https://dlive.tv/p/samplestreamer+sample-stream")
+        .await
+        .expect("dlive resolve_download");
+    assert_eq!(
+        resolved.url,
+        "https://vod.example.invalid/live/sample-stream/master.m3u8"
+    );
+
+    let offline = host
+        .check_online("https://dlive.tv/p/dlive-samplestreamer+gone-stream")
+        .await
+        .expect("dlive offline check_online");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn invidious_watch_maps_to_youtube() {
+    let host = catalog_host(
+        &["invidious"],
+        &plugin_replay("decrypters/invidious/replay.json"),
+    )
+    .await;
+
+    let decrypted = host
+        .decrypt_links("https://invidious.kavin.rocks/watch?v=dQw4w9WgXcQ")
+        .await
+        .expect("invidious decrypt");
+    assert_eq!(decrypted.links.len(), 1);
+    assert_eq!(
+        decrypted.links[0].url,
+        "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+    );
+
+    // The timestamp is dropped: only the video id survives the rewrite.
+    let no_start = host
+        .decrypt_links("https://yewtu.be/watch?v=aaaaaaaaaaa&t=42")
+        .await
+        .expect("invidious timestamp decrypt");
+    assert_eq!(
+        no_start.links[0].url,
+        "https://www.youtube.com/watch?v=aaaaaaaaaaa"
+    );
+}
+
+#[tokio::test]
+async fn yourupload_watch_download_and_missing() {
+    let host = catalog_host(
+        &["yourupload"],
+        &plugin_replay("hosters/yourupload/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://www.yourupload.com/watch/SampleClip")
+        .await
+        .expect("yourupload check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-video.mp4"));
+    assert_eq!(online.size_bytes, Some(1258291));
+
+    let resolved = host
+        .resolve_download("https://www.yourupload.com/watch/SampleClip")
+        .await
+        .expect("yourupload resolve_download");
+    assert_eq!(
+        resolved.url,
+        "https://www.yourupload.com/download?file=12345&sig=sample"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample-video.mp4"));
+
+    let offline = host
+        .check_online("https://www.yourupload.com/watch/GoneClip")
+        .await
+        .expect("yourupload offline check_online");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn gronkh_episode_hls_and_missing() {
+    let host = catalog_host(&["gronkh"], &plugin_replay("decrypters/gronkh/replay.json")).await;
+
+    let decrypted = host
+        .decrypt_links("https://www.gronkh.tv/streams/1234")
+        .await
+        .expect("gronkh decrypt");
+    assert_eq!(decrypted.package_name.as_deref(), Some("Sample episode"));
+    assert_eq!(decrypted.links.len(), 1);
+    assert_eq!(
+        decrypted.links[0].url,
+        "https://hls.example.invalid/sample/master.m3u8"
+    );
+    assert_eq!(
+        decrypted.links[0].filename.as_deref(),
+        Some("Sample episode.mp4")
+    );
+
+    let missing = host
+        .decrypt_links("https://www.gronkh.tv/watch/stream/9999")
+        .await;
+    assert!(
+        matches!(missing, Err(PluginError::Execution(ref m)) if m.contains("not found")),
+        "{missing:?}"
+    );
+}
+
+#[tokio::test]
+async fn filemoon_sx_normalizes_links() {
+    let host = catalog_host(
+        &["filemoon-sx"],
+        &plugin_replay("decrypters/filemoon-sx/replay.json"),
+    )
+    .await;
+
+    // A four letter route is the old style; the hoster only knows `/e/`.
+    let renamed = host
+        .decrypt_links("https://bysejikuar.com/abcd/xyz123")
+        .await
+        .expect("filemoon route decrypt");
+    assert_eq!(renamed.links.len(), 1);
+    assert_eq!(renamed.links[0].url, "https://bysejikuar.com/e/xyz123");
+
+    // Dead mirror domains are moved to the main one.
+    let moved = host
+        .decrypt_links("https://filemoon.eu/e/xyz123")
+        .await
+        .expect("filemoon dead domain decrypt");
+    assert_eq!(moved.links[0].url, "https://filemoon.sx/e/xyz123");
+
+    // Already canonical links stay untouched.
+    let canonical = host
+        .decrypt_links("https://filemoon.sx/d/xyz123/title")
+        .await
+        .expect("filemoon canonical decrypt");
+    assert_eq!(canonical.links[0].url, "https://filemoon.sx/d/xyz123/title");
+}
+
+#[tokio::test]
+async fn magentamusik_hls_representation() {
+    let host = catalog_host(
+        &["magentamusik"],
+        &plugin_replay("decrypters/magentamusik/replay.json"),
+    )
+    .await;
+
+    let decrypted = host
+        .decrypt_links("https://www.magentamusik.de/sample-concert-9208205928595568946")
+        .await
+        .expect("magentamusik decrypt");
+    assert_eq!(
+        decrypted.package_name.as_deref(),
+        Some("Sample Concert-Concert from: 31.07.2026 22:45")
+    );
+    assert_eq!(decrypted.links.len(), 1);
+    assert_eq!(
+        decrypted.links[0].url,
+        "https://streaming.example.invalid/vod/WW/Sample/hd/index.m3u8"
+    );
+    assert_eq!(
+        decrypted.links[0].filename.as_deref(),
+        Some("Sample Concert-Concert from_ 31.07.2026 22_45_HD.mp4")
+    );
+
+    let missing = host
+        .decrypt_links("https://www.magentamusik.de/gone-concert-1111111111")
+        .await;
+    assert!(
+        matches!(missing, Err(PluginError::Execution(ref m)) if m.contains("not found")),
+        "{missing:?}"
+    );
+}
+
+#[tokio::test]
+async fn gaskrank_tv_lists_clips() {
+    let host = catalog_host(
+        &["gaskrank"],
+        &plugin_replay("decrypters/gaskrank/replay.json"),
+    )
+    .await;
+
+    let listing = host
+        .decrypt_links("https://www.gaskrank.tv/tv/motorrad-fun/")
+        .await
+        .expect("gaskrank listing decrypt");
+    assert_eq!(
+        listing.package_name.as_deref(),
+        Some("Gaskrank TV - neueste Filme")
+    );
+    assert_eq!(listing.links.len(), 2);
+    assert_eq!(
+        listing.links[0].url,
+        "https://www.gaskrank.tv/tv/motorrad-fun/sample-clip-3117.htm"
+    );
+    assert_eq!(
+        listing.links[1].url,
+        "https://www.gaskrank.tv/tv/motorrad-fun/second-clip.htm"
+    );
+
+    let empty = host
+        .decrypt_links("https://www.gaskrank.tv/tv/empty/")
+        .await;
+    assert!(
+        matches!(empty, Err(PluginError::Execution(ref m)) if m.contains("no clips")),
+        "{empty:?}"
+    );
+}
+
+#[tokio::test]
+async fn gaskrank_clip_best_source_and_missing() {
+    let host = catalog_host(
+        &["gaskrank-tv"],
+        &plugin_replay("hosters/gaskrank-tv/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://www.gaskrank.tv/tv/motorrad-fun/sample-clip-3117.htm")
+        .await
+        .expect("gaskrank clip check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample clip 3117.mp4"));
+
+    let resolved = host
+        .resolve_download("https://www.gaskrank.tv/tv/motorrad-fun/sample-clip-3117.htm")
+        .await
+        .expect("gaskrank clip resolve_download");
+    assert_eq!(
+        resolved.url,
+        "https://movies.example.invalid/200803/sample-720.mp4"
+    );
+
+    let offline = host
+        .check_online("https://www.gaskrank.tv/tv/motorrad-fun/gone-clip.htm")
+        .await
+        .expect("gaskrank clip offline check_online");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn dctp_film_hls_and_missing() {
+    let host = catalog_host(&["dctp"], &plugin_replay("hosters/dctp/replay.json")).await;
+
+    let online = host
+        .check_online("https://www.dctp.tv/filme/weltbauen-atlantropa")
+        .await
+        .expect("dctp check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(
+        online.filename.as_deref(),
+        Some("29_03_1999_dctpTV_Weltbauen, ein Architektentraum der Moderne.mp4")
+    );
+
+    let resolved = host
+        .resolve_download("https://www.dctp.tv/filme/weltbauen-atlantropa")
+        .await
+        .expect("dctp resolve_download");
+    assert_eq!(
+        resolved.url,
+        "https://cdn-segments.dctp.tv/65117b02ac4c42b68c4fe3b64c4707c8_dctp_720p.m4v/playlist.m3u8"
+    );
+
+    // 4:3 titles use the `0500_4x3` rendition.
+    let portrait = host
+        .resolve_download("https://www.dctp.tv/filme/portrait-im-hochformat")
+        .await
+        .expect("dctp portrait resolve_download");
+    assert_eq!(
+        portrait.url,
+        "https://cdn-segments.dctp.tv/aaaabbbbccccdddd_dctp_0500_4x3.m4v/playlist.m3u8"
+    );
+
+    let offline = host
+        .check_online("https://www.dctp.tv/filme/gone-film")
+        .await
+        .expect("dctp offline check_online");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
