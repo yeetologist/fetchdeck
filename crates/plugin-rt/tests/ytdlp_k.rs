@@ -114,3 +114,144 @@ async fn w14_k01_kvs_api_resolve_and_offline() {
         .expect("abxxx offline");
     assert_eq!(offline.state, OnlineState::Offline);
 }
+
+#[tokio::test]
+async fn w14_k02_kvs_ytdlp_resolve_and_offline() {
+    let host = catalog_host(
+        &["kvs-ytdlp"],
+        &plugin_replay("hosters/kvs-ytdlp/replay.json"),
+    )
+    .await;
+    let cases = [
+        (
+            "https://www.vikiporn.com/videos/4388210/sample-clip/",
+            "https://www.vikiporn.com/get_file/1/bbb/4388000/4388210/4388210_720p.mp4/",
+            "Sample Vikiporn Clip.mp4",
+        ),
+        (
+            "https://www.ah-me.com/videos/41118/sample-clip/",
+            "https://www.ah-me.com/get_file/3/aaa/41000/41118/41118.mp4/",
+            "Sample Ah-Me Clip.mp4",
+        ),
+        (
+            "https://www.fullhd.to/videos/93823340/sample-clip/",
+            "https://cdn.example.invalid/get_file/8512/bbb/93823000/93823340/93823340_2160m.mp4/",
+            "Sample FullHD Clip.mp4",
+        ),
+    ];
+    for (page, media, name) in cases {
+        let r = host.resolve_download(page).await.expect(page);
+        assert_eq!(r.url, media, "{page}");
+        assert_eq!(r.filename.as_deref(), Some(name), "{page}");
+    }
+    let offline = host
+        .check_online("https://zbporn.com/videos/1/missing-clip/")
+        .await
+        .expect("zbporn offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn w14_k02_kvs_can_handle_new_domains() {
+    let host = catalog_host(
+        &["kvs-ytdlp", "kvs-api"],
+        &plugin_replay("hosters/kvs-ytdlp/replay.json"),
+    )
+    .await;
+    let ytdlp = [
+        "ah-me.com",
+        "alphaporno.com",
+        "bigwank.com",
+        "bootyexpo.net",
+        "bravoteens.com",
+        "bravotube.net",
+        "cloudbate.com",
+        "cluset.com",
+        "extreme.adult",
+        "femefun.com",
+        "fetishshrine.com",
+        "footstockings.com",
+        "fpo.xxx",
+        "free4kporn.com",
+        "fullhd.xxx",
+        "fullhd.to",
+        "fullpornxxx.net",
+        "gayporntube.com",
+        "gayboystube.com",
+        "havefunporn.com",
+        "hellporno.com",
+        "justporn.com",
+        "lesbian8.com",
+        "maturetubehere.com",
+        "megatube.xxx",
+        "mylust.com",
+        "needgayporn.com",
+        "neporn.com",
+        "nudez.com",
+        "onlygayvideo.com",
+        "pervertium.com",
+        "porndd.com",
+        "pornditt.com",
+        "v.pornditt.com",
+        "porndos.com",
+        "porndr.com",
+        "pornicom.com",
+        "pornwex.tv",
+        "pornwhite.com",
+        "punishbang.com",
+        "severeporn.com",
+        "shameless.com",
+        "shemale6.com",
+        "sheshaft.com",
+        "sleazyneasy.com",
+        "urgayporn.com",
+        "vikiporn.com",
+        "vr.pornhat.com",
+        "wankoz.com",
+        "wowxxx.to",
+        "wow.xxx",
+        "x-fetish.tube",
+        "x-tg.tube",
+        "xhand.com",
+        "xhand.net",
+        "xxxshake.com",
+        "xxxymovies.com",
+        "yeswegays.com",
+        "zbporn.com",
+    ];
+    for domain in ytdlp {
+        let url = format!("https://{domain}/videos/12345/sample-clip/");
+        let found = host.find(&url, PluginKind::Hoster).await.expect(&url);
+        assert_eq!(found.id, "kvs-ytdlp", "{url}");
+    }
+    let api = [
+        "hotmovs.com",
+        "hotmovs.tube",
+        "upornia.com",
+        "upornia.tube",
+        "tubepornclassic.com",
+        "thegay.com",
+        "ooxxx.com",
+        "mrgay.com",
+        "bdsmx.tube",
+    ];
+    for domain in api {
+        let url = format!("https://{domain}/videos/12345/sample-clip/");
+        let found = host.find(&url, PluginKind::Hoster).await.expect(&url);
+        assert_eq!(found.id, "kvs-api", "{url}");
+    }
+}
+
+#[tokio::test]
+async fn w14_k02_kvs_api_hotmovs_resolve() {
+    let host = catalog_host(&["kvs-api"], &plugin_replay("hosters/kvs-api/replay.json")).await;
+    let r = host
+        .resolve_download("https://hotmovs.com/videos/13188935/sample-clip/")
+        .await
+        .expect("hotmovs resolve");
+    assert_eq!(
+        r.url,
+        "https://cdn.example.invalid/get_file/25/aaa/13188000/13188935/13188935_hq.mp4/"
+    );
+    assert_eq!(r.filename.as_deref(), Some("Sample Hotmovs Clip.mp4"));
+}

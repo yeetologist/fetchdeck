@@ -6,7 +6,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_RE =
-  /^https?:\/\/(?:www\.)?(hclips\.com|videohclips\.com|privatehomeclips\.com|abxxx\.com)\/(?:embed\/(\d+)|videos?\/(\d+)(?:\/[^/?#]*)?|videos\/[^/?#]*?-(\d+))\/?(?:[?#].*)?$/i;
+  /^https?:\/\/(?:www\.)?(hclips\.com|videohclips\.com|privatehomeclips\.com|abxxx\.com|hotmovs\.(?:com|tube)|upornia\.(?:com|tube)|tubepornclassic\.com|thegay\.com|ooxxx\.com|mrgay\.com|bdsmx\.tube)\/(?:embed\/(\d+)|videos?\/(\d+)(?:\/[^/?#]*)?|videos\/[^/?#]*?-(\d+))\/?(?:[?#].*)?$/i;
 const HEIGHTS: Record<string, number> = {
   "_sd.mp4": 480,
   ".mp4": 480,

@@ -28,5 +28,25 @@
       "content-type": "application/json"
     },
     "text": "{\"error\": 1, \"code\": \"video_not_found\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://hotmovs.com/api/json/video/86400/13000000/13188000/13188935.json",
+    "status": 200,
+    "finalUrl": "https://hotmovs.com/api/json/video/86400/13000000/13188000/13188935.json",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"video\":{\"video_id\":\"13188935\",\"title\":\"Sample Hotmovs Clip\",\"status_id\":\"1\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://hotmovs.com/api/videofile.php?video_id=13188935&lifetime=8640000",
+    "status": 200,
+    "finalUrl": "https://hotmovs.com/api/videofile.php?video_id=13188935&lifetime=8640000",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "[{\"format\":\"_hq.mp4\",\"video_url\":\"aHR0cHМ6Ly9jZG4uZXhhbXBsZS5pbnZhbGlkL2dldF9maWxlLzI1L2FhYS8xМzE4ODAwМC8xМzE4ODkzNS8xМzE4ODkzNV9ocS5tcDQv\"}]"
   }
 ]
