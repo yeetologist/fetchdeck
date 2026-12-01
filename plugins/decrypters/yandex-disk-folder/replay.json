@@ -1,0 +1,38 @@
+[
+  {
+    "method": "GET",
+    "url": "https://disk.yandex.com/d/FOLDERKEY",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<!doctype html><html><body><script>window.__PRELOADED_STATE__={\"hash\":\"SAMPLEKEY==\",\"type\":\"dir\"}</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://cloud-api.yandex.com/v1/disk/public/resources?limit=200&offset=0&public_key=SAMPLEKEY%3D%3D&path=%2F",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"path\":\"/\",\"type\":\"dir\",\"name\":\"Sample Folder\",\"public_key\":\"SAMPLEKEY==\",\"public_url\":\"https://yadi.sk/d/FOLDERKEY\",\"_embedded\":{\"path\":\"/\",\"limit\":200,\"offset\":0,\"sort\":\"\",\"total\":2,\"items\":[{\"path\":\"/clips\",\"type\":\"dir\",\"name\":\"clips\",\"public_key\":\"SAMPLEKEY==\"},{\"path\":\"/clip.mp4\",\"type\":\"file\",\"name\":\"clip.mp4\",\"size\":2048,\"mime_type\":\"video/mp4\",\"md5\":\"be69379f0ef1f9bfb7bbcd533b55c627\",\"file\":\"https://downloader.example.invalid/disk/clip.mp4\"}]}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://cloud-api.yandex.com/v1/disk/public/resources?limit=200&offset=0&public_key=FILEKEY%3D%3D&path=%2F",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"path\":\"/\",\"type\":\"file\",\"name\":\"graphs.zip\",\"size\":196352,\"mime_type\":\"application/zip\",\"public_key\":\"FILEKEY==\",\"public_url\":\"https://yadi.sk/d/GRAPHKEY\",\"md5\":\"5b31492f6ec62a2b2ca65f239fa3a2b7\",\"file\":\"https://downloader.example.invalid/disk/graphs.zip\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://disk.yandex.com/d/MISSING",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<!doctype html><html><body class=\"not-found-public\"><h1>Такой страницы нет</h1></body></html>"
+  }
+]

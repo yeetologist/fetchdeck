@@ -1,0 +1,29 @@
+[
+  {
+    "method": "GET",
+    "url": "https://open.live.bbc.co.uk/mediaselector/6/select/version/2.0/mediaset/iptv-all/vpid/p0bsdgcp/format/json",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"media\":[{\"kind\":\"video\",\"connection\":[{\"href\":\"https://vod-hls.example.invalid/vod/420821-p0bsdgcp/master.m3u8\",\"protocol\":\"https\",\"transferFormat\":\"hls\",\"supplier\":\"sample\"},{\"href\":\"http://vod-hls.example.invalid/vod/420821-p0bsdgcp/master.m3u8\",\"protocol\":\"http\",\"transferFormat\":\"hls\",\"supplier\":\"sample\"},{\"href\":\"https://vod-dash.example.invalid/vod/420821-p0bsdgcp/manifest.mpd\",\"protocol\":\"https\",\"transferFormat\":\"dash\",\"supplier\":\"sample\"}]},{\"kind\":\"captions\",\"connection\":[{\"href\":\"https://vod-sub.example.invalid/vod/420821-p0bsdgcp/captions.ttml\",\"protocol\":\"https\",\"transferFormat\":\"plain\",\"priority\":50}]}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://open.live.bbc.co.uk/mediaselector/6/select/version/2.0/mediaset/iptv-all/vpid/p0000000/format/json",
+    "status": 404,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"result\":\"selectionunavailable\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://open.live.bbc.co.uk/mediaselector/6/select/version/2.0/mediaset/pc/vpid/p0000000/format/json",
+    "status": 404,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"result\":\"selectionunavailable\"}"
+  }
+]
