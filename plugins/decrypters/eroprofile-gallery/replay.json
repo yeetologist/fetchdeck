@@ -1,0 +1,29 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.eroprofile.com/m/photos/album/Sample-Album",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<title>EroProfile - Sample Album</title><a href=\"/m/photos/view/p1\"></a><a href=\"?pnum=2\">2</a>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.eroprofile.com/m/photos/album/Sample-Album?pnum=2",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<a href=\"/m/photos/view/p2\"></a><a href=\"?pnum=1\">1</a>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.eroprofile.com/m/photos/album/Gone-Album",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<div>Album not found</div>"
+  }
+]
