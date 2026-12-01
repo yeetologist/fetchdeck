@@ -1,0 +1,12 @@
+[
+  {
+    "url": "https://www.reverbnation.com/sampleartist/song/111-first-song",
+    "status": 200,
+    "text": "<html><script>var config = {\"PRIMARY_SONG\":{\"name\":\"First Song\",\"url\":\"https://audio.example.invalid/songs/first.mp3\",\"duration\":180,\"bitrate\":128,\"artist\":{\"name\":\"Sample Artist\"}}};</script></html>"
+  },
+  {
+    "url": "https://www.reverbnation.com/sampleartist/song/999-gone-song",
+    "status": 404,
+    "text": ""
+  }
+]

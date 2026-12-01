@@ -1,0 +1,27 @@
+[
+  {
+    "url": "https://www.svtplay.se/sample-program",
+    "status": 200,
+    "text": "<html><script>{\"videoSvtId\":\"AbCd1234\"}</script></html>"
+  },
+  {
+    "url": "https://api.svt.se/video/AbCd1234",
+    "status": 200,
+    "text": "{\"programTitle\":\"Sample Program\",\"episodeTitle\":\"Episode One\",\"live\":false,\"rights\":{\"validFrom\":\"2026-12-01T18:00:00+01:00\"},\"videoReferences\":[{\"format\":\"hls\",\"url\":\"https://svt.example.invalid/vod/master.m3u8\"}]}"
+  },
+  {
+    "url": "https://www.svtplay.se/live-program",
+    "status": 200,
+    "text": "<html><script>{\"videoSvtId\":\"Live5678\"}</script></html>"
+  },
+  {
+    "url": "https://api.svt.se/video/Live5678",
+    "status": 200,
+    "text": "{\"programTitle\":\"Live Program\",\"live\":true,\"videoReferences\":[{\"format\":\"hls\",\"url\":\"https://svt.example.invalid/live/master.m3u8\"}]}"
+  },
+  {
+    "url": "https://www.svtplay.se/gone-program",
+    "status": 200,
+    "text": "<html><body>No video here</body></html>"
+  }
+]

@@ -1,0 +1,17 @@
+[
+  {
+    "url": "https://www.rtbf.be/auvio/detail_sample-video?id=123456",
+    "status": 200,
+    "text": "<html><body><a href=\"/embed/media?id=123456\"></a></body></html>"
+  },
+  {
+    "url": "https://www.rtbf.be/auvio/embed/media?id=123456&autoplay=1",
+    "status": 200,
+    "text": "<html><body><div class=\"js-player-embed\" data-video=\"{&quot;title&quot;:&quot;Sample Video&quot;,&quot;subtitle&quot;:&quot;Episode&quot;,&quot;liveFrom&quot;:&quot;1730419200&quot;,&quot;high&quot;:&quot;https://rtbf.example.invalid/high_720p.mp4&quot;,&quot;urlHls&quot;:&quot;https://rtbf.example.invalid/master.m3u8&quot;}\"></div></body></html>"
+  },
+  {
+    "url": "https://www.rtbf.be/auvio/detail_gone-video?id=999999",
+    "status": 200,
+    "text": "<html><body>Ce contenu n'est plus disponible</body></html>"
+  }
+]

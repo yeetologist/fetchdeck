@@ -1,0 +1,12 @@
+[
+  {
+    "url": "https://coub.com/api/v2/coubs/6pwo6",
+    "status": 200,
+    "text": "{\"type\":\"Coub::Simple\",\"permalink\":\"6pwo6\",\"title\":\"Arctic Glacier collapses\",\"created_at\":\"2015-06-03T10:38:23Z\",\"file_versions\":{\"share\":{\"default\":\"https://coub.example.invalid/coub/sample.mp4\"},\"html5\":{\"video\":{\"high\":{\"url\":\"https://coub.example.invalid/coub/muted.mp4\"}}}}}"
+  },
+  {
+    "url": "https://coub.com/api/v2/coubs/gone123",
+    "status": 403,
+    "text": "{\"error\":\"CanCan::AccessDenied\"}"
+  }
+]

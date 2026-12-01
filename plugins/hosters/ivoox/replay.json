@@ -1,0 +1,12 @@
+[
+  {
+    "url": "https://www.ivoox.com/sample-audios-mp3_rf_12345678_1.html",
+    "status": 200,
+    "text": "<html><head><meta property=\"og:title\" content=\"Sample Podcast en iVoox\" /></head><body><script>var audio_duration  = '12:34';</script><a href=\"https://www.ivoox.com/listen/12345678_sample.mp3\"></a></body></html>"
+  },
+  {
+    "url": "https://www.ivoox.com/gone-audios-mp3_rf_99999999_1.html",
+    "status": 404,
+    "text": ""
+  }
+]

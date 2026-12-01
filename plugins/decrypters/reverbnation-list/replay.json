@@ -1,0 +1,22 @@
+[
+  {
+    "url": "https://www.reverbnation.com/sampleartist/songs",
+    "status": 200,
+    "text": "<html><script>var config = {\"SONGS_WITH_PAGINATION\":{\"results\":[{\"name\":\"First Song\",\"homepage_url\":\"https://www.reverbnation.com/sampleartist/song/111-first-song\",\"artist\":{\"name\":\"Sample Artist\"}},{\"name\":\"Second Song\",\"homepage_url\":\"https://www.reverbnation.com/sampleartist/song/222-second-song\",\"artist\":{\"name\":\"Sample Artist\"}}]}};</script></html>"
+  },
+  {
+    "url": "https://www.reverbnation.com/sampleartist/song/111-first-song",
+    "status": 200,
+    "text": "<html><script>var config = {\"PRIMARY_SONG\":{\"name\":\"First Song\",\"url\":\"https://audio.example.invalid/songs/first.mp3\",\"duration\":180,\"bitrate\":128,\"artist\":{\"name\":\"Sample Artist\"}}};</script></html>"
+  },
+  {
+    "url": "https://www.reverbnation.com/goneartist/songs",
+    "status": 404,
+    "text": ""
+  },
+  {
+    "url": "https://www.reverbnation.com/sampleartist/song/999-gone-song",
+    "status": 404,
+    "text": ""
+  }
+]
