@@ -1,0 +1,42 @@
+[
+  {
+    "method": "GET",
+    "url": "https://sweetporn.org/sample-siterip/",
+    "status": 200,
+    "finalUrl": "https://sweetporn.org/sample-siterip/",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><h1 class=\"entry-title\">Sample Siterip</h1><a href=\"https://sweetporn.org/goto?AbCd\"><img src=\"https://img.example.invalid/t.jpg\"></a><a href=\"javascript:get_download_link('QUJDMQ==')\">part01</a><a href=\"javascript:get_download_link('QUJDMg==')\">part02</a><a href=\"javascript:get_download_link('QUJDMQ==')\">dup</a></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://sweetporn.org/get_file.php",
+    "bodyContains": ["id=QUJDMQ"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"id\":\"x\",\"htmlcode\":\"<a href=\\\"https://anonymurl.example.invalid?rdrct=aHR0cHM6Ly9rMnMuZXhhbXBsZS5pbnZhbGlkL2ZpbGUvYTEvU2FtcGxlXzAxLXBhcnQwMS5tcDQ=\\\" target=\\\"_blank\\\"><b><font color=\\\"Blue\\\">Download or Watch Online Sample_01-part01.mp4</font></b></a>\"}"
+  },
+  {
+    "method": "POST",
+    "url": "https://sweetporn.org/get_file.php",
+    "bodyContains": ["id=QUJDMg"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"id\":\"y\",\"htmlcode\":\"<b><font color='Red'>This File not Available for Downloading!</font></b>\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://sweetporn.org/gone-post/",
+    "status": 404,
+    "finalUrl": "https://sweetporn.org/gone-post/",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

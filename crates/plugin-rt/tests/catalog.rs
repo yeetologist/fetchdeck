@@ -9770,3 +9770,47 @@ async fn sexalarab_resolve_and_offline() {
         .expect("sexalarab offline");
     assert_eq!(offline.state, OnlineState::Offline);
 }
+
+#[tokio::test]
+async fn uafile_online_resolve_and_offline() {
+    let host = catalog_host(&["uafile"], &plugin_replay("hosters/uafile/replay.json")).await;
+    let url = "https://uafile.com/file/0123456789abcdef0123456789abcdef";
+    let info = host.check_online(url).await.expect("uafile online");
+    assert_eq!(info.state, OnlineState::Online);
+    assert_eq!(info.filename.as_deref(), Some("Sample & Doc.pdf"));
+    assert_eq!(info.size_bytes, Some(1_814_036));
+    let res = host.resolve_download(url).await.expect("uafile resolve");
+    assert_eq!(
+        res.url,
+        "https://uafile.com/download/0123456789abcdef0123456789abcdef"
+    );
+    let offline = host
+        .check_online("https://uafile.com/file/ffffffffffffffffffffffffffffffff")
+        .await
+        .expect("uafile offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn sweetporn_crawl_and_missing() {
+    let host = catalog_host(
+        &["sweetporn"],
+        &plugin_replay("decrypters/sweetporn/replay.json"),
+    )
+    .await;
+    let res = host
+        .decrypt_links("https://sweetporn.org/sample-siterip/")
+        .await
+        .expect("sweetporn crawl");
+    assert_eq!(res.package_name.as_deref(), Some("sample siterip"));
+    let urls: Vec<&str> = res.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        ["https://k2s.example.invalid/file/a1/Sample_01-part01.mp4"]
+    );
+    assert!(
+        host.decrypt_links("https://sweetporn.org/gone-post/")
+            .await
+            .is_err()
+    );
+}

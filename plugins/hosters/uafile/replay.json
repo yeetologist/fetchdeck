@@ -1,0 +1,22 @@
+[
+  {
+    "method": "GET",
+    "url": "https://uafile.com/file/0123456789abcdef0123456789abcdef",
+    "status": 200,
+    "finalUrl": "https://uafile.com/file/0123456789abcdef0123456789abcdef",
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<html><body><main class=\"container mt-4\"><div class=\"card-body text-center py-5\"><h4 class=\"mb-1\">Sample &amp; Doc.pdf</h4><p class=\"text-muted mb-4\">1.73 МБ &nbsp;|&nbsp; 2 Завантажень</p><a href=\"https://uafile.com/download/0123456789abcdef0123456789abcdef\" class=\"btn btn-primary btn-lg px-5\">↓ Скачати</a></div></main></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://uafile.com/file/ffffffffffffffffffffffffffffffff",
+    "status": 404,
+    "finalUrl": "https://uafile.com/file/ffffffffffffffffffffffffffffffff",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>404</body></html>"
+  }
+]
