@@ -1,0 +1,22 @@
+[
+  {
+    "method": "GET",
+    "url": "https://milfzr.com/sample-amateur-action",
+    "status": 200,
+    "finalUrl": "https://milfzr.com/sample-amateur-action",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>sample amateur action - Free MILF Video - Milfzr</title><script type=\"application/ld+json\">{\"@type\":\"VideoObject\",\"name\":\"sample amateur action\",\"contentUrl\": \"/media/imported/2026/11/30/sample-amateur-action-abc.mp4\",\"duration\":\"PT40M0S\"}</script></head><body><h1 class=\"watch-title\">sample amateur action</h1><video><source src=\"/media/imported/2026/11/30/sample-amateur-action-abc.mp4\" type=\"video/mp4\"></video></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://milfzr.com/gone-video",
+    "status": 404,
+    "finalUrl": "https://milfzr.com/gone-video",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Not found</title></head><body><h1>This page does not exist</h1></body></html>"
+  }
+]

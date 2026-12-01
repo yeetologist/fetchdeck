@@ -1,0 +1,22 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.al4a.com/video/sample-threesome-25217.html",
+    "status": 200,
+    "finalUrl": "https://www.al4a.com/video/sample-threesome-25217.html",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Sample threesome - AL4A</title><meta property=\"og:title\" content=\"Sample &amp; threesome\"></head><body><h1>Sample threesome</h1><video id=\"player\" class=\"video-js\">\n        <source src=\"https://media.example.invalid/4/e/a/e/4/4eae4043a59d1.mp4?ir=-1&amp;int=1s\" type='video/mp4'>\n</video></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.al4a.com/video/gone-1.html",
+    "status": 200,
+    "finalUrl": "https://www.al4a.com/video/gone-1.html",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><meta property=\"og:title\" content=\"\"></head><body><div class=\"notification error\">Page you are looking for does not exist</div><h1> </h1></body></html>"
+  }
+]

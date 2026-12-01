@@ -1,0 +1,22 @@
+[
+  {
+    "method": "GET",
+    "url": "https://vrcosplayx.com/cosplaypornvideo/x_men_sample_parody-325098/",
+    "status": 200,
+    "finalUrl": "https://vrcosplayx.com/cosplaypornvideo/x_men_sample_parody-325098/",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>X-Men Sample Parody - VR Cosplay Porn Video</title><meta property=\"og:video\" content=\"https://media.example.invalid/d/scene_files/325098/trailer/Sample_1M_mobile-low_180_180x180_3dh.mp4\" /></head><body><video><source src=\"https://media.example.invalid/d/scene_files/325098/preview/preview.mp4\" type=\"video/mp4\"></video><dialog><video><source src=\"https://media.example.invalid/d/scene_files/325098/trailer/Sample_1M_mobile_180_180x180_3dh.mp4\" type=\"video/mp4\" /></video></dialog></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://vrcosplayx.com/cosplaypornvideo/gone-1/",
+    "status": 404,
+    "finalUrl": "https://vrcosplayx.com/cosplaypornvideo/gone-1/",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Not found</title></head><body><h1>This page does not exist</h1></body></html>"
+  }
+]

@@ -9075,3 +9075,70 @@ async fn caminspector_crawl_embed_and_offline() {
             .is_err()
     );
 }
+
+#[tokio::test]
+async fn badoinkvr_resolve_and_offline() {
+    let host = catalog_host(
+        &["badoinkvr"],
+        &plugin_replay("hosters/badoinkvr/replay.json"),
+    )
+    .await;
+
+    let vid = host
+        .resolve_download("https://vrcosplayx.com/cosplaypornvideo/x_men_sample_parody-325098/")
+        .await
+        .expect("badoinkvr resolve");
+    assert_eq!(
+        vid.url,
+        "https://media.example.invalid/d/scene_files/325098/trailer/Sample_1M_mobile_180_180x180_3dh.mp4"
+    );
+    assert_eq!(vid.filename.as_deref(), Some("x men sample parody.mp4"));
+
+    let offline = host
+        .check_online("https://vrcosplayx.com/cosplaypornvideo/gone-1/")
+        .await
+        .expect("badoinkvr offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn al4a_resolve_and_offline() {
+    let host = catalog_host(&["al4a"], &plugin_replay("hosters/al4a/replay.json")).await;
+
+    let vid = host
+        .resolve_download("https://www.al4a.com/video/sample-threesome-25217.html")
+        .await
+        .expect("al4a resolve");
+    assert_eq!(
+        vid.url,
+        "https://media.example.invalid/4/e/a/e/4/4eae4043a59d1.mp4?ir=-1&int=1s"
+    );
+    assert_eq!(vid.filename.as_deref(), Some("Sample & threesome.mp4"));
+
+    let offline = host
+        .check_online("https://www.al4a.com/video/gone-1.html")
+        .await
+        .expect("al4a offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn milfzr_resolve_and_offline() {
+    let host = catalog_host(&["milfzr"], &plugin_replay("hosters/milfzr/replay.json")).await;
+
+    let vid = host
+        .resolve_download("https://milfzr.com/sample-amateur-action")
+        .await
+        .expect("milfzr resolve");
+    assert_eq!(
+        vid.url,
+        "https://milfzr.com/media/imported/2026/11/30/sample-amateur-action-abc.mp4"
+    );
+    assert_eq!(vid.filename.as_deref(), Some("sample amateur action.mp4"));
+
+    let offline = host
+        .check_online("https://milfzr.com/gone-video")
+        .await
+        .expect("milfzr offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
