@@ -1,0 +1,22 @@
+[
+  {
+    "method": "GET",
+    "url": "https://bigholestube.com/sample-model-in-blue-dress/",
+    "status": 200,
+    "finalUrl": "https://bigholestube.com/sample-model-in-blue-dress/",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><meta property=\"og:title\" content=\"Sample model in blue dress &amp;amp; fun\"/></head><body><div id=\"Video_Player\"><video class=\"wp-video-shortcode\" preload=\"metadata\" controls=\"controls\"><source type=\"video/mp4\" src=\"https://media.example.invalid/wp-content/uploads/2019/04/sample960.mp4?_=1\"/></video></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://bigholestube.com/gone-video/",
+    "status": 404,
+    "finalUrl": "https://bigholestube.com/gone-video/",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>Page not found</body></html>"
+  }
+]

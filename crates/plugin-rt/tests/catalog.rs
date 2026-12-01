@@ -9445,3 +9445,71 @@ async fn baddiesonly_resolve_and_offline() {
         .expect("baddiesonly offline");
     assert_eq!(offline.state, OnlineState::Offline);
 }
+
+#[tokio::test]
+async fn desihoes_online_resolve_embed_and_offline() {
+    let host = catalog_host(
+        &["desihoes"],
+        &plugin_replay("hosters/desihoes/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://www.desihoes.com/video/1234/sample-desi-clip")
+        .await
+        .expect("desihoes online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(
+        online.filename.as_deref(),
+        Some("Sample Desi Clip & More.mp4")
+    );
+
+    let resolved = host
+        .resolve_download("https://www.desihoes.com/embed/0123456789abcdef0123")
+        .await
+        .expect("desihoes resolve via embed");
+    assert_eq!(
+        resolved.url,
+        "https://media.example.invalid/media/videos/h264/1234_720p.mp4"
+    );
+
+    let offline = host
+        .check_online("https://www.desihoes.com/video/9999/gone-video")
+        .await
+        .expect("desihoes offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn bigholestube_online_resolve_and_offline() {
+    let host = catalog_host(
+        &["bigholestube"],
+        &plugin_replay("hosters/bigholestube/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://bigholestube.com/sample-model-in-blue-dress/")
+        .await
+        .expect("bigholestube online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(
+        online.filename.as_deref(),
+        Some("Sample model in blue dress & fun.mp4")
+    );
+
+    let resolved = host
+        .resolve_download("https://bigholestube.com/sample-model-in-blue-dress/")
+        .await
+        .expect("bigholestube resolve");
+    assert_eq!(
+        resolved.url,
+        "https://media.example.invalid/wp-content/uploads/2019/04/sample960.mp4"
+    );
+
+    let offline = host
+        .check_online("https://bigholestube.com/gone-video/")
+        .await
+        .expect("bigholestube offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}

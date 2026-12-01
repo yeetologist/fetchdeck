@@ -1,0 +1,32 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.desihoes.com/video/1234/sample-desi-clip",
+    "status": 200,
+    "finalUrl": "https://www.desihoes.com/video/1234/sample-desi-clip",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><meta property=\"og:title\" content=\"Sample Desi Clip &amp; More\"></head><body><script>var vitem = \"AbCdEfGh.IjKlMnOp\";\n\t\tlet vid_files = '{\"vid_files\":['+\n'{\"src\":\"SG5zZHpVdElLTmNDRmR3bVpZQlQ0Ty9US3EzTC9MbWFtdU50c3ZDOUdOeWprUS9PZmJFWTZRL3JrWVZCMGw5eWlNaU9uVTFJZGFDZnNrd1VaamgxY1E9PQ==\",\"type\":\"video/mp4\", \"label\":\"480p\", \"res\":\"480\" },'+\n'{\"src\":\"SG5zZHpVdElLTmNDRmR3bVpZQlQ0Ty9US3EzTC9MbWFtdU50c3ZDOUdOeWprUS9PZmJFWTZRL3JrWVZCMGw5eTVhSWNpMGFNTUp6cUdabHZ5YkhmU2c9PQ==\",\"type\":\"video/mp4\", \"label\":\"720p\", \"res\":\"720\" },'+\n']}';\n</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.desihoes.com/embed/0123456789abcdef0123",
+    "status": 200,
+    "finalUrl": "https://www.desihoes.com/embed/0123456789abcdef0123",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><a href=\"https://www.desihoes.com/video/1234/sample-desi-clip\">Sample</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.desihoes.com/video/9999/gone-video",
+    "status": 200,
+    "finalUrl": "https://www.desihoes.com/notfound/video_missing",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>Not found</body></html>"
+  }
+]
