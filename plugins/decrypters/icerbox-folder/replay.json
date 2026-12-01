@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://icerbox.com/api/v1/folder?id=FOLDER01",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"name\":\"Sample IcerBox Folder\",\"files\":[{\"id\":\"FILE0001\",\"name\":\"part1.rar\",\"size\":1048576},{\"id\":\"FILE0002\",\"name\":\"part2.rar\",\"size\":524288}],\"folders\":[{\"id\":\"SUBFLD01\"}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://icerbox.com/api/v1/folder?id=MISSING1",
+    "status": 404,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"message\":\"404 Not Found\",\"status_code\":404}"
+  }
+]

@@ -1554,6 +1554,10 @@ async fn contasturbo_login_reports_premium_and_hosts() {
     let host = multihost_host("contasturbo", replay("contasturbo/replay.json")).await;
     let info = host
         .login("contasturbo", "acc-1", &comprarpremium_creds("sample-pass"))
+async fn highway_login_reports_premium_and_hosts() {
+    let host = multihost_host("highway", replay("highway/replay.json")).await;
+    let info = host
+        .login("highway", "acc-1", &comprarpremium_creds("sample-pass"))
         .await
         .expect("login");
     assert!(info.valid);
@@ -1574,6 +1578,21 @@ async fn contasturbo_resolves_unlocked_link() {
     let resolved = host
         .resolve_download_with(
             "contasturbo",
+    assert_eq!(info.expires_at, Some(1_798_761_600_000));
+    assert_eq!(info.traffic_left_bytes, Some(107_374_182_400));
+    assert_eq!(info.session.as_deref(), Some("hw_session=FAKESESSION01"));
+    assert!(info.hosts.contains(&"example.com".to_owned()));
+    assert!(info.hosts.contains(&"example.net".to_owned()));
+    assert!(!info.hosts.contains(&"down.example".to_owned()));
+    assert!(!info.hosts.contains(&"webdav".to_owned()));
+}
+
+#[tokio::test]
+async fn highway_resolves_unlocked_link() {
+    let host = multihost_host("highway", replay("highway/replay.json")).await;
+    let resolved = host
+        .resolve_download_with(
+            "highway",
             OK_URL,
             "acc-1",
             &comprarpremium_creds("sample-pass"),
@@ -1583,6 +1602,7 @@ async fn contasturbo_resolves_unlocked_link() {
     assert_eq!(
         resolved.url,
         "https://cdn.contasturbo.com/dl/ABCDEF123456/sample-file.bin"
+        "https://download.example.invalid/dl/ABCDEF123456/sample-file.bin"
     );
 }
 
@@ -1596,11 +1616,21 @@ async fn contasturbo_stored_session_skips_login() {
     };
     let resolved = host
         .resolve_download_with("contasturbo", OK_URL, "acc-1", &creds)
+async fn highway_stored_session_skips_login() {
+    let host = only("highway", |r| r.url.contains("load.php")).await;
+    let creds = Credentials {
+        username: "sample-user".to_owned(),
+        password: "sample-pass".to_owned(),
+        session: Some("hw_session=FAKESESSION01".to_owned()),
+    };
+    let resolved = host
+        .resolve_download_with("highway", OK_URL, "acc-1", &creds)
         .await
         .expect("resolve");
     assert_eq!(
         resolved.url,
         "https://cdn.contasturbo.com/dl/ABCDEF123456/sample-file.bin"
+        "https://download.example.invalid/dl/ABCDEF123456/sample-file.bin"
     );
 }
 
@@ -1609,6 +1639,10 @@ async fn contasturbo_bad_password_is_invalid() {
     let host = multihost_host("contasturbo", replay("contasturbo/replay.json")).await;
     let info = host
         .login("contasturbo", "acc-1", &comprarpremium_creds("BADPASS0000"))
+async fn highway_bad_credentials_are_invalid() {
+    let host = multihost_host("highway", replay("highway/replay.json")).await;
+    let info = host
+        .login("highway", "acc-1", &comprarpremium_creds("BADPASS0000"))
         .await
         .expect("login");
     assert!(!info.valid);
@@ -1616,6 +1650,7 @@ async fn contasturbo_bad_password_is_invalid() {
     let err = host
         .resolve_download_with(
             "contasturbo",
+            "highway",
             OK_URL,
             "acc-1",
             &comprarpremium_creds("BADPASS0000"),
@@ -1626,6 +1661,29 @@ async fn contasturbo_bad_password_is_invalid() {
             err,
             Err(PluginError::Account {
                 kind: AccountErrorKind::Invalid,
+                ..
+            })
+        ),
+        "{err:?}"
+    );
+}
+
+#[tokio::test]
+async fn highway_host_down_is_host_unavailable() {
+    let host = multihost_host("highway", replay("highway/replay.json")).await;
+    let err = host
+        .resolve_download_with(
+            "highway",
+            DOWN_URL,
+            "acc-1",
+            &comprarpremium_creds("sample-pass"),
+        )
+        .await;
+    assert!(
+        matches!(
+            err,
+            Err(PluginError::Account {
+                kind: AccountErrorKind::HostUnavailable,
                 ..
             })
         ),

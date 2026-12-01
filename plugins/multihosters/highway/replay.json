@@ -1,0 +1,50 @@
+[
+  {
+    "method": "POST",
+    "url": "https://high-way.me/apiV2.php?login",
+    "bodyContains": ["pass=sample-pass"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "set-cookie": "hw_session=FAKESESSION01; path=/"
+    },
+    "text": "{\"code\":0,\"loggedin\":true}"
+  },
+  {
+    "method": "POST",
+    "url": "https://high-way.me/apiV2.php?login",
+    "bodyContains": ["pass=BADPASS0000"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"code\":1,\"error\":\"Invalid username or password\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://high-way.me/apiV2.php?hoster&user",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"code\":0,\"premium\":true,\"user\":{\"premium_bis\":1798761600,\"premium_traffic\":107374182400,\"remain_free_traffic\":0},\"hoster\":[{\"name\":\"example.com\",\"active\":1},{\"name\":\"example.net\",\"active\":1},{\"name\":\"down.example\",\"active\":0},{\"name\":\"WebDav\",\"active\":1}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://high-way.me/load.php?json=1&link=https%3A%2F%2Fexample.com%2Ffile%2FAAAAAAAA",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"code\":0,\"download\":\"https://download.example.invalid/dl/ABCDEF123456/sample-file.bin\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://high-way.me/load.php?json=1&link=https%3A%2F%2Fexample.net%2Ffile%2FDOWN0001",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"code\":10,\"error\":\"Host is not supported\"}"
+  }
+]

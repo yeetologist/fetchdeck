@@ -1,0 +1,88 @@
+[
+  {
+    "method": "POST",
+    "url": "https://icerbox.com/api/v1/auth/login",
+    "bodyContains": ["password=sample-pass"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"token\":\"FAKETOKEN0000\",\"status_code\":200}"
+  },
+  {
+    "method": "POST",
+    "url": "https://icerbox.com/api/v1/auth/login",
+    "bodyContains": ["password=freepass000"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"token\":\"FREETOKEN0000\",\"status_code\":200}"
+  },
+  {
+    "method": "POST",
+    "url": "https://icerbox.com/api/v1/auth/login",
+    "bodyContains": ["password=BADPASS0000"],
+    "status": 401,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"message\":\"Invalid credentials\",\"status_code\":401}"
+  },
+  {
+    "method": "GET",
+    "url": "https://icerbox.com/api/v1/user/account",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status_code\":200,\"data\":{\"has_premium\":true,\"downloaded\":1000000,\"downloaded_today\":500000,\"package\":{\"name\":\"Gold\",\"bandwidth\":100000000,\"volume\":20000000},\"premium\":{\"date\":\"2027-01-01 00:00:00.000000\"}}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://icerbox.com/api/v1/user/account",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status_code\":200,\"data\":{\"has_premium\":false}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://icerbox.com/api/v1/user/account",
+    "status": 401,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"message\":null,\"status_code\":401}"
+  },
+  {
+    "method": "GET",
+    "url": "https://icerbox.com/api/v1/files?ids=SAMPLE01",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"data\":[{\"id\":\"SAMPLE01\",\"status\":\"active\",\"name\":\"sample-archive.zip\",\"size\":2097152,\"free_available\":false}]}"
+  },
+  {
+    "method": "POST",
+    "url": "https://icerbox.com/api/v1/dl/ticket",
+    "bodyContains": ["file=SAMPLE01"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status_code\":200,\"url\":\"https://cdn.example.invalid/dl/SAMPLE01/sample-archive.zip\"}"
+  },
+  {
+    "method": "POST",
+    "url": "https://icerbox.com/api/v1/dl/ticket",
+    "bodyContains": ["file=SAMPLE01"],
+    "status": 401,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"message\":null,\"status_code\":401}"
+  }
+]

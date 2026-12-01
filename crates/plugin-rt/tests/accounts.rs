@@ -1952,19 +1952,6 @@ async fn livemixtapes_free_account_keeps_session() {
     .await;
     let info = host
         .login("livemixtapes", "acc-1", &creds("freepass000"))
-// ── makinamania: SMF forum login2, session cookie unlocks member downloads ───────────────
-
-const MAKINAMANIA_URL: &str = "https://www.makinamania.net/descargar-Member_Track";
-
-#[tokio::test]
-async fn makinamania_login_reports_free() {
-    let host = hoster_host(
-        "makinamania",
-        only_body(account_replay("makinamania"), "sample-pass"),
-    )
-    .await;
-    let info = host
-        .login("makinamania", "acc-1", &creds("sample-pass"))
         .await
         .expect("login");
     assert!(info.valid);
@@ -2015,6 +2002,75 @@ async fn savetv_premium_resolves_direct() {
                 "sample-pass",
                 "{\"accessToken\":\"FAKETOKEN01\",\"refreshToken\":\"FAKEREFRESH01\"}",
             ),
+        )
+        .await
+        .expect("resolve");
+    assert_eq!(
+        resolved.url,
+        "https://cdn.example.invalid/dl/12345678/Sample_Show.mp4?sig=ok"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("Sample_Show_HD.mp4"));
+}
+
+#[tokio::test]
+async fn savetv_bad_credentials_are_invalid() {
+    let mut entries = only_body(account_replay("savetv"), "BADPASS0000");
+    entries.extend(only_url(account_replay("savetv"), "/records/99999999"));
+    let host = hoster_host("savetv", entries).await;
+    let info = host
+        .login("savetv", "acc-1", &creds("BADPASS0000"))
+        .await
+        .expect("login");
+    assert!(!info.valid);
+    assert_eq!(
+        resolve_kind(
+            &host,
+            "savetv",
+            SAVETV_STALE_URL,
+            &creds_with("sample-pass", "{\"accessToken\":\"STALETOKEN\"}")
+        )
+        .await,
+        AccountErrorKind::Invalid
+    );
+}
+
+#[tokio::test]
+async fn savetv_free_account_cannot_resolve() {
+    let mut entries = only_body(account_replay("savetv"), "freepass000");
+    entries.extend(only(account_replay("savetv"), "\"isRunning\":false"));
+    let host = hoster_host("savetv", entries).await;
+    let info = host
+        .login("savetv", "acc-1", &creds("freepass000"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(false));
+    assert_eq!(info.session, None);
+
+    let err = host
+        .resolve_download_with("savetv", SAVETV_URL, "acc-1", &creds("freepass000"))
+        .await
+        .expect_err("free account cannot resolve savetv");
+    assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
+}
+
+// ── makinamania: SMF forum login2, session cookie unlocks member downloads ───────────────
+
+const MAKINAMANIA_URL: &str = "https://www.makinamania.net/descargar-Member_Track";
+
+#[tokio::test]
+async fn makinamania_login_reports_free() {
+    let host = hoster_host(
+        "makinamania",
+        only_body(account_replay("makinamania"), "sample-pass"),
+    )
+    .await;
+    let info = host
+        .login("makinamania", "acc-1", &creds("sample-pass"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(false));
     assert_eq!(info.session.as_deref(), Some("SMFCookie10=FAKESESSION01"));
 }
 
@@ -2050,18 +2106,6 @@ async fn makinamania_account_resolves_download() {
         .expect("resolve");
     assert_eq!(
         resolved.url,
-        "https://cdn.example.invalid/dl/12345678/Sample_Show.mp4?sig=ok"
-    );
-    assert_eq!(resolved.filename.as_deref(), Some("Sample_Show_HD.mp4"));
-}
-
-#[tokio::test]
-async fn savetv_bad_credentials_are_invalid() {
-    let mut entries = only_body(account_replay("savetv"), "BADPASS0000");
-    entries.extend(only_url(account_replay("savetv"), "/records/99999999"));
-    let host = hoster_host("savetv", entries).await;
-    let info = host
-        .login("savetv", "acc-1", &creds("BADPASS0000"))
         "https://cdn.example.invalid/file/makina-downloads/Member_Track_(MAKINAMANIA.COM).mp3"
     );
     assert_eq!(resolved.filename.as_deref(), Some("Member_Track.mp3"));
@@ -2152,9 +2196,6 @@ async fn fast2share_bad_credentials_are_invalid() {
     assert_eq!(
         resolve_kind(
             &host,
-            "savetv",
-            SAVETV_STALE_URL,
-            &creds_with("sample-pass", "{\"accessToken\":\"STALETOKEN\"}")
             "fast2share",
             FAST2SHARE_URL,
             &creds_with("sample-pass", "f2s_STALETOKEN0000")
@@ -2165,12 +2206,6 @@ async fn fast2share_bad_credentials_are_invalid() {
 }
 
 #[tokio::test]
-async fn savetv_free_account_cannot_resolve() {
-    let mut entries = only_body(account_replay("savetv"), "freepass000");
-    entries.extend(only(account_replay("savetv"), "\"isRunning\":false"));
-    let host = hoster_host("savetv", entries).await;
-    let info = host
-        .login("savetv", "acc-1", &creds("freepass000"))
 async fn fast2share_free_account_cannot_resolve() {
     let mut entries: Vec<RecordedResponse> = account_replay("fast2share")
         .into_iter()
@@ -2190,9 +2225,6 @@ async fn fast2share_free_account_cannot_resolve() {
     assert_eq!(info.session, None);
 
     let err = host
-        .resolve_download_with("savetv", SAVETV_URL, "acc-1", &creds("freepass000"))
-        .await
-        .expect_err("free account cannot resolve savetv");
         .resolve_download_with("fast2share", FAST2SHARE_URL, "acc-1", &creds("freepass000"))
         .await
         .expect_err("free account cannot resolve fast2share via API");
@@ -2257,6 +2289,25 @@ async fn twojplik_login_reports_premium() {
     let host = hoster_host("twojplik", account_replay("twojplik")).await;
     let info = host
         .login("twojplik", "acc-1", &creds("sample-pass"))
+
+// ── icerbox: Bearer token API login, premium downloads via /api/v1/dl/ticket ────────────
+
+const ICERBOX_URL: &str = "https://icerbox.com/SAMPLE01";
+const ICERBOX_DL: &str = "https://cdn.example.invalid/dl/SAMPLE01/sample-archive.zip";
+
+#[tokio::test]
+async fn icerbox_login_reports_premium() {
+    let entries = account_replay("icerbox")
+        .into_iter()
+        .filter(|e| {
+            !e.text.contains("FREETOKEN0000")
+                && !e.text.contains("\"has_premium\":false")
+                && !e.text.contains("\"status_code\":401")
+        })
+        .collect();
+    let host = hoster_host("icerbox", entries).await;
+    let info = host
+        .login("icerbox", "acc-1", &creds("sample-pass"))
         .await
         .expect("login");
     assert!(info.valid);
@@ -2282,6 +2333,27 @@ async fn twojplik_premium_resolves_direct() {
         resolved.url,
         "https://cdn.example.invalid/dl/SAMPLEFILECODE123456/sample-archive.zip"
     );
+    assert_eq!(info.traffic_left_bytes, Some(19_500_000));
+    assert_eq!(info.session.as_deref(), Some("FAKETOKEN0000"));
+}
+
+#[tokio::test]
+async fn icerbox_premium_resolves_direct() {
+    let entries = account_replay("icerbox")
+        .into_iter()
+        .filter(|e| e.status == 200 && (e.url.contains("files?") || e.url.contains("dl/ticket")))
+        .collect();
+    let host = hoster_host("icerbox", entries).await;
+    let resolved = host
+        .resolve_download_with(
+            "icerbox",
+            ICERBOX_URL,
+            "acc-1",
+            &creds_with("sample-pass", "FAKETOKEN0000"),
+        )
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, ICERBOX_DL);
     assert_eq!(resolved.filename.as_deref(), Some("sample-archive.zip"));
 }
 
@@ -2290,6 +2362,14 @@ async fn twojplik_bad_credentials_are_invalid() {
     let host = hoster_host("twojplik", account_replay("twojplik")).await;
     let info = host
         .login("twojplik", "acc-1", &creds("BADPASS0000"))
+async fn icerbox_bad_credentials_are_invalid() {
+    let entries = account_replay("icerbox")
+        .into_iter()
+        .filter(|e| e.status == 401 || e.url.contains("files?ids=SAMPLE01"))
+        .collect();
+    let host = hoster_host("icerbox", entries).await;
+    let info = host
+        .login("icerbox", "acc-1", &creds("BADPASS0000"))
         .await
         .expect("login");
     assert!(!info.valid);
@@ -2299,6 +2379,9 @@ async fn twojplik_bad_credentials_are_invalid() {
             "twojplik",
             TWOJPLIK_URL,
             &creds_with("sample-pass", "STALESESSION01")
+            "icerbox",
+            ICERBOX_URL,
+            &creds_with("sample-pass", "STALETOKEN000")
         )
         .await,
         AccountErrorKind::Invalid
@@ -2310,6 +2393,16 @@ async fn twojplik_free_account_cannot_resolve() {
     let host = hoster_host("twojplik", account_replay("twojplik")).await;
     let info = host
         .login("twojplik", "acc-1", &creds("freepass000"))
+async fn icerbox_free_account_cannot_resolve() {
+    let mut entries: Vec<RecordedResponse> = account_replay("icerbox")
+        .into_iter()
+        .filter(|e| e.text.contains("FREETOKEN0000") || e.text.contains("\"has_premium\":false"))
+        .collect();
+    entries.extend(free_replay("icerbox"));
+    let host = hoster_host("icerbox", entries).await;
+
+    let info = host
+        .login("icerbox", "acc-1", &creds("freepass000"))
         .await
         .expect("login");
     assert!(info.valid);
@@ -2320,5 +2413,87 @@ async fn twojplik_free_account_cannot_resolve() {
         .resolve_download_with("twojplik", TWOJPLIK_URL, "acc-1", &creds("freepass000"))
         .await
         .expect_err("free account cannot resolve twojplik");
+        .resolve_download_with("icerbox", ICERBOX_URL, "acc-1", &creds("freepass000"))
+        .await
+        .expect_err("free account cannot resolve icerbox");
+    assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
+}
+
+// ── ironfiles: /api/auth PHPSESSID login, premium cookie unlocks /download/file/id/ ─────
+
+const IRONFILES_URL: &str = "https://ironfiles.net/file/download/id/10001/key/abc123";
+
+#[tokio::test]
+async fn ironfiles_login_reports_premium() {
+    let host = hoster_host(
+        "ironfiles",
+        only_body(account_replay("ironfiles"), "sample-pass"),
+    )
+    .await;
+    let info = host
+        .login("ironfiles", "acc-1", &creds("sample-pass"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(true));
+    assert_eq!(info.session.as_deref(), Some("PHPSESSID=FAKESESSION01"));
+}
+
+#[tokio::test]
+async fn ironfiles_premium_resolves_direct() {
+    let host = hoster_host(
+        "ironfiles",
+        only_url(account_replay("ironfiles"), "fileInfo"),
+    )
+    .await;
+    let resolved = host
+        .resolve_download_with(
+            "ironfiles",
+            IRONFILES_URL,
+            "acc-1",
+            &creds_with("sample-pass", "PHPSESSID=FAKESESSION01"),
+        )
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, "https://ironfiles.net/download/file/id/10001/key/abc123");
+    assert_eq!(resolved.filename.as_deref(), Some("sample-archive.zip"));
+    assert_eq!(
+        resolved.headers.get("Cookie").map(String::as_str),
+        Some("PHPSESSID=FAKESESSION01")
+    );
+}
+
+#[tokio::test]
+async fn ironfiles_bad_credentials_are_invalid() {
+    let host = hoster_host(
+        "ironfiles",
+        only_body(account_replay("ironfiles"), "BADPASS0000"),
+    )
+    .await;
+    let info = host
+        .login("ironfiles", "acc-1", &creds("BADPASS0000"))
+        .await
+        .expect("login");
+    assert!(!info.valid);
+}
+
+#[tokio::test]
+async fn ironfiles_free_account_cannot_resolve() {
+    let mut entries = only_body(account_replay("ironfiles"), "freepass000");
+    entries.extend(free_replay("ironfiles"));
+    let host = hoster_host("ironfiles", entries).await;
+
+    let info = host
+        .login("ironfiles", "acc-1", &creds("freepass000"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(false));
+    assert_eq!(info.session, None);
+
+    let err = host
+        .resolve_download_with("ironfiles", IRONFILES_URL, "acc-1", &creds("freepass000"))
+        .await
+        .expect_err("free account cannot resolve ironfiles");
     assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
 }
