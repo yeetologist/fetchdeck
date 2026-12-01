@@ -1,0 +1,24 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.bibeltv.de/mediathek/videos/sample-video-12345",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<!DOCTYPE html><html><head><title>Sample Bibel Video | Bibel TV</title></head><body><script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{\"videoPageData\":{\"videos\":[{\"id\":555,\"name\":\"Sample Bibel Video\"}]}}}}</script></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://www.bibeltv.de/mediathek/videos/sample-video-12345",
+    "bodyContains": ["[555,\"12345\"]"],
+    "status": 200,
+    "headers": { "content-type": "text/x-component" },
+    "text": "0:[]\n1:{\"video\":{\"editions\":[{\"videoUrls\":[{\"type\":\"video/mp4\",\"url\":\"https://cdn.example.invalid/bibeltv/sd.mp4\",\"width\":640},{\"type\":\"video/mp4\",\"url\":\"https://cdn.example.invalid/bibeltv/hd.mp4\",\"width\":1920},{\"type\":\"application/x-mpegURL\",\"url\":\"https://cdn.example.invalid/bibeltv/master.m3u8\"}]}]}}\n"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.bibeltv.de/mediathek/videos/missing-video-99999",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "<!DOCTYPE html><html><body>Not found</body></html>"
+  }
+]

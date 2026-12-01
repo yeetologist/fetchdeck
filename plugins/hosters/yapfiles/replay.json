@@ -1,0 +1,16 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.yapfiles.ru/show/1234/abcdef0123456789abcdef0123456789.mp4.html?hq=1&adlt=1",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<!DOCTYPE html><html><head><title>ЯП файлы - Sample Clip</title></head><body><p>размер: 12.5 MB</p><a href=\"/files/1234/abcdef0123456789abcdef0123456789.mp4?hq=1&token=abcd1234\">Download</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.yapfiles.ru/show/9999/ffffffffffffffffffffffffffffffff.mp4.html?hq=1&adlt=1",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "<!DOCTYPE html><html><body><img src=\"/404.gif\"></body></html>"
+  }
+]

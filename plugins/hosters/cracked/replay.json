@@ -1,0 +1,16 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.cracked.com/video_23456_own-host.html",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<!DOCTYPE html><html><head><meta name=og:name content=\"Sample Clip\"><title>Sample Clip</title></head><body><video src=\"https://cdn.example.invalid/cracked/clip.mp4\" controls></video></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.cracked.com/video_99999_gone.html",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "<!DOCTYPE html><html><body>Not found</body></html>"
+  }
+]

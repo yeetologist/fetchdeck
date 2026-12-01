@@ -1,0 +1,23 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.eltrecetv.com.ar/videos/sample-show-12345",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<!DOCTYPE html><html><head><title>Sample Show</title></head><body><div class=\"article__dropline\">Episode One</div><script>var player = \"playerId/abc/contentId/98765\";</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.vodgc.net/player/conf/playerId/abc/contentId/98765",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"video_name\":\"Sample Show\",\"qualities_array\":[{\"src\":\"https://cdn.example.invalid/eltrece/master.m3u8\"}],\"sources\":[{\"src\":\"https://cdn.example.invalid/eltrece/master.m3u8\"}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.eltrecetv.com.ar/videos/gone-99999",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "<!DOCTYPE html><html><body>Not found</body></html>"
+  }
+]
