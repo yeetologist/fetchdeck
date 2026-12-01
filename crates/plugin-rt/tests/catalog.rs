@@ -8582,3 +8582,56 @@ async fn pornhost_resolve_embed_and_offline() {
         .expect("pornhost offline");
     assert_eq!(offline.state, OnlineState::Offline);
 }
+
+#[tokio::test]
+async fn youramateurporn_resolve_embed_and_offline() {
+    let host = catalog_host(
+        &["youramateurporn"],
+        &plugin_replay("hosters/youramateurporn/replay.json"),
+    )
+    .await;
+
+    let vid = host
+        .resolve_download("https://www.youramateurporn.com/video/sample-clip-135599.html")
+        .await
+        .expect("youramateurporn resolve");
+    assert_eq!(vid.url, "https://stream.example.invalid/videos/6/b/a.mp4");
+    assert_eq!(vid.filename.as_deref(), Some("Sample & Clip.mp4"));
+
+    let embed = host
+        .resolve_download("https://www.youramateurporn.com/embed/135599")
+        .await
+        .expect("youramateurporn embed resolve");
+    assert_eq!(embed.url, vid.url);
+
+    let offline = host
+        .check_online("https://www.youramateurporn.com/video/missing-1.html")
+        .await
+        .expect("youramateurporn offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn porncide_resolve_and_offline() {
+    let host = catalog_host(
+        &["porncide"],
+        &plugin_replay("hosters/porncide/replay.json"),
+    )
+    .await;
+
+    let vid = host
+        .resolve_download("https://porncide.online/video/a5kfa/video/sample+clip")
+        .await
+        .expect("porncide resolve");
+    assert_eq!(
+        vid.url,
+        "https://porncide.art/video_/a5kfa/video/sample+clip/0123456789abcdef/1796093124/0"
+    );
+    assert_eq!(vid.filename.as_deref(), Some("Sample & Clip.mp4"));
+
+    let offline = host
+        .check_online("https://porncide.online/video/zzzzz/video/nothing")
+        .await
+        .expect("porncide offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}

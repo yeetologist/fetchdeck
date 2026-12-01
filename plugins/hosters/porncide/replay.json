@@ -1,0 +1,22 @@
+[
+  {
+    "method": "GET",
+    "url": "https://porncide.online/video/a5kfa/video/sample+clip",
+    "status": 200,
+    "finalUrl": "https://porncide.art/video/a5kfa/video/sample+clip",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><div class=\"title\">Sample &amp; Clip</div><div id=\"player\"></div><script> var src_d = \"/video_/a5kfa/video/sample+clip/0123456789abcdef/1796093124\"; </script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://porncide.online/video/zzzzz/video/nothing",
+    "status": 404,
+    "finalUrl": "https://porncide.art/video/zzzzz/video/nothing",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<title>Not found</title>"
+  }
+]

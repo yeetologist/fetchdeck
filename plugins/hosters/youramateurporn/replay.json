@@ -1,0 +1,32 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.youramateurporn.com/video/sample-clip-135599.html",
+    "status": 200,
+    "finalUrl": "https://www.youramateurporn.com/video/sample-clip-135599.html",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><meta property=\"og:title\" content=\"Sample &amp; Clip\"/></head><body><video><source src=\"https://stream.example.invalid/videos/6/b/a.mp4\" type='video/mp4'></video></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.youramateurporn.com/video/dummy-135599.html",
+    "status": 200,
+    "finalUrl": "https://www.youramateurporn.com/video/dummy-135599.html",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><meta property=\"og:title\" content=\"Sample &amp; Clip\"/></head><body><video><source src=\"https://stream.example.invalid/videos/6/b/a.mp4\" type='video/mp4'></video></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.youramateurporn.com/video/missing-1.html",
+    "status": 404,
+    "finalUrl": "https://www.youramateurporn.com/video/missing-1.html",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]
