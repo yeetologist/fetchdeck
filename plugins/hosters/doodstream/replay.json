@@ -1,0 +1,42 @@
+[
+  {
+    "method": "GET",
+    "url": "https://dood.re/d/abc123def456",
+    "status": 200,
+    "finalUrl": "https://playmogo.com/d/abc123def456",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Sample Clip - DoodStream</title><meta name=\"og:title\" content=\"Sample Clip\"></head><body><div class=\"size\"><i class=\"fa fa-hdd\"></i> 25.0 MB</div><iframe src=\"/e/abc123def456\" scrolling=\"no\"></iframe></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://playmogo.com/e/abc123def456",
+    "status": 200,
+    "finalUrl": "https://playmogo.com/e/abc123def456",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Sample Clip - DoodStream</title></head><body><video></video><script>$.get('/pass_md5/12345-0-0-1700000000-abcdef/xyz789', function(data){ return data + makePlay(); }); function makePlay(){ return '?token=tok0abc9&expiry=' + Date.now(); }</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://playmogo.com/pass_md5/12345-0-0-1700000000-abcdef/xyz789",
+    "status": 200,
+    "finalUrl": "https://playmogo.com/pass_md5/12345-0-0-1700000000-abcdef/xyz789",
+    "headers": {
+      "content-type": "text/plain"
+    },
+    "text": "https://cdn.example.invalid/u5kj/abc123def456~sample"
+  },
+  {
+    "method": "GET",
+    "url": "https://dood.re/e/missing00001",
+    "status": 200,
+    "finalUrl": "https://playmogo.com/e/missing00001",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<!doctype html><html><head><title>Video not found | DoodStream</title></head><body><h1>Not Found</h1><p>video you are looking for is not found.</p></body></html>"
+  }
+]

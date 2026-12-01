@@ -28,5 +28,15 @@
       "content-type": "text/html"
     },
     "text": "<html><head><title>Empty</title></head><body>nothing</body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://asianctv.com/sample-drama-2026-episode-3.html",
+    "status": 200,
+    "finalUrl": "https://asianc.id/sample-drama-2026-episode-3.html",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Watch Sample Drama Episode 3 Online With English sub | Dramacool - Asianc TV</title></head><body><iframe allowfullscreen src=\"//vidbasic.top/embed/46epmfvje3n\"></iframe><ul class=\"list-server-items\"><li class=\"kvid\" data-video=\"https://vidbasic.top/embed/46epmfvje3n\">Vidbasic</li></ul></body></html>"
   }
 ]

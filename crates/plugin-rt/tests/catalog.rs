@@ -9142,3 +9142,73 @@ async fn milfzr_resolve_and_offline() {
         .expect("milfzr offline");
     assert_eq!(offline.state, OnlineState::Offline);
 }
+
+#[tokio::test]
+async fn dlfile_xfs_offline() {
+    let host = catalog_host(
+        &["xfilesharing", "xfilesharing-folder"],
+        &plugin_replay("hosters/xfilesharing/replay.json"),
+    )
+    .await;
+
+    let offline = host
+        .check_online("https://dl-file.com/missing00001")
+        .await
+        .expect("dl-file offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn doodstream_resolve_and_offline() {
+    let host = catalog_host(
+        &["doodstream"],
+        &plugin_replay("hosters/doodstream/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://dood.re/d/abc123def456")
+        .await
+        .expect("doodstream check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("Sample Clip.mp4"));
+    assert_eq!(online.size_bytes, Some(26_214_400));
+
+    let resolved = host
+        .resolve_download("https://dood.re/d/abc123def456")
+        .await
+        .expect("doodstream resolve");
+    assert!(
+        resolved.url.starts_with(
+            "https://cdn.example.invalid/u5kj/abc123def456~sample?token=tok0abc9&expiry="
+        ),
+        "{}",
+        resolved.url
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("Sample Clip.mp4"));
+
+    let offline = host
+        .check_online("https://dood.re/e/missing00001")
+        .await
+        .expect("doodstream offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn dramacool9_asianc_crawl() {
+    let host = catalog_host(
+        &["dramacool9"],
+        &plugin_replay("decrypters/dramacool9/replay.json"),
+    )
+    .await;
+    let res = host
+        .decrypt_links("https://asianctv.com/sample-drama-2026-episode-3.html")
+        .await
+        .expect("asianc crawl");
+    assert_eq!(
+        res.package_name.as_deref(),
+        Some("Sample Drama Episode 3 Online With English sub")
+    );
+    let urls: Vec<&str> = res.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(urls, ["https://vidbasic.top/embed/46epmfvje3n"]);
+}

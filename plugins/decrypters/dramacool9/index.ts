@@ -1,7 +1,8 @@
 import { decodeHtmlEntities, resolveRelativeUrl } from "../../lib/common.ts";
 import { blockedError, defineDecrypterPlugin, isChallenge } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(?:www\\d*\\.)?dramacool9\\.com\\.ro/[\\w\\-]+\\.html(?:[?#].*)?$";
+const URL_PATTERN =
+  "^https?://(?:www\\d*\\.)?(?:dramacool9\\.com\\.ro|asianc\\.id|asianctv\\.com)/[\\w\\-]+\\.html(?:[?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const IMAGE_RE = /\.(?:jpe?g|png|gif|webp|svg|ico)(?:[?#]|$)/i;
 
@@ -50,7 +51,8 @@ export default defineDecrypterPlugin({
     const rawTitle = /<title>([^<]+)<\/title>/i.exec(resp.text)?.[1] ?? "";
     // shortcut: the plain-page cover-image fallback is not ported.
     const title = decodeHtmlEntities(rawTitle)
-      .replace(/\s+-\s+Dramacool.*$/i, "")
+      .replace(/^Watch\s+/i, "")
+      .replace(/\s+(?:-|\|)\s+Dramacool.*$/i, "")
       .trim();
     return {
       packageName: title || undefined,

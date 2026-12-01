@@ -31,7 +31,7 @@ export interface XfsSiteOverride {
 /** Per-domain overrides for XFileSharingPro hosts that deviate from defaults. */
 export const XFS_SITE_OVERRIDES: Readonly<Record<string, XfsSiteOverride>> = {};
 
-/** 60 census-ok XFileSharingPro domains (with movedTo domains promoted and old hosts kept as aliases). */
+/** 63 census-ok XFileSharingPro domains (with movedTo domains promoted and old hosts kept as aliases). */
 export const XFS_SITES: readonly XfsSite[] = [
   { host: "1vid.xyz" },
   { host: "abstream.to" },
@@ -77,6 +77,7 @@ export const XFS_SITES: readonly XfsSite[] = [
   { host: "cloudghost.net", aliases: ["elephantafiles.com"] },
   { host: "cosmobox.org" },
   { host: "depic.me" },
+  { host: "dl-file.com" },
   { host: "dosya.co" },
   { host: "downloadani.me" },
   { host: "downloadwella.com" },

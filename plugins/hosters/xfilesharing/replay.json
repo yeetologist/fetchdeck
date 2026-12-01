@@ -73,5 +73,15 @@
       "content-type": "text/html; charset=utf-8"
     },
     "text": "<html><body><h3>Arquivo Não Encontrado</h3></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://dl-file.com/missing00001",
+    "status": 200,
+    "finalUrl": "https://dl-file.com/missing00001",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>DL-file.com - File Storage</title></head><body><div id=\"container\"><br><br><b>File Not Found</b><br><br></div></body></html>"
   }
 ]
