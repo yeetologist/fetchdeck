@@ -1120,3 +1120,163 @@ async fn w14_k07_thisvid() {
             .is_err()
     );
 }
+
+async fn k08_host(id: &str, dir: &str) -> fetchdeck_plugin_rt::QuickJsHost {
+    catalog_host(&[id], &plugin_replay(&format!("{dir}/{id}/replay.json"))).await
+}
+
+async fn k08_single(id: &str, page: &str, media: &str, name: &str) {
+    let host = k08_host(id, "decrypters").await;
+    let res = host.decrypt_links(page).await.expect(page);
+    assert_eq!(res.links.len(), 1, "{page}");
+    assert_eq!(res.links[0].url, media, "{page}");
+    assert_eq!(res.links[0].filename.as_deref(), Some(name), "{page}");
+}
+
+#[tokio::test]
+async fn w14_k08_ard_mediathek_tagesschau_mdr() {
+    k08_single(
+        "ard",
+        "https://www.ardmediathek.de/video/sample-doku/sample-doku/ard/Y3JpZDovL3NhbXBsZQ",
+        "https://media.example.invalid/sample_1920.mp4",
+        "2026-11-25_Sample Doku.mp4",
+    )
+    .await;
+    k08_single(
+        "ard",
+        "https://www.tagesschau.de/multimedia/video/video-123456.html",
+        "https://media.example.invalid/ts/ts_1080.m3u8",
+        "Sample Tagesschau Clip.mp4",
+    )
+    .await;
+    k08_single(
+        "ard",
+        "https://www.mdr.de/nachrichten/video-99999.html",
+        "https://media.example.invalid/mdr_720.mp4",
+        "Sample MDR Clip.mp4",
+    )
+    .await;
+    let host = k08_host("ard", "decrypters").await;
+    assert!(
+        host.decrypt_links("https://www.ardmediathek.de/video/x/Z29uZQ")
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn w14_k08_zdf_ptmd_and_content_document() {
+    k08_single(
+        "zdf",
+        "https://www.zdf.de/video/filme/sample-film-100",
+        "https://dl.example.invalid/261201_sample_3360k.mp4",
+        "Sample Film.mp4",
+    )
+    .await;
+    k08_single(
+        "zdf",
+        "https://www.3sat.de/kultur/sample-doku-102.html",
+        "https://vod.example.invalid/doku.mp4.csmil/index_4_av.m3u8",
+        "2026-11-20_Sample Doku.mp4",
+    )
+    .await;
+    let host = k08_host("zdf", "decrypters").await;
+    assert!(
+        host.decrypt_links("https://www.zdfheute.de/video/gone-100.html")
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn w14_k08_srgssr_progressive_hls_geo() {
+    k08_single(
+        "srgssr",
+        "https://www.srf.ch/play/tv/rec-/video/sample-clip",
+        "https://media.example.invalid/rec/sample_q50.mp4",
+        "2026-11-30_SRF_Sample Clip.mp4",
+    )
+    .await;
+    k08_single(
+        "srgssr",
+        "https://www.rts.ch/play/tv/x/video/y?urn=urn:rts:video:aaaa1111",
+        "https://vod.example.invalid/hls/clip.mp4.csmil/index_4.m3u8",
+        "2026-11-01_RTS_HLS Only.mp4",
+    )
+    .await;
+    let host = k08_host("srgssr", "decrypters").await;
+    let geo = host
+        .decrypt_links("https://www.rsi.ch/play/tv/x?urn=urn:rsi:video:bbbb2222")
+        .await;
+    assert!(geo.is_err(), "geo-blocked chapter must not resolve");
+    assert!(
+        host.decrypt_links("https://www.srf.ch/play/tv/gone/video/missing")
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn w14_k08_viacom_multi_part_hls() {
+    let host = k08_host("viacom", "decrypters").await;
+    let res = host
+        .decrypt_links(
+            "https://southpark.cc.com/episodes/abc123/south-park-sample-episode-season-1-ep-1",
+        )
+        .await
+        .expect("southpark");
+    let urls: Vec<&str> = res.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://hls.example.invalid/p1/high.m3u8",
+            "https://hls.example.invalid/p2/high.m3u8",
+        ]
+    );
+    assert_eq!(
+        res.links[1].filename.as_deref(),
+        Some("Sample Episode_pt_02.mp4")
+    );
+    assert!(
+        host.decrypt_links("https://www.cc.com/video/gone/missing-clip")
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn w14_k08_onf_hls_and_offline() {
+    let host = k08_host("onf", "hosters").await;
+    let r = host
+        .resolve_download("https://www.nfb.ca/film/sample-film")
+        .await
+        .expect("nfb");
+    assert_eq!(r.url, "https://cdn.example.invalid/film/sample/1080/index.m3u8");
+    assert_eq!(r.filename.as_deref(), Some("Sample Film.mp4"));
+    let offline = host
+        .check_online("https://www.onf.ca/film/film-disparu")
+        .await
+        .expect("onf offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn w14_k08_youku_best_offline_geo() {
+    let host = k08_host("youku", "hosters").await;
+    let r = host
+        .resolve_download("https://v.youku.com/v_show/id_XNTAAAAAAA==.html")
+        .await
+        .expect("youku");
+    assert_eq!(r.url, "https://pl.example.invalid/playlist/1080.m3u8");
+    assert_eq!(r.filename.as_deref(), Some("Sample Youku Clip.mp4"));
+    let offline = host
+        .check_online("https://video.tudou.com/v/XGONEGONE")
+        .await
+        .expect("tudou offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+    assert!(
+        host.resolve_download("https://v.youku.com/v_show/id_XGEOBLOCK")
+            .await
+            .is_err()
+    );
+}
