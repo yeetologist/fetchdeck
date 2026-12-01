@@ -8,11 +8,7 @@ import {
 
 type Media = { found: false } | { found: true; mediaUrl: string; filename: string; page: string };
 
-async function getPage(
-  ctx: HostContext,
-  url: string,
-  cookie?: string,
-): Promise<string | undefined> {
+async function getPage(ctx: HostContext, url: string): Promise<string | undefined> {
   const resp = await ctx.http.fetch(url);
   if (isChallenge(resp)) {
     throw blockedError();
