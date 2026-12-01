@@ -9674,3 +9674,30 @@ async fn mixotic_crawl_and_missing() {
         .await;
     assert!(missing.is_err(), "expected missing mix to fail");
 }
+
+#[tokio::test]
+async fn justpaste_crawl_article() {
+    let host = catalog_host(
+        &["justpaste"],
+        &plugin_replay("decrypters/justpaste/replay.json"),
+    )
+    .await;
+    let res = host
+        .decrypt_links("https://justpaste.it/3pqiz")
+        .await
+        .expect("justpaste crawl");
+    assert_eq!(res.package_name.as_deref(), Some("Sample Paste"));
+    let urls: Vec<&str> = res.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://mega.nz/folder/AAAA#bbbb",
+            "https://files.example.invalid/f/one"
+        ]
+    );
+    assert!(
+        host.decrypt_links("https://justpaste.it/gone9")
+            .await
+            .is_err()
+    );
+}

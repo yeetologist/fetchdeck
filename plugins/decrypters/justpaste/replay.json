@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://justpaste.it/3pqiz",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>T35T4 - JustPaste.it</title><script>window.barOptions = {\"isPasswordProtected\":false,\"isCaptchaRequired\":null,\"isCaptchaEntered\":false,\"createdText\":\"2021-12-11T13:14:44+00:00\"};</script></head><body><h1 class=\"articleFirstTitle\">Sample Paste</h1><div id=\"articleContent\">\n<p><strong><a target=\"_blank\" rel=\"nofollow\" href=\"https://justpaste.it/redirect/3pqiz/https://mega.nz/folder/AAAA%23bbbb\">https://mega.nz/folder/AAAA#bbbb</a> </strong></p>\n<p><a target=\"_blank\" rel=\"nofollow\" href=\"https://justpaste.it/redirect/3pqiz/https://files.example.invalid/f/one\">https://files.example.invalid/f/one</a>.</p>\n</div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://justpaste.it/gone9",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>    Article not found\n</title></head><body></body></html>"
+  }
+]

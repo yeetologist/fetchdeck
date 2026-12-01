@@ -31,7 +31,7 @@ export interface XfsSiteOverride {
 /** Per-domain overrides for XFileSharingPro hosts that deviate from defaults. */
 export const XFS_SITE_OVERRIDES: Readonly<Record<string, XfsSiteOverride>> = {};
 
-/** 75 census-ok XFileSharingPro domains (with movedTo domains promoted and old hosts kept as aliases). */
+/** 77 census-ok XFileSharingPro domains (with movedTo domains promoted and old hosts kept as aliases). */
 export const XFS_SITES: readonly XfsSite[] = [
   { host: "1vid.xyz" },
   { host: "abstream.to" },
@@ -115,6 +115,8 @@ export const XFS_SITES: readonly XfsSite[] = [
     aliases: ["croea.com", "imageshimage.com", "imagexport.com", "imagenpic.com"],
   },
   { host: "imgnova.cc" },
+  { host: "imgpv.com" },
+  { host: "isra.cloud" },
   {
     host: "katfile.com",
     aliases: [

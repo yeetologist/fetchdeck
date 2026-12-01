@@ -42,6 +42,8 @@ export const YETISHARE_SITES: readonly YetiShareSite[] = [
   { host: "filezog.com" },
   { host: "fireload.com" },
   { host: "gfxfile.com" },
+  { host: "imgporn.to" },
+  { host: "iosddl.net" },
   { host: "iwara.zip" },
   { host: "koramaup.com" },
   { host: "loadedfiles.net", aliases: ["loadedfiles.st", "loadedfiles.org"] },
