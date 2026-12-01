@@ -50,7 +50,11 @@ function mediagenJsonUrl(content: string): string {
   return `${base}?${[...keep, "acceptMethods=hls", "tveprovider=null", "format=json"].join("&")}`;
 }
 
-async function crawlMgid(ctx: HostContext, mgid: string, ref: string): Promise<DecryptedLink[]> {
+async function crawlMgid(
+  ctx: HostContext,
+  mgid: string,
+  ref: string,
+): Promise<{ title: string; links: DecryptedLink[] }> {
   const feedResp = await get(
     ctx,
     `https://media.mtvnservices.com/pmt/e1/access/index.html?uri=${encodeURIComponent(mgid)}&configtype=edge&ref=${encodeURIComponent(ref)}`,
@@ -76,7 +80,7 @@ async function crawlMgid(ctx: HostContext, mgid: string, ref: string): Promise<D
     const part = items.length > 1 ? `_pt_${String(i + 1).padStart(2, "0")}` : "";
     out.push({ url: bestHlsUrl(src, master.text), filename: `${title}${part}.mp4` });
   }
-  return out;
+  return { title, links: out };
 }
 
 export default defineDecrypterPlugin({
@@ -98,12 +102,15 @@ export default defineDecrypterPlugin({
     const configUri = /"config"\s*:\s*\{[^{}]*?"uri"\s*:\s*"(mgid:[^"]+)"/.exec(page.text)?.[1];
     const mgids = configUri ? [configUri] : [...new Set(page.text.match(MGID_RE) ?? [])];
     const links: DecryptedLink[] = [];
+    let packageName: string | undefined;
     for (const mgid of mgids) {
-      links.push(...(await crawlMgid(ctx, mgid, url)));
+      const crawled = await crawlMgid(ctx, mgid, url);
+      packageName ??= crawled.title;
+      links.push(...crawled.links);
     }
     if (links.length === 0) {
       throw new Error("viacom: no playable video on this page");
     }
-    return links;
+    return { packageName, links };
   },
 });

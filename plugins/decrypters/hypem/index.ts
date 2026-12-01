@@ -59,6 +59,6 @@ export default defineDecrypterPlugin({
     if (/soundcloud\.com\//i.test(media)) {
       return [media];
     }
-    return [{ url: media, filename: `${track.artist} - ${track.song}.mp3` }];
+    return { links: [{ url: media, filename: `${track.artist} - ${track.song}.mp3` }] };
   },
 });
