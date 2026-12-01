@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://fast2share.com/f/3f1c0000-0000-4000-8000-000000000001",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body><h1 class=\"fb-dl__name\">sample-report.pdf</h1><div class=\"fb-dl__meta\"><span><b>180 KB</b></span></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://fast2share.com/f/missing0001",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body>Not Found</body></html>"
+  }
+]

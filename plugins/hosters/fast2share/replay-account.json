@@ -1,0 +1,86 @@
+[
+  {
+    "method": "POST",
+    "url": "https://api.fast2share.com/v1/auth/login",
+    "bodyContains": ["\"password\":\"sample-pass\""],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"token\":\"f2s_FAKETOKEN0000\",\"token_prefix\":\"f2s_FAKE\"}"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.fast2share.com/v1/auth/login",
+    "bodyContains": ["\"password\":\"freepass000\""],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"token\":\"f2s_FREETOKEN0000\",\"token_prefix\":\"f2s_FREE\"}"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.fast2share.com/v1/auth/login",
+    "bodyContains": ["\"password\":\"BADPASS0000\""],
+    "status": 401,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":\"Invalid email or password.\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.fast2share.com/v1/user",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"id\":42,\"email\":\"sample@example.invalid\",\"plan\":{\"name\":\"premium-monthly\"},\"download_quota\":{\"limit_bytes\":107374182400,\"remaining_bytes\":85899345920,\"unlimited\":false,\"resets_at\":\"2026-12-31T00:00:00+00:00\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.fast2share.com/v1/user",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"id\":43,\"email\":\"free@example.invalid\",\"plan\":{\"name\":\"free\"},\"download_quota\":{\"limit_bytes\":null,\"remaining_bytes\":null,\"unlimited\":true}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.fast2share.com/v1/account/settings",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"plan\":{\"name\":\"premium-monthly\",\"expires_at\":\"2027-01-01 00:00:00.123456+00\",\"is_premium\":true}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.fast2share.com/v1/files/3f1c0000-0000-4000-8000-000000000001",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"uuid\":\"3f1c0000-0000-4000-8000-000000000001\",\"name\":\"sample-report.pdf\",\"size\":184320,\"status\":\"completed\",\"access\":\"public\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.fast2share.com/v1/files/3f1c0000-0000-4000-8000-000000000001/download",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"download_url\":\"https://cdn.example.invalid/dl/3f1c0000/sample-report.pdf?sig=abc\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.fast2share.com/v1/files/3f1c0000-0000-4000-8000-000000000001",
+    "status": 401,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":\"Invalid bearer token.\"}"
+  }
+]

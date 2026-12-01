@@ -1,0 +1,29 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.girlsreleased.com/api/0.3/set/153272",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"set\":[153272,\"Sample Set\",1831,\"sample-site.example\",[[1001,1004,0,\"https://img.example.invalid/show/1001.jpg\",\"https://t.example.invalid/1001.jpg\",\"Sample_001.jpg\"],[1002,1004,0,\"https://img.example.invalid/show/1002.jpg\",\"https://t.example.invalid/1002.jpg\",\"Sample_002.jpg\"]],[[12054,\"Sample Model\"]]]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.girlsreleased.com/api/0.3/sets/site/sample-site.example/sort/date",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"sets\":[[153272,\"Sample Set\",\"https://files.example.invalid/archive.zip\"]]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.girlsreleased.com/api/0.3/set/999999",
+    "status": 404,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":\"Not found\"}"
+  }
+]

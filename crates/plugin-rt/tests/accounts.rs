@@ -1952,6 +1952,19 @@ async fn livemixtapes_free_account_keeps_session() {
     .await;
     let info = host
         .login("livemixtapes", "acc-1", &creds("freepass000"))
+// ── makinamania: SMF forum login2, session cookie unlocks member downloads ───────────────
+
+const MAKINAMANIA_URL: &str = "https://www.makinamania.net/descargar-Member_Track";
+
+#[tokio::test]
+async fn makinamania_login_reports_free() {
+    let host = hoster_host(
+        "makinamania",
+        only_body(account_replay("makinamania"), "sample-pass"),
+    )
+    .await;
+    let info = host
+        .login("makinamania", "acc-1", &creds("sample-pass"))
         .await
         .expect("login");
     assert!(info.valid);
@@ -2002,6 +2015,36 @@ async fn savetv_premium_resolves_direct() {
                 "sample-pass",
                 "{\"accessToken\":\"FAKETOKEN01\",\"refreshToken\":\"FAKEREFRESH01\"}",
             ),
+    assert_eq!(info.session.as_deref(), Some("SMFCookie10=FAKESESSION01"));
+}
+
+#[tokio::test]
+async fn makinamania_bad_credentials_are_invalid() {
+    let host = hoster_host(
+        "makinamania",
+        only_body(account_replay("makinamania"), "BADPASS0000"),
+    )
+    .await;
+    let info = host
+        .login("makinamania", "acc-1", &creds("BADPASS0000"))
+        .await
+        .expect("login");
+    assert!(!info.valid);
+}
+
+#[tokio::test]
+async fn makinamania_account_resolves_download() {
+    let entries = account_replay("makinamania")
+        .into_iter()
+        .filter(|e| e.url.contains("Member_Track") || e.url.contains("MEM01"))
+        .collect();
+    let host = hoster_host("makinamania", entries).await;
+    let resolved = host
+        .resolve_download_with(
+            "makinamania",
+            MAKINAMANIA_URL,
+            "acc-1",
+            &creds_with("sample-pass", "SMFCookie10=FAKESESSION01"),
         )
         .await
         .expect("resolve");
@@ -2019,6 +2062,76 @@ async fn savetv_bad_credentials_are_invalid() {
     let host = hoster_host("savetv", entries).await;
     let info = host
         .login("savetv", "acc-1", &creds("BADPASS0000"))
+        "https://cdn.example.invalid/file/makina-downloads/Member_Track_(MAKINAMANIA.COM).mp3"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("Member_Track.mp3"));
+}
+
+// ── fast2share: API v1 bearer token login, premium downloads via /v1/files/{uuid}/download ─
+
+const FAST2SHARE_URL: &str =
+    "https://fast2share.com/f/3f1c0000-0000-4000-8000-000000000001";
+const FAST2SHARE_DL: &str =
+    "https://cdn.example.invalid/dl/3f1c0000/sample-report.pdf?sig=abc";
+
+#[tokio::test]
+async fn fast2share_login_reports_premium() {
+    let entries = account_replay("fast2share")
+        .into_iter()
+        .filter(|e| {
+            !e.text.contains("f2s_FREETOKEN0000")
+                && !e.text.contains("free@example.invalid")
+                && !e.text.contains("Invalid email or password")
+                && !e.text.contains("Invalid bearer token")
+        })
+        .collect();
+    let host = hoster_host("fast2share", entries).await;
+    let info = host
+        .login("fast2share", "acc-1", &creds("sample-pass"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(true));
+    assert_eq!(info.expires_at, Some(1_798_761_600_000));
+    assert_eq!(info.traffic_left_bytes, Some(85_899_345_920));
+    assert_eq!(info.session.as_deref(), Some("f2s_FAKETOKEN0000"));
+}
+
+#[tokio::test]
+async fn fast2share_premium_resolves_direct() {
+    let entries = only_url(
+        account_replay("fast2share"),
+        "3f1c0000-0000-4000-8000-000000000001",
+    )
+    .into_iter()
+    .filter(|e| !e.text.contains("Invalid bearer token"))
+    .collect();
+    let host = hoster_host("fast2share", entries).await;
+    let resolved = host
+        .resolve_download_with(
+            "fast2share",
+            FAST2SHARE_URL,
+            "acc-1",
+            &creds_with("sample-pass", "f2s_FAKETOKEN0000"),
+        )
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, FAST2SHARE_DL);
+    assert_eq!(resolved.filename.as_deref(), Some("sample-report.pdf"));
+}
+
+#[tokio::test]
+async fn fast2share_bad_credentials_are_invalid() {
+    let entries = account_replay("fast2share")
+        .into_iter()
+        .filter(|e| {
+            e.text.contains("Invalid email or password")
+                || e.text.contains("Invalid bearer token")
+        })
+        .collect();
+    let host = hoster_host("fast2share", entries).await;
+    let info = host
+        .login("fast2share", "acc-1", &creds("BADPASS0000"))
         .await
         .expect("login");
     assert!(!info.valid);
@@ -2028,6 +2141,9 @@ async fn savetv_bad_credentials_are_invalid() {
             "savetv",
             SAVETV_STALE_URL,
             &creds_with("sample-pass", "{\"accessToken\":\"STALETOKEN\"}")
+            "fast2share",
+            FAST2SHARE_URL,
+            &creds_with("sample-pass", "f2s_STALETOKEN0000")
         )
         .await,
         AccountErrorKind::Invalid
@@ -2041,6 +2157,18 @@ async fn savetv_free_account_cannot_resolve() {
     let host = hoster_host("savetv", entries).await;
     let info = host
         .login("savetv", "acc-1", &creds("freepass000"))
+async fn fast2share_free_account_cannot_resolve() {
+    let mut entries: Vec<RecordedResponse> = account_replay("fast2share")
+        .into_iter()
+        .filter(|e| {
+            e.text.contains("f2s_FREETOKEN0000") || e.text.contains("free@example.invalid")
+        })
+        .collect();
+    entries.extend(free_replay("fast2share"));
+    let host = hoster_host("fast2share", entries).await;
+
+    let info = host
+        .login("fast2share", "acc-1", &creds("freepass000"))
         .await
         .expect("login");
     assert!(info.valid);
@@ -2051,5 +2179,8 @@ async fn savetv_free_account_cannot_resolve() {
         .resolve_download_with("savetv", SAVETV_URL, "acc-1", &creds("freepass000"))
         .await
         .expect_err("free account cannot resolve savetv");
+        .resolve_download_with("fast2share", FAST2SHARE_URL, "acc-1", &creds("freepass000"))
+        .await
+        .expect_err("free account cannot resolve fast2share via API");
     assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
 }

@@ -1,0 +1,40 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.hotpornfile.org/sample-video-release/10001",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Sample Video Release - Rapidgator and ddownload.com download / stream - Hotpornfile</title></head><body><h1>Sample Video Release</h1></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://www.hotpornfile.org/wp-admin/admin-ajax.php",
+    "bodyContains": ["postId=10001", "challenge=SOLVED_HPF_TS", "cid=null"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"next\":\"ash\",\"token\":\"ash01\"}"
+  },
+  {
+    "method": "POST",
+    "url": "https://www.hotpornfile.org/wp-admin/admin-ajax.php",
+    "bodyContains": ["postId=10001", "challenge=SOLVED_HPF_TS", "fb=true"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"next\":\"completed\",\"result\":\"<a href=\\\"https://files.example.invalid/sample1.rar\\\">RG</a><a href=\\\"https://mirror.example.invalid/sample1.rar\\\">DD</a>\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.hotpornfile.org/missing-release/99999",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body>Not Found</body></html>"
+  }
+]

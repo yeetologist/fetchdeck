@@ -10,23 +10,15 @@ Java plugins with no FetchDeck plugin and no triage entry in `MAP.md`. That cove
 
 None left: Wave 12 (`unit-54`..`unit-119` in `MAP.md`) ported or triaged every row.
 
-## Wave 13 candidates (recovered) (71)
+## Wave 13 candidates (recovered) (59)
 
 Recovered from `census: challenge` false positives (HTTP 200 pages carrying Cloudflare's passive `challenge-platform` beacon), `svn_trunk` API-backed plugins, and prior bot-wall skips that now answer cleanly. Sorted by Tranco rank.
 
 | Java plugin | Kind | Domains | Tranco | Note |
 |---|---|---|---|---|
 | `MetArtCom.java` | hoster | vivthomas.com | 359051 | from skipped (unit-119-wave12-records); home: http-200; api: https://vivthomas.com/api/user-data (http-200) |
-| `BoysfoodCom.java` | hoster | boysfood.com | 381007 | from challenge; home: http-200 |
-| `MakinaManiaCom.java` | hoster | makinamania.net | 381261 | from challenge; home: http-200 |
 | `ZbigzCom.java` | hoster | zbigz.com | 386155 | from skipped (unit-45-standalone-batch-14); home: http-200; api: https://api.zbigz.com/v1 (http-404) |
 | `HqMatureTubeCom.java` | decrypter | hqmaturetube.com | 400579 | from skipped (unit-67-adult-batch-5); home: http-200; was bot-wall skip |
-| `RappersIn.java` | decrypter | rappers.in | 406769 | from challenge; home: http-200 |
-| `StreamMdh.java` | decrypter | stream-mdh.co | 410516 | from challenge; home: http-200 |
-| `CnnT.java` | decrypter | canna-power.to, canna.to | 424508 | from challenge; home: http-200 |
-| `Fast2shareCom.java` | hoster | fast2share.com, f2s.im | 433101 | from challenge; home: http-200; api: https://api.fast2share.com/v1 (http-404) |
-| `WebmshareCom.java` | hoster | webmshare.com | 440588 | from challenge; home: http-200 |
-| `HotpornfileOrg.java` | decrypter | hotpornfile.org | 442720 | from challenge; home: http-200 |
 | `MetArtCom.java` | hoster | thelifeerotic.com | 462664 | from skipped (unit-119-wave12-records); home: http-200; api: https://thelifeerotic.com/api/user-data (http-200) |
 | `MetArtCom.java` | hoster | errotica-archives.com | 519554 | from skipped (unit-119-wave12-records); home: http-200; api: https://errotica-archives.com/api/user-data (http-200) |
 | `DataHu.java` | hoster | data.hu | 522299 | from skipped; home: http-200; api: https://data.hu/api (http-200, ua: JDownloader) |
@@ -34,11 +26,7 @@ Recovered from `census: challenge` false positives (HTTP 200 pages carrying Clou
 | `MetArtCom.java` | hoster | stunning18.com | 546821 | from skipped (unit-119-wave12-records); home: http-200; api: https://stunning18.com/api/user-data (http-200) |
 | `MetArtCom.java` | hoster | eternaldesire.com | 582910 | from skipped (unit-119-wave12-records); home: http-200; api: https://eternaldesire.com/api/user-data (http-200) |
 | `MetArtCom.java` | hoster | straplez.com | 586541 | from skipped (unit-119-wave12-records); home: http-200; api: https://straplez.com/api/user-data (http-200) |
-| `BcVc.java` | decrypter | bc.vc, bcvc.live, bcvc.ink (+4) | 589018 | from challenge; home: http-200 |
-| `GirlsReleasedCom.java` | decrypter | girlsreleased.com | 661449 | from challenge; home: http-200; api: https://www.girlsreleased.com/api/0.3 (http-404) |
 | `MetArtCom.java` | hoster | rylskyart.com | 671977 | from skipped (unit-119-wave12-records); home: http-200; api: https://rylskyart.com/api/user-data (http-200) |
-| `BesargajiCom.java` | decrypter | ponselharian.com, besargaji.com, bahasteknologi.com | 698976 | from challenge; home: http-200 |
-| `FcLc.java` | decrypter | fc.lc, fcc.lc, short.fc-lc.com (+3) | 720310 | from challenge; home: http-200 |
 | `MetArtCom.java` | hoster | domai.com | 728171 | from skipped (unit-119-wave12-records); home: http-200; api: https://domai.com/api/user-data (http-200) |
 | `PlayhydraxCom.java` | hoster | playhydrax.com, abyss.to, abysscdn.com | 736284 | from challenge; home: http-200 |
 | `DncHllArCom.java` | decrypter | dancehallarena.com | 913834 | from challenge; home: http-200 |
@@ -88,7 +76,7 @@ Recovered from `census: challenge` false positives (HTTP 200 pages carrying Clou
 | `VineCo.java` | hoster | vine.co |  | from skipped (unit-115-never-batch-29); home: http-200; was bot-wall skip |
 | `WunschgutscheinCouponCrawler.java` | decrypter | wunschgutschein.at |  | from skipped (unit-43-standalone-batch-12); home: http-200; api: https://app.wunschgutschein.at/api/v2 (http-404) |
 
-## Skipped, with a reason (932)
+## Skipped, with a reason (937)
 
 Triaged and skipped. The reason is in the named `MAP.md` row (changed beyond the reference, discontinued, bot wall, account-only, DRM, multihoster contract gaps, …).
 
@@ -1026,6 +1014,11 @@ Triaged and skipped. The reason is in the named `MAP.md` row (changed beyond the
 | `MetArtCom.java` | hoster | alsscan.com | 268223 | see MAP.md `unit-133-w13-c-01` |
 | `Puls4Com.java` | hoster | puls4.com | 289425 | see MAP.md `unit-133-w13-c-01` |
 | `MetArtCom.java` | hoster | metartx.com | 329713 | see MAP.md `unit-133-w13-c-01` |
+| `BoysfoodCom.java` | hoster | boysfood.com | 381007 | see MAP.md `unit-134-w13-a-04` |
+| `CnnT.java` | decrypter | canna-power.to, canna.to | 424508 | see MAP.md `unit-134-w13-a-04` |
+| `BcVc.java` | decrypter | bc.vc, bcvc.live, bcvc.ink (+4) | 589018 | see MAP.md `unit-134-w13-a-04` |
+| `BesargajiCom.java` | decrypter | ponselharian.com, besargaji.com, bahasteknologi.com | 698976 | see MAP.md `unit-134-w13-a-04` |
+| `FcLc.java` | decrypter | fc.lc, fcc.lc, short.fc-lc.com (+3) | 720310 | see MAP.md `unit-134-w13-a-04` |
 
 ## Adult, deferred (0)
 

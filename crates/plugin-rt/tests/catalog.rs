@@ -12426,6 +12426,35 @@ async fn w13_b06_xfs_offline() {
         .check_online("https://vipr.im/missing00001")
         .await
         .expect("vipr.im offline");
+async fn w13_a04_makinamania_resolve_and_offline() {
+    let host = catalog_host(
+        &["makinamania"],
+        &plugin_replay("hosters/makinamania/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://www.makinamania.net/descargar-Sample_Track_Mix")
+        .await
+        .expect("makinamania check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("Sample Track - Mix"));
+    assert_eq!(online.size_bytes, Some(116_370_964));
+
+    let resolved = host
+        .resolve_download("https://www.makinamania.net/descargar-Sample_Track_Mix")
+        .await
+        .expect("makinamania resolve");
+    assert_eq!(
+        resolved.url,
+        "https://cdn.example.invalid/file/makina-downloads/Sample_Track_Mix_(MAKINAMANIA.COM).mp3"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("Sample_Track_Mix.mp3"));
+
+    let offline = host
+        .check_online("https://www.makinamania.net/descargar-Missing_Track")
+        .await
+        .expect("makinamania offline");
     assert_eq!(offline.state, OnlineState::Offline);
 }
 
@@ -12534,6 +12563,143 @@ async fn w13_b06_videofloppy_decrypt_and_offline() {
 async fn w13_b06_vinovo_resolve_and_offline() {
     let host = catalog_host(&["vinovo"], &plugin_replay("hosters/vinovo/replay.json")).await;
     let seen = Arc::new(Mutex::new(None::<(String, CaptchaChallenge)>));
+async fn w13_a04_fast2share_check_online_and_offline() {
+    let host = catalog_host(
+        &["fast2share"],
+        &plugin_replay("hosters/fast2share/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://fast2share.com/f/3f1c0000-0000-4000-8000-000000000001")
+        .await
+        .expect("fast2share check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-report.pdf"));
+    assert_eq!(online.size_bytes, Some(184_320));
+
+    let offline = host
+        .check_online("https://f2s.im/f/missing0001")
+        .await
+        .expect("fast2share offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn w13_a04_webmshare_resolve_and_offline() {
+    let host = catalog_host(
+        &["webmshare"],
+        &plugin_replay("hosters/webmshare/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://webmshare.com/abCd12")
+        .await
+        .expect("webmshare check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("Sample Clip.webm"));
+    assert_eq!(online.size_bytes, Some(2_048_576));
+
+    let resolved = host
+        .resolve_download("https://webmshare.com/abCd12")
+        .await
+        .expect("webmshare resolve");
+    assert_eq!(resolved.url, "https://webmshare.com/download-webm/abCd12");
+    assert_eq!(resolved.filename.as_deref(), Some("Sample Clip.webm"));
+
+    let offline = host
+        .check_online("https://webmshare.com/MISSING9")
+        .await
+        .expect("webmshare offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn w13_a04_rappersin_decrypt_and_offline() {
+    let host = catalog_host(
+        &["rappersin"],
+        &plugin_replay("decrypters/rappersin/replay.json"),
+    )
+    .await;
+
+    let track = host
+        .decrypt_links("https://rappers.in/track/TRACK001")
+        .await
+        .expect("rappersin track decrypt");
+    assert_eq!(track.links.len(), 1);
+    assert_eq!(
+        track.links[0].url,
+        "https://cdn.example.invalid/audio/track001.mp3"
+    );
+    assert_eq!(track.links[0].filename.as_deref(), Some("First Beat.mp3"));
+
+    let album = host
+        .decrypt_links("https://rappers.in/album/ALBUM001")
+        .await
+        .expect("rappersin album decrypt");
+    assert_eq!(
+        album.package_name.as_deref(),
+        Some("Sample Artist - Sample Tape")
+    );
+    assert_eq!(album.links.len(), 2);
+    assert_eq!(
+        album.links[0].filename.as_deref(),
+        Some("1.First Beat.mp3")
+    );
+    assert_eq!(
+        album.links[1].filename.as_deref(),
+        Some("2.Second Beat.mp3")
+    );
+
+    let err = host
+        .decrypt_links("https://rappers.in/track/MISSING1")
+        .await
+        .expect_err("missing rappersin track");
+    assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
+}
+
+#[tokio::test]
+async fn w13_a04_stream_mdh_decrypt_and_offline() {
+    let host = catalog_host(
+        &["stream-mdh"],
+        &plugin_replay("decrypters/stream-mdh/replay.json"),
+    )
+    .await;
+
+    let decrypted = host
+        .decrypt_links("https://stream-mdh.co/video/10001/sample-clip")
+        .await
+        .expect("stream-mdh decrypt");
+    assert_eq!(decrypted.links.len(), 1);
+    assert_eq!(decrypted.links[0].url, "https://cdn.example.invalid/e/sample123");
+
+    let fallback = host
+        .decrypt_links("https://stream-mdh.co/view/clip/sample-embed-1")
+        .await
+        .expect("stream-mdh view fallback decrypt");
+    assert_eq!(fallback.links.len(), 1);
+    assert_eq!(
+        fallback.links[0].url,
+        "https://cdn.example.invalid/embed/fallback1"
+    );
+
+    let err = host
+        .decrypt_links("https://stream-mdh.co/video/99999/missing")
+        .await
+        .expect_err("missing stream-mdh video");
+    assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
+}
+
+#[tokio::test]
+async fn w13_a04_hotpornfile_decrypt_and_offline() {
+    let host = catalog_host(
+        &["hotpornfile"],
+        &plugin_replay("decrypters/hotpornfile/replay.json"),
+    )
+    .await;
+
+    let seen: Arc<Mutex<Option<(String, CaptchaChallenge)>>> = Arc::new(Mutex::new(None));
     let seen_cb = Arc::clone(&seen);
     host.set_captcha_solver(Arc::new(move |plugin_id, challenge| {
         let seen_cb = Arc::clone(&seen_cb);
@@ -12566,6 +12732,27 @@ async fn w13_b06_vinovo_resolve_and_offline() {
         "https://cdn2.example.invalid/download/dlpath/Sample_Download_Clip.mp4?a=0&r="
     );
     assert_eq!(dl.filename.as_deref(), Some("Sample Download Clip.mp4"));
+            Ok("SOLVED_HPF_TS".to_owned())
+        })
+    }));
+
+    let decrypted = host
+        .decrypt_links("https://www.hotpornfile.org/sample-video-release/10001")
+        .await
+        .expect("hotpornfile decrypt");
+    assert_eq!(
+        decrypted.package_name.as_deref(),
+        Some("Sample Video Release")
+    );
+    assert_eq!(decrypted.links.len(), 2);
+    assert_eq!(
+        decrypted.links[0].url,
+        "https://files.example.invalid/sample1.rar"
+    );
+    assert_eq!(
+        decrypted.links[1].url,
+        "https://mirror.example.invalid/sample1.rar"
+    );
 
     let captured = seen
         .lock()
@@ -12750,4 +12937,51 @@ async fn w13_c01_savetv_check_online_unknown() {
         .expect("savetv check_online");
     assert_eq!(status.state, OnlineState::Unknown);
     assert_eq!(status.filename.as_deref(), Some("12345678.mp4"));
+    assert_eq!(captured.0, "hotpornfile");
+    assert!(matches!(
+        captured.1,
+        CaptchaChallenge::Token { ref provider, ref site_key, .. }
+            if provider == "turnstile" && site_key == "0x4AAAAAACGxJ80GkzeneMgr"
+    ));
+
+    let err = host
+        .decrypt_links("https://www.hotpornfile.org/missing-release/99999")
+        .await
+        .expect_err("missing hotpornfile post");
+    assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
+}
+
+#[tokio::test]
+async fn w13_a04_girlsreleased_decrypt_and_offline() {
+    let host = catalog_host(
+        &["girlsreleased"],
+        &plugin_replay("decrypters/girlsreleased/replay.json"),
+    )
+    .await;
+
+    let set = host
+        .decrypt_links("https://www.girlsreleased.com/set/153272")
+        .await
+        .expect("girlsreleased set decrypt");
+    assert_eq!(
+        set.package_name.as_deref(),
+        Some("sample-site.example - Sample Model - Set 153272 - Sample Set")
+    );
+    assert_eq!(set.links.len(), 2);
+    assert_eq!(set.links[0].url, "https://img.example.invalid/show/1001.jpg");
+    assert_eq!(set.links[0].filename.as_deref(), Some("Sample_001.jpg"));
+
+    let site = host
+        .decrypt_links("https://www.girlsreleased.com/site/sample-site.example")
+        .await
+        .expect("girlsreleased site decrypt");
+    assert_eq!(site.links.len(), 2);
+    assert_eq!(site.links[0].url, "https://girlsreleased.com/set/153272");
+    assert_eq!(site.links[1].url, "https://files.example.invalid/archive.zip");
+
+    let err = host
+        .decrypt_links("https://www.girlsreleased.com/set/999999")
+        .await
+        .expect_err("missing girlsreleased set");
+    assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
 }
