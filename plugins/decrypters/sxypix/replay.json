@@ -1,0 +1,35 @@
+[
+  {
+    "method": "GET",
+    "url": "https://sxypix.com/w/d1955f9aea47927292a803400fed9d97",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Sample Gallery [2 pix] (29.11.2026) - SxyPix.com</title></head><body><div class='gall_cover' data-x='x' data-aid='619b66635ad2d' data-photoid='8276b3715f0a9dfd49d6ee680b697d67'></div></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://sxypix.com/php/gall.php",
+    "bodyContains": [
+      "x=x",
+      "aid=619b66635ad2d",
+      "pid=8276b3715f0a9dfd49d6ee680b697d67",
+      "ghash=d1955f9aea47927292a803400fed9d97"
+    ],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"info\":{\"gen_time\":0.007},\"r\":[\"<div class='gall_pix_el' data-photoid='8276b3715f0a9dfd49d6ee680b697d67' data-src='\\/\\/x.example.invalid\\/pixiw\\/tok\\/1796259600\\/o\\/619b66635ad2d\\/d1955f9aea47927292a803400fed9d97\\/8276b3715f0a9dfd49d6ee680b697d67.webp'><img data-src='\\/\\/x.example.invalid\\/pixi\\/8276b3715f0a9dfd49d6ee680b697d67.jpg'><\\/img><\\/div>\",\"<div class='gall_pix_el' data-photoid='41784bcee9f37e9e7250e30e322ef563' data-src='\\/\\/x.example.invalid\\/pixiw\\/tok\\/1796259600\\/o\\/619b66635ad2d\\/d1955f9aea47927292a803400fed9d97\\/41784bcee9f37e9e7250e30e322ef563.webp'><img data-src='\\/\\/x.example.invalid\\/pixi\\/41784bcee9f37e9e7250e30e322ef563.jpg'><\\/img><\\/div>\"]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://sxypix.com/w/00000000000000000000000000000000",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><div class='gnf'>Gallery not found</div></body></html>"
+  }
+]

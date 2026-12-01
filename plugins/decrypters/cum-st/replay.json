@@ -1,0 +1,29 @@
+[
+  {
+    "method": "GET",
+    "url": "https://cum.st/api/v1/onlyfans/user/30340311/post/2795391162",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"id\":\"2795391162\",\"service\":\"onlyfans\",\"attachments\":[{\"position\":0,\"storageKey\":\"38c98dd5\",\"kind\":\"video\",\"originalFilename\":\"clip_source.mp4\",\"variants\":[{\"name\":\"240p.mp4\"},{\"name\":\"original.mp4\"}]},{\"position\":1,\"locked\":true,\"storageKey\":\"aaaa\",\"variants\":[{\"name\":\"original.jpg\"}]}],\"links\":[]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://cum.st/api/v1/onlyfans/user/30340311/post/1",
+    "status": 404,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":\"Post not found\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://cum.st/api/v1/onlyfans/user/30340311/posts?n=50&o=0",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"total\":2,\"posts\":[{\"id\":\"1\",\"attachments\":[{\"position\":0,\"storageKey\":\"95bec47c\",\"kind\":\"image\",\"originalFilename\":\"a.jpg\",\"variants\":[{\"name\":\"original.jpg\"},{\"name\":\"thumb.jpg\"}]}]},{\"id\":\"2\",\"attachments\":[{\"position\":0,\"storageKey\":\"c5257096\",\"kind\":\"image\",\"originalFilename\":\"\",\"variants\":[{\"name\":\"original.jpg\"},{\"name\":\"thumb.jpg\"}]}]}]}"
+  }
+]

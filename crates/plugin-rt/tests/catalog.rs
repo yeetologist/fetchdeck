@@ -8741,3 +8741,112 @@ async fn amateurmasturbations_crawl_embeds() {
         );
     }
 }
+
+#[tokio::test]
+async fn javcl_decrypt_and_offline() {
+    let host = catalog_host(&["javcl"], &plugin_replay("decrypters/javcl/replay.json")).await;
+
+    let decrypted = host
+        .decrypt_links("https://javcl.com/sample-001-clip/")
+        .await
+        .expect("javcl decrypt");
+    assert_eq!(
+        decrypted.package_name.as_deref(),
+        Some("SAMPLE-001 Sample & Clip")
+    );
+    let urls: Vec<&str> = decrypted.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://streamcl.click/play/4OXVaSe0PDj4UprjTghBaO8LONyhEbiRa4eZBeBVsKdF.html",
+            "https://emturbovid.com/t/688fbe3236a5c"
+        ]
+    );
+
+    let err = host
+        .decrypt_links("https://javcl.com/missing-clip/")
+        .await
+        .expect_err("missing javcl page");
+    assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
+}
+
+#[tokio::test]
+async fn fkbae_resolve_and_offline() {
+    let host = catalog_host(&["fkbae"], &plugin_replay("hosters/fkbae/replay.json")).await;
+
+    let vid = host
+        .resolve_download("https://fkbae.to/13312/")
+        .await
+        .expect("fkbae resolve");
+    assert_eq!(
+        vid.url,
+        "https://stream.example.invalid/u2K9ZVlK.mp4?token=abc&expires=1796100328"
+    );
+    assert_eq!(vid.filename.as_deref(), Some("Sample & Clip.mp4"));
+
+    let embed = host
+        .resolve_download("https://fkbae.to/snstrhls.php?fileid=u2K9ZVlK")
+        .await
+        .expect("fkbae embed resolve");
+    assert_eq!(embed.url, vid.url);
+
+    let offline = host
+        .check_online("https://fkbae.to/99999/")
+        .await
+        .expect("fkbae offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn sxypix_decrypt_and_offline() {
+    let host = catalog_host(&["sxypix"], &plugin_replay("decrypters/sxypix/replay.json")).await;
+
+    let decrypted = host
+        .decrypt_links("https://sxypix.com/w/d1955f9aea47927292a803400fed9d97")
+        .await
+        .expect("sxypix decrypt");
+    assert_eq!(
+        decrypted.package_name.as_deref(),
+        Some("Sample Gallery [2 pix] (29.11.2026)")
+    );
+    assert_eq!(decrypted.links.len(), 2);
+    assert_eq!(
+        decrypted.links[0].url,
+        "https://x.example.invalid/pixiw/tok/1796259600/o/619b66635ad2d/d1955f9aea47927292a803400fed9d97/8276b3715f0a9dfd49d6ee680b697d67.webp"
+    );
+
+    let err = host
+        .decrypt_links("https://sxypix.com/w/00000000000000000000000000000000")
+        .await
+        .expect_err("missing sxypix gallery");
+    assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
+}
+
+#[tokio::test]
+async fn cum_st_post_profile_and_offline() {
+    let host = catalog_host(&["cum-st"], &plugin_replay("decrypters/cum-st/replay.json")).await;
+
+    let post = host
+        .decrypt_links("https://cum.st/creators/onlyfans/30340311/post/2795391162")
+        .await
+        .expect("cum.st post");
+    assert_eq!(post.links.len(), 1);
+    assert_eq!(
+        post.links[0].url,
+        "https://cdn.cum.st/media/38c98dd5/original.mp4"
+    );
+    assert_eq!(post.links[0].filename.as_deref(), Some("clip_source.mp4"));
+
+    let profile = host
+        .decrypt_links("https://cum.st/creators/onlyfans/30340311")
+        .await
+        .expect("cum.st profile");
+    assert_eq!(profile.links.len(), 2);
+    assert_eq!(profile.links[1].filename.as_deref(), Some("c5257096.jpg"));
+
+    let err = host
+        .decrypt_links("https://cum.st/creators/onlyfans/30340311/post/1")
+        .await
+        .expect_err("missing cum.st post");
+    assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
+}

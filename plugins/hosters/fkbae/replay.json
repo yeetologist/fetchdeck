@@ -1,0 +1,29 @@
+[
+  {
+    "method": "GET",
+    "url": "https://fkbae.to/13312/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><h1 class=\"fl-heading-text\">Sample &amp; Clip</h1><iframe src=\"https://fkbae.to/snstrhls.php?fileid=u2K9ZVlK\"></iframe></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://fkbae.to/snstr.php?fileid=u2K9ZVlK",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<script>jwplayer(\"p\").setup({file:\"https://stream.example.invalid/u2K9ZVlK.mp4?token=abc&amp;expires=1796100328\"});</script>"
+  },
+  {
+    "method": "GET",
+    "url": "https://fkbae.to/99999/",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html>404</html>"
+  }
+]

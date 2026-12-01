@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://javcl.com/sample-001-clip/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><h1 class=\"h4 text-primary\">SAMPLE-001 Sample &amp; Clip</h1><div id=videoPlayer data-id=641068></div><button value=\"XHgGZRYCfWN9Cm4rHg0gIRs/dg8hCWAJGAEWPCMdbhYgARNiHjAHBxwcNjkXcD8hAgtgEns2ZjowOxwAbmssDiEEUnppdW0aEB1YE2geOwIjETghFQMNCRImDxkpdCgRDgk/USARImo=\" class=\"btn border mx-1 mb-2 py-1 player-ep btn-primary\">Server</button><button value=\"XHgGZRYCfWN9Cm49GB04fCEFDRMnJzkINis0ICA3blEOPAxjHQ0PPhEOISgPODA+GRl/Xg==\" class=\"btn border mx-1 mb-2 py-1 player-ep btn-outline-primary\">Server</button></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://javcl.com/missing-clip/",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html>404</html>"
+  }
+]
