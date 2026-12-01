@@ -1,0 +1,29 @@
+[
+  {
+    "method": "GET",
+    "url": "https://ok.ru/video/1234567890",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body><div class=\"vid-card_cnt\" data-module=\"OKVideo\" data-options=\"{&quot;flashvars&quot;:{&quot;metadata&quot;:{&quot;movie&quot;:{&quot;title&quot;:&quot;Sample clip&quot;},&quot;videos&quot;:[{&quot;name&quot;:&quot;mobile&quot;,&quot;url&quot;:&quot;https://okcdn.example.invalid/v/144.mp4&quot;},{&quot;name&quot;:&quot;hd&quot;,&quot;url&quot;:&quot;https://okcdn.example.invalid/v/720.mp4&quot;},{&quot;name&quot;:&quot;sd&quot;,&quot;url&quot;:&quot;https://okcdn.example.invalid/v/480.mp4&quot;}]}}}\" data-player-container-id=\"anonymVideoPlayer\"></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://ok.ru/video/1234567891",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body><div class=\"vid-card_cnt\" data-module=\"OKVideo\" data-options=\"{&quot;flashvars&quot;:{&quot;metadata&quot;:{&quot;movie&quot;:{&quot;title&quot;:&quot;HLS only&quot;},&quot;videos&quot;:[],&quot;hlsManifestUrl&quot;:&quot;https://okcdn.example.invalid/hls/master.m3u8&quot;}}}\" data-player-container-id=\"anonymVideoPlayer\"></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://ok.ru/video/9999999999",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body><div class=\"error-page\" data-error=\"404\">Access to this video has been restricted</div></body></html>"
+  }
+]

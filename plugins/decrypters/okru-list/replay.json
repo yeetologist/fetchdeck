@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://ok.ru/video/c1234567",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body><div class=\"album-info_name textWrap\">Sample Channel</div><ul><li><a href=\"/video/1111111111\" class=\"video-card\" title=\"First clip\">First clip</a></li><li><a href=\"/video/2222222222\" class=\"video-card\">Second clip</a></li></ul></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://ok.ru/video/c7654321",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body><div class=\"stub-empty_t\">No videos yet</div></body></html>"
+  }
+]

@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://rutube.ru/api/play/options/2d5e1e2f0e87880be9eb224c127d0cdf/?no_404=true&referer=https%3A%2F%2Frutube.ru%2Fvideo%2F2d5e1e2f0e87880be9eb224c127d0cdf%2F&pver=v2&client=wdp&mq=all&av1=1&ac_client=web&ver=2.117.0&ad_ver=v2&cvid=&ac_request_id=",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"has_video\":true,\"effective_video\":\"2d5e1e2f0e87880be9eb224c127d0cdf\",\"title\":\"Sample RUTUBE clip\",\"duration\":95,\"author\":{\"name\":\"Sample Channel\"},\"video_balancer\":{\"default\":\"https://bl.example.invalid/videos/2d5e1e2f0e87880be9eb224c127d0cdf.m3u8\",\"m3u8\":\"https://bl.example.invalid/videos/2d5e1e2f0e87880be9eb224c127d0cdf.m3u8?expire=1893456000\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://rutube.ru/api/play/options/00000000000000000000000000000000/?no_404=true&referer=https%3A%2F%2Frutube.ru%2Fvideo%2F00000000000000000000000000000000%2F&pver=v2&client=wdp&mq=all&av1=1&ac_client=web&ver=2.117.0&ad_ver=v2&cvid=&ac_request_id=",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"has_video\":false,\"detail\":{\"type\":\"default_does_not_exists_video\",\"languages\":[{\"title\":\"Видео не найдено\"}]}}"
+  }
+]
