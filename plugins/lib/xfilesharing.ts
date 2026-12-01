@@ -33,6 +33,7 @@ export const XFS_SITE_OVERRIDES: Readonly<Record<string, XfsSiteOverride>> = {};
 
 /** 98 census-ok XFileSharingPro domains (with movedTo domains promoted and old hosts kept as aliases). */
 export const XFS_SITES: readonly XfsSite[] = [
+  { host: "10gb.download", aliases: ["10gb.vn"] },
   { host: "1vid.xyz" },
   { host: "abstream.to" },
   { host: "anafast.org" },
@@ -232,10 +233,17 @@ export const XFS_SITES: readonly XfsSite[] = [
   },
   { host: "subyshare.com" },
   { host: "takefile.link" },
+  { host: "thefileslocker.net", aliases: ["thefileslocker.com"] },
   { host: "theuser.cloud" },
   { host: "tiny-files.com" },
   { host: "transfaze.com" },
   { host: "tstorage.info" },
+  { host: "turbovid.me" },
+  { host: "ubiqfile.com" },
+  {
+    host: "up-4ever.net",
+    aliases: ["upload-4ever.com", "up-4ever.org", "up-4ever.com", "up-4.net"],
+  },
   { host: "upload42.com" },
   { host: "uploadao.com" },
   { host: "uploadcloud.pro" },
@@ -245,6 +253,8 @@ export const XFS_SITES: readonly XfsSite[] = [
   },
   { host: "uploadhive.com" },
   { host: "uploadhub.pics", aliases: ["uploadhub.ws", "uploadhub.io"] },
+  { host: "uploadrar.com", aliases: ["uploadrar.net", "cloud.getpczone.com"] },
+  { host: "uploady.io", aliases: ["uploadydl.com", "uploady.to"] },
   { host: "upzur.com" },
   {
     host: "uqload.vc",

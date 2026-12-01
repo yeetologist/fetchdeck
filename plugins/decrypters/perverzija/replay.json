@@ -1,0 +1,32 @@
+[
+  {
+    "method": "GET",
+    "url": "https://tube.perverzija.com/sample-scene-title/",
+    "status": 200,
+    "finalUrl": "https://tube.perverzija.com/sample-scene-title/",
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<!doctype html><html><head><meta property=\"og:title\" content=\"Watch Sample Studio - Sample Performer - Episode 1 | Perverzija.com\"></head><body><iframe src=\"https://perv.xtremestream.xyz/player/index.php?data=0123456789abcdef0123456789abcdef\"></iframe><iframe src=\"https://discord.com/widget?id=12345&theme=dark\"></iframe></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://pervtube.net/sample-pervtube-scene/",
+    "status": 200,
+    "finalUrl": "https://pervtube.net/sample-pervtube-scene/",
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<!doctype html><html><head><meta property=\"og:title\" content=\"Watch FREE Sample PervTube Scene | PervTube.net\"></head><body><iframe src=\"https://pervl2.xtremestream.xyz/player/index.php?data=fedcba9876543210fedcba9876543210\"></iframe></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://tube.perverzija.com/missing-scene/",
+    "status": 404,
+    "finalUrl": "https://tube.perverzija.com/missing-scene/",
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<!doctype html><html><head><title>Page not found</title></head><body>404</body></html>"
+  }
+]

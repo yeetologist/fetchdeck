@@ -263,5 +263,75 @@
       "content-type": "text/html; charset=UTF-8"
     },
     "text": "<html><head><title>Watch</title></head><body><h1>Video not found</h1><p>This scene is missing.</p></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://10gb.download/missing00001",
+    "status": 404,
+    "finalUrl": "https://10gb.download/missing00001",
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<html><head><title>Download</title></head><body><h1>File Not Found</h1></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://thefileslocker.net/missing00001",
+    "status": 404,
+    "finalUrl": "https://thefileslocker.net/missing00001",
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<html><head><title>Download</title></head><body><h1>File Not Found</h1></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://turbovid.me/missing00001",
+    "status": 200,
+    "finalUrl": "https://turbovid.me/missing00001",
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<html><head><title>Watch</title></head><body><b>File Not Found</b></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://ubiqfile.com/missing00001",
+    "status": 200,
+    "finalUrl": "https://ubiqfile.com/missing00001",
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<html><head><title>UbiqFile</title></head><body><b>File Not Found</b></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://up-4ever.net/missing00001",
+    "status": 404,
+    "finalUrl": "https://www.up-4ever.net/missing00001",
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<html><head><title>Download</title></head><body><h1>Error 404 File Not Found</h1></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://uploadrar.com/missing00001",
+    "status": 404,
+    "finalUrl": "https://uploadrar.com/missing00001",
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<html><head><title>Download</title></head><body><h1>File Not Found</h1></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://uploady.io/missing00001",
+    "status": 404,
+    "finalUrl": "https://uploady.io/missing00001",
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<html><head><title>Download | Uploady.io</title></head><body><h3>File Not Found</h3></body></html>"
   }
 ]

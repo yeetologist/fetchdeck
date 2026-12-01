@@ -10,7 +10,7 @@ Java plugins with no FetchDeck plugin and no triage entry in `MAP.md`. That cove
 
 None left: Wave 12 (`unit-54`..`unit-119` in `MAP.md`) ported or triaged every row.
 
-## Wave 13 candidates (recovered) (118)
+## Wave 13 candidates (recovered) (106)
 
 Recovered from `census: challenge` false positives (HTTP 200 pages carrying Cloudflare's passive `challenge-platform` beacon), `svn_trunk` API-backed plugins, and prior bot-wall skips that now answer cleanly. Sorted by Tranco rank.
 
@@ -108,22 +108,10 @@ Recovered from `census: challenge` false positives (HTTP 200 pages carrying Clou
 | `SimplyDebridCom.java` | hoster | simply-debrid.com |  | from skipped (unit-51-standalone-batch-20); home: http-200; api: https://simply-debrid.com/api (http-404, ua: Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:26.0) Gecko/20100101 Firefox/26.0) |
 | `SimplyPremiumCom2.java` | hoster | simply-premium.com |  | from skipped (unit-107-never-batch-21); home: http-200; api: https://simply-premium.com/apiV2.php (http-200) |
 | `SwiftloadIo.java` | hoster | swiftload.io |  | from skipped (unit-109-never-batch-23); home: http-200; was bot-wall skip |
-| `TengbVn.java` | hoster | 10gb.vn, uploading.vn, files.pw |  | from challenge; home: http-200 |
-| `ThefileslockerCom.java` | hoster | thefileslocker.com |  | from challenge; home: http-200 |
-| `TubePerverzijaCom.java` | decrypter | tube.perverzija.com |  | from challenge; home: http-200 |
-| `TurbovidMe.java` | hoster | turbovid.me |  | from challenge; home: http-200 |
 | `TwojplikPl.java` | hoster | twojplik.to, twojplik.pl, plik.to |  | from skipped (unit-52-standalone-batch-21); home: http-200; was bot-wall skip |
-| `UbiqfileCom.java` | hoster | ubiqfile.com |  | from challenge; home: http-200 |
-| `UnknownPornScript2.java` | hoster | chickswithdicks.video |  | from challenge; home: http-200 |
-| `UnknownPornScript2.java` | hoster | tubechica.com |  | from challenge; home: http-200 |
-| `Up4everCom.java` | hoster | upload-4ever.com, up-4ever.org, up-4ever.com (+2) |  | from challenge; home: http-200 |
 | `Up4streamCom.java` | hoster | up4stream.com, ups2up.fun |  | from skipped (unit-111-never-batch-25); home: http-200; was bot-wall skip |
-| `UploadcafeCom.java` | hoster | uploadcafe.com |  | from challenge; home: http-200 |
 | `UploaderJp.java` | hoster | uploader.jp |  | from skipped (unit-96-adult-batch-13); home: http-200; was bot-wall skip |
 | `UploaderJpFolder.java` | decrypter | uploader.jp |  | from skipped (unit-96-adult-batch-13); home: http-200; was bot-wall skip |
-| `UploadgCom.java` | hoster | uploadg.com |  | from challenge; home: http-200 |
-| `UploadrarCom.java` | hoster | uploadrar.com, uploadrar.net, cloud.getpczone.com |  | from challenge; home: http-200 |
-| `UploadyIo.java` | hoster | uploady.io, uploadydl.com, uploady.to |  | from challenge; home: http-200 |
 | `VideofloppyCom.java` | decrypter | videofloppy.com |  | from challenge; home: http-200 |
 | `VineCo.java` | hoster | vine.co |  | from skipped (unit-115-never-batch-29); home: http-200; was bot-wall skip |
 | `VinovoTo.java` | hoster | vinovo.to, vinovo.si |  | from challenge; home: http-200 |
@@ -135,7 +123,7 @@ Recovered from `census: challenge` false positives (HTTP 200 pages carrying Clou
 | `XxxTube.java` | hoster | x-x-x.tube |  | from challenge; home: http-200 |
 | `ZerofsLink.java` | hoster | zerofs.link |  | from challenge; home: http-200 |
 
-## Skipped, with a reason (909)
+## Skipped, with a reason (911)
 
 Triaged and skipped. The reason is in the named `MAP.md` row (changed beyond the reference, discontinued, bot wall, account-only, DRM, multihoster contract gaps, …).
 
@@ -1050,6 +1038,8 @@ Triaged and skipped. The reason is in the named `MAP.md` row (changed beyond the
 | `PsaWf.java` | decrypter | psa.wf | 173861 | see MAP.md `unit-129-w13-a-03` |
 | `SexyAndFunnyCom.java` | hoster | sexyandfunny.com | 233636 | see MAP.md `unit-129-w13-a-03` |
 | `IvPasteCom.java` | decrypter | ivpaste.com | 294401 | see MAP.md `unit-129-w13-a-03` |
+| `UnknownPornScript2.java` | hoster | chickswithdicks.video |  | see MAP.md `unit-130-w13-b-05` |
+| `UnknownPornScript2.java` | hoster | tubechica.com |  | see MAP.md `unit-130-w13-b-05` |
 
 ## Adult, deferred (0)
 

@@ -11967,6 +11967,63 @@ async fn scene_rls_nfo_decrypt_and_offline() {
 
     assert!(
         host.decrypt_links("https://nfo.scene-rls.net/view/99999999")
+
+#[tokio::test]
+async fn w13_b05_xfs_offline() {
+    let xfs = catalog_host(
+        &["xfilesharing", "xfilesharing-folder"],
+        &plugin_replay("hosters/xfilesharing/replay.json"),
+    )
+    .await;
+    for url in [
+        "https://10gb.vn/missing00001",
+        "https://thefileslocker.com/missing00001",
+        "https://turbovid.me/missing00001",
+        "https://ubiqfile.com/missing00001",
+        "https://upload-4ever.com/missing00001",
+        "https://uploadrar.net/missing00001",
+        "https://uploady.to/missing00001",
+    ] {
+        let offline = xfs.check_online(url).await.expect("xfs offline");
+        assert_eq!(offline.state, OnlineState::Offline, "{url}");
+    }
+}
+
+#[tokio::test]
+async fn perverzija_decrypt_and_offline() {
+    let host = catalog_host(
+        &["perverzija"],
+        &plugin_replay("decrypters/perverzija/replay.json"),
+    )
+    .await;
+
+    let res = host
+        .decrypt_links("https://tube.perverzija.com/sample-scene-title/")
+        .await
+        .expect("perverzija decrypt");
+    assert_eq!(
+        res.package_name.as_deref(),
+        Some("Sample Studio - Sample Performer - Episode 1")
+    );
+    let urls: Vec<&str> = res.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        ["https://perv.xtremestream.xyz/player/index.php?data=0123456789abcdef0123456789abcdef"]
+    );
+
+    let pt = host
+        .decrypt_links("https://pervtube.net/sample-pervtube-scene/")
+        .await
+        .expect("pervtube decrypt");
+    assert_eq!(pt.package_name.as_deref(), Some("Sample PervTube Scene"));
+    let pt_urls: Vec<&str> = pt.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        pt_urls,
+        ["https://pervl2.xtremestream.xyz/player/index.php?data=fedcba9876543210fedcba9876543210"]
+    );
+
+    assert!(
+        host.decrypt_links("https://tube.perverzija.com/missing-scene/")
             .await
             .is_err()
     );
@@ -12173,3 +12230,103 @@ async fn lhtranslation_decrypt_and_offline() {
     );
 }
 
+async fn uploadcafe_online_resolve_and_offline() {
+    let host = catalog_host(
+        &["uploadcafe"],
+        &plugin_replay("hosters/uploadcafe/replay.json"),
+    )
+    .await;
+    let seen = Arc::new(Mutex::new(None::<(String, CaptchaChallenge)>));
+    let seen_cb = Arc::clone(&seen);
+    host.set_captcha_solver(Arc::new(move |plugin_id, challenge| {
+        let seen_cb = Arc::clone(&seen_cb);
+        Box::pin(async move {
+            *seen_cb.lock().expect("lock seen") = Some((plugin_id, challenge));
+            Ok("SOLVED_UC_TS".to_owned())
+        })
+    }));
+
+    let online = host
+        .check_online("https://uploadcafe.com/samplefile01")
+        .await
+        .expect("uploadcafe check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-archive.zip"));
+    assert_eq!(online.size_bytes, Some(25_690_112));
+
+    let resolved = host
+        .resolve_download("https://uploadcafe.com/samplefile01")
+        .await
+        .expect("uploadcafe resolve");
+    assert_eq!(
+        resolved.url,
+        "https://cdn.uploadcafe.com/dl/sample-archive.zip?token=signed123"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample-archive.zip"));
+    let captured = seen
+        .lock()
+        .expect("lock seen")
+        .take()
+        .expect("turnstile solved");
+    assert_eq!(captured.0, "uploadcafe");
+    assert!(matches!(
+        captured.1,
+        CaptchaChallenge::Token { ref provider, ref site_key, .. }
+            if provider == "turnstile" && site_key == "0x4AAAAAABuploadcafeKey"
+    ));
+
+    let offline = host
+        .check_online("https://uploadcafe.com/missing001")
+        .await
+        .expect("uploadcafe offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn uploadg_online_resolve_and_offline() {
+    let host = catalog_host(&["uploadg"], &plugin_replay("hosters/uploadg/replay.json")).await;
+    let seen = Arc::new(Mutex::new(None::<(String, CaptchaChallenge)>));
+    let seen_cb = Arc::clone(&seen);
+    host.set_captcha_solver(Arc::new(move |plugin_id, challenge| {
+        let seen_cb = Arc::clone(&seen_cb);
+        Box::pin(async move {
+            *seen_cb.lock().expect("lock seen") = Some((plugin_id, challenge));
+            Ok("SOLVED_UG_TS".to_owned())
+        })
+    }));
+
+    let online = host
+        .check_online("https://uploadg.com/drive/s/sampleLink01234567890123456789")
+        .await
+        .expect("uploadg check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-bundle.zip"));
+    assert_eq!(online.size_bytes, Some(5_242_880));
+
+    let resolved = host
+        .resolve_download("https://uploadg.com/drive/s/sampleLink01234567890123456789")
+        .await
+        .expect("uploadg resolve");
+    assert_eq!(
+        resolved.url,
+        "https://uploadg.com/api/v1/file-entries/download/hashSample99?shareable_link=42001&password=null"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample-bundle.zip"));
+    let captured = seen
+        .lock()
+        .expect("lock seen")
+        .take()
+        .expect("turnstile solved");
+    assert_eq!(captured.0, "uploadg");
+    assert!(matches!(
+        captured.1,
+        CaptchaChallenge::Token { ref provider, ref site_key, .. }
+            if provider == "turnstile" && site_key == "0x4AAAAAACnsgYB1vR5jbvjN"
+    ));
+
+    let offline = host
+        .check_online("https://uploadg.com/drive/s/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+        .await
+        .expect("uploadg offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}

@@ -1,0 +1,34 @@
+[
+  {
+    "method": "GET",
+    "url": "https://uploadg.com/drive/s/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "status": 404,
+    "finalUrl": "https://uploadg.com/drive/s/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<html><head><title>Uploadg.com | Secure Cloud Storage</title></head><body><script>window.bootstrapData = {\"loaders\":{\"shareableLinkPage\":{\"link\":null}}};</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://uploadg.com/drive/s/sampleLink01234567890123456789",
+    "status": 200,
+    "finalUrl": "https://uploadg.com/drive/s/sampleLink01234567890123456789",
+    "headers": {
+      "content-type": "text/html; charset=UTF-8",
+      "set-cookie": "XSRF-TOKEN=xsrf_sample_token; Path=/"
+    },
+    "text": "<html><head><title>Uploadg.com</title></head><body><script>window.bootstrapData = {\"settings\":{\"ads\":{\"turnstile_site_key\":\"0x4AAAAAACnsgYB1vR5jbvjN\",\"download_countdown_seconds\":5}},\"loaders\":{\"shareableLinkPage\":{\"link\":{\"id\":42001,\"is_paid\":false,\"entry\":{\"name\":\"sample-bundle.zip\",\"file_size\":5242880,\"hash\":\"hashSample99\",\"deleted_at\":null}}}}};</script></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://uploadg.com/api/v1/turnstile/verify",
+    "status": 200,
+    "finalUrl": "https://uploadg.com/api/v1/turnstile/verify",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "bodyContains": ["\"token\":\"SOLVED_UG_TS\""],
+    "text": "{\"success\":true,\"download_token\":\"tok_ignored\"}"
+  }
+]
