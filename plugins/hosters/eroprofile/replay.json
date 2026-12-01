@@ -1,0 +1,38 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.eroprofile.com/m/videos/view/Sample-Clip",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><title>EroProfile - Sample Clip</title><script>file: 'https://cdn.example.invalid/v/sample.m4v?h=1'</script></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.eroprofile.com/m/photos/view/Sample-Photo",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><title>EroProfile - Sample Photo</title><div class=\"photo-container\"><a href=\"//cdn.example.invalid/p/sample.jpg\"></a></div></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.eroprofile.com/m/videos/view/Gone-Clip",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><title>EroProfile</title>Video not found</html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.eroprofile.com/m/videos/view/Private-Clip",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><div>You do not have the required privileges to view this page</div></html>"
+  }
+]

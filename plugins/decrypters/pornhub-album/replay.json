@@ -1,0 +1,29 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.pornhub.com/album/111",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<h1 class=\"photoAlbumTitleV2\">Sample Album</h1><a href=\"/photo/1001\"></a><a href=\"/photo/1002\">\n<li class=\"page_next\"><a href=\"/album/111?page=2\"></a>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.pornhub.com/album/111?page=2",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<a href=\"/photo/1003\"><div class=\"gifStamp\"></div></a>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.pornhub.com/album/999",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "gone"
+  }
+]

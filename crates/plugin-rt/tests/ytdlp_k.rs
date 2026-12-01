@@ -392,3 +392,167 @@ async fn w14_k03_can_handle_new_domains() {
         assert_eq!(found.id, "kvs-api", "{url}");
     }
 }
+
+async fn k04_hoster(id: &str, page: &str, media: &str, name: &str, offline: &str) {
+    let host = catalog_host(&[id], &plugin_replay(&format!("hosters/{id}/replay.json"))).await;
+    let online = host.check_online(page).await.expect(page);
+    assert_eq!(online.state, OnlineState::Online, "{page}");
+    let r = host.resolve_download(page).await.expect(page);
+    assert_eq!(r.url, media, "{page}");
+    assert_eq!(r.filename.as_deref(), Some(name), "{page}");
+    let gone = host.check_online(offline).await.expect(offline);
+    assert_eq!(gone.state, OnlineState::Offline, "{offline}");
+}
+
+#[tokio::test]
+async fn w14_k04_soundgasm() {
+    k04_hoster(
+        "soundgasm",
+        "https://soundgasm.net/u/sampleuser/Sample-Audio",
+        "https://media.soundgasm.net/sounds/0123456789abcdef0123456789abcdef01234567.m4a",
+        "Sample Audio by sampleuser.m4a",
+        "https://soundgasm.net/u/sampleuser/Missing",
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn w14_k04_rule34us() {
+    k04_hoster(
+        "rule34us",
+        "https://rule34.us/index.php?r=posts/view&id=13815497",
+        "https://video.example.invalid/images/91/e7/91e7a043c3e782459cc7377ace86b3f6.webm",
+        "13815497.webm",
+        "https://rule34.us/index.php?r=posts/view&id=1",
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn w14_k04_youjizz_best_progressive() {
+    k04_hoster(
+        "youjizz",
+        "https://www.youjizz.com/videos/sample-clip-128443631.html",
+        "https://cdn.example.invalid/videos/a-720.mp4?h=1",
+        "Sample Clip.mp4",
+        "https://www.youjizz.com/videos/embed/1",
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn w14_k04_sexu_api_fallback() {
+    k04_hoster(
+        "sexu",
+        "https://sexu.com/21235113/",
+        "https://v.example.invalid/sexu/88/21235113-720p-x.mp4",
+        "Sample Clip.mp4",
+        "https://sexu.com/99999999/",
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn w14_k04_redtube_best_mp4() {
+    k04_hoster(
+        "redtube",
+        "https://www.redtube.com/12345678",
+        "https://cdn.example.invalid/1080.mp4",
+        "Sample Clip.mp4",
+        "https://www.redtube.com/87654321",
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn w14_k04_eroprofile_video_photo_private() {
+    k04_hoster(
+        "eroprofile",
+        "https://www.eroprofile.com/m/videos/view/Sample-Clip",
+        "https://cdn.example.invalid/v/sample.m4v?h=1",
+        "Sample Clip.m4v",
+        "https://www.eroprofile.com/m/videos/view/Gone-Clip",
+    )
+    .await;
+    let host = catalog_host(
+        &["eroprofile"],
+        &plugin_replay("hosters/eroprofile/replay.json"),
+    )
+    .await;
+    let photo = host
+        .resolve_download("https://www.eroprofile.com/p/photos/view/Sample-Photo")
+        .await
+        .expect("photo");
+    assert_eq!(photo.url, "https://cdn.example.invalid/p/sample.jpg");
+    assert_eq!(photo.filename.as_deref(), Some("Sample Photo.jpg"));
+    let private = host
+        .resolve_download("https://www.eroprofile.com/m/videos/view/Private-Clip")
+        .await;
+    assert!(private.is_err(), "private video needs an account");
+}
+
+#[tokio::test]
+async fn w14_k04_thumbzilla_to_pornhub() {
+    let host = catalog_host(&["thumbzilla"], &plugin_replay("decrypters/thumbzilla/replay.json")).await;
+    let res = host
+        .decrypt_links("https://www.thumbzilla.com/video/ph5abc123def/sample-clip")
+        .await
+        .expect("thumbzilla");
+    assert_eq!(res.links.len(), 1);
+    assert_eq!(
+        res.links[0].url,
+        "https://www.pornhub.com/view_video.php?viewkey=ph5abc123def"
+    );
+}
+
+#[tokio::test]
+async fn w14_k04_pornhub_album_pages() {
+    let host = catalog_host(
+        &["pornhub-album"],
+        &plugin_replay("decrypters/pornhub-album/replay.json"),
+    )
+    .await;
+    let res = host
+        .decrypt_links("https://de.pornhub.com/album/111")
+        .await
+        .expect("album");
+    assert_eq!(res.package_name.as_deref(), Some("Sample Album"));
+    let urls: Vec<&str> = res.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://www.pornhub.com/photo/1001",
+            "https://www.pornhub.com/photo/1002",
+            "https://www.pornhub.com/photo/1003",
+        ]
+    );
+    assert_eq!(res.links[2].filename.as_deref(), Some("1003.mp4"));
+    assert!(host.decrypt_links("https://www.pornhub.com/album/999").await.is_err());
+}
+
+#[tokio::test]
+async fn w14_k04_eroprofile_gallery_pages() {
+    let host = catalog_host(
+        &["eroprofile-gallery"],
+        &plugin_replay("decrypters/eroprofile-gallery/replay.json"),
+    )
+    .await;
+    let res = host
+        .decrypt_links("https://www.eroprofile.com/m/photos/album/Sample-Album")
+        .await
+        .expect("gallery");
+    assert_eq!(res.package_name.as_deref(), Some("Sample Album"));
+    let urls: Vec<&str> = res.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://www.eroprofile.com/m/photos/view/p1",
+            "https://www.eroprofile.com/m/photos/view/p2",
+        ]
+    );
+    assert!(
+        host.decrypt_links("https://www.eroprofile.com/m/photos/album/Gone-Album")
+            .await
+            .is_err()
+    );
+}

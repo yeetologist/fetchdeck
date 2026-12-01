@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.youjizz.com/videos/sample-clip-128443631.html",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<title>Sample Clip</title><script>var dataEncodings = [{\"quality\": \"240\", \"filename\": \"\\/\\/cdn.example.invalid\\/videos\\/a-240.mp4?h=1\"}, {\"quality\": \"720\", \"filename\": \"\\/\\/cdn.example.invalid\\/videos\\/a-720.mp4?h=1\"}, {\"quality\": \"Auto\", \"filename\": \"\\/\\/cdn.example.invalid\\/videos\\/a.m3u8\"}];\ndataEncodings.filter(function(e){});</script>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.youjizz.com/videos/x-1.html",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "not found"
+  }
+]
