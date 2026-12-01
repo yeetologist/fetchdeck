@@ -853,3 +853,549 @@ async fn ted_talk_hoster_best_progressive_and_missing() {
         .expect("ted hoster offline check_online");
     assert_eq!(offline.state, OnlineState::Offline);
 }
+
+#[tokio::test]
+async fn mixcloud_stream_and_lists() {
+    let hoster = catalog_host(
+        &["mixcloud"],
+        &plugin_replay("hosters/mixcloud/replay.json"),
+    )
+    .await;
+
+    let online = hoster
+        .check_online("https://stream12.mixcloud.com/secure/c/m4a/64/sample-track.m4a")
+        .await
+        .expect("mixcloud stream check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-track.m4a"));
+    assert_eq!(online.size_bytes, Some(4096));
+
+    let resolved = hoster
+        .resolve_download("https://stream12.mixcloud.com/secure/c/m4a/64/sample-track.m4a")
+        .await
+        .expect("mixcloud stream resolve_download");
+    assert_eq!(
+        resolved.url,
+        "https://stream12.mixcloud.com/secure/c/m4a/64/sample-track.m4a"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample-track.m4a"));
+
+    let missing = hoster
+        .check_online("https://stream12.mixcloud.com/secure/c/m4a/64/missing.m4a")
+        .await
+        .expect("mixcloud stream offline check_online");
+    assert_eq!(missing.state, OnlineState::Offline);
+
+    let crawler = catalog_host(
+        &["mixcloud-list"],
+        &plugin_replay("decrypters/mixcloud-list/replay.json"),
+    )
+    .await;
+
+    let single = crawler
+        .decrypt_links("https://www.mixcloud.com/djsample/sample-track/")
+        .await
+        .expect("mixcloud single decrypt");
+    assert_eq!(single.package_name.as_deref(), Some("Sample Track"));
+    assert_eq!(single.links.len(), 1);
+    assert_eq!(
+        single.links[0].url,
+        "https://stream1.mixcloud.com/secure/c/m4a/64/sample-track.mp3"
+    );
+    assert_eq!(
+        single.links[0].filename.as_deref(),
+        Some("DJ Sample - Sample Track.mp3")
+    );
+
+    // A locked track falls back to its preview stream.
+    let channel = crawler
+        .decrypt_links("https://www.mixcloud.com/djsample/")
+        .await
+        .expect("mixcloud channel decrypt");
+    assert_eq!(channel.package_name.as_deref(), Some("djsample"));
+    assert_eq!(channel.links.len(), 2);
+    assert_eq!(
+        channel.links[1].url,
+        "https://stream2.mixcloud.com/previews/locked-track.mp3"
+    );
+    assert_eq!(
+        channel.links[1].filename.as_deref(),
+        Some("[preview] DJ Sample - Locked Track.mp3")
+    );
+
+    assert!(
+        crawler
+            .decrypt_links("https://www.mixcloud.com/djsample/gone-track/")
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn rumble_picks_largest_mp4() {
+    let host = catalog_host(&["rumble"], &plugin_replay("decrypters/rumble/replay.json")).await;
+
+    let decrypted = host
+        .decrypt_links("https://rumble.com/sample-video.html")
+        .await
+        .expect("rumble decrypt");
+    assert_eq!(
+        decrypted.package_name.as_deref(),
+        Some("2024-05-01_Rumble Channel - Sample & Video")
+    );
+    assert_eq!(decrypted.links.len(), 1);
+    assert_eq!(
+        decrypted.links[0].url,
+        "https://video.example.invalid/720.mp4"
+    );
+    assert_eq!(
+        decrypted.links[0].filename.as_deref(),
+        Some("2024-05-01_Rumble Channel - Sample & Video_720.mp4")
+    );
+    assert_eq!(decrypted.links[0].size_bytes, Some(4_000_000));
+
+    // Embed links carry the id themselves and skip the page fetch.
+    let embed = host
+        .decrypt_links("https://rumble.com/embedJS/abc123")
+        .await
+        .expect("rumble embed decrypt");
+    assert_eq!(embed.links[0].url, "https://video.example.invalid/720.mp4");
+
+    assert!(
+        host.decrypt_links("https://rumble.com/gone-video.html")
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn brightcove_player_api_and_hls() {
+    let host = catalog_host(
+        &["brightcove"],
+        &plugin_replay("decrypters/brightcove/replay.json"),
+    )
+    .await;
+
+    let player = host
+        .decrypt_links(
+            "https://players.brightcove.net/1234567890/default_default/index.html?videoId=ref-sample",
+        )
+        .await
+        .expect("brightcove player decrypt");
+    assert_eq!(
+        player.package_name.as_deref(),
+        Some("2024-03-02_example_com_Sample Clip")
+    );
+    assert_eq!(player.links[0].url, "https://video.example.invalid/720.mp4");
+    assert_eq!(
+        player.links[0].filename.as_deref(),
+        Some("2024-03-02_example_com_Sample Clip_1280x720_H264.mp4")
+    );
+
+    let hls = host
+        .decrypt_links(
+            "https://edge.api.brightcove.com/playback/v1/accounts/1234567890/videos/ref-hls",
+        )
+        .await
+        .expect("brightcove hls decrypt");
+    assert_eq!(
+        hls.links[0].url,
+        "https://manifest.example.invalid/1080/index.m3u8"
+    );
+    assert_eq!(
+        hls.links[0].filename.as_deref(),
+        Some("2024-04-05_example_com_HLS Only.mp4")
+    );
+
+    assert!(
+        host.decrypt_links(
+            "https://edge.api.brightcove.com/playback/v1/accounts/1234567890/videos/ref-missing"
+        )
+        .await
+        .is_err()
+    );
+}
+
+#[tokio::test]
+async fn tmz_video_meta_and_missing() {
+    let host = catalog_host(&["tmz"], &plugin_replay("hosters/tmz/replay.json")).await;
+
+    let online = host
+        .check_online("https://www.tmz.com/videos/sample-video-123/")
+        .await
+        .expect("tmz check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("Sample Video Title.mp4"));
+
+    let resolved = host
+        .resolve_download("https://www.tmz.com/videos/sample-video-123/")
+        .await
+        .expect("tmz resolve_download");
+    assert_eq!(resolved.url, "https://video.example.invalid/tmz/sample.mp4");
+
+    let offline = host
+        .check_online("https://www.tmz.com/videos/gone-video-456/")
+        .await
+        .expect("tmz offline check_online");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn wistia_largest_progressive() {
+    let host = catalog_host(&["wistia"], &plugin_replay("hosters/wistia/replay.json")).await;
+
+    let online = host
+        .check_online("https://sample.wistia.com/medias/abc123")
+        .await
+        .expect("wistia check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("Sample Video.mp4"));
+    assert_eq!(online.size_bytes, Some(4_000_000));
+
+    let resolved = host
+        .resolve_download("https://sample.wistia.com/medias/abc123")
+        .await
+        .expect("wistia resolve_download");
+    assert_eq!(resolved.url, "https://embed.example.invalid/abc123/720.mp4");
+
+    let offline = host
+        .check_online("https://sample.wistia.com/medias/gone404")
+        .await
+        .expect("wistia offline check_online");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn artstation_asset_hoster() {
+    let host = catalog_host(
+        &["artstation"],
+        &plugin_replay("hosters/artstation/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://cdna.artstation.com/p/assets/images/images/012/345/678/sample.jpg")
+        .await
+        .expect("artstation check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample.jpg"));
+    assert_eq!(online.size_bytes, Some(482_133));
+
+    let resolved = host
+        .resolve_download(
+            "https://cdna.artstation.com/p/assets/images/images/012/345/678/sample.jpg",
+        )
+        .await
+        .expect("artstation resolve_download");
+    assert_eq!(
+        resolved.url,
+        "https://cdna.artstation.com/p/assets/images/images/012/345/678/sample.jpg"
+    );
+
+    let offline = host
+        .check_online("https://cdna.artstation.com/p/assets/images/images/012/345/678/missing.jpg")
+        .await
+        .expect("artstation offline check_online");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn artstation_project_and_artist() {
+    let host = catalog_host(
+        &["artstation-crawler"],
+        &plugin_replay("decrypters/artstation-crawler/replay.json"),
+    )
+    .await;
+
+    let artwork = host
+        .decrypt_links("https://www.artstation.com/artwork/abc123")
+        .await
+        .expect("artstation artwork decrypt");
+    assert_eq!(artwork.package_name.as_deref(), Some("Sample Artist"));
+    assert_eq!(artwork.links.len(), 1);
+    assert_eq!(
+        artwork.links[0].filename.as_deref(),
+        Some("Sample Artist_Sample Project_123.jpg")
+    );
+
+    let artist = host
+        .decrypt_links("https://www.artstation.com/sampleartist")
+        .await
+        .expect("artstation artist decrypt");
+    assert_eq!(
+        artist.package_name.as_deref(),
+        Some("Sample Artist Portfolio")
+    );
+    assert_eq!(artist.links.len(), 2);
+    assert_eq!(
+        artist.links[0].url,
+        "https://cdna.artstation.com/p/assets/images/images/111/first.jpg"
+    );
+    assert_eq!(
+        artist.links[1].url,
+        "https://cdna.artstation.com/p/assets/images/images/222/second.jpg"
+    );
+
+    assert!(
+        host.decrypt_links("https://www.artstation.com/artwork/gone999")
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn kaltura_best_flavor() {
+    let host = catalog_host(
+        &["kaltura"],
+        &plugin_replay("decrypters/kaltura/replay.json"),
+    )
+    .await;
+
+    const EMBED: &str = "https://cdnapisec.kaltura.com/html5/html5lib/v2.89/mwEmbedFrame.php/p/123456/uiconf_id/789/entry_id/1_abc123";
+    let decrypted = host.decrypt_links(EMBED).await.expect("kaltura decrypt");
+    assert_eq!(
+        decrypted.package_name.as_deref(),
+        Some("Sample Kaltura Video")
+    );
+    assert_eq!(decrypted.links.len(), 1);
+    assert_eq!(
+        decrypted.links[0].url,
+        "https://cdnapisec.kaltura.com/p/123456/sp/123400/playManifest/entryId/1_abc123/flavorId/1_flv2/format/url/protocol/http/a.mp4"
+    );
+    assert_eq!(
+        decrypted.links[0].filename.as_deref(),
+        Some("Sample Kaltura Video_1920x1080.mp4")
+    );
+
+    const MISSING: &str = "https://cdnapisec.kaltura.com/html5/html5lib/v2.89/mwEmbedFrame.php/p/123456/uiconf_id/789/entry_id/1_gone999";
+    assert!(host.decrypt_links(MISSING).await.is_err());
+}
+
+#[tokio::test]
+async fn newgrounds_audio_and_video() {
+    let host = catalog_host(
+        &["newgrounds"],
+        &plugin_replay("hosters/newgrounds/replay.json"),
+    )
+    .await;
+
+    let audio = host
+        .check_online("https://www.newgrounds.com/audio/listen/123456")
+        .await
+        .expect("newgrounds audio check_online");
+    assert_eq!(audio.state, OnlineState::Online);
+    assert_eq!(
+        audio.filename.as_deref(),
+        Some("Sample Audio by Sample Artist_123456.mp3")
+    );
+
+    let audio_resolved = host
+        .resolve_download("https://www.newgrounds.com/audio/listen/123456")
+        .await
+        .expect("newgrounds audio resolve_download");
+    assert_eq!(
+        audio_resolved.url,
+        "https://www.newgrounds.com/audio/download/123456"
+    );
+
+    let video = host
+        .check_online("https://www.newgrounds.com/portal/view/654321")
+        .await
+        .expect("newgrounds video check_online");
+    assert_eq!(video.state, OnlineState::Online);
+    assert_eq!(video.filename.as_deref(), Some("Sample Video_654321.mp4"));
+
+    let video_resolved = host
+        .resolve_download("https://www.newgrounds.com/portal/view/654321")
+        .await
+        .expect("newgrounds video resolve_download");
+    assert_eq!(video_resolved.url, "https://video.example.invalid/1080.mp4");
+
+    let offline = host
+        .check_online("https://www.newgrounds.com/portal/view/999")
+        .await
+        .expect("newgrounds offline check_online");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn newgrounds_art_view_and_profile() {
+    let host = catalog_host(
+        &["newgrounds-list"],
+        &plugin_replay("decrypters/newgrounds-list/replay.json"),
+    )
+    .await;
+
+    let view = host
+        .decrypt_links("https://www.newgrounds.com/art/view/sample-artist/sample-art")
+        .await
+        .expect("newgrounds view decrypt");
+    assert_eq!(
+        view.package_name.as_deref(),
+        Some("sample-artist_sample-art")
+    );
+    assert_eq!(view.links.len(), 2);
+    assert_eq!(
+        view.links[0].url,
+        "https://art.ngfiles.com/images/123/sample-art.jpg"
+    );
+    assert_eq!(
+        view.links[1].url,
+        "https://art.ngfiles.com/medium_views/456/sample-art-medium.jpg"
+    );
+
+    let profile = host
+        .decrypt_links("https://sample-artist.newgrounds.com/art")
+        .await
+        .expect("newgrounds profile decrypt");
+    assert_eq!(profile.package_name.as_deref(), Some("sample-artist"));
+    assert_eq!(profile.links.len(), 2);
+    assert_eq!(
+        profile.links[1].filename.as_deref(),
+        Some("sample-art-medium.jpg")
+    );
+}
+
+#[tokio::test]
+async fn gofile_file_and_folder() {
+    let hoster = catalog_host(&["gofile"], &plugin_replay("hosters/gofile/replay.json")).await;
+
+    let online = hoster
+        .check_online("https://gofile.io/?c=abc123#file=file1")
+        .await
+        .expect("gofile check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample.bin"));
+    assert_eq!(online.size_bytes, Some(1234));
+
+    let resolved = hoster
+        .resolve_download("https://gofile.io/?c=abc123#file=file1")
+        .await
+        .expect("gofile resolve_download");
+    assert_eq!(
+        resolved.url,
+        "https://store1.gofile.io/download/abc123/file1/sample.bin"
+    );
+    assert_eq!(
+        resolved.headers.get("Cookie").map(String::as_str),
+        Some("accountToken=guest-token")
+    );
+
+    let offline = hoster
+        .check_online("https://gofile.io/?c=missing1#file=file1")
+        .await
+        .expect("gofile offline check_online");
+    assert_eq!(offline.state, OnlineState::Offline);
+
+    let crawler = catalog_host(
+        &["gofile-crawler"],
+        &plugin_replay("decrypters/gofile-crawler/replay.json"),
+    )
+    .await;
+    let folder = crawler
+        .decrypt_links("https://gofile.io/d/abc123")
+        .await
+        .expect("gofile folder decrypt");
+    assert_eq!(folder.package_name.as_deref(), Some("Sample Folder"));
+    assert_eq!(folder.links.len(), 1);
+    assert_eq!(
+        folder.links[0].url,
+        "https://gofile.io/?c=abc123#file=file1"
+    );
+}
+
+#[tokio::test]
+async fn streamable_json_ld_and_next_data() {
+    let host = catalog_host(
+        &["streamable"],
+        &plugin_replay("hosters/streamable/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://streamable.com/abc123")
+        .await
+        .expect("streamable check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("Sample Video.mp4"));
+
+    let resolved = host
+        .resolve_download("https://streamable.com/abc123")
+        .await
+        .expect("streamable resolve_download");
+    assert_eq!(resolved.url, "https://cdn.example.invalid/video/abc123.mp4");
+
+    let structured = host
+        .resolve_download("https://streamable.com/structured1")
+        .await
+        .expect("streamable next-data resolve_download");
+    assert_eq!(
+        structured.url,
+        "https://cdn.example.invalid/video/structured1.mp4"
+    );
+    assert_eq!(structured.filename.as_deref(), Some("Structured Video.mp4"));
+
+    let offline = host
+        .check_online("https://streamable.com/gone123")
+        .await
+        .expect("streamable offline check_online");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn bundestag_mp4_and_missing() {
+    let host = catalog_host(
+        &["bundestag"],
+        &plugin_replay("hosters/bundestag/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://www.bundestag.de/mediathek?videoid=1234567")
+        .await
+        .expect("bundestag check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(
+        online.filename.as_deref(),
+        Some("01.02.2024 - Sample Bundestag Video.mp4")
+    );
+
+    let resolved = host
+        .resolve_download("https://www.bundestag.de/mediathek?videoid=1234567")
+        .await
+        .expect("bundestag resolve_download");
+    assert_eq!(
+        resolved.url,
+        "https://webtv.bundestag.de/ondemand/sample.mp4"
+    );
+
+    let offline = host
+        .check_online("https://www.bundestag.de/mediathek?videoid=999")
+        .await
+        .expect("bundestag offline check_online");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn ninegag_video_and_missing() {
+    let host = catalog_host(&["9gag"], &plugin_replay("hosters/9gag/replay.json")).await;
+
+    let online = host
+        .check_online("https://9gag.com/gag/abc123")
+        .await
+        .expect("9gag check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("Sample Gag.mp4"));
+
+    let resolved = host
+        .resolve_download("https://9gag.com/gag/abc123")
+        .await
+        .expect("9gag resolve_download");
+    assert_eq!(resolved.url, "https://img.example.invalid/video.mp4");
+
+    let offline = host
+        .check_online("https://9gag.com/gag/gone404")
+        .await
+        .expect("9gag offline check_online");
+    assert_eq!(offline.state, OnlineState::Offline);
+}

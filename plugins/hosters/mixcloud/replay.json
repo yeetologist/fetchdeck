@@ -1,0 +1,23 @@
+[
+  {
+    "method": "HEAD",
+    "url": "https://stream12.mixcloud.com/secure/c/m4a/64/sample-track.m4a",
+    "status": 200,
+    "headers": { "content-type": "audio/mp4", "content-length": "4096" },
+    "text": ""
+  },
+  {
+    "method": "HEAD",
+    "url": "https://thumbnailer.mixcloud.com/unsafe/300x300/sample.jpg",
+    "status": 200,
+    "headers": { "content-type": "image/jpeg", "content-length": "8192" },
+    "text": ""
+  },
+  {
+    "method": "HEAD",
+    "url": "https://stream12.mixcloud.com/secure/c/m4a/64/missing.m4a",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body>Not Found</body></html>"
+  }
+]

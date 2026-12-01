@@ -1,0 +1,16 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.tmz.com/videos/sample-video-123/",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><head><meta property=\"og:title\" content=\"Sample Video Title\"><meta name=\"VideoURL\" content=\"https://video.example.invalid/tmz/sample.mp4\"></head><body></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.tmz.com/videos/gone-video-456/",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body>Not Found</body></html>"
+  }
+]

@@ -1,0 +1,16 @@
+[
+  {
+    "method": "GET",
+    "url": "https://9gag.com/gag/abc123",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body><script>window._config = JSON.parse(\"{\\\"data\\\":{\\\"post\\\":{\\\"id\\\":\\\"abc123\\\",\\\"title\\\":\\\"Sample Gag\\\",\\\"images\\\":{\\\"image460sv\\\":{\\\"url\\\":\\\"https://img.example.invalid/video.mp4\\\"},\\\"image700\\\":{\\\"url\\\":\\\"https://img.example.invalid/image.jpg\\\"}}}}}\");</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://9gag.com/gag/gone404",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body>Not Found</body></html>"
+  }
+]

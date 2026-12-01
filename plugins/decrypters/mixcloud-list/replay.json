@@ -1,0 +1,32 @@
+[
+  {
+    "method": "POST",
+    "url": "https://app.mixcloud.com/graphql",
+    "bodyContains": ["sample-track"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"data\":{\"cloudcastLookup\":{\"id\":\"cloudcast-1\",\"name\":\"Sample Track\",\"slug\":\"sample-track\",\"audioLength\":1800,\"owner\":{\"displayName\":\"DJ Sample\",\"username\":\"djsample\"},\"streamInfo\":{\"url\":\"ITItPyZtbmEnIDogID9lZz49KzcjKDAwfiImKWs8KywhNip4LWMidSVpZHtiPig1MyAqeDA7JzokezoxfQ==\",\"hlsUrl\":\"https://hls.example.invalid/sample.m3u8\",\"dashUrl\":\"\"},\"previewUrl\":null}}}"
+  },
+  {
+    "method": "POST",
+    "url": "https://app.mixcloud.com/graphql",
+    "bodyContains": ["gone-track"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"data\":{\"cloudcastLookup\":null}}"
+  },
+  {
+    "method": "POST",
+    "url": "https://app.mixcloud.com/graphql",
+    "bodyContains": ["djsample"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"data\":{\"user\":{\"id\":\"user-1\",\"username\":\"djsample\",\"displayName\":\"DJ Sample\",\"uploads\":{\"edges\":[{\"node\":{\"id\":\"cloudcast-1\",\"name\":\"Sample Track\",\"slug\":\"sample-track\",\"audioLength\":1800,\"owner\":{\"displayName\":\"DJ Sample\",\"username\":\"djsample\"},\"streamInfo\":{\"url\":\"ITItPyZtbmEnIDogID9lZz49KzcjKDAwfiImKWs8KywhNip4LWMidSVpZHtiPig1MyAqeDA7JzokezoxfQ==\"},\"previewUrl\":null}},{\"node\":{\"id\":\"cloudcast-2\",\"name\":\"Locked Track\",\"slug\":\"locked-track\",\"audioLength\":600,\"owner\":{\"displayName\":\"DJ Sample\",\"username\":\"djsample\"},\"streamInfo\":{\"url\":\"\"},\"previewUrl\":\"https://stream2.mixcloud.com/previews/locked-track.mp3\"}}],\"pageInfo\":{\"hasNextPage\":false}}}}}"
+  }
+]

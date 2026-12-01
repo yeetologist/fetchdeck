@@ -1,0 +1,30 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.newgrounds.com/audio/listen/123456",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><head><meta property=\"og:title\" content=\"Sample Audio\"></head><body><h4><a href=\"/audio/artist/sample-artist\">Sample Artist</a><em>Artist</em></h4></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.newgrounds.com/portal/view/654321",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><head><meta property=\"og:title\" content=\"Sample Video\"></head><body></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.newgrounds.com/portal/video/654321",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"title\":\"Sample Video\",\"sources\":{\"360p\":[{\"src\":\"https://video.example.invalid/360.mp4\"}],\"720p\":[{\"src\":\"https://video.example.invalid/720.mp4\"}],\"1080p\":[{\"src\":\"https://video.example.invalid/1080.mp4\"}]}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.newgrounds.com/portal/view/999",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body>Not Found</body></html>"
+  }
+]
