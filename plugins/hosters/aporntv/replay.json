@@ -1,0 +1,32 @@
+[
+  {
+    "method": "GET",
+    "url": "https://aporntv.com/video/sample-clip-65340.html",
+    "status": 200,
+    "finalUrl": "https://aporntv.com/video/sample-clip-65340.html",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><h1><span class=\"sprite sprite-icon_video_title\"></span>Sample &amp; Clip</h1><video><source src=\"https://cdn.example.invalid/cdn-video/65340/a.mp4?md5=xyz&amp;expires=1\" type='video/mp4'></video><source id=\"ltvModalVideoSource\" data-src=\"https://cdn.example.invalid/ad.mp4\" type=\"video/mp4\"></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://aporntv.com/video/-65340.html",
+    "status": 200,
+    "finalUrl": "https://aporntv.com/video/-65340.html",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><h1><span class=\"sprite sprite-icon_video_title\"></span>Sample &amp; Clip</h1><source src=\"https://cdn.example.invalid/cdn-video/65340/a.mp4?md5=xyz&amp;expires=1\" type='video/mp4'></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://aporntv.com/video/missing-1.html",
+    "status": 404,
+    "finalUrl": "https://aporntv.com/video/missing-1.html",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

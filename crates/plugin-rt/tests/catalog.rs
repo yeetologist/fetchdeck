@@ -8524,3 +8524,61 @@ async fn civitai_models_and_posts() {
             .is_err()
     );
 }
+
+#[tokio::test]
+async fn aporntv_resolve_embed_and_offline() {
+    let host = catalog_host(&["aporntv"], &plugin_replay("hosters/aporntv/replay.json")).await;
+
+    let vid = host
+        .resolve_download("https://aporntv.com/video/sample-clip-65340.html")
+        .await
+        .expect("aporntv resolve");
+    assert_eq!(
+        vid.url,
+        "https://cdn.example.invalid/cdn-video/65340/a.mp4?md5=xyz&expires=1"
+    );
+    assert_eq!(vid.filename.as_deref(), Some("Sample & Clip.mp4"));
+
+    let embed = host
+        .resolve_download("https://aporntv.com/embed/65340")
+        .await
+        .expect("aporntv embed resolve");
+    assert_eq!(embed.url, vid.url);
+
+    let offline = host
+        .check_online("https://aporntv.com/video/missing-1.html")
+        .await
+        .expect("aporntv offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn pornhost_resolve_embed_and_offline() {
+    let host = catalog_host(
+        &["pornhost"],
+        &plugin_replay("hosters/pornhost/replay.json"),
+    )
+    .await;
+
+    let vid = host
+        .resolve_download("https://www.pornhost.com/3084071046/video/sample-clip")
+        .await
+        .expect("pornhost resolve");
+    assert_eq!(
+        vid.url,
+        "https://cdn2-dl.pornhost.com/3/0/3084071046/001.mp4?nvb=1&hash=abc"
+    );
+    assert_eq!(vid.filename.as_deref(), Some("sample clip.mp4"));
+
+    let embed = host
+        .resolve_download("https://www.pornhost.com/embed/3084071046")
+        .await
+        .expect("pornhost embed resolve");
+    assert_eq!(embed.url, vid.url);
+
+    let offline = host
+        .check_online("https://www.pornhost.com/2435978716")
+        .await
+        .expect("pornhost offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}

@@ -1,0 +1,32 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.pornhost.com/3084071046/video/sample-clip",
+    "status": 200,
+    "finalUrl": "https://www.pornhost.com/3084071046/video/sample-clip",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><h1 class=\"video-title\">sample clip</h1><a class=\"report button\">report</a><video><source src=\"https://commondatastorage.googleapis.com/demo/BigBuckBunny.mp4\" type=\"video/mp4\"><source src=\"https://cdn2-dl.pornhost.com/3/0/3084071046/001.mp4?nvb=1&amp;hash=abc\" type=\"video/mp4\"></video></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.pornhost.com/3084071046",
+    "status": 200,
+    "finalUrl": "https://www.pornhost.com/3084071046",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><h1 class=\"video-title\">sample clip</h1><a class=\"report button\">report</a><source src=\"https://cdn2-dl.pornhost.com/3/0/3084071046/001.mp4?nvb=1&amp;hash=abc\" type=\"video/mp4\"></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.pornhost.com/2435978716",
+    "status": 200,
+    "finalUrl": "https://www.pornhost.com/2435978716",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>nothing here</body></html>"
+  }
+]
