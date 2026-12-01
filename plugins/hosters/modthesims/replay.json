@@ -1,0 +1,22 @@
+[
+  {
+    "method": "HEAD",
+    "url": "https://modthesims.info/getfile.php?file=2336531&v=1",
+    "finalUrl": "https://cdn.example.invalid/files/MTS_Sample_2336531_mod.zip?v=1",
+    "status": 200,
+    "headers": {
+      "content-type": "application/zip",
+      "content-length": "409600"
+    },
+    "text": ""
+  },
+  {
+    "method": "HEAD",
+    "url": "https://modthesims.info/getfile.php?file=9999999",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": ""
+  }
+]

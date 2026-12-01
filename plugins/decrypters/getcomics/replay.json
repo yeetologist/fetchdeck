@@ -1,0 +1,30 @@
+[
+  {
+    "method": "GET",
+    "url": "https://getcomics.org/other-comics/sample-issue-1/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Sample Issue #1 &#8211; GetComics</title></head><body><section class=\"post-contents\"><a href=\"https://getcomics.org/dlds/run.php-urls/111\">Download Now</a><a href=\"https://mega.example.invalid/file/ABC123\">Mega</a><strong>Screenshots</strong></section></body></html>"
+  },
+  {
+    "method": "HEAD",
+    "url": "https://getcomics.org/dlds/run.php-urls/111",
+    "finalUrl": "https://cdn.example.invalid/comics/sample_issue_1.cbz",
+    "status": 200,
+    "headers": {
+      "content-type": "application/octet-stream"
+    },
+    "text": ""
+  },
+  {
+    "method": "GET",
+    "url": "https://getcomics.org/other-comics/missing-issue/",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

@@ -1,0 +1,29 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.turboimagehost.com/p/10001/sample.jpg.html",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><p>File size: 2.5 MB</p><img src=\"https://s1d1.turboimg.net/sp/aaaa1111bbbb2222/sample.jpg\" /></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.turboimagehost.com/album/20001/sample-album/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><div class=\"galleryTitle\"><h1>Sample Album</h1></div><a href=\"https://www.turboimagehost.com/p/10001/sample.jpg.html\">1</a><a href=\"https://www.turboimagehost.com/p/10002/second.png.html\">2</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.turboimagehost.com/p/99999/missing.jpg.html",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

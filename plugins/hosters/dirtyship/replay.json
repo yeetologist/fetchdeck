@@ -1,0 +1,30 @@
+[
+  {
+    "method": "GET",
+    "url": "https://dirtyship.com/sample-video-slug/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><video id=\"fp-video-0\" controls><source title=\"1080\" src=https://cdn.example.invalid/dirtyship/sample.mp4 type=\"video/mp4\"/></video></body></html>"
+  },
+  {
+    "method": "HEAD",
+    "url": "https://cdn.example.invalid/dirtyship/sample.mp4",
+    "status": 200,
+    "headers": {
+      "content-type": "video/mp4",
+      "content-length": "12582912"
+    },
+    "text": ""
+  },
+  {
+    "method": "GET",
+    "url": "https://dirtyship.com/missing-video-slug/",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

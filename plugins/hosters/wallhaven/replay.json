@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://wallhaven.cc/w/7jmkj3",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><meta name=\"title\" content=\"Sample Wallpaper | 1920x1080 Wallpaper\"></head><body><dl><dt>Size</dt><dd>1.5 MiB</dd></dl><img id=\"wallpaper\" src=\"https://w.wallhaven.cc/full/7j/wallhaven-7jmkj3.png\" /></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://wallhaven.cc/w/missing0",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>404 - Not Found Sorry! - wallhaven.cc</title></head></html>"
+  }
+]

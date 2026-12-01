@@ -1,0 +1,31 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.sextvx.com/en/video/700001/sample-video",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><h1>Sample Video Title</h1><video><source data-fluid-hd src='https://www.sextvx.com/flux?&amp;d=700001_720p.mp4&amp;s=3&amp;p=7,0,0,0,0,700001' title='720p' type='video/mp4' /></video></body></html>"
+  },
+  {
+    "method": "HEAD",
+    "url": "https://www.sextvx.com/flux?&d=700001_720p.mp4&s=3&p=7,0,0,0,0,700001",
+    "finalUrl": "https://str1.example.invalid/k/abc/700001_720p.mp4",
+    "status": 200,
+    "headers": {
+      "content-type": "video/mp4",
+      "content-length": "10485760"
+    },
+    "text": ""
+  },
+  {
+    "method": "GET",
+    "url": "https://www.sextvx.com/en/video/999999/missing-video",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><div class=\"not-available\">This video is no longer available</div></body></html>"
+  }
+]

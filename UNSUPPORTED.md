@@ -10,7 +10,7 @@ Java plugins with no FetchDeck plugin and no triage entry in `MAP.md`. That cove
 
 None left: Wave 12 (`unit-54`..`unit-119` in `MAP.md`) ported or triaged every row.
 
-## Wave 13 candidates (recovered) (205)
+## Wave 13 candidates (recovered) (193)
 
 Recovered from `census: challenge` false positives (HTTP 200 pages carrying Cloudflare's passive `challenge-platform` beacon), `svn_trunk` API-backed plugins, and prior bot-wall skips that now answer cleanly. Sorted by Tranco rank.
 
@@ -23,21 +23,9 @@ Recovered from `census: challenge` false positives (HTTP 200 pages carrying Clou
 | `FivehundretPxComCrawler.java` | decrypter | 500px.com | 4178 | from skipped (unit-33-standalone-batch-2); home: http-200; api: https://api.500px.com/v1/users (http-200) |
 | `MangadexOrg.java` | decrypter | mangadex.org, mangadex.cc | 5807 | from skipped (unit-34-standalone-batch-3); home: http-200; api: https://api.mangadex.org (http-200, ua: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36) |
 | `LiteroticaCom.java` | hoster | literotica.com | 5929 | from skipped (unit-34-standalone-batch-3); home: http-200; api: https://literotica.com/api/3/stories (http-405) |
-| `HogTv.java` | hoster | hog.tv, hog.mobi | 18786 | from challenge; home: http-200 |
-| `WallhavenCc.java` | hoster | wallhaven.cc, whvn.cc | 20702 | from challenge; home: http-200 |
 | `GirlswithmuscleCom.java` | decrypter | girlswithmuscle.com | 21169 | from skipped (unit-36-standalone-batch-5); home: http-200; was bot-wall skip |
-| `PicdropCom.java` | hoster | picdrop.com | 24333 | from challenge; home: http-200 |
 | `JoyReactor.java` | decrypter | reactor.cc, joyreactor.cc, joyreactor.com | 26386 | from skipped (unit-36-standalone-batch-5); home: http-200; was bot-wall skip |
-| `ModTheSimsInfo.java` | hoster | modthesims.info, modthesims.com, modthesims2.info (+1) | 35396 | from challenge; home: http-200 |
 | `VidaraTo.java` | hoster | vidara.to, vidara.so, vidaraa.cc (+2) | 36278 | from skipped (unit-38-standalone-batch-7); home: http-200; api: https://vidara.to/api/stream (http-405) |
-| `PastedCo.java` | decrypter | controlc.com, tinypaste.com, tny.cz (+2) | 40260 | from challenge; home: http-200 |
-| `JpgChurch.java` | hoster | goonbox.cr, jpg6.su, jpg7.cr (+10) | 40261 | from challenge; home: http-200; api: https://goonbox.cr/api/images (http-401) |
-| `SextvxCom.java` | hoster | sextvx.com | 41020 | from challenge; home: http-200 |
-| `TurboimagehostCom.java` | decrypter | turboimagehost.com, turboimagehost.net, turboimg.net | 45541 | from challenge; home: http-200 |
-| `GetComicsInfo.java` | decrypter | getcomics.org, getcomics.info | 54773 | from challenge; home: http-200 |
-| `JizzbunkerCom.java` | hoster | jizzbunker.com | 55064 | from challenge; home: http-200 |
-| `DirtyshipCom.java` | hoster | dirtyship.com | 62697 | from challenge; home: http-200 |
-| `SexhdPics.java` | decrypter | sexhd.pics | 65034 | from challenge; home: http-200 |
 | `HdPorn92Com.java` | decrypter | hdporn92.com | 66656 | from challenge; home: http-200 |
 | `PornComixInfoPornIlikecomixCom.java` | decrypter | ilikecomix.com | 70039 | from challenge; home: http-200 |
 | `PorncomixinfoNet.java` | decrypter | gedecomix.com, porncomixinfo.com, porncomixinfo.net (+1) | 70158 | from challenge; home: http-200 |
@@ -222,7 +210,7 @@ Recovered from `census: challenge` false positives (HTTP 200 pages carrying Clou
 | `XxxTube.java` | hoster | x-x-x.tube |  | from challenge; home: http-200 |
 | `ZerofsLink.java` | hoster | zerofs.link |  | from challenge; home: http-200 |
 
-## Skipped, with a reason (888)
+## Skipped, with a reason (890)
 
 Triaged and skipped. The reason is in the named `MAP.md` row (changed beyond the reference, discontinued, bot wall, account-only, DRM, multihoster contract gaps, …).
 
@@ -1116,6 +1104,8 @@ Triaged and skipped. The reason is in the named `MAP.md` row (changed beyond the
 | `LiveStreamCom.java` | hoster | livestream.com | 5389 | see MAP.md `unit-121-w13-a-00` |
 | `VidyardCom.java` | hoster | vidyard.com | 7455 | see MAP.md `unit-121-w13-a-00` |
 | `DbreeOrg.java` | hoster | dbree.org, dbree.me |  | see MAP.md `unit-122-w13-b-00` |
+| `HogTv.java` | hoster | hog.tv, hog.mobi | 18786 | see MAP.md `unit-123-w13-a-01` |
+| `PicdropCom.java` | hoster | picdrop.com | 24333 | see MAP.md `unit-123-w13-a-01` |
 
 ## Adult, deferred (0)
 

@@ -1,0 +1,30 @@
+[
+  {
+    "method": "GET",
+    "url": "https://jizzbunker.com/600001/sample-video-clip.html",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><script>var sources = []; sources.push({type:'video/mp4',src:'https://cdn.example.invalid/v/abc/600001.480.mp4',engine:'html5'});</script></html>"
+  },
+  {
+    "method": "HEAD",
+    "url": "https://cdn.example.invalid/v/abc/600001.480.mp4",
+    "status": 200,
+    "headers": {
+      "content-type": "video/mp4",
+      "content-length": "8388608"
+    },
+    "text": ""
+  },
+  {
+    "method": "GET",
+    "url": "https://jizzbunker.com/999999/missing-video.html",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]
