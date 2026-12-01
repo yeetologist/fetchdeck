@@ -13056,4 +13056,60 @@ async fn w13_c06_twojplik_check_online_and_offline() {
         .await
         .expect("twojplik offline");
     assert_eq!(offline.state, OnlineState::Offline);
+async fn w13_c05_sexcom_decrypt_and_offline() {
+    let host = catalog_host(&["sexcom"], &plugin_replay("decrypters/sexcom/replay.json")).await;
+
+    let pic = host
+        .decrypt_links("https://www.sex.com/en/pics/2067416")
+        .await
+        .expect("sexcom pic decrypt");
+    assert_eq!(pic.package_name.as_deref(), Some("Sample Photo Title"));
+    assert_eq!(pic.links.len(), 1);
+    assert_eq!(
+        pic.links[0].url,
+        "https://cdn.example.invalid/images/pinporn/2020/02/22/22653845.jpg?width=620"
+    );
+    assert_eq!(
+        pic.links[0].filename.as_deref(),
+        Some("Sample Photo Title.jpg")
+    );
+
+    let gif = host
+        .decrypt_links("https://www.sex.com/en/gifs/339769")
+        .await
+        .expect("sexcom gif decrypt");
+    assert_eq!(gif.package_name.as_deref(), Some("Sample Gif Title"));
+    assert_eq!(gif.links.len(), 1);
+    assert_eq!(
+        gif.links[0].url,
+        "https://cdn.example.invalid/images/pinporn/2019/10/25/22041967.webp?width=620"
+    );
+    assert_eq!(
+        gif.links[0].filename.as_deref(),
+        Some("Sample Gif Title.webp")
+    );
+
+    let short = host
+        .decrypt_links("https://www.sex.com/en/shorts/samplecreator/video/sample-short-clip")
+        .await
+        .expect("sexcom short decrypt");
+    assert_eq!(
+        short.package_name.as_deref(),
+        Some("samplecreator/video/sample-short-clip")
+    );
+    assert_eq!(short.links.len(), 1);
+    assert_eq!(
+        short.links[0].url,
+        "https://cdn.example.invalid/videos/short_1080p.mp4"
+    );
+    assert_eq!(
+        short.links[0].filename.as_deref(),
+        Some("Sample Short Clip.mp4")
+    );
+
+    assert!(
+        host.decrypt_links("https://www.sex.com/en/pics/999999999")
+            .await
+            .is_err()
+    );
 }

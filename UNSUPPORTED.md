@@ -10,7 +10,7 @@ Java plugins with no FetchDeck plugin and no triage entry in `MAP.md`. That cove
 
 None left: Wave 12 (`unit-54`..`unit-119` in `MAP.md`) ported or triaged every row.
 
-## Wave 13 candidates (recovered) (28)
+## Wave 13 candidates (recovered) (15)
 
 Recovered from `census: challenge` false positives (HTTP 200 pages carrying Cloudflare's passive `challenge-platform` beacon), `svn_trunk` API-backed plugins, and prior bot-wall skips that now answer cleanly. Sorted by Tranco rank.
 
@@ -31,21 +31,8 @@ Recovered from `census: challenge` false positives (HTTP 200 pages carrying Clou
 | `LeechallIo.java` | hoster | leechall.io |  | from skipped (mh-04-batch-4); home: http-200; api: https://leechall.io/api (http-200) |
 | `MaisUolComBr.java` | hoster | mais.uol.com.br |  | from skipped (unit-50-standalone-batch-19); home: http-200; api: https://api.mais.uol.com.br/api (http-200) |
 | `MetArtCom.java` | hoster | goddessnudes.com |  | from skipped (unit-119-wave12-records); home: http-200; api: https://goddessnudes.com/api/user-data (http-200) |
-| `MetArtCom.java` | hoster | lovehairy.com |  | from skipped (unit-119-wave12-records); home: http-200; api: https://lovehairy.com/api/user-data (http-200) |
-| `OboomIo.java` | hoster | oboom.io |  | from skipped (unit-51-standalone-batch-20); home: http-200; api: https://oboom.io/api/2.0 (http-404) |
-| `OffCloudCom.java` | hoster | offcloud.com |  | from skipped (unit-51-standalone-batch-20); home: http-200; api: https://offcloud.com/api (http-401, ua: JDownloader) |
-| `PanBaiduCom.java` | hoster | pan.baidu.com |  | from skipped (unit-51-standalone-batch-20); home: http-200; api: https://pan.baidu.com/api/getcaptcha (http-200) |
-| `PluginForCaptchaSolverAntiCaptchaCom.java` | hoster | anti-captcha.com |  | from skipped (unit-102-never-batch-16); home: http-200; api: https://api.anti-captcha.com (http-405) |
-| `PluginForCaptchaSolverCaptchasIo.java` | hoster | captchas.io |  | from skipped (unit-102-never-batch-16); home: http-200; api: https://api.captchas.io (http-200) |
-| `PluginForCaptchaSolverTwoCaptcha.java` | hoster | 2captcha.com |  | from skipped (unit-103-never-batch-17); home: http-200; api: https://api.2captcha.com (http-200) |
-| `PreFilesCom.java` | hoster | prefiles.com |  | from skipped (unit-104-never-batch-18); home: http-200; was bot-wall skip |
-| `SexCom.java` | decrypter | sex.com |  | from skipped (unit-107-never-batch-21); home: http-200; was bot-wall skip |
-| `SexComCrawler.java` | decrypter | sex.com |  | from skipped (unit-107-never-batch-21); home: http-200; api: https://shorts.sex.com/api/media/getMedia (http-422) |
-| `SimplyDebridCom.java` | hoster | simply-debrid.com |  | from skipped (unit-51-standalone-batch-20); home: http-200; api: https://simply-debrid.com/api (http-404, ua: Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:26.0) Gecko/20100101 Firefox/26.0) |
-| `SimplyPremiumCom2.java` | hoster | simply-premium.com |  | from skipped (unit-107-never-batch-21); home: http-200; api: https://simply-premium.com/apiV2.php (http-200) |
-| `SwiftloadIo.java` | hoster | swiftload.io |  | from skipped (unit-109-never-batch-23); home: http-200; was bot-wall skip |
 
-## Skipped, with a reason (965)
+## Skipped, with a reason (977)
 
 Triaged and skipped. The reason is in the named `MAP.md` row (changed beyond the reference, discontinued, bot wall, account-only, DRM, multihoster contract gaps, …).
 
@@ -1016,6 +1003,18 @@ Triaged and skipped. The reason is in the named `MAP.md` row (changed beyond the
 | `UploaderJpFolder.java` | decrypter | uploader.jp |  | see MAP.md `unit-137-w13-c-06` |
 | `VineCo.java` | hoster | vine.co |  | see MAP.md `unit-137-w13-c-06` |
 | `WunschgutscheinCouponCrawler.java` | decrypter | wunschgutschein.at |  | see MAP.md `unit-137-w13-c-06` |
+| `MetArtCom.java` | hoster | lovehairy.com |  | see MAP.md `unit-138-w13-c-05` |
+| `OboomIo.java` | hoster | oboom.io |  | see MAP.md `unit-138-w13-c-05` |
+| `OffCloudCom.java` | hoster | offcloud.com |  | see MAP.md `unit-138-w13-c-05` |
+| `PanBaiduCom.java` | hoster | pan.baidu.com |  | see MAP.md `unit-138-w13-c-05` |
+| `PluginForCaptchaSolverAntiCaptchaCom.java` | hoster | anti-captcha.com |  | see MAP.md `unit-138-w13-c-05` |
+| `PluginForCaptchaSolverCaptchasIo.java` | hoster | captchas.io |  | see MAP.md `unit-138-w13-c-05` |
+| `PluginForCaptchaSolverTwoCaptcha.java` | hoster | 2captcha.com |  | see MAP.md `unit-138-w13-c-05` |
+| `PreFilesCom.java` | hoster | prefiles.com |  | see MAP.md `unit-138-w13-c-05` |
+| `SexCom.java` | decrypter | sex.com |  | see MAP.md `unit-138-w13-c-05` |
+| `SimplyDebridCom.java` | hoster | simply-debrid.com |  | see MAP.md `unit-138-w13-c-05` |
+| `SimplyPremiumCom2.java` | hoster | simply-premium.com |  | see MAP.md `unit-138-w13-c-05` |
+| `SwiftloadIo.java` | hoster | swiftload.io |  | see MAP.md `unit-138-w13-c-05` |
 
 ## Adult, deferred (0)
 
