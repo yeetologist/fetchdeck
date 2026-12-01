@@ -1,0 +1,22 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.hoodamateurs.com/misc/nuevo/config.php?id=20225",
+    "status": 200,
+    "finalUrl": "https://www.hoodamateurs.com/misc/nuevo/config.php?id=20225",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<config>\n<skin>daily</skin>\n<file><![CDATA[https://media.example.invalid/media/videos/mp4/20225.mp4]]></file>\n<html5><![CDATA[https://media.example.invalid/media/videos/mobile/20225.mp4]]></html5><provider>http</provider>\n<mediaid>20225</mediaid>\n<title><![CDATA[sample clip]]></title>\n</config>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.hoodamateurs.com/misc/nuevo/config.php?id=1",
+    "status": 200,
+    "finalUrl": "https://www.hoodamateurs.com/misc/nuevo/config.php?id=1",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Invalid video!"
+  }
+]

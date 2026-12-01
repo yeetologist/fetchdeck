@@ -8968,3 +8968,55 @@ async fn xfilesharing_portuguese_offline() {
         .expect("brupload offline");
     assert_eq!(offline.state, OnlineState::Offline);
 }
+
+#[tokio::test]
+async fn flyflv_resolve_and_offline() {
+    let host = catalog_host(&["flyflv"], &plugin_replay("hosters/flyflv/replay.json")).await;
+
+    let vid = host
+        .resolve_download("https://www.flyflv.com/movies/71773/sample_clip")
+        .await
+        .expect("flyflv resolve");
+    assert_eq!(
+        vid.url,
+        "https://video.example.invalid/key=abc,end=1/buffer=1600K/hd/71773.mp4"
+    );
+    assert_eq!(vid.filename.as_deref(), Some("Sample & Clip.mp4"));
+
+    let player = host
+        .resolve_download("https://www.flyflv.com/movies/player/71773")
+        .await
+        .expect("flyflv player resolve");
+    assert_eq!(player.url, vid.url);
+
+    let offline = host
+        .check_online("https://www.flyflv.com/movies/1/gone")
+        .await
+        .expect("flyflv offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn hoodamateurs_resolve_and_offline() {
+    let host = catalog_host(
+        &["hoodamateurs"],
+        &plugin_replay("hosters/hoodamateurs/replay.json"),
+    )
+    .await;
+
+    let vid = host
+        .resolve_download("https://www.hoodamateurs.com/20225/sample-clip/")
+        .await
+        .expect("hoodamateurs resolve");
+    assert_eq!(
+        vid.url,
+        "https://media.example.invalid/media/videos/mp4/20225.mp4"
+    );
+    assert_eq!(vid.filename.as_deref(), Some("sample clip.mp4"));
+
+    let offline = host
+        .check_online("https://www.hoodamateurs.com/1/gone/")
+        .await
+        .expect("hoodamateurs offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}

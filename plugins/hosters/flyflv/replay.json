@@ -1,0 +1,22 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.flyflv.com/movies/71773",
+    "status": 200,
+    "finalUrl": "https://www.flyflv.com/movies/71773",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head></head><body><h1 itemprop=\"name\">Sample &amp; Clip</h1><div id='player'><video><source src='//video.example.invalid/key=abc,end=1/buffer=1600K/hd/71773.mp4' type='video/mp4' label='720p' />\n<source src='//video.example.invalid/key=def,end=1/buffer=875K/sd/71773.mp4' type='video/mp4' label='360p' default/></video><script>var fileUrl=\"//video.example.invalid/key=def,end=1/buffer=875K/sd/71773.mp4\";</script></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.flyflv.com/movies/1",
+    "status": 404,
+    "finalUrl": "https://www.flyflv.com/movies/1",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]
