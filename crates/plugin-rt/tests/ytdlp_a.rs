@@ -1294,3 +1294,447 @@ async fn photobucket_lists_album_images_and_nested_albums() {
         "{gone:?}"
     );
 }
+
+#[tokio::test]
+async fn tf1_resolves_the_webhtml_hls_master() {
+    let host = catalog_host(&["tf1"], &plugin_replay("hosters/tf1/replay.json")).await;
+
+    let online = host
+        .check_online("https://www.tf1.fr/sample-show/videos/sample-episode.html")
+        .await
+        .expect("check online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("Sample Episode.mp4"));
+
+    let resolved = host
+        .resolve_download("https://www.tf1.fr/sample-show/videos/sample-episode.html")
+        .await
+        .expect("resolve");
+    assert!(resolved.url.contains("master.m3u8"), "{}", resolved.url);
+    assert_eq!(resolved.filename.as_deref(), Some("Sample Episode.mp4"));
+
+    let gone = host
+        .check_online("https://www.tf1.fr/gone-show/videos/gone-episode.html")
+        .await
+        .expect("check offline");
+    assert_eq!(gone.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn raiplay_decrypts_videos_and_episode_lists() {
+    let host = catalog_host(
+        &["raiplay"],
+        &plugin_replay("decrypters/raiplay/replay.json"),
+    )
+    .await;
+
+    let video = host
+        .decrypt_links("https://www.raiplay.it/video/2026/11/sample-video.html")
+        .await
+        .expect("decrypt video");
+    assert_eq!(
+        video.package_name.as_deref(),
+        Some("Sample Show - 30/11/2026")
+    );
+    assert_eq!(video.links.len(), 1);
+    assert_eq!(
+        video.links[0].url,
+        "https://media.example.invalid/rai/sample.mp4"
+    );
+    assert!(
+        video.links[0]
+            .filename
+            .as_deref()
+            .is_some_and(|n| n.starts_with("2026-11-30_raitv_Sample Show"))
+    );
+
+    let show = host
+        .decrypt_links("https://www.raiplay.it/programmi/sample-show")
+        .await
+        .expect("decrypt show");
+    assert_eq!(show.package_name.as_deref(), Some("sample-show"));
+    assert_eq!(show.links.len(), 1);
+    assert_eq!(
+        show.links[0].url,
+        "https://www.raiplay.it/video/2026/11/sample-video.html"
+    );
+
+    let gone = host
+        .decrypt_links("https://www.raiplay.it/video/2026/11/gone-video.html")
+        .await;
+    assert!(
+        matches!(gone, Err(PluginError::Execution(ref m)) if m.contains("not found")),
+        "{gone:?}"
+    );
+}
+
+#[tokio::test]
+async fn reverbnation_lists_artist_songs() {
+    let host = catalog_host(
+        &["reverbnation-list"],
+        &plugin_replay("decrypters/reverbnation-list/replay.json"),
+    )
+    .await;
+
+    let songs = host
+        .decrypt_links("https://www.reverbnation.com/sampleartist/songs")
+        .await
+        .expect("decrypt songs");
+    assert_eq!(songs.package_name.as_deref(), Some("sampleartist"));
+    let urls: Vec<&str> = songs.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://www.reverbnation.com/sampleartist/song/111-first-song",
+            "https://www.reverbnation.com/sampleartist/song/222-second-song"
+        ]
+    );
+    assert_eq!(
+        songs.links[0].filename.as_deref(),
+        Some("Sample Artist - First Song.mp3")
+    );
+
+    let gone = host
+        .decrypt_links("https://www.reverbnation.com/goneartist/songs")
+        .await;
+    assert!(
+        matches!(gone, Err(PluginError::Execution(ref m)) if m.contains("not found")),
+        "{gone:?}"
+    );
+}
+
+#[tokio::test]
+async fn reverbnation_hoster_resolves_the_primary_song() {
+    let host = catalog_host(
+        &["reverbnation"],
+        &plugin_replay("hosters/reverbnation/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://www.reverbnation.com/sampleartist/song/111-first-song")
+        .await
+        .expect("check online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(
+        online.filename.as_deref(),
+        Some("Sample Artist - First Song.mp3")
+    );
+    assert_eq!(online.size_bytes, Some(2_949_120));
+
+    let resolved = host
+        .resolve_download("https://www.reverbnation.com/sampleartist/song/111-first-song")
+        .await
+        .expect("resolve");
+    assert_eq!(
+        resolved.url,
+        "https://audio.example.invalid/songs/first.mp3"
+    );
+
+    let gone = host
+        .check_online("https://www.reverbnation.com/sampleartist/song/999-gone-song")
+        .await
+        .expect("check offline");
+    assert_eq!(gone.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn svt_returns_the_hls_master_and_rejects_live() {
+    let host = catalog_host(&["svt"], &plugin_replay("hosters/svt/replay.json")).await;
+
+    let online = host
+        .check_online("https://www.svtplay.se/sample-program")
+        .await
+        .expect("check online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(
+        online.filename.as_deref(),
+        Some("2026-12-01_svtplay_Sample ProgramEpisode One.mp4")
+    );
+
+    let resolved = host
+        .resolve_download("https://www.svtplay.se/sample-program")
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, "https://svt.example.invalid/vod/master.m3u8");
+
+    let live = host
+        .resolve_download("https://www.svtplay.se/live-program")
+        .await;
+    assert!(
+        matches!(live, Err(PluginError::Execution(ref m)) if m.contains("livestreams")),
+        "{live:?}"
+    );
+
+    let gone = host
+        .check_online("https://www.svtplay.se/gone-program")
+        .await
+        .expect("check offline");
+    assert_eq!(gone.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn rtbf_uses_the_embed_player_data() {
+    let host = catalog_host(&["rtbf"], &plugin_replay("decrypters/rtbf/replay.json")).await;
+
+    let decrypted = host
+        .decrypt_links("https://www.rtbf.be/auvio/detail_sample-video?id=123456")
+        .await
+        .expect("decrypt");
+    assert_eq!(decrypted.links.len(), 1);
+    assert_eq!(
+        decrypted.links[0].url,
+        "https://rtbf.example.invalid/master.m3u8"
+    );
+    assert_eq!(
+        decrypted.links[0].filename.as_deref(),
+        Some("2024-11-01_Sample Video-Episode.mp4")
+    );
+
+    let gone = host
+        .decrypt_links("https://www.rtbf.be/auvio/detail_gone-video?id=999999")
+        .await;
+    assert!(
+        matches!(gone, Err(PluginError::Execution(ref m)) if m.contains("not found")),
+        "{gone:?}"
+    );
+}
+
+#[tokio::test]
+async fn ivoox_resolves_the_listen_url_and_estimates_size() {
+    let host = catalog_host(&["ivoox"], &plugin_replay("hosters/ivoox/replay.json")).await;
+
+    let online = host
+        .check_online("https://www.ivoox.com/sample-audios-mp3_rf_12345678_1.html")
+        .await
+        .expect("check online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("Sample Podcast.mp3"));
+    assert_eq!(online.size_bytes, Some(9_265_152));
+
+    let resolved = host
+        .resolve_download("https://www.ivoox.com/sample-audios-mp3_rf_12345678_1.html")
+        .await
+        .expect("resolve");
+    assert_eq!(
+        resolved.url,
+        "https://www.ivoox.com/listen/12345678_sample.mp3"
+    );
+
+    let gone = host
+        .check_online("https://www.ivoox.com/gone-audios-mp3_rf_99999999_1.html")
+        .await
+        .expect("check offline");
+    assert_eq!(gone.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn bitchute_resolves_through_the_two_apis() {
+    let host = catalog_host(
+        &["bitchute"],
+        &plugin_replay("hosters/bitchute/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://www.bitchute.com/video/AbCdEf123456")
+        .await
+        .expect("check online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("Sample Video.mp4"));
+
+    let resolved = host
+        .resolve_download("https://www.bitchute.com/video/AbCdEf123456")
+        .await
+        .expect("resolve");
+    assert_eq!(
+        resolved.url,
+        "https://bitchute.example.invalid/media/sample.mp4"
+    );
+
+    let gone = host
+        .check_online("https://www.bitchute.com/video/GoneGone1234")
+        .await
+        .expect("check offline");
+    assert_eq!(gone.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn bitchute_channel_paginates_the_video_api() {
+    let host = catalog_host(
+        &["bitchute-channel"],
+        &plugin_replay("decrypters/bitchute-channel/replay.json"),
+    )
+    .await;
+
+    let channel = host
+        .decrypt_links("https://www.bitchute.com/channel/samplechannel")
+        .await
+        .expect("decrypt channel");
+    assert_eq!(channel.package_name.as_deref(), Some("Sample Channel"));
+    let urls: Vec<&str> = channel.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://www.bitchute.com/video/AbCdEf123456",
+            "https://www.bitchute.com/video/GhIjKl789012"
+        ]
+    );
+    assert_eq!(
+        channel.links[0].filename.as_deref(),
+        Some("First Video.mp4")
+    );
+
+    let gone = host
+        .decrypt_links("https://www.bitchute.com/channel/gonechannel")
+        .await;
+    assert!(
+        matches!(gone, Err(PluginError::Execution(ref m)) if m.contains("not found")),
+        "{gone:?}"
+    );
+}
+
+#[tokio::test]
+async fn cspan_prefers_the_embedded_content_url() {
+    let host = catalog_host(&["cspan"], &plugin_replay("hosters/cspan/replay.json")).await;
+
+    let online = host
+        .check_online("https://www.c-span.org/video/?123456-1/sample-program")
+        .await
+        .expect("check online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(
+        online.filename.as_deref(),
+        Some("2026-05-01_Sample Program.mp4")
+    );
+
+    let resolved = host
+        .resolve_download("https://www.c-span.org/video/?123456-1/sample-program")
+        .await
+        .expect("resolve");
+    assert_eq!(
+        resolved.url,
+        "https://m3u8-1.c-spanvideo.org/program/program.123456.m3u8"
+    );
+
+    let gone = host
+        .check_online("https://www.c-span.org/video/?999999-1/gone-program")
+        .await
+        .expect("check offline");
+    assert_eq!(gone.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn arte_uses_the_player_config_stream() {
+    let host = catalog_host(&["arte"], &plugin_replay("hosters/arte/replay.json")).await;
+
+    let online = host
+        .check_online("https://www.arte.tv/de/videos/122709-001-A/sample-video/")
+        .await
+        .expect("check online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(
+        online.filename.as_deref(),
+        Some("2026-05-18_arte_Money (1_12) - Die Erfindung des Geldes.mp4")
+    );
+
+    let resolved = host
+        .resolve_download("https://www.arte.tv/de/videos/122709-001-A/sample-video/")
+        .await
+        .expect("resolve");
+    assert!(resolved.url.contains("XQ+KS+CHEV1"), "{}", resolved.url);
+
+    let gone = host
+        .check_online("https://www.arte.tv/de/videos/122709-999-A/gone-video/")
+        .await
+        .expect("check offline");
+    assert_eq!(gone.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn arte_collection_walks_season_playlists() {
+    let host = catalog_host(
+        &["arte-collection"],
+        &plugin_replay("decrypters/arte-collection/replay.json"),
+    )
+    .await;
+
+    let collection = host
+        .decrypt_links("https://www.arte.tv/de/videos/RC-028047/sample-collection/")
+        .await
+        .expect("decrypt collection");
+    assert_eq!(
+        collection.package_name.as_deref(),
+        Some("Sample Collection")
+    );
+    let urls: Vec<&str> = collection.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://www.arte.tv/de/videos/120933-001-A/sample-one/",
+            "https://www.arte.tv/de/videos/120933-002-A/sample-two/"
+        ]
+    );
+
+    let gone = host
+        .decrypt_links("https://www.arte.tv/de/videos/RC-000000/gone/")
+        .await;
+    assert!(
+        matches!(gone, Err(PluginError::Execution(ref m)) if m.contains("not found")),
+        "{gone:?}"
+    );
+}
+
+#[tokio::test]
+async fn coub_resolves_the_share_mp4() {
+    let host = catalog_host(&["coub"], &plugin_replay("hosters/coub/replay.json")).await;
+
+    let online = host
+        .check_online("https://coub.com/view/6pwo6")
+        .await
+        .expect("check online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(
+        online.filename.as_deref(),
+        Some("2015-06-03_Arctic Glacier collapses.mp4")
+    );
+
+    let resolved = host
+        .resolve_download("https://coub.com/view/6pwo6")
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, "https://coub.example.invalid/coub/sample.mp4");
+
+    let gone = host
+        .check_online("https://coub.com/view/gone123")
+        .await
+        .expect("check offline");
+    assert_eq!(gone.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn coub_channel_skips_recoubs() {
+    let host = catalog_host(
+        &["coub-channel"],
+        &plugin_replay("decrypters/coub-channel/replay.json"),
+    )
+    .await;
+
+    let channel = host
+        .decrypt_links("https://coub.com/amigo.crn")
+        .await
+        .expect("decrypt channel");
+    assert_eq!(channel.package_name.as_deref(), Some("amigo.crn"));
+    assert_eq!(channel.links.len(), 1);
+    assert_eq!(channel.links[0].url, "https://coub.com/view/abc123");
+    assert_eq!(
+        channel.links[0].filename.as_deref(),
+        Some("2020-01-02_First Coub.mp4")
+    );
+
+    let gone = host.decrypt_links("https://coub.com/gone-channel").await;
+    assert!(
+        matches!(gone, Err(PluginError::Execution(ref m)) if m.contains("not found")),
+        "{gone:?}"
+    );
+}

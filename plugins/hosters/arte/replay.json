@@ -1,0 +1,17 @@
+[
+  {
+    "url": "https://api.arte.tv/api/opa/v3/programs/de/122709-001-A",
+    "status": 200,
+    "text": "{\"programs\":[{\"firstBroadcastDate\":\"2026-05-18T03:00:00Z\",\"availability\":{\"hasVideoStreams\":true},\"mainVideo\":{\"programId\":\"122709-001-A\",\"kind\":\"SHOW\",\"language\":\"de\",\"title\":\"Money (1/12)\",\"subtitle\":\"Die Erfindung des Geldes\"}}]}"
+  },
+  {
+    "url": "https://api.arte.tv/api/player/v2/config/de/122709-001-A",
+    "status": 200,
+    "text": "{\"data\":{\"attributes\":{\"live\":false,\"metadata\":{\"title\":\"Money (1/12)\",\"subtitle\":\"Die Erfindung des Geldes\"},\"streams\":[{\"url\":\"https://manifest-arte.example.invalid/api/manifest/v1/Generate/uuid/de/XQ+KS+CHEV1/122709-001-A.m3u8\"}]}}}"
+  },
+  {
+    "url": "https://api.arte.tv/api/opa/v3/programs/de/122709-999-A",
+    "status": 404,
+    "text": ""
+  }
+]

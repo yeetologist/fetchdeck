@@ -1,0 +1,37 @@
+[
+  {
+    "url": "https://www.raiplay.it/video/2026/11/sample-video.html",
+    "status": 200,
+    "text": "<html></html>"
+  },
+  {
+    "url": "https://www.raiplay.it/video/2026/11/sample-video.json",
+    "status": 200,
+    "text": "{\"name\":\"Sample Show - 30/11/2026\",\"episode_title\":\"Episode One - 30/11/2026\",\"track_info\":{\"date\":\"2026-11-30\"},\"program_info\":{\"name\":\"Sample Show\"},\"video\":{\"content_url\":\"https://mediapolisvod.rai.it/relinker/relinkerServlet.htm?cont=abc123\"}}"
+  },
+  {
+    "url": "https://mediapolisvod.rai.it/relinker/relinkerServlet.htm?cont=abc123&output=56",
+    "status": 200,
+    "text": "<?xml version=\"1.0\"?><urls><url type=\"content\"><![CDATA[https://media.example.invalid/rai/sample.mp4]]></url></urls>"
+  },
+  {
+    "url": "https://www.raiplay.it/programmi/sample-show",
+    "status": 200,
+    "text": "<div block=\"PublishingBlock-1111-aaaa\"></div>{\"id\":\"ContentSet-2222-bbbb\"}"
+  },
+  {
+    "url": "https://www.raiplay.it/programmi/sample-show/PublishingBlock-1111-aaaa/ContentSet-2222-bbbb/episodes.json",
+    "status": 200,
+    "text": "{\"seasons\":[{\"episodes\":[{\"cards\":[{\"type\":\"RaiPlay Video Item\",\"is_live\":false,\"weblink\":\"/video/2026/11/sample-video.html\"},{\"type\":\"RaiPlay Video Item\",\"is_live\":true,\"weblink\":\"/video/2026/11/live.html\"},{\"type\":\"RaiPlay Audio Item\",\"is_live\":false,\"weblink\":\"/audio/2026/11/sample.html\"}]}]}]}"
+  },
+  {
+    "url": "https://www.raiplay.it/video/2026/11/gone-video.html",
+    "status": 404,
+    "text": ""
+  },
+  {
+    "url": "https://www.raiplay.it/video/2026/11/gone-video.json",
+    "status": 404,
+    "text": ""
+  }
+]

@@ -1,0 +1,23 @@
+[
+  {
+    "url": "https://api.bitchute.com/api/beta9/video",
+    "method": "POST",
+    "bodyContains": ["AbCdEf123456"],
+    "status": 200,
+    "text": "{\"video_name\":\"Sample Video\",\"description\":\"A sample\"}"
+  },
+  {
+    "url": "https://api.bitchute.com/api/beta/video/media",
+    "method": "POST",
+    "bodyContains": ["AbCdEf123456"],
+    "status": 200,
+    "text": "{\"media_url\":\"https://bitchute.example.invalid/media/sample.mp4\"}"
+  },
+  {
+    "url": "https://api.bitchute.com/api/beta9/video",
+    "method": "POST",
+    "bodyContains": ["GoneGone1234"],
+    "status": 404,
+    "text": ""
+  }
+]

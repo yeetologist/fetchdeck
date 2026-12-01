@@ -1,0 +1,19 @@
+[
+  {
+    "url": "https://www.bitchute.com/channel/samplechannel",
+    "status": 200,
+    "text": "<html><head><meta itemprop=\"name\" content=\"Sample Channel\"></head><body></body></html>"
+  },
+  {
+    "url": "https://api.bitchute.com/api/beta/channel/videos",
+    "method": "POST",
+    "bodyContains": ["\"offset\":0"],
+    "status": 200,
+    "text": "{\"videos\":[{\"video_id\":\"AbCdEf123456\",\"video_name\":\"First Video\"},{\"video_id\":\"GhIjKl789012\",\"video_name\":\"Second Video\"}]}"
+  },
+  {
+    "url": "https://www.bitchute.com/channel/gonechannel",
+    "status": 404,
+    "text": ""
+  }
+]
