@@ -1,0 +1,24 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.youporn.com/watch/103619141/",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<meta property=\"og:title\" content=\"Sample Youporn Clip&#039;s Title\" /><script>mediaDefinition: [{\"format\":\"hls\",\"videoUrl\":\"https:\\/\\/www.youporn.com\\/media\\/hls\\/?s=abc\",\"remote\":true},{\"format\":\"mp4\",\"videoUrl\":\"https:\\/\\/www.youporn.com\\/media\\/mp4\\/?s=abc\",\"remote\":true}],\n</script>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.youporn.com/media/mp4/?s=abc",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "[{\"format\":\"mp4\",\"quality\":\"720\",\"videoUrl\":\"https:\\/\\/cdn.example.invalid\\/720P_4000K.mp4?hash=x\"},{\"format\":\"mp4\",\"quality\":\"1080\",\"videoUrl\":\"https:\\/\\/cdn.example.invalid\\/1080P_4000K.mp4?hash=x\"},{\"format\":\"mp4\",\"quality\":\"480\",\"videoUrl\":\"https:\\/\\/cdn.example.invalid\\/480P_2000K.mp4?hash=x\"}]"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.youporn.com/watch/1/",
+    "status": 200,
+    "finalUrl": "https://www.youporn.com/video-removed",
+    "headers": { "content-type": "text/html" },
+    "text": "removed"
+  }
+]

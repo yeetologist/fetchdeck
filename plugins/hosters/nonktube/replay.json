@@ -1,0 +1,16 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.nonktube.com/video/sample-nonk-clip",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<script>jwplayer('p').setup({sources: [{file: \"https://cdn.example.invalid/360.mp4\", label: \"360p\"},{file: \"https://cdn.example.invalid/720.mp4\", label: \"720p\"}]});</script>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.nonktube.com/video/gone-clip",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<section class=\"error-404 not-found\"></section>"
+  }
+]

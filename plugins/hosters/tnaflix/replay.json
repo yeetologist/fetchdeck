@@ -1,0 +1,30 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.tnaflix.com/amateur/sample-tna-clip/video123456",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<title>Sample TNA Clip - TNAFlix Porn Videos</title><video><source src=\"https://cdn.example.invalid/480p.mp4\" type=\"video/mp4\" size=\"480\"><source src=\"https://cdn.example.invalid/1080p.mp4\" type=\"video/mp4\" size=\"1080\"></video>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.empflix.com/amateur/sample-emp-clip/video777",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<meta property=\"og:title\" content=\"Sample EMP Clip\">"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.empflix.com/ajax/video-player/777",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"html\":\"<video poster=\\\"https://img.example.invalid/thumb.jpg\\\"><source src=\\\"https://cdn.example.invalid/777-360p.mp4\\\" type=\\\"video/mp4\\\"><source src=\\\"https://cdn.example.invalid/777-720p.mp4\\\" type=\\\"video/mp4\\\"></video>\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.tnaflix.com/amateur/gone/video1",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<div class=\"errorPage page404\"></div>"
+  }
+]

@@ -1,0 +1,37 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.fux.com/videos/111/sample-fux-clip",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<meta property=\"og:title\" content=\"Sample Fux Clip | Fux\"><script>window.INITIALSTATE = 'eyJtZWRpYUlkIjoxMjM0NTZ9'</script>"
+  },
+  {
+    "method": "POST",
+    "url": "https://token.fux.com/123456/desktop/1080+720+480+360+240",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"720\":{\"status\":\"success\",\"token\":\"https://cdn.example.invalid/720.mp4?t=1\"},\"480\":{\"status\":\"success\",\"token\":\"https://cdn.example.invalid/480.mp4?t=1\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.4tube.com/videos/222/sample-4tube",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<meta property=\"og:title\" content=\"Sample 4tube\"><script>$(document).ready(function() {embedPlayer(654321, 1, [720,480],</script><script>(654321, 1, [720,480]);</script>"
+  },
+  {
+    "method": "POST",
+    "url": "https://token.4tube.com/654321/desktop/720+480",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"720\":{\"status\":\"success\",\"token\":\"https://cdn.example.invalid/4t720.mp4\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.fux.com/videos/999/video",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": ""
+  }
+]

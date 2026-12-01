@@ -812,3 +812,233 @@ async fn w14_k05_manyvids_profile_pages() {
             .is_err()
     );
 }
+
+async fn k06_host(id: &str, dir: &str) -> fetchdeck_plugin_rt::QuickJsHost {
+    catalog_host(&[id], &plugin_replay(&format!("{dir}/{id}/replay.json"))).await
+}
+
+async fn k06_resolve(id: &str, url: &str, want_url: &str, want_name: &str) {
+    let host = k06_host(id, "hosters").await;
+    let r = host.resolve_download(url).await.expect(id);
+    assert_eq!(r.url, want_url);
+    assert_eq!(r.filename.as_deref(), Some(want_name));
+}
+
+async fn k06_offline(id: &str, url: &str) {
+    let host = k06_host(id, "hosters").await;
+    let c = host.check_online(url).await.expect(id);
+    assert_eq!(c.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn w14_k06_fux_and_4tube() {
+    k06_resolve(
+        "fux",
+        "https://www.fux.com/video/111/sample-fux-clip",
+        "https://cdn.example.invalid/720.mp4?t=1",
+        "Sample Fux Clip.mp4",
+    )
+    .await;
+    k06_resolve(
+        "fux",
+        "https://m.4tube.com/videos/222/sample-4tube",
+        "https://cdn.example.invalid/4t720.mp4",
+        "Sample 4tube.mp4",
+    )
+    .await;
+    k06_offline("fux", "https://www.fux.com/embed/999").await;
+}
+
+#[tokio::test]
+async fn w14_k06_nonktube() {
+    k06_resolve(
+        "nonktube",
+        "https://www.nonktube.com/video/sample-nonk-clip",
+        "https://cdn.example.invalid/720.mp4",
+        "sample nonk clip.mp4",
+    )
+    .await;
+    k06_offline("nonktube", "https://www.nonktube.com/video/gone-clip").await;
+}
+
+#[tokio::test]
+async fn w14_k06_tnaflix_and_empflix() {
+    k06_resolve(
+        "tnaflix",
+        "https://www.tnaflix.com/amateur/sample-tna-clip/video123456",
+        "https://cdn.example.invalid/1080p.mp4",
+        "Sample TNA Clip.mp4",
+    )
+    .await;
+    k06_resolve(
+        "tnaflix",
+        "https://www.empflix.com/amateur/sample-emp-clip/video777",
+        "https://cdn.example.invalid/777-720p.mp4",
+        "Sample EMP Clip.mp4",
+    )
+    .await;
+    k06_offline("tnaflix", "https://www.tnaflix.com/amateur/gone/video1").await;
+}
+
+#[tokio::test]
+async fn w14_k06_youporn() {
+    k06_resolve(
+        "youporn",
+        "https://www.youporn.com/watch/103619141/some-slug/",
+        "https://cdn.example.invalid/1080P_4000K.mp4?hash=x",
+        "Sample Youporn Clip's Title.mp4",
+    )
+    .await;
+    k06_offline("youporn", "https://www.youporn.com/watch/1/").await;
+}
+
+#[tokio::test]
+async fn w14_k06_tube8_hls_master() {
+    k06_resolve(
+        "tube8",
+        "https://www.tube8.com/porn-video/225334551/",
+        "https://hls.example.invalid/720P_4000K.mp4/master.m3u8?hash=x",
+        "Sample Tube8 \u{e9} Clip.mp4",
+    )
+    .await;
+    k06_offline("tube8", "https://www.tube8.com/x/y/1/").await;
+}
+
+#[tokio::test]
+async fn w14_k06_beeg() {
+    k06_resolve(
+        "beeg",
+        "https://beeg.com/-01093125839",
+        "https://video.beeg.com/media/1080.m3u8?x=1",
+        "Sample Beeg Clip.mp4",
+    )
+    .await;
+    k06_resolve(
+        "beeg",
+        "https://beeg.com/2000000001",
+        "https://video.beeg.com/key=abc/master.m3u8",
+        "Only Master Clip.mp4",
+    )
+    .await;
+    k06_offline("beeg", "https://beeg.com/-1").await;
+}
+
+#[tokio::test]
+async fn w14_k06_drtuber() {
+    k06_resolve(
+        "drtuber",
+        "https://www.drtuber.com/video/4278865/sample-slug",
+        "https://cdn.example.invalid/4278865_hq.mp4?k=1",
+        "Sample Drtuber Clip.mp4",
+    )
+    .await;
+    k06_offline("drtuber", "https://m.drtuber.com/video/1").await;
+}
+
+#[tokio::test]
+async fn w14_k06_peekvids() {
+    k06_resolve(
+        "peekvids",
+        "https://www.peekvids.com/v/sample-peek-clip/30mEZ0G6iSm",
+        "https://hls.example.invalid/uls2/,699/a.mp4,.urlset/master.m3u8?seclink=x&sectime=1",
+        "Sample Peek Clip.mp4",
+    )
+    .await;
+    k06_resolve(
+        "peekvids",
+        "https://www.peekvids.com/watch?v=AbC123",
+        "https://cdn.example.invalid/1080.mp4",
+        "Old Peek Clip.mp4",
+    )
+    .await;
+    k06_offline("peekvids", "https://www.peekvids.com/v/gone/zzzz").await;
+}
+
+#[tokio::test]
+async fn w14_k06_moviefap() {
+    k06_resolve(
+        "moviefap",
+        "https://www.moviefap.com/videos/0af67bccbb342d45754d/sample-fap-clip.html",
+        "https://cdn.example.invalid/290901-720p.mp4?rs=1&secure=x",
+        "Sample Fap Clip.mp4",
+    )
+    .await;
+    k06_offline("moviefap", "https://www.moviefap.com/videos/ffff/gone.html").await;
+}
+
+#[tokio::test]
+async fn w14_k06_thisvid_album() {
+    let host = k06_host("thisvid-album", "decrypters").await;
+    let res = host
+        .decrypt_links("https://thisvid.com/albums/sample-album/")
+        .await
+        .expect("album");
+    assert_eq!(res.package_name.as_deref(), Some("sample album"));
+    let urls: Vec<&str> = res.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://media.thisvid.com/contents/albums/main/1280x960/1000/1001/5001.jpg",
+            "https://media.thisvid.com/contents/albums/main/1280x960/1000/1001/5002.jpg",
+        ]
+    );
+    let pl = host
+        .decrypt_links("https://thisvid.com/playlist/12/video/some-vid/")
+        .await
+        .expect("playlist");
+    assert_eq!(pl.links[0].url, "https://thisvid.com/videos/some-vid/");
+    assert!(
+        host.decrypt_links("https://thisvid.com/albums/gone-album/")
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn w14_k06_iwara_video_image_offline() {
+    k06_resolve(
+        "iwara",
+        "https://www.iwara.tv/video/AbCdEf123/sample-dance",
+        "https://cdn.example.invalid/view/source.mp4?filename=a.mp4",
+        "sampleuser_AbCdEf123_Sample Dance.mp4",
+    )
+    .await;
+    k06_resolve(
+        "iwara",
+        "https://www.iwara.tv/image/Img456",
+        "https://filesq.iwara.tv/image/large/f-1/pic%20one.png",
+        "sampleuser_Img456_Sample Pic.png",
+    )
+    .await;
+    k06_offline("iwara", "https://iwara.ai/video/Gone000").await;
+}
+
+#[tokio::test]
+async fn w14_k06_iwara_profile_and_playlist() {
+    let host = k06_host("iwara-list", "decrypters").await;
+    let res = host
+        .decrypt_links("https://www.iwara.tv/profile/sampleuser/videos")
+        .await
+        .expect("profile");
+    assert_eq!(res.package_name.as_deref(), Some("Sample User"));
+    let urls: Vec<&str> = res.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://www.iwara.tv/video/Vid1",
+            "https://www.youtube.com/watch?v=sample",
+            "https://www.iwara.tv/video/Vid3",
+        ]
+    );
+    let pl = host
+        .decrypt_links("https://iwara.ai/playlist/0a1b-2c3d")
+        .await
+        .expect("playlist");
+    assert_eq!(pl.package_name.as_deref(), Some("Sample List"));
+    assert_eq!(pl.links[0].url, "https://www.iwara.ai/video/Vid9");
+    assert!(
+        host.decrypt_links("https://www.iwara.tv/profile/nobody")
+            .await
+            .is_err()
+    );
+}

@@ -1,0 +1,23 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.tube8.com/porn-video/225334551/",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<script>var x = {\"video_title\":\"Sample Tube8 \\u00e9 Clip\"};\nmediaDefinition: [{\"format\":\"hls\",\"videoUrl\":\"https:\\/\\/www.tube8.com\\/media\\/hls\\/?s=abc\",\"remote\":true},{\"format\":\"mp4\",\"videoUrl\":\"https:\\/\\/www.tube8.com\\/media\\/mp4\\/?s=abc\",\"remote\":true}],\n</script><!-- padding padding padding padding -->"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.tube8.com/media/hls/?s=abc",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "[{\"format\":\"hls\",\"height\":404,\"videoUrl\":\"https:\\/\\/hls.example.invalid\\/480P_2000K.mp4\\/master.m3u8?hash=x\",\"quality\":\"480\"},{\"format\":\"hls\",\"height\":720,\"videoUrl\":\"https:\\/\\/hls.example.invalid\\/720P_4000K.mp4\\/master.m3u8?hash=x\",\"quality\":\"720\"}]"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.tube8.com/porn-video/1/",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<div class=\"video-removed-div\">This video was removed</div><!-- padding padding padding padding padding padding padding -->"
+  }
+]
