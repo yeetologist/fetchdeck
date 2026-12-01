@@ -1,0 +1,29 @@
+[
+  {
+    "method": "GET",
+    "url": "https://app.box.com/s/bbbbbbbbbbbbbbbbbbbb",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><script>Box.postStreamData = {\"/app-api/enduserapp/shared-item\":{\"itemType\":\"folder\",\"itemID\":200001},\"/app-api/enduserapp/shared-folder\":{\"currentFolderName\":\"Sample Box Folder\",\"pageNumber\":1,\"pageCount\":1,\"items\":[{\"type\":\"file\",\"id\":100001,\"name\":\"notes.pdf\",\"itemSize\":512000},{\"type\":\"folder\",\"id\":200002,\"name\":\"Subdir\"}]}};</script></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://app.box.com/s/cccccccccccccccccccc",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><script>Box.postStreamData = {\"/app-api/enduserapp/shared-item\":{\"itemType\":\"file\",\"itemID\":300001}};</script></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://app.box.com/s/missingmissing000000",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Box | 404 Page Not Found</title></head></html>"
+  }
+]

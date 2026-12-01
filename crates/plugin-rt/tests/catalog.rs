@@ -10267,3 +10267,331 @@ async fn xxxbunker_resolve_and_offline() {
         .expect("xxxbunker offline");
     assert_eq!(offline.state, OnlineState::Offline);
 }
+
+#[tokio::test]
+async fn box_resolve_and_offline() {
+    let host = catalog_host(&["box"], &plugin_replay("hosters/box/replay.json")).await;
+    let online = host
+        .check_online("https://app.box.com/s/aaaaaaaaaaaaaaaaaaaa/file/100001")
+        .await
+        .expect("box check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-archive.zip"));
+    assert_eq!(online.size_bytes, Some(2_048_576));
+
+    let resolved = host
+        .resolve_download("https://app.box.com/s/aaaaaaaaaaaaaaaaaaaa/file/100001")
+        .await
+        .expect("box resolve");
+    assert_eq!(
+        resolved.url,
+        "https://dl.example.invalid/box/sample-archive.zip?token=abc"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample-archive.zip"));
+
+    let offline = host
+        .check_online("https://app.box.com/s/missingmissing000000/file/100001")
+        .await
+        .expect("box offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn box_folder_decrypt_and_offline() {
+    let host = catalog_host(
+        &["box-folder"],
+        &plugin_replay("decrypters/box-folder/replay.json"),
+    )
+    .await;
+    let folder = host
+        .decrypt_links("https://app.box.com/s/bbbbbbbbbbbbbbbbbbbb")
+        .await
+        .expect("box folder decrypt");
+    assert_eq!(folder.package_name.as_deref(), Some("Sample Box Folder"));
+    assert_eq!(folder.links.len(), 2);
+    assert_eq!(
+        folder.links[0].url,
+        "https://app.box.com/s/bbbbbbbbbbbbbbbbbbbb/file/100001"
+    );
+    assert_eq!(folder.links[0].filename.as_deref(), Some("notes.pdf"));
+    assert_eq!(folder.links[0].size_bytes, Some(512_000));
+    assert_eq!(
+        folder.links[1].url,
+        "https://app.box.com/s/bbbbbbbbbbbbbbbbbbbb/folder/200002"
+    );
+
+    let single = host
+        .decrypt_links("https://app.box.com/s/cccccccccccccccccccc")
+        .await
+        .expect("box single share decrypt");
+    assert_eq!(single.links.len(), 1);
+    assert_eq!(
+        single.links[0].url,
+        "https://app.box.com/s/cccccccccccccccccccc/file/300001"
+    );
+
+    assert!(
+        host.decrypt_links("https://app.box.com/s/missingmissing000000")
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn mediafire_folder_decrypt_and_offline() {
+    let host = catalog_host(
+        &["mediafire-folder"],
+        &plugin_replay("decrypters/mediafire-folder/replay.json"),
+    )
+    .await;
+    let folder = host
+        .decrypt_links("https://www.mediafire.com/folder/abcd123456789")
+        .await
+        .expect("mediafire folder decrypt");
+    assert_eq!(
+        folder.package_name.as_deref(),
+        Some("Sample MediaFire Folder")
+    );
+    assert_eq!(folder.links.len(), 3);
+    assert_eq!(
+        folder.links[0].url,
+        "https://www.mediafire.com/file/qqqq11112222333/archive.zip"
+    );
+    assert_eq!(folder.links[0].filename.as_deref(), Some("archive.zip"));
+    assert_eq!(folder.links[0].size_bytes, Some(1_048_576));
+    assert_eq!(
+        folder.links[1].url,
+        "https://www.mediafire.com/file/rrrr44445555666/readme.txt"
+    );
+    assert_eq!(
+        folder.links[2].url,
+        "https://www.mediafire.com/folder/subf123456789"
+    );
+
+    assert!(
+        host.decrypt_links("https://www.mediafire.com/folder/missing000000")
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn furaffinity_resolve_and_offline() {
+    let host = catalog_host(
+        &["furaffinity"],
+        &plugin_replay("hosters/furaffinity/replay.json"),
+    )
+    .await;
+    let online = host
+        .check_online("https://www.furaffinity.net/view/1001")
+        .await
+        .expect("furaffinity check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(
+        online.filename.as_deref(),
+        Some("1700000000.sampleuser_art.jpg")
+    );
+
+    let resolved = host
+        .resolve_download("https://www.furaffinity.net/view/1001")
+        .await
+        .expect("furaffinity resolve");
+    assert_eq!(
+        resolved.url,
+        "https://d.furaffinity.net/art/sampleuser/1700000000.sampleuser_art.jpg"
+    );
+    assert_eq!(
+        resolved.filename.as_deref(),
+        Some("1700000000.sampleuser_art.jpg")
+    );
+
+    let offline = host
+        .check_online("https://www.furaffinity.net/view/999999999")
+        .await
+        .expect("furaffinity offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn furaffinity_crawler_decrypt_and_offline() {
+    let host = catalog_host(
+        &["furaffinity-crawler"],
+        &plugin_replay("decrypters/furaffinity-crawler/replay.json"),
+    )
+    .await;
+    let res = host
+        .decrypt_links("https://www.furaffinity.net/gallery/sampleartist")
+        .await
+        .expect("furaffinity gallery decrypt");
+    assert_eq!(res.package_name.as_deref(), Some("sampleartist - gallery"));
+    assert_eq!(res.links.len(), 2);
+    assert_eq!(res.links[0].url, "https://www.furaffinity.net/view/1001");
+    assert_eq!(res.links[0].filename.as_deref(), Some("First Sketch.jpg"));
+    assert_eq!(res.links[1].url, "https://www.furaffinity.net/view/1002");
+
+    assert!(
+        host.decrypt_links("https://www.furaffinity.net/gallery/missingartist")
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn gamebanana_decrypt_and_offline() {
+    let host = catalog_host(
+        &["gamebanana"],
+        &plugin_replay("decrypters/gamebanana/replay.json"),
+    )
+    .await;
+    let res = host
+        .decrypt_links("https://gamebanana.com/mods/1001")
+        .await
+        .expect("gamebanana mod decrypt");
+    assert_eq!(res.package_name.as_deref(), Some("Sample Mod"));
+    assert_eq!(res.links.len(), 2);
+    assert_eq!(res.links[0].url, "https://gamebanana.com/dl/90001");
+    assert_eq!(res.links[0].filename.as_deref(), Some("sample_mod_v1.zip"));
+    assert_eq!(res.links[0].size_bytes, Some(123_456));
+    assert_eq!(
+        res.links[1].url,
+        "https://mirror.example.invalid/sample_mod_v1.zip"
+    );
+
+    let redir = host
+        .decrypt_links("https://gamebanana.com/linkfilter?url=https%3A%2F%2Fexample.invalid%2Ffile.zip")
+        .await
+        .expect("gamebanana linkfilter");
+    assert_eq!(redir.links.len(), 1);
+    assert_eq!(redir.links[0].url, "https://example.invalid/file.zip");
+
+    assert!(
+        host.decrypt_links("https://gamebanana.com/mods/999999")
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn topky_decrypt_and_offline() {
+    let host = catalog_host(&["topky"], &plugin_replay("decrypters/topky/replay.json")).await;
+    let res = host
+        .decrypt_links("https://www.topky.sk/cl/10/100001/Sample-Article-Title")
+        .await
+        .expect("topky decrypt");
+    assert_eq!(res.package_name.as_deref(), Some("Sample Article Title"));
+    let urls: Vec<&str> = res.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://www.instagram.com/p/SAMPLE1/?utm_source=ig_embed&utm_campaign=loading",
+            "https://img.topky.sk/spuntik/big/100001.jpg",
+            "https://cdn.example.invalid/video/100001.mp4",
+            "https://img.topky.sk/audio/100001.mp3"
+        ]
+    );
+    assert_eq!(
+        res.links[3].filename.as_deref(),
+        Some("100001_Sample Article Title.mp3")
+    );
+
+    assert!(
+        host.decrypt_links("https://www.topky.sk/cl/10/999999/Missing-Article")
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn elitebabes_decrypt_and_offline() {
+    let host = catalog_host(
+        &["elitebabes"],
+        &plugin_replay("decrypters/elitebabes/replay.json"),
+    )
+    .await;
+    let gal = host
+        .decrypt_links("https://www.elitebabes.com/sample-model-gallery-1001/")
+        .await
+        .expect("elitebabes gallery");
+    assert_eq!(gal.package_name.as_deref(), Some("sample model gallery 1001"));
+    let urls: Vec<&str> = gal.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://cdn.example.invalid/content/1001/01_1800.jpg",
+            "https://cdn.example.invalid/content/1001/02_1800.jpg"
+        ]
+    );
+
+    let vid = host
+        .decrypt_links("https://www.elitebabes.com/sample-video-clip-1002/")
+        .await
+        .expect("elitebabes video");
+    assert_eq!(vid.links.len(), 1);
+    assert_eq!(
+        vid.links[0].url,
+        "https://media.example.invalid/videos/sample.mp4?ri=2000k&rs=400k"
+    );
+    assert_eq!(
+        vid.links[0].filename.as_deref(),
+        Some("sample video clip 1002.mp4")
+    );
+
+    assert!(
+        host.decrypt_links("https://www.elitebabes.com/missing-gallery-9999/")
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn filesfm_resolve_and_offline() {
+    let host = catalog_host(&["filesfm"], &plugin_replay("hosters/filesfm/replay.json")).await;
+    let online = host
+        .check_online("https://files.fm/f/abc123def")
+        .await
+        .expect("filesfm check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-pack.zip"));
+    assert_eq!(online.size_bytes, Some(5_242_880));
+
+    let resolved = host
+        .resolve_download("https://files.fm/f/abc123def")
+        .await
+        .expect("filesfm resolve");
+    assert_eq!(resolved.url, "https://files.fm/down.php?i=abc123def");
+    assert_eq!(resolved.filename.as_deref(), Some("sample-pack.zip"));
+
+    let offline = host
+        .check_online("https://files.fm/f/missing001")
+        .await
+        .expect("filesfm offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn filesfm_folder_decrypt_and_offline() {
+    let host = catalog_host(
+        &["filesfm-folder"],
+        &plugin_replay("decrypters/filesfm-folder/replay.json"),
+    )
+    .await;
+    let folder = host
+        .decrypt_links("https://files.fm/u/fld12345")
+        .await
+        .expect("filesfm folder decrypt");
+    assert_eq!(
+        folder.package_name.as_deref(),
+        Some("Sample Files.fm Folder")
+    );
+    assert_eq!(folder.links.len(), 2);
+    assert_eq!(folder.links[0].url, "https://files.fm/f/abc123def");
+    assert_eq!(folder.links[0].filename.as_deref(), Some("sample-pack.zip"));
+    assert_eq!(folder.links[0].size_bytes, Some(5_242_880));
+    assert_eq!(folder.links[1].url, "https://files.fm/f/ghi456jkl");
+
+    assert!(
+        host.decrypt_links("https://files.fm/u/missingfld")
+            .await
+            .is_err()
+    );
+}

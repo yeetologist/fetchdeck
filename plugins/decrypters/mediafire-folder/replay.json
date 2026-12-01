@@ -1,0 +1,38 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.mediafire.com/api/1.5/folder/get_info.php?folder_key=abcd123456789&response_format=json",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"response\":{\"action\":\"folder/get_info\",\"folder_info\":{\"folderkey\":\"abcd123456789\",\"name\":\"Sample MediaFire Folder\",\"file_count\":\"2\",\"folder_count\":\"1\"},\"result\":\"Success\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.mediafire.com/api/1.5/folder/get_content.php?folder_key=abcd123456789&content_type=files&chunk=1&response_format=json",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"response\":{\"action\":\"folder/get_content\",\"folder_content\":{\"more_chunks\":\"no\",\"files\":[{\"quickkey\":\"qqqq11112222333\",\"filename\":\"archive.zip\",\"size\":\"1048576\"},{\"quickkey\":\"rrrr44445555666\",\"filename\":\"readme.txt\",\"size\":\"2048\"}]},\"result\":\"Success\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.mediafire.com/api/1.5/folder/get_content.php?folder_key=abcd123456789&content_type=folders&chunk=1&response_format=json",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"response\":{\"action\":\"folder/get_content\",\"folder_content\":{\"more_chunks\":\"no\",\"folders\":[{\"folderkey\":\"subf123456789\"}]},\"result\":\"Success\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.mediafire.com/api/1.5/folder/get_info.php?folder_key=missing000000&response_format=json",
+    "status": 404,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"response\":{\"action\":\"folder/get_info\",\"message\":\"Unknown or invalid FolderKey\",\"error\":112,\"result\":\"Error\",\"current_api_version\":\"1.5\"}}"
+  }
+]

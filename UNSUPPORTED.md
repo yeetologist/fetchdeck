@@ -10,35 +10,19 @@ Java plugins with no FetchDeck plugin and no triage entry in `MAP.md`. That cove
 
 None left: Wave 12 (`unit-54`..`unit-119` in `MAP.md`) ported or triaged every row.
 
-## Wave 13 candidates (recovered) (233)
+## Wave 13 candidates (recovered) (217)
 
 Recovered from `census: challenge` false positives (HTTP 200 pages carrying Cloudflare's passive `challenge-platform` beacon), `svn_trunk` API-backed plugins, and prior bot-wall skips that now answer cleanly. Sorted by Tranco rank.
 
 | Java plugin | Kind | Domains | Tranco | Note |
 |---|---|---|---|---|
-| `BoxCom.java` | decrypter | box.com | 630 | from challenge; home: http-200 |
-| `BoxCom.java` | hoster | box.com | 630 | from challenge; home: http-200; api: https://api.box.com/2.0/files (http-401) |
-| `MediafireComFolder.java` | decrypter | mediafire.com, mfi.re | 748 | from challenge; home: http-200 |
 | `CnetCom.java` | hoster | cnet.com | 770 | from skipped (unit-32-standalone-batch-1); home: http-200; was bot-wall skip |
-| `PixivNet.java` | hoster | pixiv.net | 1002 | from challenge; home: http-200; api: https://pixiv.net/ajax/novel (http-404) |
-| `Rule34Xxx.java` | decrypter | rule34.xxx | 1177 | from challenge; home: challenge; api: https://api.rule34.xxx/index.php (http-200) |
-| `FuraffinityNet.java` | hoster | furaffinity.net | 1208 | from challenge; home: http-200 |
-| `FuraffinityNetCrawler.java` | decrypter | furaffinity.net | 1208 | from challenge; home: http-200 |
 | `UpskirtTv.java` | hoster | upskirt.tv | 1497 | from skipped (unit-54-recheck-batch-1); home: http-200; api: https://api.upskirt.tv/hls (http-405) |
-| `F95zoneTo.java` | hoster | f95zone.to | 2135 | from challenge; home: http-200 |
 | `OrfAt.java` | decrypter | orf.at | 3375 | from skipped (unit-33-standalone-batch-2); home: http-200; api: https://api-tvthek.orf.at/api/v4.3/public (http-404) |
 | `FivehundretPxCom.java` | hoster | 500px.com | 4178 | from skipped (unit-33-standalone-batch-2); home: http-200; api: https://api.500px.com (http-200) |
 | `FivehundretPxComCrawler.java` | decrypter | 500px.com | 4178 | from skipped (unit-33-standalone-batch-2); home: http-200; api: https://api.500px.com/v1/users (http-200) |
-| `GameBananaCom.java` | decrypter | gamebanana.com | 5191 | from challenge; home: http-200; api: https://gamebanana.com/api (http-200) |
-| `LiveStreamCom.java` | decrypter | livestream.com | 5389 | from challenge; home: http-200 |
-| `LiveStreamCom.java` | hoster | livestream.com | 5389 | from challenge; home: http-200 |
 | `MangadexOrg.java` | decrypter | mangadex.org, mangadex.cc | 5807 | from skipped (unit-34-standalone-batch-3); home: http-200; api: https://api.mangadex.org (http-200, ua: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36) |
 | `LiteroticaCom.java` | hoster | literotica.com | 5929 | from skipped (unit-34-standalone-batch-3); home: http-200; api: https://literotica.com/api/3/stories (http-405) |
-| `VidyardCom.java` | hoster | vidyard.com | 7455 | from challenge; home: http-200 |
-| `TopkySk.java` | decrypter | topky.sk, zoznam.sk | 7824 | from challenge; home: http-200 |
-| `EliteBabesCom.java` | decrypter | elitebabes.com | 7858 | from challenge; home: http-200 |
-| `FilesFm.java` | hoster | files.fm | 11507 | from challenge; home: http-200 |
-| `FilesFmFolder.java` | decrypter | files.fm | 11507 | from challenge; home: http-200 |
 | `HogTv.java` | hoster | hog.tv, hog.mobi | 18786 | from challenge; home: http-200 |
 | `WallhavenCc.java` | hoster | wallhaven.cc, whvn.cc | 20702 | from challenge; home: http-200 |
 | `GirlswithmuscleCom.java` | decrypter | girlswithmuscle.com | 21169 | from skipped (unit-36-standalone-batch-5); home: http-200; was bot-wall skip |
@@ -250,7 +234,7 @@ Recovered from `census: challenge` false positives (HTTP 200 pages carrying Clou
 | `XxxTube.java` | hoster | x-x-x.tube |  | from challenge; home: http-200 |
 | `ZerofsLink.java` | hoster | zerofs.link |  | from challenge; home: http-200 |
 
-## Skipped, with a reason (881)
+## Skipped, with a reason (887)
 
 Triaged and skipped. The reason is in the named `MAP.md` row (changed beyond the reference, discontinued, bot wall, account-only, DRM, multihoster contract gaps, …).
 
@@ -1137,6 +1121,12 @@ Triaged and skipped. The reason is in the named `MAP.md` row (changed beyond the
 | `XyouCom.java` | hoster | xyou.com |  | see MAP.md `unit-99-recheck-batch-19` |
 | `YoudboxCom.java` | hoster | youdbox.site, youdboox.com, youdbox.net (+1) |  | see MAP.md `unit-100-recheck-batch-20` |
 | `ZovoInk.java` | decrypter | go.zovo.ink, zovo2.top |  | see MAP.md `unit-100-recheck-batch-20` |
+| `PixivNet.java` | hoster | pixiv.net | 1002 | see MAP.md `unit-121-w13-a-00` |
+| `Rule34Xxx.java` | decrypter | rule34.xxx | 1177 | see MAP.md `unit-121-w13-a-00` |
+| `F95zoneTo.java` | hoster | f95zone.to | 2135 | see MAP.md `unit-121-w13-a-00` |
+| `LiveStreamCom.java` | decrypter | livestream.com | 5389 | see MAP.md `unit-121-w13-a-00` |
+| `LiveStreamCom.java` | hoster | livestream.com | 5389 | see MAP.md `unit-121-w13-a-00` |
+| `VidyardCom.java` | hoster | vidyard.com | 7455 | see MAP.md `unit-121-w13-a-00` |
 
 ## Adult, deferred (0)
 

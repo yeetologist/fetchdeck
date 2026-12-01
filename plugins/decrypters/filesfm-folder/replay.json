@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://files.fm/u/fld12345?view=gallery&items_only=true&index=0&count=10000",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Sample Files.fm Folder | files.fm</title></head><body><script>var objFilesData = {\"0\":{\"hash\":\"abc123def\",\"display_name\":\"sample-pack.zip\",\"size\":\"5242880\"},\"1\":{\"hash\":\"ghi456jkl\",\"display_name\":\"readme.txt\",\"size\":\"1024\"}};</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://files.fm/u/missingfld",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]
