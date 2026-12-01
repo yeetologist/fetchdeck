@@ -1,0 +1,29 @@
+[
+  {
+    "method": "GET",
+    "url": "https://flyfiles.net/abcdefghij",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body><div id=\"file_det\" class=\"d\">\n  sample-file.zip - 12.5 MB<br></div><script>var timeWait = 0; grecaptcha.render('x', {'sitekey': 'sample-key'});</script><input class=\"ReCaptchaDownload\"></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://flyfiles.net/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "#downlink|https://s1.flyfiles.net/abc/sample-file.zip"
+  },
+  {
+    "method": "GET",
+    "url": "https://flyfiles.net/missing001",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body><div class=\"err\"> File not found!</div></body></html>"
+  }
+]

@@ -31,13 +31,14 @@ export interface XfsSiteOverride {
 /** Per-domain overrides for XFileSharingPro hosts that deviate from defaults. */
 export const XFS_SITE_OVERRIDES: Readonly<Record<string, XfsSiteOverride>> = {};
 
-/** 58 census-ok XFileSharingPro domains (with movedTo domains promoted and old hosts kept as aliases). */
+/** 59 census-ok XFileSharingPro domains (with movedTo domains promoted and old hosts kept as aliases). */
 export const XFS_SITES: readonly XfsSite[] = [
   { host: "1vid.xyz" },
   { host: "abstream.to" },
   { host: "anafast.org" },
   { host: "asfile.al" },
   { host: "bezsms.org" },
+  { host: "brupload.net" },
   { host: "btafile.com" },
   { host: "cdnplus.org" },
   {
@@ -341,7 +342,7 @@ function isOfflineMarkup(finalUrl: string, html: string): boolean {
   if (/\/404(?:\.html)?(?:[?#]|$)/i.test(finalUrl)) {
     return true;
   }
-  return /(?:file not found|file was removed|no such file|file has been deleted|file you were looking for could not be found|reason for deletion)/i.test(
+  return /(?:file not found|file was removed|no such file|file has been deleted|file you were looking for could not be found|arquivo n[ãa]o encontrado|reason for deletion)/i.test(
     html,
   );
 }

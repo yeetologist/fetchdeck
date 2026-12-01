@@ -8923,3 +8923,48 @@ async fn badjojo_crawl_source() {
         assert!(host.decrypt_links(url).await.is_err(), "{url}");
     }
 }
+
+#[tokio::test]
+async fn flyfiles_captcha_resolve_and_offline() {
+    let host = catalog_host(
+        &["flyfiles"],
+        &plugin_replay("hosters/flyfiles/replay.json"),
+    )
+    .await;
+    accept_captchas(&host);
+
+    let online = host
+        .check_online("https://flyfiles.net/abcdefghij")
+        .await
+        .expect("flyfiles check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-file.zip"));
+    assert_eq!(online.size_bytes, Some(13_107_200));
+
+    let resolved = host
+        .resolve_download("https://flyfiles.net/abcdefghij")
+        .await
+        .expect("flyfiles resolve");
+    assert_eq!(resolved.url, "https://s1.flyfiles.net/abc/sample-file.zip");
+
+    let offline = host
+        .check_online("https://flyfiles.net/missing001")
+        .await
+        .expect("flyfiles offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn xfilesharing_portuguese_offline() {
+    let host = catalog_host(
+        &["xfilesharing", "xfilesharing-folder"],
+        &plugin_replay("hosters/xfilesharing/replay.json"),
+    )
+    .await;
+
+    let offline = host
+        .check_online("https://brupload.net/missing00001")
+        .await
+        .expect("brupload offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}

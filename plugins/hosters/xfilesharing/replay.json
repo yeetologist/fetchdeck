@@ -64,5 +64,14 @@
       "content-type": "text/html; charset=utf-8"
     },
     "text": "<!doctype html><html><head><title>premium-file.zip</title></head><body><div class=\"err\">This file is only available for premium users. Upgrade your account to download.</div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://brupload.net/missing00001",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body><h3>Arquivo Não Encontrado</h3></body></html>"
   }
 ]
