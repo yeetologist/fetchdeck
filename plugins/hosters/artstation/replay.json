@@ -1,0 +1,16 @@
+[
+  {
+    "method": "HEAD",
+    "url": "https://cdna.artstation.com/p/assets/images/images/012/345/678/sample.jpg",
+    "status": 200,
+    "headers": { "content-type": "image/jpeg", "content-length": "482133" },
+    "text": ""
+  },
+  {
+    "method": "HEAD",
+    "url": "https://cdna.artstation.com/p/assets/images/images/012/345/678/missing.jpg",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": ""
+  }
+]

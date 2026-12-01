@@ -1,0 +1,23 @@
+[
+  {
+    "method": "GET",
+    "url": "https://rumble.com/sample-video.html",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><head><title>Sample</title></head><body><script>window.__data = {\"video\":\"abc123\",\"title\":\"Sample\"};</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://rumble.com/gone-video.html",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body>Not Found</body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://rumble.com/embedJS/u3/?request=video&ver=2&v=abc123&ext=%7B%22ad_count%22%3Anull%7D&ad_wt=0",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"title\":\"Sample &amp; Video\",\"pubDate\":\"2024-05-01T12:00:00+00:00\",\"author\":{\"name\":\"Rumble Channel\"},\"ua\":{\"mp4\":{\"360\":{\"url\":\"https://video.example.invalid/360.mp4\",\"meta\":{\"w\":640,\"h\":360,\"size\":1000000}},\"720\":{\"url\":\"https://video.example.invalid/720.mp4\",\"meta\":{\"w\":1280,\"h\":720,\"size\":4000000}}}}}"
+  }
+]
