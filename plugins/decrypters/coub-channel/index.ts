@@ -7,8 +7,9 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(?:www\\.)?coub\\.com/(?!(?:view|embed)/)[^/?#]+(?:[/?#].*)?$";
-const URL_RE = new RegExp(URL_PATTERN, "i");
+// No lookahead here: the Rust host compiles urlPatterns with `regex`; the view/embed exclusion lives in canHandle.
+const URL_PATTERN = "^https?://(?:www\\.)?coub\\.com/[^/?#]+(?:[/?#].*)?$";
+const URL_RE = /^https?:\/\/(?:www\.)?coub\.com\/(?!(?:view|embed)\/)[^/?#]+(?:[/?#].*)?$/i;
 const PER_PAGE = 100;
 // shortcut: at most 50 pages (5000 coubs) per channel; raise if a channel needs more.
 const MAX_PAGES = 50;

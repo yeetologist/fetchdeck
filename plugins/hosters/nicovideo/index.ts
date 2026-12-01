@@ -101,7 +101,9 @@ async function fetchWatch(ctx: HostContext, url: string, id: string): Promise<Wa
     throw new Error(`nicovideo returned HTTP ${resp.status}`);
   }
 
-  const html = resp.text.replace(/&quot;/g, '"');
+  // Keep the raw HTML: `data-api-data` is one `&quot;`-escaped attribute, so decoding it here
+  // would split the attribute at the first real quote and hide the title.
+  const html = resp.text;
   const errorCode = /"errorCode"\s*:\s*"([^"]*)"/.exec(html)?.[1];
   const reasonCode = /"reasonCode"\s*:\s*"([^"]*)"/.exec(html)?.[1];
   if (errorCode === "NOT_FOUND" || (errorCode === "FORBIDDEN" && reasonCode !== "DOMESTIC_VIDEO")) {

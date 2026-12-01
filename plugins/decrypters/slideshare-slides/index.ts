@@ -8,7 +8,7 @@ const OFFLINE_RE =
 const SLIDE_RE = /data-testid="vertical-slide-image"([^<]+)/g;
 
 /** Each slide lists its renditions as `NNNw, <url>` pairs; the widest one is the best. */
-function bestRendition(block: string): string | undefined {
+function bestRendition(block: string): { width: number; url: string } | undefined {
   let best: { width: number; url: string } | undefined;
   for (const match of block.matchAll(/(\d+)w,\s*(https?:\/\/[^\s"]+)/g)) {
     const width = Number.parseInt(match[1], 10);
@@ -17,18 +17,28 @@ function bestRendition(block: string): string | undefined {
     }
     best = { width, url: match[2] };
   }
-  return best?.url ?? /src="(http[^"]+)"/.exec(block)?.[1];
+  if (best) {
+    return best;
+  }
+  const fallback = /src="(http[^"]+)"/.exec(block)?.[1];
+  return fallback ? { width: 0, url: fallback } : undefined;
 }
 
+/** The page repeats the same slide at several renditions; keep one entry per slide, at its widest. */
 function slideImages(page: string): string[] {
-  const images: string[] = [];
+  const bySlide = new Map<string, { width: number; url: string }>();
   for (const match of page.matchAll(SLIDE_RE)) {
-    const url = bestRendition(match[1]);
-    if (url && !images.includes(url)) {
-      images.push(url);
+    const best = bestRendition(match[1]);
+    if (!best) {
+      continue;
+    }
+    const key = best.url.replace(/-\d+(\.[a-z0-9]+)$/i, "$1");
+    const seen = bySlide.get(key);
+    if (!seen || best.width > seen.width) {
+      bySlide.set(key, best);
     }
   }
-  return images;
+  return [...bySlide.values()].map((slide) => slide.url);
 }
 
 export default defineDecrypterPlugin({

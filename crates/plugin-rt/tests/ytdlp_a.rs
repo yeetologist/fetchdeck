@@ -28,7 +28,11 @@ async fn vimeo_prefers_progressive_and_falls_back_to_hls() {
         .resolve_download("https://vimeo.com/222222222")
         .await
         .expect("resolve progressive");
-    assert!(progressive.url.ends_with("720.mp4"), "{}", progressive.url);
+    assert!(
+        progressive.url.contains("/222222222/720.mp4?token="),
+        "{}",
+        progressive.url
+    );
 
     let gone = host
         .check_online("https://vimeo.com/333333333")
@@ -1155,7 +1159,7 @@ async fn br_de_podcast_lists_episodes_and_single_episode_audio() {
             "https://audio.example.invalid/pumuckl/hund.mp3"
         ]
     );
-    assert_eq!(overview.links[0].size_bytes, Some(1234567));
+    assert_eq!(overview.links[0].size_bytes, Some(1_234_567));
 
     let episode = host
         .decrypt_links("https://www.br.de/mediathek/podcast/pumuckl/pumuckl-und-die-katze/2019744")

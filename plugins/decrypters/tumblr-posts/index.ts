@@ -47,7 +47,7 @@ export function hdVideoUrl(url: string): string {
   if (/^https?:\/\/vt\.tumblr\.com\//i.test(url)) {
     return url;
   }
-  const id = /\/(tumblr_[^/]+)\/\d+$/.exec(url)?.[1];
+  const id = /\/(tumblr_[^/]+)\/\d+\.[a-z0-9]+$/i.exec(url)?.[1];
   return id ? `https://vt.tumblr.com/${id}.mp4` : url;
 }
 

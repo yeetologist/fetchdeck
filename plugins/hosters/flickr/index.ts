@@ -159,8 +159,13 @@ async function videoStreamUrl(ctx: HostContext, info: PhotoInfo): Promise<string
     photo_id: info.id,
     secret: info.secret,
   });
-  const stream = nested(entries, "streams", "stream");
-  const candidates = Array.isArray(stream) ? stream.filter(isObject) : stream ? [stream] : [];
+  // `streams.stream` is a list, so walk the object levels by hand (`nested` only returns objects).
+  const streams = isObject(entries.streams) ? entries.streams.stream : undefined;
+  const candidates = Array.isArray(streams)
+    ? streams.filter(isObject)
+    : isObject(streams)
+      ? [streams]
+      : [];
   for (const entry of candidates) {
     const type = String(entry.type ?? "").toLowerCase();
     const url = textField(entry, "_content");
