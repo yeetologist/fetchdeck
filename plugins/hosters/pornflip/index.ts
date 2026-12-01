@@ -1,5 +1,5 @@
-import { cookieHeader, decodeHtmlEntities } from "../../lib/common.ts";
-import { fetchPage, safeName } from "../../lib/tube.ts";
+import { cookieHeader } from "../../lib/common.ts";
+import { fetchPage, pickFlashvarMedia as pickMedia, safeName } from "../../lib/tube.ts";
 import {
   type AccountCredentials,
   accountError,
@@ -12,24 +12,6 @@ const URL_RE =
 const URL_PATTERN = URL_RE.source;
 const OFFLINE_RE =
   /Video not found<|>This video has been removed|class="play-error"|class="error-sorry"|class="remove-video"/;
-const QUALITIES = ["2160", "1080", "720", "480", "360"];
-
-/** Best progressive source the page still advertises, else the HLS master. */
-export function pickMedia(text: string): string | undefined {
-  const vars = /flashvars="(.*?)"/.exec(text)?.[1];
-  const src = vars ? decodeHtmlEntities(vars) : text;
-  for (const q of QUALITIES) {
-    const url =
-      new RegExp(
-        `video_vars(?:\\[video_urls\\])?\\[${q}p\\]= ?(https?://[^<>"]*?)(?:&(?!sec)|$)`,
-      ).exec(src)?.[1] ??
-      new RegExp(`${q}p="(https?://[^"]+)"`).exec(src)?.[1] ??
-      new RegExp(`data-src${q}="(https?[^"]+)"`).exec(src)?.[1];
-    if (url) return decodeHtmlEntities(url);
-  }
-  const hls = /source src="(https:\/\/[^"]+)" type="application\/x-mpegURL"/.exec(text)?.[1];
-  return hls ? decodeHtmlEntities(hls) : undefined;
-}
 
 async function fetchVideo(ctx: HostContext, url: string, account?: AccountCredentials) {
   const [, site = "", v, id, slug] = URL_RE.exec(url) ?? [];

@@ -1,6 +1,5 @@
-import { fetchPage, safeName } from "../../lib/tube.ts";
+import { fetchPage, pickFlashvarMedia as pickMedia, safeName } from "../../lib/tube.ts";
 import { defineHosterPlugin, type HostContext } from "../../sdk/index.ts";
-import { pickMedia } from "../pornflip/index.ts";
 
 // Same player as playvids/pornflip: data-src<q> attributes, else an HLS master <source>.
 const URL_RE =

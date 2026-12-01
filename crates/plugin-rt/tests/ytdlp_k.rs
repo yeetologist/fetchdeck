@@ -1876,12 +1876,12 @@ async fn w14_k10_can_handle_all() {
         let found = host.find(url, *kind).await.expect(url);
         match kind {
             PluginKind::Hoster => {
-                assert!(matches!(&found.kind, PluginKind::Hoster), "{url}")
+                assert!(matches!(&found.kind, PluginKind::Hoster), "{url}");
             }
             PluginKind::Decrypter => {
-                assert!(matches!(&found.kind, PluginKind::Decrypter), "{url}")
+                assert!(matches!(&found.kind, PluginKind::Decrypter), "{url}");
             }
-            _ => {}
+            PluginKind::Multihost => {}
         }
     }
 }

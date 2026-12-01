@@ -13,7 +13,9 @@ export default defineDecrypterPlugin({
     name: "ThisVid albums",
     version: "0.1.0",
     kind: "decrypter",
-    urlPatterns: [URL_RE.source],
+    urlPatterns: [
+      "^https?://(?:www\\.)?thisvid\\.com(?:/albums/[a-z0-9-]+/|/playlist/\\d+/videos?/[^/?#]+/?)",
+    ],
   },
   canHandle: (url) => URL_RE.test(url),
   async decryptLinks(ctx, url) {
