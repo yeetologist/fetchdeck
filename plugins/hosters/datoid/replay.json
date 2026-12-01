@@ -1,0 +1,52 @@
+[
+  {
+    "method": "GET",
+    "url": "https://api.datoid.cz/v1/get-file-details?url=http%3A%2F%2Fdatoid.cz%2FAbC123x%2Fsample-file-zip",
+    "status": 200,
+    "finalUrl": "https://api.datoid.cz/v1/get-file-details?url=http%3A%2F%2Fdatoid.cz%2FAbC123x%2Fsample-file-zip",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\":true,\"files\":[{\"filename\":\"sample-file.zip\",\"filesize_bytes\":1572864}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.datoid.cz/v1/get-file-details?url=http%3A%2F%2Fdatoid.cz%2FGone99",
+    "status": 200,
+    "finalUrl": "https://api.datoid.cz/v1/get-file-details?url=http%3A%2F%2Fdatoid.cz%2FGone99",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":\"File not found\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://datoid.cz/AbC123x",
+    "status": 200,
+    "finalUrl": "https://datoid.cz/AbC123x/sample-file-zip",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>sample-file.zip ke stažení | Datoid.cz</title></head><body><table><tr><th>Název souboru:</th><td>sample-file.zip</td></tr><tr><th>Velikost:</th><td>1.5 MB</td></tr></table><a class=\"btn btn-large btn-download detail-download\" href=\"/f/AbC123x/sample-file-zip\">Stáhnout</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://datoid.cz/f/AbC123x/sample-file-zip?request=1",
+    "status": 200,
+    "finalUrl": "https://datoid.cz/f/AbC123x/sample-file-zip?request=1",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"redirect\":\"/detail/popup-download?code=AbC123x\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://datoid.cz/detail/popup-download?code=AbC123x",
+    "status": 200,
+    "finalUrl": "https://datoid.cz/detail/popup-download?code=AbC123x",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"download_link\":\"https://files.example.invalid/download/AbC123x/sample-file.zip?token=abc\"}"
+  }
+]

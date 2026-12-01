@@ -9320,3 +9320,105 @@ async fn filespayouts_xfs_offline() {
         .expect("filespayouts offline");
     assert_eq!(offline.state, OnlineState::Offline);
 }
+
+#[tokio::test]
+async fn anyhentai_resolve_and_offline() {
+    let host = catalog_host(
+        &["anyhentai"],
+        &plugin_replay("hosters/anyhentai/replay.json"),
+    )
+    .await;
+
+    let url = "https://cdn1.anyhentai.com/sample-episode-01.mp4";
+    let vid = host.resolve_download(url).await.expect("anyhentai resolve");
+    assert_eq!(vid.url, url);
+    assert_eq!(vid.filename.as_deref(), Some("sample-episode-01.mp4"));
+
+    let offline = host
+        .check_online("https://cdn1.anyhentai.com/gone-episode.mp4")
+        .await
+        .expect("anyhentai offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn ffetish_decrypt_and_offline() {
+    let host = catalog_host(
+        &["ffetish"],
+        &plugin_replay("decrypters/ffetish/replay.json"),
+    )
+    .await;
+
+    let decrypted = host
+        .decrypt_links("https://www3.ffetish.photos/78361-sample-feet-set-1.html")
+        .await
+        .expect("ffetish decrypt");
+    assert_eq!(
+        decrypted.package_name.as_deref(),
+        Some("Sample Feet - Set 1 'A'")
+    );
+    assert_eq!(decrypted.links.len(), 2);
+    assert_eq!(
+        decrypted.links[1].url,
+        "https://www3.ffetish.photos/uploads/posts/2022-12/sample-image-2.jpg"
+    );
+
+    let err = host
+        .decrypt_links("https://ffetish.video/1-gone-post.html")
+        .await
+        .expect_err("missing ffetish post");
+    assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
+}
+
+#[tokio::test]
+async fn xporn_decrypt_and_offline() {
+    let host = catalog_host(&["xporn"], &plugin_replay("decrypters/xporn/replay.json")).await;
+
+    let decrypted = host
+        .decrypt_links("https://xporn.to/video/sample-scene-6/")
+        .await
+        .expect("xporn decrypt");
+    assert_eq!(
+        decrypted.package_name.as_deref(),
+        Some("Sample Scene \u{2013} 6")
+    );
+    assert_eq!(decrypted.links.len(), 1);
+    assert_eq!(
+        decrypted.links[0].url,
+        "https://xporn.xtremestream.co/player/index.php?data=0123456789abcdef0123456789abcdef"
+    );
+
+    let err = host
+        .decrypt_links("https://xporn.to/video/gone-video/")
+        .await
+        .expect_err("missing xporn video");
+    assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
+}
+
+#[tokio::test]
+async fn datoid_online_resolve_and_offline() {
+    let host = catalog_host(&["datoid"], &plugin_replay("hosters/datoid/replay.json")).await;
+
+    let online = host
+        .check_online("https://datoid.cz/AbC123x/sample-file-zip")
+        .await
+        .expect("datoid online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-file.zip"));
+    assert_eq!(online.size_bytes, Some(1_572_864));
+
+    let resolved = host
+        .resolve_download("https://datoid.sk/AbC123x/sample-file-zip")
+        .await
+        .expect("datoid resolve");
+    assert_eq!(
+        resolved.url,
+        "https://files.example.invalid/download/AbC123x/sample-file.zip?token=abc"
+    );
+
+    let offline = host
+        .check_online("https://datoid.cz/Gone99")
+        .await
+        .expect("datoid offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}

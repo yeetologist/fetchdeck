@@ -1,0 +1,22 @@
+[
+  {
+    "method": "GET",
+    "url": "https://xporn.to/video/sample-scene-6/",
+    "status": 200,
+    "finalUrl": "https://xporn.to/video/sample-scene-6/",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><h1 class=\"single-video__title entry-title\">Sample Scene &#8211; 6</h1><div class=\"player\"><iframe src=\"https://xporn.xtremestream.co/player/index.php?data=0123456789abcdef0123456789abcdef\" width=\"100%\" height=\"360\" frameborder=\"0\" scrolling=\"no\" allowfullscreen></iframe></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://xporn.to/video/gone-video/",
+    "status": 404,
+    "finalUrl": "https://xporn.to/video/gone-video/",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>Not found</body></html>"
+  }
+]

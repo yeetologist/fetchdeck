@@ -1,0 +1,23 @@
+[
+  {
+    "method": "HEAD",
+    "url": "https://cdn1.anyhentai.com/sample-episode-01.mp4",
+    "status": 200,
+    "finalUrl": "https://cdn1.anyhentai.com/sample-episode-01.mp4",
+    "headers": {
+      "content-type": "video/mp4",
+      "content-length": "1048576"
+    },
+    "text": ""
+  },
+  {
+    "method": "HEAD",
+    "url": "https://cdn1.anyhentai.com/gone-episode.mp4",
+    "status": 404,
+    "finalUrl": "https://cdn1.anyhentai.com/gone-episode.mp4",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": ""
+  }
+]

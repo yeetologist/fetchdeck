@@ -1,0 +1,22 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www3.ffetish.photos/78361-sample-feet-set-1.html",
+    "status": 200,
+    "finalUrl": "https://www3.ffetish.photos/78361-sample-feet-set-1.html",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><meta property=\"og:title\" content=\"Sample Feet - Set 1 &#039;A&#039;\"></head><body><div class=\"fstory\"><img class=\"lazy\" data-src=\"/uploads/posts/2022-12/sample-image-1.jpg\"><img class=\"lazy\" data-src=\"/uploads/posts/2022-12/sample-image-2.jpg\"></div><script src=\"/engine/modules/antibot/antibot.php\"></script><div class=\"ui-form\"><form id=\"getlink\"></form></div><div class=\"related\"><img data-src=\"/uploads/posts/2017-12/other-image-1.jpg\"></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://ffetish.video/1-gone-post.html",
+    "status": 404,
+    "finalUrl": "https://ffetish.video/1-gone-post.html",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>Not found</body></html>"
+  }
+]
