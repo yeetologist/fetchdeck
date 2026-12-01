@@ -24,8 +24,8 @@ use gpui_kit::component::theme::ActiveTheme;
 use gpui_kit::component::{Disableable, Icon, IconName, Sizable, WindowExt, h_flex, v_flex};
 use gpui_kit::{
     AppContext, ClipboardItem, Context, Entity, ExternalPaths, Image, ImageFormat,
-    InteractiveElement, IntoElement, ParentElement, PathPromptOptions, Render, Styled,
-    Subscription, Window, div, img, px,
+    InteractiveElement, IntoElement, ParentElement, PathPromptOptions, Render,
+    StatefulInteractiveElement, Styled, Subscription, Window, div, img, px,
 };
 use tokio::runtime::Handle;
 use tokio::sync::broadcast::error::RecvError;
@@ -2103,16 +2103,22 @@ impl Shell {
         if self.form.show_api_settings() {
             view = view.child(self.api_settings_section(cx));
         }
-        view.child(Label::new(
-            "Max chunks, hoster rules and the existing-file rule apply to downloads started after \
-             saving; the folder also moves LinkGrabber packages still on the default folder.",
-        ))
-        .child(
-            Button::new("save-settings")
-                .primary()
-                .label("Save")
-                .on_click(cx.listener(|this, _, window, cx| this.save_settings(window, cx))),
-        )
+        let view = view
+            .child(Label::new(
+                "Max chunks, hoster rules and the existing-file rule apply to downloads started \
+                 after saving; the folder also moves LinkGrabber packages still on the default folder.",
+            ))
+            .child(
+                Button::new("save-settings")
+                    .primary()
+                    .label("Save")
+                    .on_click(cx.listener(|this, _, window, cx| this.save_settings(window, cx))),
+            );
+        div()
+            .id("settings-scroll")
+            .size_full()
+            .overflow_y_scroll()
+            .child(view)
     }
 
     fn status_bar(&self, cx: &mut Context<Self>) -> impl IntoElement {
