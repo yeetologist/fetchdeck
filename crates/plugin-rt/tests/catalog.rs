@@ -9020,3 +9020,58 @@ async fn hoodamateurs_resolve_and_offline() {
         .expect("hoodamateurs offline");
     assert_eq!(offline.state, OnlineState::Offline);
 }
+
+#[tokio::test]
+async fn camwhores_resolve_embed_and_offline() {
+    let host = catalog_host(
+        &["camwhores"],
+        &plugin_replay("hosters/camwhores/replay.json"),
+    )
+    .await;
+
+    let vid = host
+        .resolve_download("https://www.camwhores.tv/videos/17542451/sample-clip/")
+        .await
+        .expect("camwhores resolve");
+    assert_eq!(
+        vid.url,
+        "https://www.camwhores.tv/get_file/125/0000/17542000/17542451/17542451.mp4/?v-acctoken=abc&embed=true"
+    );
+    assert_eq!(vid.filename.as_deref(), Some("Sample & Clip.mp4"));
+
+    let embed = host
+        .resolve_download("https://www.camwhores.lol/embed/17502350")
+        .await
+        .expect("camwhores embed resolve");
+    assert_eq!(embed.filename.as_deref(), Some("Other Clip.mp4"));
+
+    let offline = host
+        .check_online("https://camwhores.tv/videos/1/gone/")
+        .await
+        .expect("camwhores offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn caminspector_crawl_embed_and_offline() {
+    let host = catalog_host(
+        &["caminspector"],
+        &plugin_replay("decrypters/caminspector/replay.json"),
+    )
+    .await;
+    let res = host
+        .decrypt_links("https://www.camvideos.org/videos/1395604/sample-clip/")
+        .await
+        .expect("camvideos crawl");
+    assert_eq!(
+        res.package_name.as_deref(),
+        Some("Sample Clip Webcam Video")
+    );
+    assert_eq!(res.links.len(), 1);
+    assert_eq!(res.links[0].url, "https://www.camwhores.lol/embed/17502350");
+    assert!(
+        host.decrypt_links("https://www.caminspector.net/videos/1/gone/")
+            .await
+            .is_err()
+    );
+}

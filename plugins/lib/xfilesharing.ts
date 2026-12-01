@@ -31,7 +31,7 @@ export interface XfsSiteOverride {
 /** Per-domain overrides for XFileSharingPro hosts that deviate from defaults. */
 export const XFS_SITE_OVERRIDES: Readonly<Record<string, XfsSiteOverride>> = {};
 
-/** 59 census-ok XFileSharingPro domains (with movedTo domains promoted and old hosts kept as aliases). */
+/** 60 census-ok XFileSharingPro domains (with movedTo domains promoted and old hosts kept as aliases). */
 export const XFS_SITES: readonly XfsSite[] = [
   { host: "1vid.xyz" },
   { host: "abstream.to" },
@@ -41,6 +41,7 @@ export const XFS_SITES: readonly XfsSite[] = [
   { host: "brupload.net" },
   { host: "btafile.com" },
   { host: "cdnplus.org" },
+  { host: "clicknplay.to" },
   {
     host: "clicknupload.click",
     aliases: [

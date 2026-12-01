@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.camvideos.org/videos/1395604/sample-clip/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Sample Clip Webcam Video</title></head><body><iframe width=\"720\" height=\"1280\" src=\"https://www.camwhores.lol/embed/17502350\" frameborder=\"0\"></iframe></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.caminspector.net/videos/1/gone/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>404 Not Found</title></head></html>"
+  }
+]

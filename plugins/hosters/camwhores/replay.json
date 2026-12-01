@@ -1,0 +1,29 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.camwhores.tv/videos/17542451/sample-clip/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><script>var flashvars = {video_id: '17542451', video_title: 'Sample &amp; Clip', license_code: '$000000000000000', video_url: 'https://www.camwhores.tv/get_file/125/0000/17542000/17542451/17542451.mp4/?v-acctoken=abc&amp;embed=true', video_url_fhd: '1'};</script></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.camwhores.lol/videos/17502350/x/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><script>var flashvars = {video_id: '17502350', video_title: 'Other Clip', video_url: 'https://www.camwhores.lol/get_file/125/1111/17502000/17502350/17502350.mp4/?v-acctoken=def'};</script></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.camwhores.tv/videos/1/gone/",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html>404</html>"
+  }
+]
