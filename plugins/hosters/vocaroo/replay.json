@@ -1,0 +1,16 @@
+[
+  {
+    "method": "HEAD",
+    "url": "https://media1.vocaroo.com/mp3/abc123",
+    "status": 200,
+    "headers": { "content-type": "audio/mpeg", "content-length": "12345" },
+    "text": ""
+  },
+  {
+    "method": "HEAD",
+    "url": "https://media1.vocaroo.com/mp3/gone999",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": ""
+  }
+]

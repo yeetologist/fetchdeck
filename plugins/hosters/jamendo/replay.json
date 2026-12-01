@@ -1,0 +1,16 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.jamendo.com/api/tracks?id[]=1234567",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "[{\"id\":1234567,\"name\":\"Sample Song\",\"isDownloadable\":1,\"status\":{},\"download\":{\"mp3\":\"https://cdn.example.invalid/jamendo/1234567.mp3\"}}]"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.jamendo.com/api/tracks?id[]=7654321",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "[]"
+  }
+]

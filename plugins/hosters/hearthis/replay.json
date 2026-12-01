@@ -1,0 +1,23 @@
+[
+  {
+    "method": "GET",
+    "url": "https://hearthis.at/sampleartist/sample-track/",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<!DOCTYPE html><html><head><title>Sample Track | hearthis.at</title><meta property=\"og:audio\" content=\"https://cdn.example.invalid/hearthis/stream.mp3\"></head><body><a href=\"https://cdn.example.invalid/hearthis/official.mp3\" class=\"btn\" data-player-action=\"download\" aria-label=\"Download (18 MB)\">Download</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://hearthis.at/sampleartist/locked-track/",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<!DOCTYPE html><html><head><title>Locked Track | hearthis.at</title><meta property=\"og:audio\" content=\"https://cdn.example.invalid/hearthis/locked-stream.mp3\"></head><body><a href=\"https://cdn.example.invalid/hearthis/locked-official.mp3\" data-lock=\"login\" data-player-action=\"download\" aria-label=\"Follow to Download (162 MB)\">Download</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://hearthis.at/sampleartist/vanished/",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "<!DOCTYPE html><html><body>Not found</body></html>"
+  }
+]

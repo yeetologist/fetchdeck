@@ -1738,3 +1738,338 @@ async fn coub_channel_skips_recoubs() {
         "{gone:?}"
     );
 }
+
+#[tokio::test]
+async fn vimeopro_decrypts_portfolios_and_single_videos() {
+    let host = catalog_host(
+        &["vimeopro-list"],
+        &plugin_replay("decrypters/vimeopro-list/replay.json"),
+    )
+    .await;
+
+    let portfolio = host
+        .decrypt_links("https://vimeopro.com/acme/demo")
+        .await
+        .expect("decrypt portfolio");
+    let urls: Vec<&str> = portfolio.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://player.vimeo.com/video/11111111?portfolio_id=999",
+            "https://player.vimeo.com/video/22222222?portfolio_id=999",
+        ]
+    );
+
+    let single = host
+        .decrypt_links("https://vimeopro.com/acme/demo/video/69901718")
+        .await
+        .expect("decrypt single video");
+    assert_eq!(
+        single.links[0].url,
+        "https://player.vimeo.com/video/69901718?h=abc&portfolio_id=999"
+    );
+
+    let gone = host.decrypt_links("https://vimeopro.com/acme/gone").await;
+    assert!(
+        matches!(gone, Err(PluginError::Execution(ref m)) if m.contains("not found")),
+        "{gone:?}"
+    );
+}
+
+#[tokio::test]
+async fn cracked_hoster_resolves_the_direct_mp4() {
+    let host = catalog_host(&["cracked"], &plugin_replay("hosters/cracked/replay.json")).await;
+
+    let online = host
+        .check_online("https://www.cracked.com/video_23456_own-host.html")
+        .await
+        .expect("check online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("Sample Clip.mp4"));
+
+    let resolved = host
+        .resolve_download("https://www.cracked.com/video_23456_own-host.html")
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, "https://cdn.example.invalid/cracked/clip.mp4");
+    assert_eq!(resolved.filename.as_deref(), Some("Sample Clip.mp4"));
+
+    let gone = host
+        .check_online("https://www.cracked.com/video_99999_gone.html")
+        .await
+        .expect("check offline");
+    assert_eq!(gone.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn cracked_decrypter_handles_youtube_and_own_host_videos() {
+    let host = catalog_host(
+        &["cracked-video"],
+        &plugin_replay("decrypters/cracked-video/replay.json"),
+    )
+    .await;
+
+    let youtube = host
+        .decrypt_links("https://www.cracked.com/video_12345_funny-clip.html")
+        .await
+        .expect("decrypt youtube");
+    assert_eq!(
+        youtube.links[0].url,
+        "http://www.youtube.com/embed/abc123XYZ"
+    );
+
+    let own = host
+        .decrypt_links("https://www.cracked.com/video_23456_own-host.html")
+        .await
+        .expect("decrypt own host");
+    assert_eq!(
+        own.links[0].url,
+        "https://www.cracked.com/video_23456_own-host.html"
+    );
+
+    let gone = host
+        .decrypt_links("https://www.cracked.com/video_99999_gone.html")
+        .await;
+    assert!(
+        matches!(gone, Err(PluginError::Execution(ref m)) if m.contains("not found")),
+        "{gone:?}"
+    );
+}
+
+#[tokio::test]
+async fn jamendo_resolves_the_mp3_download() {
+    let host = catalog_host(&["jamendo"], &plugin_replay("hosters/jamendo/replay.json")).await;
+
+    let online = host
+        .check_online("https://www.jamendo.com/track/1234567")
+        .await
+        .expect("check online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("Sample Song.mp3"));
+
+    let resolved = host
+        .resolve_download("https://www.jamendo.com/track/1234567")
+        .await
+        .expect("resolve");
+    assert_eq!(
+        resolved.url,
+        "https://cdn.example.invalid/jamendo/1234567.mp3"
+    );
+
+    let gone = host
+        .check_online("https://www.jamendo.com/track/7654321")
+        .await
+        .expect("check offline");
+    assert_eq!(gone.state, OnlineState::Offline);
+    let gone = host
+        .resolve_download("https://www.jamendo.com/track/7654321")
+        .await;
+    assert!(
+        matches!(gone, Err(PluginError::Execution(ref m)) if m.contains("not found")),
+        "{gone:?}"
+    );
+}
+
+#[tokio::test]
+async fn hearthis_prefers_the_official_download_over_the_stream() {
+    let host = catalog_host(
+        &["hearthis"],
+        &plugin_replay("hosters/hearthis/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://hearthis.at/sampleartist/sample-track/")
+        .await
+        .expect("check online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("Sample Track.mp3"));
+    assert_eq!(online.size_bytes, Some(18_874_368));
+
+    let resolved = host
+        .resolve_download("https://hearthis.at/sampleartist/sample-track/")
+        .await
+        .expect("resolve");
+    assert_eq!(
+        resolved.url,
+        "https://cdn.example.invalid/hearthis/official.mp3"
+    );
+
+    let locked = host
+        .resolve_download("https://hearthis.at/sampleartist/locked-track/")
+        .await
+        .expect("resolve locked");
+    assert_eq!(
+        locked.url,
+        "https://cdn.example.invalid/hearthis/locked-stream.mp3"
+    );
+
+    let gone = host
+        .check_online("https://hearthis.at/sampleartist/vanished/")
+        .await
+        .expect("check offline");
+    assert_eq!(gone.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn vocaroo_resolves_the_media_mp3() {
+    let host = catalog_host(&["vocaroo"], &plugin_replay("hosters/vocaroo/replay.json")).await;
+
+    let online = host
+        .check_online("https://vocaroo.com/abc123")
+        .await
+        .expect("check online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("abc123.mp3"));
+    assert_eq!(online.size_bytes, Some(12_345));
+
+    let resolved = host
+        .resolve_download("https://vocaroo.com/abc123")
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, "https://media1.vocaroo.com/mp3/abc123");
+
+    let gone = host
+        .check_online("https://vocaroo.com/gone999")
+        .await
+        .expect("check offline");
+    assert_eq!(gone.state, OnlineState::Offline);
+    let gone = host.resolve_download("https://vocaroo.com/gone999").await;
+    assert!(
+        matches!(gone, Err(PluginError::Execution(ref m)) if m.contains("not found")),
+        "{gone:?}"
+    );
+}
+
+#[tokio::test]
+async fn mixlr_decrypts_saved_broadcasts_and_showreels() {
+    let host = catalog_host(&["mixlr"], &plugin_replay("decrypters/mixlr/replay.json")).await;
+
+    let saved = host
+        .decrypt_links("https://mixlr.com/sampleartist/sample-show")
+        .await
+        .expect("decrypt broadcast");
+    assert_eq!(saved.package_name.as_deref(), Some("Sample Show"));
+    assert_eq!(saved.links.len(), 1);
+    assert_eq!(
+        saved.links[0].url,
+        "https://cdn.example.invalid/mixlr/show.mp3"
+    );
+    assert_eq!(
+        saved.links[0].filename.as_deref(),
+        Some("sampleartist - 2024-05-01 Sample Show 2.mp3")
+    );
+
+    let showreel = host
+        .decrypt_links("https://mixlr.com/sampleartist/showreel")
+        .await
+        .expect("decrypt showreel");
+    assert_eq!(showreel.package_name.as_deref(), Some("Archived Shows"));
+    assert_eq!(showreel.links.len(), 2);
+    assert_eq!(
+        showreel.links[0].filename.as_deref(),
+        Some("sampleartist - 2024-04-01 First Show.mp3")
+    );
+    assert_eq!(
+        showreel.links[1].filename.as_deref(),
+        Some("sampleartist - 2024-04-02 Second Show.mp3")
+    );
+
+    let gone = host
+        .decrypt_links("https://mixlr.com/sampleartist/missing-show")
+        .await;
+    assert!(
+        matches!(gone, Err(PluginError::Execution(ref m)) if m.contains("not found")),
+        "{gone:?}"
+    );
+}
+
+#[tokio::test]
+async fn yapfiles_resolves_the_hq_file() {
+    let host = catalog_host(
+        &["yapfiles"],
+        &plugin_replay("hosters/yapfiles/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://www.yapfiles.ru/show/1234/abcdef0123456789abcdef0123456789.mp4.html")
+        .await
+        .expect("check online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("Sample Clip.mp4"));
+    assert_eq!(online.size_bytes, Some(13_107_200));
+
+    let resolved = host
+        .resolve_download(
+            "https://www.yapfiles.ru/show/1234/abcdef0123456789abcdef0123456789.mp4.html",
+        )
+        .await
+        .expect("resolve");
+    assert_eq!(
+        resolved.url,
+        "https://www.yapfiles.ru/files/1234/abcdef0123456789abcdef0123456789.mp4?hq=1&token=abcd1234"
+    );
+
+    let gone = host
+        .check_online("https://www.yapfiles.ru/show/9999/ffffffffffffffffffffffffffffffff.mp4.html")
+        .await
+        .expect("check offline");
+    assert_eq!(gone.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn eltrece_returns_the_hls_master() {
+    let host = catalog_host(&["eltrece"], &plugin_replay("hosters/eltrece/replay.json")).await;
+
+    let online = host
+        .check_online("https://www.eltrecetv.com.ar/videos/sample-show-12345")
+        .await
+        .expect("check online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(
+        online.filename.as_deref(),
+        Some("Sample Show - Episode One.mp4")
+    );
+
+    let resolved = host
+        .resolve_download("https://www.eltrecetv.com.ar/videos/sample-show-12345")
+        .await
+        .expect("resolve");
+    assert_eq!(
+        resolved.url,
+        "https://cdn.example.invalid/eltrece/master.m3u8"
+    );
+    assert!(!resolved.hls);
+
+    let gone = host
+        .check_online("https://www.eltrecetv.com.ar/videos/gone-99999")
+        .await
+        .expect("check offline");
+    assert_eq!(gone.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn bibeltv_picks_the_best_mp4_edition() {
+    let host = catalog_host(&["bibeltv"], &plugin_replay("hosters/bibeltv/replay.json")).await;
+
+    let online = host
+        .check_online("https://www.bibeltv.de/mediathek/videos/sample-video-12345")
+        .await
+        .expect("check online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("Sample Bibel Video.mp4"));
+
+    let resolved = host
+        .resolve_download("https://www.bibeltv.de/mediathek/videos/sample-video-12345")
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, "https://cdn.example.invalid/bibeltv/hd.mp4");
+    assert!(!resolved.hls);
+
+    let gone = host
+        .check_online("https://www.bibeltv.de/mediathek/videos/missing-video-99999")
+        .await
+        .expect("check offline");
+    assert_eq!(gone.state, OnlineState::Offline);
+}

@@ -1,0 +1,30 @@
+[
+  {
+    "method": "GET",
+    "url": "https://vimeopro.com/acme/demo",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<!DOCTYPE html><html><head><title>Demo Portfolio</title></head><body><iframe src=\"//player.vimeo.com/video/11111111?h=abc\"></iframe><script>portfolio_id = 999;</script><a href=\"/acme/demo/video/11111111\">One</a><a href=\"/acme/demo/video/22222222\">Two</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://vimeopro.com/acme/demo/page/2",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<!DOCTYPE html><html><body><p>No more videos.</p></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://vimeopro.com/acme/demo/video/69901718",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<!DOCTYPE html><html><head><title>Single Video</title></head><body><script>portfolio_id = 999;</script><iframe src=\"//player.vimeo.com/video/69901718?h=abc\"></iframe></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://vimeopro.com/acme/gone",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "<!DOCTYPE html><html><body>Not found</body></html>"
+  }
+]
