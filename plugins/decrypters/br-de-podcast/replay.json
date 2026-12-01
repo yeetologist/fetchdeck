@@ -1,0 +1,29 @@
+[
+  {
+    "status": 200,
+    "method": "GET",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "url": "https://www.br.de/mediathek/podcast/api/podcasts/830/episodes?items_per_page=24&page=1",
+    "text": "{\"result\":{\"episodes\":[{\"shownotes\":\"Shownotes\",\"slug\":\"pumuckl-und-die-katze\",\"id\":2019744,\"enclosure\":{\"filename\":\"Pumuckl und die Katze.mp3\",\"url\":\"https://audio.example.invalid/pumuckl/katze.mp3\",\"length\":1234567},\"podcast\":{\"title\":\"Pumuckl\",\"summary\":\"Ein Podcast\",\"slug\":\"pumuckl\"}},{\"shownotes\":\"\",\"slug\":\"pumuckl-und-der-hund\",\"id\":2019745,\"enclosure\":{\"filename\":\"Pumuckl und der Hund.mp3\",\"url\":\"https://audio.example.invalid/pumuckl/hund.mp3\",\"length\":7654321},\"podcast\":{\"title\":\"Pumuckl\",\"summary\":\"Ein Podcast\",\"slug\":\"pumuckl\"}}],\"meta\":{\"episodes\":{\"pages\":1,\"items_per_page\":24}}}}"
+  },
+  {
+    "status": 200,
+    "method": "GET",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "url": "https://www.br.de/mediathek/podcast/pumuckl/pumuckl-und-die-katze/2019744",
+    "text": "<html><head><meta property=\"og:audio\" content=\"https://audio.example.invalid/pumuckl/katze.mp3\"><title>Pumuckl und die Katze</title></head><body><h1>Pumuckl und die Katze</h1></body></html>"
+  },
+  {
+    "status": 404,
+    "method": "GET",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "url": "https://www.br.de/mediathek/podcast/pumuckl/pumuckl-gone/2019999",
+    "text": "<html><body>not found</body></html>"
+  }
+]

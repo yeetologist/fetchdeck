@@ -895,3 +895,352 @@ async fn twitch_resolves_vods_and_clips() {
         "{missing_clip:?}"
     );
 }
+
+#[tokio::test]
+async fn ntv_prefers_progressive_and_reports_drm_as_offline() {
+    let host = catalog_host(&["ntv"], &plugin_replay("hosters/ntv/replay.json")).await;
+
+    let online = host
+        .check_online(
+            "https://www.n-tv.de/mediathek/videos/politik/Sample-clip-article23584866.html",
+        )
+        .await
+        .expect("check online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(
+        online.filename.as_deref(),
+        Some("2025-10-31__n-tv_Sample clip.mp4")
+    );
+
+    let progressive = host
+        .resolve_download(
+            "https://www.n-tv.de/mediathek/videos/politik/Sample-clip-article23584866.html",
+        )
+        .await
+        .expect("resolve progressive");
+    assert_eq!(
+        progressive.url,
+        "https://video.example.invalid/ContentPoolSample_1506251137.mp4"
+    );
+    assert!(!progressive.hls);
+
+    let hls = host
+        .resolve_download(
+            "https://www.n-tv.de/mediathek/magazine/politik/Hls-clip-article23584867.html",
+        )
+        .await
+        .expect("resolve hls");
+    assert_eq!(
+        hls.url,
+        "http://video.n-tv.de/apple/ContentPoolHls_1506251137.m3u8"
+    );
+    assert_eq!(
+        hls.filename.as_deref(),
+        Some("2025-10-31__n-tv_HLS clip.mp4")
+    );
+
+    let drm = host
+        .check_online(
+            "https://www.n-tv.de/mediathek/sendungen/RTLplus/Drm-clip-article20787496.html",
+        )
+        .await
+        .expect("check drm");
+    assert_eq!(drm.state, OnlineState::Offline);
+
+    let gone = host
+        .check_online("https://www.n-tv.de/mediathek/videos/politik/Gone-article1.html")
+        .await
+        .expect("check offline");
+    assert_eq!(gone.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn redditmedia_embed_returns_the_embedded_media() {
+    let host = catalog_host(
+        &["redditmedia-embed"],
+        &plugin_replay("decrypters/redditmedia-embed/replay.json"),
+    )
+    .await;
+
+    let iframe = host
+        .decrypt_links("https://www.redditmedia.com/mediaembed/iframe1")
+        .await
+        .expect("decrypt iframe");
+    let urls: Vec<&str> = iframe.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(urls, ["https://player.example.invalid/embed/abc123"]);
+
+    let video = host
+        .decrypt_links("https://www.redditmedia.com/mediaembed/video1")
+        .await
+        .expect("decrypt video");
+    let urls: Vec<&str> = video.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(urls, ["https://media.example.invalid/clip/preview.mp4"]);
+
+    let gone = host
+        .decrypt_links("https://www.redditmedia.com/mediaembed/gone1")
+        .await;
+    assert!(
+        matches!(gone, Err(PluginError::Execution(ref m)) if m.contains("not found")),
+        "{gone:?}"
+    );
+}
+
+#[tokio::test]
+async fn suno_resolves_the_audio_file() {
+    let host = catalog_host(&["suno"], &plugin_replay("hosters/suno/replay.json")).await;
+
+    let online = host
+        .check_online("https://suno.com/song/11111111-2222-4333-8444-555555555555")
+        .await
+        .expect("check online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("Sample Song.mp3"));
+
+    let resolved = host
+        .resolve_download("https://suno.com/song/11111111-2222-4333-8444-555555555555")
+        .await
+        .expect("resolve song");
+    assert_eq!(
+        resolved.url,
+        "https://cdn1.example.invalid/audio/sample-song.mp3"
+    );
+
+    let fallback = host
+        .resolve_download("https://suno.com/song/aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee")
+        .await
+        .expect("resolve fallback");
+    assert_eq!(
+        fallback.url,
+        "https://cdn1.suno.ai/aaaaaaaabbbb4ccc8dddeeeeeeeeeeee.mp3"
+    );
+
+    let gone = host
+        .check_online("https://suno.com/song/99999999-8888-4777-8666-555555555555")
+        .await
+        .expect("check offline");
+    assert_eq!(gone.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn nicovideo_resolves_the_domand_stream() {
+    let host = catalog_host(
+        &["nicovideo"],
+        &plugin_replay("hosters/nicovideo/replay.json"),
+    )
+    .await;
+
+    let online = host
+        .check_online("https://www.nicovideo.jp/watch/sm9")
+        .await
+        .expect("check online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("Sample video.mp4"));
+
+    let stream = host
+        .resolve_download("https://www.nicovideo.jp/watch/sm9")
+        .await
+        .expect("resolve stream");
+    assert_eq!(
+        stream.url,
+        "https://delivery.example.invalid/sm9/sample.m3u8?session=abc"
+    );
+
+    let gone = host
+        .check_online("https://www.nicovideo.jp/watch/sm404000")
+        .await
+        .expect("check offline");
+    assert_eq!(gone.state, OnlineState::Offline);
+
+    let geo = host
+        .resolve_download("https://www.nicovideo.jp/watch/so39439590")
+        .await;
+    assert!(
+        matches!(geo, Err(PluginError::Execution(ref m)) if m.contains("geo-blocked")),
+        "{geo:?}"
+    );
+}
+
+#[tokio::test]
+async fn nicovideo_playlist_lists_the_videos() {
+    let host = catalog_host(
+        &["nicovideo-playlist"],
+        &plugin_replay("decrypters/nicovideo-playlist/replay.json"),
+    )
+    .await;
+
+    let decrypted = host
+        .decrypt_links("https://www.nicovideo.jp/mylist/12345678")
+        .await
+        .expect("decrypt mylist");
+    assert_eq!(decrypted.package_name.as_deref(), Some("Sample list"));
+    let urls: Vec<&str> = decrypted.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://www.nicovideo.jp/watch/sm9",
+            "https://www.nicovideo.jp/watch/sm10"
+        ]
+    );
+
+    let private = host
+        .decrypt_links("https://www.nicovideo.jp/mylist/99999999")
+        .await;
+    assert!(
+        matches!(private, Err(PluginError::Execution(ref m)) if m.contains("private")),
+        "{private:?}"
+    );
+}
+
+#[tokio::test]
+async fn abc_net_au_collects_audio_and_video() {
+    let host = catalog_host(
+        &["abc-net-au"],
+        &plugin_replay("decrypters/abc-net-au/replay.json"),
+    )
+    .await;
+
+    let decrypted = host
+        .decrypt_links("https://www.abc.net.au/news/2024-01-01/sample-story/12345678")
+        .await
+        .expect("decrypt story");
+    assert_eq!(decrypted.package_name.as_deref(), Some("Sample Story"));
+    let urls: Vec<&str> = decrypted.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://media.example.invalid/audio/sample-64k.mp3",
+            "https://media.example.invalid/audio/sample-128k.mp3",
+            "https://media.example.invalid/video/sample-1000k.mp4",
+            "https://media.example.invalid/external-clip"
+        ]
+    );
+    assert_eq!(
+        decrypted.links[2].filename.as_deref(),
+        Some("Sample video720p.mp4")
+    );
+
+    let single = host
+        .decrypt_links("https://www.abc.net.au/listen/programs/sample-program/only-audio")
+        .await
+        .expect("decrypt single audio");
+    assert_eq!(single.package_name.as_deref(), Some("Only audio"));
+
+    let gone = host
+        .decrypt_links("https://www.abc.net.au/news/2024-01-01/gone/00000000")
+        .await;
+    assert!(
+        matches!(gone, Err(PluginError::Execution(ref m)) if m.contains("not found")),
+        "{gone:?}"
+    );
+}
+
+#[tokio::test]
+async fn br_de_podcast_lists_episodes_and_single_episode_audio() {
+    let host = catalog_host(
+        &["br-de-podcast"],
+        &plugin_replay("decrypters/br-de-podcast/replay.json"),
+    )
+    .await;
+
+    let overview = host
+        .decrypt_links("https://www.br.de/mediathek/podcast/pumuckl/alle/830")
+        .await
+        .expect("decrypt podcast");
+    assert_eq!(overview.package_name.as_deref(), Some("Pumuckl"));
+    let urls: Vec<&str> = overview.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://audio.example.invalid/pumuckl/katze.mp3",
+            "https://audio.example.invalid/pumuckl/hund.mp3"
+        ]
+    );
+    assert_eq!(overview.links[0].size_bytes, Some(1234567));
+
+    let episode = host
+        .decrypt_links("https://www.br.de/mediathek/podcast/pumuckl/pumuckl-und-die-katze/2019744")
+        .await
+        .expect("decrypt episode");
+    let urls: Vec<&str> = episode.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(urls, ["https://audio.example.invalid/pumuckl/katze.mp3"]);
+
+    let gone = host
+        .decrypt_links("https://www.br.de/mediathek/podcast/pumuckl/pumuckl-gone/2019999")
+        .await;
+    assert!(
+        matches!(gone, Err(PluginError::Execution(ref m)) if m.contains("not found")),
+        "{gone:?}"
+    );
+}
+
+#[tokio::test]
+async fn redbull_lists_hls_qualities() {
+    let host = catalog_host(
+        &["redbull"],
+        &plugin_replay("decrypters/redbull/replay.json"),
+    )
+    .await;
+
+    let decrypted = host
+        .decrypt_links("https://www.redbull.com/de-de/episodes/sample-episode")
+        .await
+        .expect("decrypt episode");
+    assert_eq!(
+        decrypted.package_name.as_deref(),
+        Some("Sample episode - S01E03 - A sample show")
+    );
+    let urls: Vec<&str> = decrypted.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://media.example.invalid/hls/sample-episode/sample-720.m3u8",
+            "https://media.example.invalid/hls/sample-episode/sample-360.m3u8"
+        ]
+    );
+    assert_eq!(
+        decrypted.links[0].filename.as_deref(),
+        Some("Sample episode - S01E03 - A sample show_720p.mp4")
+    );
+
+    let gone = host
+        .decrypt_links("https://www.redbull.com/de-de/films/gone-film")
+        .await;
+    assert!(
+        matches!(gone, Err(PluginError::Execution(ref m)) if m.contains("not found")),
+        "{gone:?}"
+    );
+}
+
+#[tokio::test]
+async fn audiomack_reports_missing_songs_as_offline() {
+    let host = catalog_host(
+        &["audiomack"],
+        &plugin_replay("hosters/audiomack/replay.json"),
+    )
+    .await;
+
+    let gone = host
+        .check_online("https://audiomack.com/missing/song/gone")
+        .await
+        .expect("check offline");
+    assert_eq!(gone.state, OnlineState::Offline);
+
+    let removed = host
+        .check_online("https://audiomack.com/removed/song/track")
+        .await
+        .expect("check removed");
+    assert_eq!(removed.state, OnlineState::Offline);
+
+    let album = catalog_host(
+        &["audiomack-list"],
+        &plugin_replay("decrypters/audiomack-list/replay.json"),
+    )
+    .await;
+    let missing = album
+        .decrypt_links("https://audiomack.com/missing/album/gone")
+        .await;
+    assert!(
+        matches!(missing, Err(PluginError::Execution(ref m)) if m.contains("not found")),
+        "{missing:?}"
+    );
+}

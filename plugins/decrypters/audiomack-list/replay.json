@@ -1,0 +1,11 @@
+[
+  {
+    "text": "<html><body>page not found</body></html>",
+    "status": 404,
+    "method": "GET",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "url": "https://audiomack.com/missing/album/gone"
+  }
+]

@@ -1,0 +1,38 @@
+[
+  {
+    "text": "{\"data\":{\"translations\":[{\"id\":\"video-123\",\"type\":\"episode\"}]}}",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "url": "https://www.redbull.com/v3/api/graphql/v1/v3/feed/de-DE%3Ede-INT?filter[type]=episode-videos&filter[uriSlug]=sample-episode&disableUsageRestrictions=true&rb3Schema=v1:urlLookup&rb3CountryCode=de",
+    "method": "GET"
+  },
+  {
+    "text": "{\"title\":\"Sample episode\",\"subHeading\":\"A sample show\",\"description\":\"Desc\",\"seasonNumber\":1,\"episodeNumber\":3,\"videoUrl\":\"https://media.example.invalid/hls/sample-episode/master.m3u8\"}",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "url": "https://api-player.redbull.com/rbcom/episodewithplaylist?videoId=video-123",
+    "method": "GET"
+  },
+  {
+    "text": "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=800000,RESOLUTION=640x360\nsample-360.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=2400000,RESOLUTION=1280x720\nsample-720.m3u8\n",
+    "status": 200,
+    "headers": {
+      "content-type": "application/vnd.apple.mpegurl"
+    },
+    "url": "https://media.example.invalid/hls/sample-episode/master.m3u8",
+    "method": "GET"
+  },
+  {
+    "text": "{\"error\":\"not found\"}",
+    "status": 404,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "url": "https://www.redbull.com/v3/api/graphql/v1/v3/feed/de-DE%3Ede-INT?filter[type]=films&filter[uriSlug]=gone-film&disableUsageRestrictions=true&rb3Schema=v1:urlLookup&rb3CountryCode=de",
+    "method": "GET"
+  }
+]
