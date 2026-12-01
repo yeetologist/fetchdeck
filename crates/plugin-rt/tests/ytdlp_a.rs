@@ -1244,3 +1244,53 @@ async fn audiomack_reports_missing_songs_as_offline() {
         "{missing:?}"
     );
 }
+
+#[tokio::test]
+async fn photobucket_lists_album_images_and_nested_albums() {
+    let host = catalog_host(
+        &["photobucket-album"],
+        &plugin_replay("decrypters/photobucket-album/replay.json"),
+    )
+    .await;
+
+    let album = host
+        .decrypt_links("https://photobucket.com/u/sampleuser/a/aaaa-1111")
+        .await
+        .expect("decrypt album");
+    assert_eq!(
+        album.package_name.as_deref(),
+        Some("sampleuser/Sample album")
+    );
+    let urls: Vec<&str> = album.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://media.example.invalid/album/first.jpg",
+            "https://media.example.invalid/album/second.jpg",
+            "https://photobucket.com/u/sampleuser/a/cccc-2222"
+        ]
+    );
+    assert_eq!(album.links[0].filename.as_deref(), Some("first.jpg"));
+    assert_eq!(album.links[1].size_bytes, Some(4321));
+
+    let user = host
+        .decrypt_links("https://photobucket.com/u/sampleuser")
+        .await
+        .expect("decrypt user");
+    let urls: Vec<&str> = user.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://photobucket.com/u/sampleuser/a/aaaa-1111",
+            "https://photobucket.com/u/sampleuser/a/dddd-3333"
+        ]
+    );
+
+    let gone = host
+        .decrypt_links("https://photobucket.com/u/sampleuser/a/bbbb-1111")
+        .await;
+    assert!(
+        matches!(gone, Err(PluginError::Execution(ref m)) if m.contains("not found")),
+        "{gone:?}"
+    );
+}
