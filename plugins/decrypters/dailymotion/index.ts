@@ -155,7 +155,8 @@ export default defineDecrypterPlugin({
       if (isChallenge(resp)) {
         throw blockedError();
       }
-      if (resp.status < 200 || resp.status >= 300) {
+      // The client follows redirects; a replay keeps the 3xx plus the resolved `finalUrl`.
+      if (resp.status >= 400) {
         throw new Error("video not found");
       }
       videoId = VIDEO_URL_RE.exec(resp.finalUrl)?.[1] ?? shortMatch[1];
