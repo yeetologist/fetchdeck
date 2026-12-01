@@ -23,6 +23,7 @@ A new wave adds its section and unit table here; move it to the archive once the
 | `unit-132-w13-b-06` | `done (2026-12-01)` | Slice B Batch 6 (`replay-only`, Slice B complete). Ported (7): `videofloppy`, `vinovo`, `zerofs`, `vipr.im` (XFS), + 3 KVS (`sexcams-24.com`/`webcamsbabe.com`, `xerotica.com`, `x-x-x.tube`). Skipped (1): `wickedsick.tv` (HTTP 503). |
 | `unit-133-w13-c-01` | `done (2026-12-01)` | Slice C Batch 1 (`replay-only`). Ported (4): `savetv` (with `accounts.rs`), `livemixtapes` (with `accounts.rs`), `firestream`, `chip` (`chip.eu`/`chip.asia`). Skipped (9): `put.io` (requires HTTP PUT), `wunschgutschein.de` (mutating voucher/SPA), `onlinetvrecorder.com` (raw IP only), `freedisc.pl` (hoster+folder, geo-blocked 404), `sexart.com`/`alsscan.com`/`metartx.com` (MetArt reCAPTCHA v2 account-only), `puls4.com` (migrated to joyn.at). |
 | `unit-134-w13-a-04` | `done (2026-12-01)` | Slice A Batch 4 (`replay-only`). Ported (7): `makinamania` (+ `accounts.rs`), `rappersin`, `stream-mdh`, `fast2share` (+ `accounts.rs`), `webmshare`, `hotpornfile`, `girlsreleased`. Skipped (5): `boysfood.com` (cam aggregator), `canna-power.to` (binary PNG CAPTCHA), `bc.vc` (dead/NXDOMAIN), `ponselharian.com` (WP/anti-bot), `fc.lc` (multi-step ad wall/dead). |
+| `unit-135-w13-c-02` | `done (2026-12-01)` | Slice C Batch 2 (`replay-only`). Ported (1): `datahu` (+ `accounts.rs`). Skipped (11): 9 MetArt domains (reCAPTCHA v2 account-only), `zbigz.com` (reCAPTCHA v2 login), `hqmaturetube.com` (Cloudflare 403). |
 
 ## Open Work (candidates, wait for the user's direction)
 

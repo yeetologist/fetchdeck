@@ -2088,6 +2088,20 @@ async fn fast2share_login_reports_premium() {
     let host = hoster_host("fast2share", entries).await;
     let info = host
         .login("fast2share", "acc-1", &creds("sample-pass"))
+// ── datahu: API check_login_data + get_direct_link ───────────────────────────────────────
+
+const DATAHU_URL: &str = "https://data.hu/get/123456/sample-archive.zip";
+const DATAHU_DL: &str = "https://ddl2.data.hu/get/123456/888/sample-archive.zip";
+
+#[tokio::test]
+async fn datahu_login_reports_premium() {
+    let host = hoster_host(
+        "datahu",
+        only(account_replay("datahu"), "\"type\":\"premium\""),
+    )
+    .await;
+    let info = host
+        .login("datahu", "acc-1", &creds("sample-pass"))
         .await
         .expect("login");
     assert!(info.valid);
@@ -2183,4 +2197,53 @@ async fn fast2share_free_account_cannot_resolve() {
         .await
         .expect_err("free account cannot resolve fast2share via API");
     assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
+}
+    assert_eq!(info.session, None);
+}
+
+#[tokio::test]
+async fn datahu_premium_resolves_direct() {
+    let entries = account_replay("datahu")
+        .into_iter()
+        .filter(|e| e.text.contains("link_info") || e.text.contains("direct_link"))
+        .collect();
+    let host = hoster_host("datahu", entries).await;
+    let resolved = host
+        .resolve_download_with("datahu", DATAHU_URL, "acc-1", &creds("sample-pass"))
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, DATAHU_DL);
+    assert_eq!(resolved.filename.as_deref(), Some("sample-archive.zip"));
+}
+
+#[tokio::test]
+async fn datahu_bad_or_non_premium_rejected() {
+    let host = hoster_host(
+        "datahu",
+        only(account_replay("datahu"), "wrong username or password"),
+    )
+    .await;
+    let info = host
+        .login("datahu", "acc-1", &creds("BADPASS0000"))
+        .await
+        .expect("login");
+    assert!(!info.valid);
+
+    let free_host = hoster_host("datahu", only(account_replay("datahu"), "no premium")).await;
+    let free_info = free_host
+        .login("datahu", "acc-1", &creds("freepass000"))
+        .await
+        .expect("free login");
+    assert!(!free_info.valid);
+
+    let mut stale_entries = only(account_replay("datahu"), "link_info");
+    stale_entries.extend(only_url(
+        only(account_replay("datahu"), "wrong username or password"),
+        "get_direct_link",
+    ));
+    let stale_host = hoster_host("datahu", stale_entries).await;
+    assert_eq!(
+        resolve_kind(&stale_host, "datahu", DATAHU_URL, &creds("STALEPASS01")).await,
+        AccountErrorKind::Invalid
+    );
 }

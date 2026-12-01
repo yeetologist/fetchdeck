@@ -12984,4 +12984,53 @@ async fn w13_a04_girlsreleased_decrypt_and_offline() {
         .await
         .expect_err("missing girlsreleased set");
     assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
+
+#[tokio::test]
+async fn w13_c02_datahu_online_resolve_and_offline() {
+    let host = catalog_host(&["datahu"], &plugin_replay("hosters/datahu/replay.json")).await;
+    let seen = Arc::new(Mutex::new(None::<(String, CaptchaChallenge)>));
+    let seen_cb = Arc::clone(&seen);
+    host.set_captcha_solver(Arc::new(move |plugin_id, challenge| {
+        let seen_cb = Arc::clone(&seen_cb);
+        Box::pin(async move {
+            *seen_cb.lock().expect("lock seen") = Some((plugin_id, challenge));
+            Ok("SOLVED_DH_RC".to_owned())
+        })
+    }));
+
+    let online = host
+        .check_online("https://www.data.hu/get/123456/sample-archive.zip.html")
+        .await
+        .expect("datahu check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-archive.zip"));
+    assert_eq!(online.size_bytes, Some(10_485_760));
+
+    let resolved = host
+        .resolve_download("https://data.hu/get/123456/sample-archive.zip")
+        .await
+        .expect("datahu resolve");
+    assert_eq!(
+        resolved.url,
+        "https://ddl1.data.hu/get/123456/999/sample-archive.zip"
+    );
+    assert_eq!(resolved.filename.as_deref(), Some("sample-archive.zip"));
+
+    let captured = seen
+        .lock()
+        .expect("lock seen")
+        .take()
+        .expect("recaptcha solved");
+    assert_eq!(captured.0, "datahu");
+    assert!(matches!(
+        captured.1,
+        CaptchaChallenge::Token { ref provider, ref site_key, .. }
+            if provider == "recaptcha" && site_key == "6LcSampleDataHuKey"
+    ));
+
+    let offline = host
+        .check_online("https://data.hu/get/999999/missing.zip")
+        .await
+        .expect("datahu offline");
+    assert_eq!(offline.state, OnlineState::Offline);
 }

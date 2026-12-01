@@ -1,0 +1,56 @@
+[
+  {
+    "method": "GET",
+    "url": "https://data.hu/api.php?act=check_login_data&username=sample-user&password=sample-pass",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":0,\"type\":\"premium\",\"expiration_date\":\"2027-01-01 00:00:00\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://data.hu/api.php?act=check_login_data&username=sample-user&password=BADPASS0000",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":1,\"msg\":\"wrong username or password\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://data.hu/api.php?act=check_login_data&username=sample-user&password=freepass000",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":1,\"msg\":\"no premium\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://data.hu/api.php?act=check_download_links&links=https%3A%2F%2Fdata.hu%2Fget%2F123456%2Fsample-archive.zip",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":0,\"link_info\":{\"https:\\/\\/data.hu\\/get\\/123456\\/sample-archive.zip\":{\"status\":\"online\",\"filename\":\"sample-archive.zip\",\"filesize\":\"10.00 MB\",\"info\":\"only premium\"}}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://data.hu/api.php?act=get_direct_link&link=https%3A%2F%2Fdata.hu%2Fget%2F123456%2Fsample-archive.zip&username=sample-user&password=sample-pass",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":0,\"direct_link\":\"https://ddl2.data.hu/get/123456/888/sample-archive.zip\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://data.hu/api.php?act=get_direct_link&link=https%3A%2F%2Fdata.hu%2Fget%2F123456%2Fsample-archive.zip&username=sample-user&password=STALEPASS01",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":1,\"msg\":\"wrong username or password\"}"
+  }
+]

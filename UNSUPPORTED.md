@@ -10,24 +10,12 @@ Java plugins with no FetchDeck plugin and no triage entry in `MAP.md`. That cove
 
 None left: Wave 12 (`unit-54`..`unit-119` in `MAP.md`) ported or triaged every row.
 
-## Wave 13 candidates (recovered) (59)
+## Wave 13 candidates (recovered) (47)
 
 Recovered from `census: challenge` false positives (HTTP 200 pages carrying Cloudflare's passive `challenge-platform` beacon), `svn_trunk` API-backed plugins, and prior bot-wall skips that now answer cleanly. Sorted by Tranco rank.
 
 | Java plugin | Kind | Domains | Tranco | Note |
 |---|---|---|---|---|
-| `MetArtCom.java` | hoster | vivthomas.com | 359051 | from skipped (unit-119-wave12-records); home: http-200; api: https://vivthomas.com/api/user-data (http-200) |
-| `ZbigzCom.java` | hoster | zbigz.com | 386155 | from skipped (unit-45-standalone-batch-14); home: http-200; api: https://api.zbigz.com/v1 (http-404) |
-| `HqMatureTubeCom.java` | decrypter | hqmaturetube.com | 400579 | from skipped (unit-67-adult-batch-5); home: http-200; was bot-wall skip |
-| `MetArtCom.java` | hoster | thelifeerotic.com | 462664 | from skipped (unit-119-wave12-records); home: http-200; api: https://thelifeerotic.com/api/user-data (http-200) |
-| `MetArtCom.java` | hoster | errotica-archives.com | 519554 | from skipped (unit-119-wave12-records); home: http-200; api: https://errotica-archives.com/api/user-data (http-200) |
-| `DataHu.java` | hoster | data.hu | 522299 | from skipped; home: http-200; api: https://data.hu/api (http-200, ua: JDownloader) |
-| `MetArtCom.java` | hoster | eroticbeauty.com | 529958 | from skipped (unit-119-wave12-records); home: http-200; api: https://eroticbeauty.com/api/user-data (http-200) |
-| `MetArtCom.java` | hoster | stunning18.com | 546821 | from skipped (unit-119-wave12-records); home: http-200; api: https://stunning18.com/api/user-data (http-200) |
-| `MetArtCom.java` | hoster | eternaldesire.com | 582910 | from skipped (unit-119-wave12-records); home: http-200; api: https://eternaldesire.com/api/user-data (http-200) |
-| `MetArtCom.java` | hoster | straplez.com | 586541 | from skipped (unit-119-wave12-records); home: http-200; api: https://straplez.com/api/user-data (http-200) |
-| `MetArtCom.java` | hoster | rylskyart.com | 671977 | from skipped (unit-119-wave12-records); home: http-200; api: https://rylskyart.com/api/user-data (http-200) |
-| `MetArtCom.java` | hoster | domai.com | 728171 | from skipped (unit-119-wave12-records); home: http-200; api: https://domai.com/api/user-data (http-200) |
 | `PlayhydraxCom.java` | hoster | playhydrax.com, abyss.to, abysscdn.com | 736284 | from challenge; home: http-200 |
 | `DncHllArCom.java` | decrypter | dancehallarena.com | 913834 | from challenge; home: http-200 |
 | `AppFrameIo.java` | decrypter | app.frame.io |  | from skipped; home: http-200; api: https://api.frame.io/v2/review_links (http-404) |
@@ -76,7 +64,7 @@ Recovered from `census: challenge` false positives (HTTP 200 pages carrying Clou
 | `VineCo.java` | hoster | vine.co |  | from skipped (unit-115-never-batch-29); home: http-200; was bot-wall skip |
 | `WunschgutscheinCouponCrawler.java` | decrypter | wunschgutschein.at |  | from skipped (unit-43-standalone-batch-12); home: http-200; api: https://app.wunschgutschein.at/api/v2 (http-404) |
 
-## Skipped, with a reason (937)
+## Skipped, with a reason (948)
 
 Triaged and skipped. The reason is in the named `MAP.md` row (changed beyond the reference, discontinued, bot wall, account-only, DRM, multihoster contract gaps, …).
 
@@ -1019,6 +1007,17 @@ Triaged and skipped. The reason is in the named `MAP.md` row (changed beyond the
 | `BcVc.java` | decrypter | bc.vc, bcvc.live, bcvc.ink (+4) | 589018 | see MAP.md `unit-134-w13-a-04` |
 | `BesargajiCom.java` | decrypter | ponselharian.com, besargaji.com, bahasteknologi.com | 698976 | see MAP.md `unit-134-w13-a-04` |
 | `FcLc.java` | decrypter | fc.lc, fcc.lc, short.fc-lc.com (+3) | 720310 | see MAP.md `unit-134-w13-a-04` |
+| `MetArtCom.java` | hoster | vivthomas.com | 359051 | see MAP.md `unit-135-w13-c-02` |
+| `ZbigzCom.java` | hoster | zbigz.com | 386155 | see MAP.md `unit-135-w13-c-02` |
+| `HqMatureTubeCom.java` | decrypter | hqmaturetube.com | 400579 | see MAP.md `unit-135-w13-c-02` |
+| `MetArtCom.java` | hoster | thelifeerotic.com | 462664 | see MAP.md `unit-135-w13-c-02` |
+| `MetArtCom.java` | hoster | errotica-archives.com | 519554 | see MAP.md `unit-135-w13-c-02` |
+| `MetArtCom.java` | hoster | eroticbeauty.com | 529958 | see MAP.md `unit-135-w13-c-02` |
+| `MetArtCom.java` | hoster | stunning18.com | 546821 | see MAP.md `unit-135-w13-c-02` |
+| `MetArtCom.java` | hoster | eternaldesire.com | 582910 | see MAP.md `unit-135-w13-c-02` |
+| `MetArtCom.java` | hoster | straplez.com | 586541 | see MAP.md `unit-135-w13-c-02` |
+| `MetArtCom.java` | hoster | rylskyart.com | 671977 | see MAP.md `unit-135-w13-c-02` |
+| `MetArtCom.java` | hoster | domai.com | 728171 | see MAP.md `unit-135-w13-c-02` |
 
 ## Adult, deferred (0)
 
