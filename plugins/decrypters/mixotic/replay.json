@@ -1,0 +1,18 @@
+[
+  {
+    "url": "https://www.mixotic.net/dj-set-download/tech-house-dub-techno/300",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=iso-8859-1"
+    },
+    "text": "<html><head><title>DJ Set Mixotic 300 mp3-download page</title></head><body><p><a href=\"/files/300/901/Mixotic_300_-_Sample_Artist_-_Sample_Set.mp3\">mp3</a></p><p><a href=\"files/300/902/cover_large.jpg\">cover</a></p><p><a href=\"files/300/903/info.txt\">info</a></p></body></html>"
+  },
+  {
+    "url": "https://www.mixotic.net/dj-set-download/tech-house-dub-techno/99999",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=iso-8859-1"
+    },
+    "text": "<html><head><title>DJ Sets and DJ Mixes (more than 200) at Mixotic - FREE DOWNLOAD</title></head><body><h2><a href=\"dj-sets/tech-house-dub-techno/300\" class=\"releaseLink\">Sample</a></h2></body></html>"
+  }
+]

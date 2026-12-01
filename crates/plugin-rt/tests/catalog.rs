@@ -9651,3 +9651,26 @@ async fn hqporner_decrypt_and_offline() {
         .await;
     assert!(offline.is_err(), "expected offline hqporner page to fail");
 }
+
+#[tokio::test]
+async fn mixotic_crawl_and_missing() {
+    let host = catalog_host(
+        &["mixotic"],
+        &plugin_replay("decrypters/mixotic/replay.json"),
+    )
+    .await;
+    let mix = host
+        .decrypt_links("https://www.mixotic.net/dj-sets/tech-house-dub-techno/300?autoplay=true")
+        .await
+        .expect("mixotic crawl");
+    assert_eq!(mix.package_name.as_deref(), Some("Mixotic 300"));
+    assert_eq!(mix.links.len(), 3);
+    assert_eq!(
+        mix.links[0].url,
+        "https://www.mixotic.net/files/300/901/Mixotic_300_-_Sample_Artist_-_Sample_Set.mp3"
+    );
+    let missing = host
+        .decrypt_links("https://www.mixotic.net/dj-sets/tech-house-dub-techno/99999")
+        .await;
+    assert!(missing.is_err(), "expected missing mix to fail");
+}
