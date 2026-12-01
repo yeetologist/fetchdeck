@@ -4,6 +4,12 @@
 
 A new wave adds its section and unit table here; move it to the archive once the wave is merged.
 
+## Wave 13 — Recovered Challenge & API Candidates (branch `wave-13-port`)
+
+| Unit | Status | Scope / Notes |
+|---|---|---|
+| `unit-120-wave13-census` | `done (2026-12-01)` | Fixed `census.ts` 403/503 challenge gating, added `recheck-unsupported.ts`, recovered 233 rows (148 challenge false-positives, 1 challenge API-only, 63 skipped API-backed, 21 skipped bot-wall now ok) into `UNSUPPORTED.md`. |
+
 ## Open Work (candidates, wait for the user's direction)
 
 **Engine / plugin runtime**
