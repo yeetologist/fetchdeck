@@ -10,7 +10,7 @@ Java plugins with no FetchDeck plugin and no triage entry in `MAP.md`. That cove
 
 None left: Wave 12 (`unit-54`..`unit-119` in `MAP.md`) ported or triaged every row.
 
-## Wave 13 candidates (recovered) (181)
+## Wave 13 candidates (recovered) (169)
 
 Recovered from `census: challenge` false positives (HTTP 200 pages carrying Cloudflare's passive `challenge-platform` beacon), `svn_trunk` API-backed plugins, and prior bot-wall skips that now answer cleanly. Sorted by Tranco rank.
 
@@ -115,21 +115,9 @@ Recovered from `census: challenge` false positives (HTTP 200 pages carrying Clou
 | `IcerBoxCom.java` | hoster | icerbox.com |  | from skipped (unit-50-standalone-batch-19); home: http-200; api: https://icerbox.com/api/v1 (http-404) |
 | `ImcontentMe.java` | decrypter | player.imcontent.me |  | from skipped (unit-84-adult-batch-9); home: http-200; api: https://player.imcontent.me/v2/getVideo (http-200) |
 | `ImdbComCrawler.java` | decrypter | imdb.com |  | from skipped (unit-85-never-batch-11); home: http-202; was bot-wall skip |
-| `ImgcubbyCom.java` | hoster | imgcubby.com |  | from challenge; home: http-200 |
 | `IronfilesNet.java` | hoster | ironfiles.net |  | from skipped (unit-50-standalone-batch-19); home: http-200; api: https://ironfiles.net/api (http-200) |
-| `JiouploadXyz.java` | hoster | jioupload.com, jioupload.xyz, zoroly.lol (+2) |  | from challenge; home: http-200 |
 | `JoinPeerTubeOrg.java` | hoster | joinpeertube.org |  | from skipped (unit-85-never-batch-11); home: http-200; api: https://instances.joinpeertube.org/api/v1/instances (http-200) |
 | `Keep2ShareCcDecrypter.java` | decrypter | k2s.cc, keep2share.cc, k2share.cc (+6) |  | from skipped (unit-90-never-batch-12); home: http-200; api: https://api.k2s.cc/v1/files (http-401) |
-| `KeepshieldOrg.java` | decrypter | keepshield.org |  | from challenge; home: http-200 |
-| `KenfilesCom.java` | hoster | kenfiles.com, kfs.space |  | from challenge; home: http-200 |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | faapy.com |  | from challenge; home: http-200 |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | fapbox.com |  | from challenge; home: http-200 |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | freepornvideos.xxx |  | from challenge; home: http-200 |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | katestube.com |  | from challenge; home: http-200 |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | nakedtube.com |  | from challenge; home: http-200 |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | x-video.tube |  | from challenge; home: http-200 |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | xgroovy.com |  | from challenge; home: http-200 |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | xmegadrive.com |  | from challenge; home: http-200 |
 | `KernelVideoSharingComV2HostsDefault.java` | hoster | xozilla.com, xozilla.xxx |  | from challenge; home: http-200 |
 | `KernelVideoSharingComV2HostsDefault.java` | hoster | xxbrits.com |  | from challenge; home: http-200 |
 | `KernelVideoSharingComV2HostsDefault2.java` | hoster | alotporn.com |  | from challenge; home: http-200 |
@@ -198,7 +186,7 @@ Recovered from `census: challenge` false positives (HTTP 200 pages carrying Clou
 | `XxxTube.java` | hoster | x-x-x.tube |  | from challenge; home: http-200 |
 | `ZerofsLink.java` | hoster | zerofs.link |  | from challenge; home: http-200 |
 
-## Skipped, with a reason (894)
+## Skipped, with a reason (898)
 
 Triaged and skipped. The reason is in the named `MAP.md` row (changed beyond the reference, discontinued, bot wall, account-only, DRM, multihoster contract gaps, …).
 
@@ -1098,6 +1086,10 @@ Triaged and skipped. The reason is in the named `MAP.md` row (changed beyond the
 | `HerouploadCom.java` | hoster | heroupload.com, heroupload.us |  | see MAP.md `unit-124-w13-b-01` |
 | `HexloadCom.java` | hoster | hexload.com, hexupload.net, hexupload.com |  | see MAP.md `unit-124-w13-b-01` |
 | `HighpornNet.java` | decrypter | tanix.net |  | see MAP.md `unit-124-w13-b-01` |
+| `ImgcubbyCom.java` | hoster | imgcubby.com |  | see MAP.md `unit-125-w13-b-02` |
+| `JiouploadXyz.java` | hoster | jioupload.com, jioupload.xyz, zoroly.lol (+2) |  | see MAP.md `unit-125-w13-b-02` |
+| `KernelVideoSharingComV2HostsDefault.java` | hoster | fapbox.com |  | see MAP.md `unit-125-w13-b-02` |
+| `KernelVideoSharingComV2HostsDefault.java` | hoster | nakedtube.com |  | see MAP.md `unit-125-w13-b-02` |
 
 ## Adult, deferred (0)
 

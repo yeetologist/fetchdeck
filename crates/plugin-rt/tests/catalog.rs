@@ -11210,3 +11210,110 @@ async fn w13_b01_xfs_and_yetishare_offline() {
         .expect("iceyfile offline");
     assert_eq!(offline.state, OnlineState::Offline);
 }
+
+#[tokio::test]
+async fn keepshield_decrypt_and_offline() {
+    let host = catalog_host(
+        &["keepshield"],
+        &plugin_replay("decrypters/keepshield/replay.json"),
+    )
+    .await;
+    let seen = Arc::new(Mutex::new(None::<(String, CaptchaChallenge)>));
+    let seen_cb = Arc::clone(&seen);
+    host.set_captcha_solver(Arc::new(move |plugin_id, challenge| {
+        let seen_cb = Arc::clone(&seen_cb);
+        Box::pin(async move {
+            *seen_cb.lock().expect("lock seen") = Some((plugin_id, challenge));
+            Ok("SOLVED_KS_TS".to_owned())
+        })
+    }));
+
+    let res = host
+        .decrypt_links("https://keepshield.org/safe/abcdef12")
+        .await
+        .expect("keepshield decrypt");
+    assert_eq!(res.package_name.as_deref(), Some("Sample Folder"));
+    let urls: Vec<&str> = res.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://files.example.invalid/f/111111111111",
+            "https://files.example.invalid/f/222222222222"
+        ]
+    );
+    let captured = seen
+        .lock()
+        .expect("lock seen")
+        .take()
+        .expect("turnstile solved");
+    assert_eq!(captured.0, "keepshield");
+    assert!(matches!(
+        captured.1,
+        CaptchaChallenge::Token { ref provider, ref site_key, .. }
+            if provider == "turnstile" && site_key == "0x4AAAAAABkeepshieldKey"
+    ));
+
+    assert!(
+        host.decrypt_links("https://keepshield.org/katf/deadbeef")
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn kenfiles_xfs_offline() {
+    let xfs = catalog_host(
+        &["xfilesharing", "xfilesharing-folder"],
+        &plugin_replay("hosters/xfilesharing/replay.json"),
+    )
+    .await;
+    let offline = xfs
+        .check_online("https://kenfiles.com/missing00001")
+        .await
+        .expect("kenfiles offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn kvs_family_resolve_and_offline() {
+    let host = catalog_host(&["kvs"], &plugin_replay("hosters/kvs/replay.json")).await;
+
+    let faapy = host
+        .resolve_download("https://faapy.com/videos/44877/sample-clip/")
+        .await
+        .expect("faapy resolve");
+    assert_eq!(
+        faapy.url,
+        "https://faapy.com/get_file/1/1111/44000/44877/44877_720p.mp4/"
+    );
+    assert_eq!(faapy.filename.as_deref(), Some("Sample Faapy Clip.mp4"));
+
+    let fpv = host
+        .resolve_download("https://www.freepornvideos.xxx/videos/93747172/sample-clip/")
+        .await
+        .expect("freepornvideos resolve");
+    assert_eq!(
+        fpv.url,
+        "https://www.freepornvideos.xxx/get_file/1/bbb/93747172_720m.mp4/"
+    );
+    assert_eq!(fpv.filename.as_deref(), Some("Sample FPV Clip.mp4"));
+
+    let xg = host
+        .resolve_download("https://xgroovy.com/videos/731722/sample-clip/")
+        .await
+        .expect("xgroovy resolve");
+    assert_eq!(
+        xg.url,
+        "https://xgroovy.com/get_file/1/bbb/731722_1080p.mp4/"
+    );
+    assert_eq!(xg.filename.as_deref(), Some("Sample XGroovy Clip.mp4"));
+
+    for url in [
+        "https://www.katestube.com/videos/999999999/missing/",
+        "https://x-video.tube/video/999999999/missing/",
+        "https://www.xmegadrive.com/videos/missing-slug-999999/",
+    ] {
+        let offline = host.check_online(url).await.expect("kvs offline");
+        assert_eq!(offline.state, OnlineState::Offline, "{url}");
+    }
+}

@@ -1,0 +1,59 @@
+[
+  {
+    "method": "GET",
+    "url": "https://faapy.com/videos/44877/sample-clip/",
+    "status": 200,
+    "finalUrl": "https://faapy.com/videos/44877/sample-clip/",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Sample Faapy</title></head><body><script>var flashvars = { video_id: '44877', video_title: 'Sample Faapy Clip', license_code: '$000000000000000', video_url: 'https://faapy.com/get_file/1/0000/44000/44877/44877.mp4/', video_alt_url: 'https://faapy.com/get_file/1/1111/44000/44877/44877_720p.mp4/' };</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.freepornvideos.xxx/videos/93747172/sample-clip/",
+    "status": 200,
+    "finalUrl": "https://www.freepornvideos.xxx/videos/93747172/sample-clip/",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Sample FPV</title></head><body><h1>Sample FPV Clip</h1><video><source src=\"https://www.freepornvideos.xxx/get_file/1/aaa/93747172_480m.mp4/\" type=\"video/mp4\" label=\"480p\"><source src=\"https://www.freepornvideos.xxx/get_file/1/bbb/93747172_720m.mp4/\" type=\"video/mp4\" label=\"720p\"></video></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://xgroovy.com/videos/731722/sample-clip/",
+    "status": 200,
+    "finalUrl": "https://xgroovy.com/videos/731722/sample-clip/",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Sample XGroovy</title></head><body><h1>Sample XGroovy Clip</h1><video><source src=\"https://xgroovy.com/get_file/1/aaa/731722.mp4/\" type=\"video/mp4\" title=\"480p\"><source src=\"https://xgroovy.com/get_file/1/bbb/731722_1080p.mp4/\" type=\"video/mp4\" title=\"1080p\"></video></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.katestube.com/videos/999999999/missing/",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>404 Not Found</title></head><body>Not Found</body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://x-video.tube/video/999999999/missing/",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>404 Not Found</title></head><body>Not Found</body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.xmegadrive.com/videos/missing-slug-999999/",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>404 Not Found</title></head><body>Not Found</body></html>"
+  }
+]

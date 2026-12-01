@@ -1,0 +1,32 @@
+[
+  {
+    "method": "GET",
+    "url": "https://keepshield.org/safe/abcdef12",
+    "status": 200,
+    "finalUrl": "https://keepshield.org/safe/abcdef12",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><head><title>Sample Folder Protected Links - KeepShield</title></head><body><form id=\"captcha-form\" method=\"POST\" action=\"https://keepshield.org/safe/abcdef12\"><input type=\"hidden\" name=\"captcha_submit\" value=\"1\"/><div class=\"cf-turnstile\" data-sitekey=\"0x4AAAAAABkeepshieldKey\"></div></form></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://keepshield.org/safe/abcdef12",
+    "bodyContains": ["captcha_submit=1", "cf-turnstile-response=SOLVED_KS_TS"],
+    "status": 200,
+    "finalUrl": "https://keepshield.org/safe/abcdef12",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><head><title>Sample Folder Protected Links - KeepShield</title></head><body><div data-check-url=\"https://files.example.invalid/f/111111111111\"></div><div data-check-url=\"https://files.example.invalid/f/222222222222\"></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://keepshield.org/katf/deadbeef",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><head><title>Not Found</title></head><body>Not Found</body></html>"
+  }
+]

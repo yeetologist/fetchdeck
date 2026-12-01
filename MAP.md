@@ -13,6 +13,7 @@ A new wave adds its section and unit table here; move it to the archive once the
 | `unit-122-w13-b-00` | `done (2026-12-01)` | Slice B Batch 0 (`replay-only`). Ported (11): `abdl`, `anonfilesnew`, `comprarpremium`, `bestfile`, `bigwarp`, `datanodes`, + 5 XFS (`apkadmin.com`, `beatexs.com`, `cloubix.com`, `dailyuploads.net`, `daofile.com`). Skipped (1): `dbree.org` (redirected/changed + JS bot challenge). |
 | `unit-123-w13-a-01` | `done (2026-12-01)` | Slice A Batch 1 (`replay-only`). Ported (10): `wallhaven`, `modthesims`, `pasted`, `jpgchurch`, `sextvx`, `turboimagehost`, `getcomics`, `jizzbunker`, `dirtyship`, `sexhd`. Skipped (2): `hog.tv` (403 Cloudflare on video pages), `picdrop.com` (requires HTTP PUT). |
 | `unit-124-w13-b-01` | `done (2026-12-01)` | Slice B Batch 1 (`replay-only`). Ported (8): `easyupload-us`, `flyfile`, `freedl`, + 4 XFS (`dupload.net`, `fileaxa.com`, `hd-vk.com`, `hxfile.co`), + 1 YetiShare (`iceyfile.com`). Skipped (4): `groovesharing.com` (maintenance/CF403), `heroupload.com` (hijacked/NXDOMAIN), `hexload.com` (reCAPTCHA v3 + fake 200), `tanix.net` (CF403 redirect). |
+| `unit-125-w13-b-02` | `done (2026-12-01)` | Slice B Batch 2 (`replay-only`). Ported (8): `keepshield`, `kenfiles.com` (XFS), + 6 KVS (`faapy.com`, `freepornvideos.xxx`, `katestube.com`, `x-video.tube`, `xgroovy.com`, `xmegadrive.com`). Skipped (4): `imgcubby.com` (changed/redirect), `jioupload.com` (migration/dead), `fapbox.com` and `nakedtube.com` (cam affiliate). |
 
 ## Open Work (candidates, wait for the user's direction)
 

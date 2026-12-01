@@ -183,5 +183,15 @@
       "content-type": "text/html; charset=UTF-8"
     },
     "text": "<html><head><title>Download</title></head><body><h1>File Not Found</h1></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://kenfiles.com/missing00001",
+    "status": 404,
+    "finalUrl": "https://kenfiles.com/missing00001",
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<html><head><title>Error 404A - File not found &gt; KenFiles</title></head><body><h1>File Not Found</h1></body></html>"
   }
 ]

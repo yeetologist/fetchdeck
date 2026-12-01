@@ -141,6 +141,7 @@ export const XFS_SITES: readonly XfsSite[] = [
       "katfile.cloud",
     ],
   },
+  { host: "kenfiles.com", aliases: ["kfs.space"] },
   { host: "larhu.website", aliases: ["larhu.com"] },
   {
     host: "lulustream.com",
@@ -558,6 +559,7 @@ function extractDirectDownloadUrl(
     "a.download-btn[href]",
     ".download-btn a[href]",
     "a.btn-dow[href]",
+    'a[title^="Download file" i][href]',
   ]) {
     const href = ctx.html.select(resp.text, selector)[0]?.attrs.href?.trim();
     if (href && !href.startsWith("#") && !/^javascript:/i.test(href)) {
