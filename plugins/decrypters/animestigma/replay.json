@@ -1,0 +1,38 @@
+[
+  {
+    "method": "GET",
+    "url": "https://hentai.animestigma.com/sample-series/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><p>You must be login to submit genre tags</p><a href=\"https://hentai.animestigma.com/sample-series-episode-2/\" rel=\"bookmark\" title=\"Sample Series Episode 2\">Ep 2</a><a href=\"https://hentai.animestigma.com/sample-series-episode-1/\" rel=\"bookmark\" title=\"Sample Series Episode 1\">Ep 1</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://hentai.animestigma.com/sample-series-episode-1/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><h2><a href=\"https://hentai.animestigma.com/sample-series-episode-1/\" rel=\"bookmark\" title=\"Sample Series Episode 1\">Sample Series Episode 1</a></h2><iframe src=\"/p/playerhsh2.php?fn=Sample-Ep1.mp4\" frameborder=\"0\" scrolling=\"no\" height=\"464\" width=\"690\" id=\"phsh2\" allowfullscreen></iframe></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://hentai.animestigma.com/p/playerhsh2.php?fn=Sample-Ep1.mp4",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><video id=\"v\"><source src=\"https://v.example.invalid/video/hd1/HSC/token/1796102106/Sample-Ep1.mp4\" type='video/mp4'></video></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://hentai.animestigma.com/gone-page/",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>Not found</body></html>"
+  }
+]

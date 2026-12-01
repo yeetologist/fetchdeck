@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://hqporner.com/hdporn/12345-sample_scene.html",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><h1 class=\"main-h1\" style=\"line-height: 1em;\">\r\nsample scene</h1><iframe width=\"1323\" height=\"110\" src=\"https://ads.example.invalid/get/1\"></iframe><iframe width=\"560\" height=\"350\" src=\"//mydaddy.cc/video/abc123def456/\" frameborder=\"0\" allowfullscreen></iframe></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://hqporner.com/hdporn/99999-gone.html",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>Not found</body></html>"
+  }
+]

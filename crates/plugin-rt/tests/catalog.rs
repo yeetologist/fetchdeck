@@ -9585,3 +9585,69 @@ async fn hdpussy_online_resolve_and_offline() {
         .expect("hdpussy offline");
     assert_eq!(offline.state, OnlineState::Offline);
 }
+
+#[tokio::test]
+async fn animestigma_decrypt_and_offline() {
+    let host = catalog_host(
+        &["animestigma"],
+        &plugin_replay("decrypters/animestigma/replay.json"),
+    )
+    .await;
+
+    let series = host
+        .decrypt_links("https://hentai.animestigma.com/sample-series/")
+        .await
+        .expect("animestigma series");
+    assert_eq!(series.links.len(), 2);
+    assert_eq!(
+        series.links[1].url,
+        "https://hentai.animestigma.com/sample-series-episode-1/"
+    );
+
+    let episode = host
+        .decrypt_links("https://hentai.animestigma.com/sample-series-episode-1/")
+        .await
+        .expect("animestigma episode");
+    assert_eq!(episode.links.len(), 1);
+    assert_eq!(
+        episode.links[0].url,
+        "https://v.example.invalid/video/hd1/HSC/token/1796102106/Sample-Ep1.mp4"
+    );
+    assert_eq!(
+        episode.links[0].filename.as_deref(),
+        Some("Sample Series Episode 1.mp4")
+    );
+
+    let offline = host
+        .decrypt_links("https://hentai.animestigma.com/gone-page/")
+        .await;
+    assert!(
+        offline.is_err(),
+        "expected offline animestigma page to fail"
+    );
+}
+
+#[tokio::test]
+async fn hqporner_decrypt_and_offline() {
+    let host = catalog_host(
+        &["hqporner"],
+        &plugin_replay("decrypters/hqporner/replay.json"),
+    )
+    .await;
+
+    let decrypted = host
+        .decrypt_links("https://hqporner.com/hdporn/12345-sample_scene.html")
+        .await
+        .expect("hqporner decrypt");
+    assert_eq!(decrypted.links.len(), 1);
+    assert_eq!(
+        decrypted.links[0].url,
+        "https://mydaddy.cc/video/abc123def456/"
+    );
+    assert_eq!(decrypted.package_name.as_deref(), Some("sample scene"));
+
+    let offline = host
+        .decrypt_links("https://hqporner.com/hdporn/99999-gone.html")
+        .await;
+    assert!(offline.is_err(), "expected offline hqporner page to fail");
+}
