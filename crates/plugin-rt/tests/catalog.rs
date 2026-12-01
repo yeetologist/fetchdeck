@@ -9747,3 +9747,26 @@ async fn rule34paheal_crawl_and_missing() {
         .await;
     assert!(missing.is_err(), "expected missing tag to fail");
 }
+
+#[tokio::test]
+async fn sexalarab_resolve_and_offline() {
+    let host = catalog_host(
+        &["sexalarab"],
+        &plugin_replay("hosters/sexalarab/replay.json"),
+    )
+    .await;
+    let vid = host
+        .resolve_download("https://www.sexalarab.com/sample-clip/")
+        .await
+        .expect("sexalarab resolve");
+    assert_eq!(
+        vid.url,
+        "https://sexalarab.com/get_file/1/1e6caaf6e2161b5fd6834da40153c144a686dbd378/14000/14148/14148_720p.mp4/?br=1247"
+    );
+    assert_eq!(vid.filename.as_deref(), Some("Sample & Clip.mp4"));
+    let offline = host
+        .check_online("https://sexalarab.com/no-such-video/")
+        .await
+        .expect("sexalarab offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}

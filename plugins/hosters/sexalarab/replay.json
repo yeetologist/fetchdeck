@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://sexalarab.com/sample-clip/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Sample</title></head><script>var flashvars = {video_id: '14148', video_title: 'Sample &amp; Clip', license_code: '$556333218354406', video_url: 'function/0/https://sexalarab.com/get_file/1/c1c1c88bb6b99facbdf13c382452ecf4bf09941484/14000/14148/14148_360p.mp4/', postfix: '_360p.mp4', video_alt_url: 'function/0/https://sexalarab.com/get_file/1/94a848731c8d1559a976decf85d0f3dbe01779a246/14000/14148/14148.mp4/', video_alt_url2: 'function/0/https://sexalarab.com/get_file/1/d3fea44116f11815da5340c2ecb666a4a686dbd378/14000/14148/14148_720p.mp4/?br=1247', video_alt_url2_text: '720p'};</script></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://sexalarab.com/no-such-video/",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>404 Not Found</title></head><body>404</body></html>"
+  }
+]
