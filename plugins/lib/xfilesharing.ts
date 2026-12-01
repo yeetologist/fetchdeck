@@ -31,7 +31,7 @@ export interface XfsSiteOverride {
 /** Per-domain overrides for XFileSharingPro hosts that deviate from defaults. */
 export const XFS_SITE_OVERRIDES: Readonly<Record<string, XfsSiteOverride>> = {};
 
-/** 63 census-ok XFileSharingPro domains (with movedTo domains promoted and old hosts kept as aliases). */
+/** 67 census-ok XFileSharingPro domains (with movedTo domains promoted and old hosts kept as aliases). */
 export const XFS_SITES: readonly XfsSite[] = [
   { host: "1vid.xyz" },
   { host: "abstream.to" },
@@ -76,12 +76,17 @@ export const XFS_SITES: readonly XfsSite[] = [
   { host: "cloud-share.in" },
   { host: "cloudghost.net", aliases: ["elephantafiles.com"] },
   { host: "cosmobox.org" },
+  { host: "datavaults.co" },
+  { host: "ddownload.com", aliases: ["ddl.to"] },
   { host: "depic.me" },
   { host: "dl-file.com" },
   { host: "dosya.co" },
   { host: "downloadani.me" },
   { host: "downloadwella.com" },
+  // shortcut: Cloudflare Turnstile on the free form is not solved, upgrade when the family handles .cf-turnstile
+  { host: "downup.me", aliases: ["downup.space", "dwp.la"] },
   { host: "easybytez.org" },
+  { host: "elitefile.net", aliases: ["elfile.net"] },
   { host: "ezvn.net" },
   { host: "fappic.com" },
   { host: "fastbit.cc" },
