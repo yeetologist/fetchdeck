@@ -446,7 +446,7 @@ export function createKvsHoster(options: KvsPluginOptions): HosterPlugin {
     }
 
     if (
-      /This video is a private video|You are not allowed to watch this video|Log in or sign up for free to access videos/i.test(
+      /This video is a private video|You are not allowed to watch this video|Log in or sign up for free to access videos|Access to this content is limited to registered users only|This video belongs to a restricted category/i.test(
         resp.text,
       )
     ) {

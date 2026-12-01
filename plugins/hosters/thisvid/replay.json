@@ -1,0 +1,23 @@
+[
+  {
+    "method": "GET",
+    "url": "https://thisvid.com/videos/sample-thisvid-clip/",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<title>Sample ThisVid Clip - ThisVid.com</title><script>var flashvars = { video_id: '15018180', video_title: 'Sample ThisVid Clip', license_code: '$478310915780312', video_url: 'https://media.example.invalid/get_file/5/abc/15018000/15018180/15018180.mp4/?v-acctoken=x', video_url_text: 'HQ', postfix: '.mp4'};</script>"
+  },
+  {
+    "method": "GET",
+    "url": "https://thisvid.com/videos/members-only-clip/",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<div class=\"message\">Access to this content is limited to registered users only.</div>"
+  },
+  {
+    "method": "GET",
+    "url": "https://thisvid.com/videos/gone-thisvid-clip/",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "Not found"
+  }
+]

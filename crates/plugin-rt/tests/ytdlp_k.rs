@@ -1042,3 +1042,81 @@ async fn w14_k06_iwara_profile_and_playlist() {
             .is_err()
     );
 }
+
+#[tokio::test]
+async fn w14_k07_xhamster_video() {
+    k06_resolve(
+        "xhamster",
+        "https://xhamster.com/videos/sample-xhamster-clip-xhAbC12",
+        "https://video5.example.invalid/key=k,end=1/031/000/001/720p.h264.mp4",
+        "Sample xHamster Clip.mp4",
+    )
+    .await;
+    k06_resolve(
+        "xhamster",
+        "https://de.xhamster.com/embed/sample-xhamster-clip-xhAbC12",
+        "https://video5.example.invalid/key=k,end=1/031/000/001/720p.h264.mp4",
+        "Sample xHamster Clip.mp4",
+    )
+    .await;
+    k06_resolve(
+        "xhamster",
+        "https://xhamster.com/videos/hls-only-clip-xhHls01",
+        "https://video3.example.invalid/key=k,end=1/031/000/001/_TPL_.h264.mp4.m3u8",
+        "HLS Only Clip.mp4",
+    )
+    .await;
+    k06_offline("xhamster", "https://xhamster.com/videos/gone-clip-xhGone1").await;
+    k06_offline("xhamster", "https://xhamster.com/videos/deleted-clip-xhDel01").await;
+}
+
+#[tokio::test]
+async fn w14_k07_xhamster_gallery_and_channel() {
+    let host = k06_host("xhamster-gallery", "decrypters").await;
+    let res = host
+        .decrypt_links("https://de.xhamster.com/photos/gallery/sample-gallery-1234")
+        .await
+        .expect("gallery");
+    assert_eq!(res.package_name.as_deref(), Some("Sample Gallery_1234"));
+    assert_eq!(res.links.len(), 3);
+    assert_eq!(
+        res.links[2].url,
+        "https://ic-ph.example.invalid/a/x/webp/000/520/535/203_1000.jpg"
+    );
+    let ch = host
+        .decrypt_links("https://xhamster.com/channels/samplechannel")
+        .await
+        .expect("channel");
+    let urls: Vec<&str> = ch.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://xhamster.com/videos/one-xhOne01",
+            "https://xhamster.com/videos/two-xhTwo02",
+            "https://xhamster.com/videos/three-xhThr03",
+        ]
+    );
+    assert!(
+        host.decrypt_links("https://xhamster.com/photos/gallery/gone-gallery-999")
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn w14_k07_thisvid() {
+    k06_resolve(
+        "thisvid",
+        "https://thisvid.com/videos/sample-thisvid-clip/",
+        "https://media.example.invalid/get_file/5/abc/15018000/15018180/15018180.mp4/?v-acctoken=x",
+        "Sample ThisVid Clip.mp4",
+    )
+    .await;
+    k06_offline("thisvid", "https://thisvid.com/videos/gone-thisvid-clip/").await;
+    let host = k06_host("thisvid", "hosters").await;
+    assert!(
+        host.resolve_download("https://thisvid.com/videos/members-only-clip/")
+            .await
+            .is_err()
+    );
+}

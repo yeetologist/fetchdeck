@@ -1,0 +1,38 @@
+[
+  {
+    "method": "GET",
+    "url": "https://xhamster.com/videos/sample-xhamster-clip-xhAbC12",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>x - xHamster</title></head><body><script id=\"initials-script\">window.initials={\"videoModel\":{\"id\":1,\"title\":\"Sample xHamster Clip\"},\"videoEntity\":{\"id\":1,\"title\":\"Sample xHamster Clip\"},\"hostMap\":{\"standard.h264.240p.prime\":\"video5\",\"standard.h264.720p.prime\":\"video5\",\"hls.h264\":\"video3\"},\"xplayerSettings\":{\"sources\":{\"standard\":{\"h264\":[{\"url\":\"0567452301a9cf7456f0fa7216d36f0fcbe3a4268c024913268d1ccbb1f7321cfb2e87c90cb93601a06d8aae650084c4cb427040ecdc9f3e68499f9bee0a03dfaf951def6726acbe800fde8f1dd2a745\",\"quality\":\"auto\"},{\"url\":\"0121436507648f6a9573651dc6426ae248c7ca729f39738f1820036757ed7d20dc949e8e6ec77ec738cb53b767b01e176278348bfecc1bbebac0bf93b61607c6adb67fb8577815335574\",\"quality\":\"240p\"},{\"url\":\"04f1debc0a7d5ff23722494e204b8244da51bb724a59191387bb0c8a533a4f7918570bee8a4b7dd32ba580d9d5a24ae44fa58437d4195c5179dae851177d904b7caa89d48b1b0ee68d06\",\"quality\":\"720p\"}]}}}};</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://xhamster.com/videos/hls-only-clip-xhHls01",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>x - xHamster</title></head><body><script id=\"initials-script\">window.initials={\"videoEntity\":{\"title\":\"HLS Only Clip\"},\"hostMap\":{\"hls.h264\":\"video3\"},\"xplayerSettings\":{\"sources\":{\"hls\":{\"h264\":{\"url\":\"03630000007a8570221819c97c6853a11777abbd96005231593592a8ba5a8c9e2a507eca78081713871878dbe8a4e0a328a660c4aade482e993c91f6e5d6a288becd86c28809ca1e80fcba0d7b8210b3\"}}}}};</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://xhamster.com/videos/gone-clip-xhGone1",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not found"
+  },
+  {
+    "method": "GET",
+    "url": "https://xhamster.com/videos/deleted-clip-xhDel01",
+    "status": 423,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<title>Page was deleted</title>"
+  }
+]
