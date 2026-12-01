@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://porn3dx.com/post/123456/sample-render-post",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"name\":\"Sample Render Post\",\"image\":[\"https://media.example.invalid/media/uuid-0001/original.jpg\"],\"hasPart\":[{\"@type\":\"ImageObject\",\"contentUrl\":\"https://media.example.invalid/media/uuid-0001/original.jpg\"}]}</script></head><body><h1>Sample Render Post</h1></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://porn3dx.com/post/999999/missing-post",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "Not Found"
+  }
+]

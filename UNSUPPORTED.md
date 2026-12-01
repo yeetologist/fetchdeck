@@ -10,7 +10,7 @@ Java plugins with no FetchDeck plugin and no triage entry in `MAP.md`. That cove
 
 None left: Wave 12 (`unit-54`..`unit-119` in `MAP.md`) ported or triaged every row.
 
-## Wave 13 candidates (recovered) (132)
+## Wave 13 candidates (recovered) (118)
 
 Recovered from `census: challenge` false positives (HTTP 200 pages carrying Cloudflare's passive `challenge-platform` beacon), `svn_trunk` API-backed plugins, and prior bot-wall skips that now answer cleanly. Sorted by Tranco rank.
 
@@ -30,33 +30,19 @@ Recovered from `census: challenge` false positives (HTTP 200 pages carrying Clou
 | `MetArtCom.java` | hoster | metart.com | 110676 | from skipped (unit-58-adult-batch-1); home: http-200; api: https://metart.com/api/user-data (http-200) |
 | `ExtMatrixCom.java` | hoster | extmatrix.com | 114147 | from skipped (unit-42-standalone-batch-11); home: http-200; api: https://extmatrix.com/v2/terms (http-200) |
 | `PutIO.java` | hoster | put.io | 121537 | from skipped (unit-15-remote-server); home: http-200; api: https://api.put.io/v2 (http-404) |
-| `IcedriveNet.java` | hoster | icedrive.net | 135323 | from challenge; home: http-200 |
-| `IcedriveNetFolder.java` | decrypter | icedrive.net | 135323 | from challenge; home: http-200; api: https://icedrive.net/API/Internal/V1 (http-403) |
 | `SaveTv.java` | hoster | save.tv | 138372 | from skipped (unit-14-phase1-closeout); home: http-200; api: https://api.save.tv/v3 (http-200, ua: JDownloader) |
 | `WunschgutscheinCouponCrawler.java` | decrypter | wunschgutschein.de | 142126 | from skipped (unit-43-standalone-batch-12); home: http-200; api: https://app.wunschgutschein.de/api/v2 (http-200) |
-| `StreamcashTo.java` | hoster | streamcash.to | 143436 | from challenge; home: http-200 |
 | `OnlineTvRecorderCom.java` | hoster | onlinetvrecorder.com | 150144 | from skipped (unit-44-standalone-batch-13); home: http-200; api: https://www.onlinetvrecorder.com/v2 (http-200) |
 | `FreeDiscPl.java` | hoster | freedisc.pl | 173486 | from skipped (unit-44-standalone-batch-13); home: http-200; was bot-wall skip |
 | `FreeDiscPlFolder.java` | decrypter | freedisc.pl | 173486 | from skipped (unit-44-standalone-batch-13); home: http-200; was bot-wall skip |
-| `PsaWf.java` | decrypter | psa.wf | 173861 | from challenge; home: http-200 |
-| `ScnlogEu.java` | decrypter | scnlog.me, scnlog.eu, scnlog.life | 177027 | from challenge; home: http-200 |
-| `NfScRlCm.java` | decrypter | scene-rls.com, scene-rls.net | 180109 | from challenge; home: http-200 |
 | `LiveMixTapesCom.java` | hoster | livemixtapes.com | 195215 | from skipped (unit-44-standalone-batch-13); home: http-200; api: https://api.livemixtapes.com/v3/mixtapes (http-200, ua: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/94.0.4606.61 Safari/537.36) |
-| `KrakenfilesCom.java` | hoster | krakenfiles.com | 200470 | from challenge; home: http-200 |
-| `KrakenfilesComFolder.java` | decrypter | krakenfiles.com | 200470 | from challenge; home: http-200 |
 | `MetArtCom.java` | hoster | sexart.com | 205904 | from skipped (unit-62-adult-batch-3); home: http-200; api: https://sexart.com/api/user-data (http-200) |
-| `GenericBase64Decrypter.java` | decrypter | hovatek.com | 206932 | from challenge; home: http-200 |
 | `FirestreamTo.java` | hoster | firestream.to | 223492 | from skipped (unit-44-standalone-batch-13); home: http-200; api: https://firestream.to/api/videos (http-401) |
-| `SexyAndFunnyCom.java` | hoster | sexyandfunny.com | 233636 | from challenge; home: http-200 |
 | `MetArtCom.java` | hoster | alsscan.com | 268223 | from skipped (unit-119-wave12-records); home: http-200; api: https://alsscan.com/api/user-data (http-200) |
 | `Puls4Com.java` | hoster | puls4.com | 289425 | from skipped (unit-45-standalone-batch-14); home: http-200; api: https://puls4.com/api/json-fe/page (http-200) |
-| `IvPasteCom.java` | decrypter | ivpaste.com | 294401 | from challenge; home: http-200 |
-| `Porn3dxComCrawler.java` | decrypter | porn3dx.com | 303744 | from challenge; home: http-200 |
 | `MetArtCom.java` | hoster | metartx.com | 329713 | from skipped (unit-119-wave12-records); home: http-200; api: https://metartx.com/api/user-data (http-200) |
 | `ChipDe.java` | hoster | chip.eu, chip.asia | 351815 | from skipped (unit-33-standalone-batch-2); home: http-200; was bot-wall skip |
 | `MetArtCom.java` | hoster | vivthomas.com | 359051 | from skipped (unit-119-wave12-records); home: http-200; api: https://vivthomas.com/api/user-data (http-200) |
-| `UpstoRe.java` | hoster | upstore.net, upsto.re | 363302 | from challenge; home: http-200 |
-| `Lhtranslation.java` | decrypter | lhtranslation.net | 363654 | from challenge; home: http-200 |
 | `BoysfoodCom.java` | hoster | boysfood.com | 381007 | from challenge; home: http-200 |
 | `MakinaManiaCom.java` | hoster | makinamania.net | 381261 | from challenge; home: http-200 |
 | `ZbigzCom.java` | hoster | zbigz.com | 386155 | from skipped (unit-45-standalone-batch-14); home: http-200; api: https://api.zbigz.com/v1 (http-404) |
@@ -149,7 +135,7 @@ Recovered from `census: challenge` false positives (HTTP 200 pages carrying Clou
 | `XxxTube.java` | hoster | x-x-x.tube |  | from challenge; home: http-200 |
 | `ZerofsLink.java` | hoster | zerofs.link |  | from challenge; home: http-200 |
 
-## Skipped, with a reason (905)
+## Skipped, with a reason (909)
 
 Triaged and skipped. The reason is in the named `MAP.md` row (changed beyond the reference, discontinued, bot wall, account-only, DRM, multihoster contract gaps, …).
 
@@ -1060,6 +1046,10 @@ Triaged and skipped. The reason is in the named `MAP.md` row (changed beyond the
 | `PietsmietDe.java` | decrypter | pietsmiet.de |  | see MAP.md `unit-128-w13-b-04` |
 | `ReadAllComics.java` | decrypter | readallcomics.com |  | see MAP.md `unit-128-w13-b-04` |
 | `Sextube6Com.java` | hoster | sextube-6.com |  | see MAP.md `unit-128-w13-b-04` |
+| `StreamcashTo.java` | hoster | streamcash.to | 143436 | see MAP.md `unit-129-w13-a-03` |
+| `PsaWf.java` | decrypter | psa.wf | 173861 | see MAP.md `unit-129-w13-a-03` |
+| `SexyAndFunnyCom.java` | hoster | sexyandfunny.com | 233636 | see MAP.md `unit-129-w13-a-03` |
+| `IvPasteCom.java` | decrypter | ivpaste.com | 294401 | see MAP.md `unit-129-w13-a-03` |
 
 ## Adult, deferred (0)
 

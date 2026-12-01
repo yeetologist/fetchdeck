@@ -11723,6 +11723,53 @@ async fn pixiv_sketch_decrypt_and_offline() {
         .await
         .expect("pixiv-sketch decrypt");
     assert_eq!(res.package_name.as_deref(), Some("@sampleuser"));
+async fn icedrive_check_resolve_and_offline() {
+    let host = catalog_host(&["icedrive"], &plugin_replay("hosters/icedrive/replay.json")).await;
+    let check = host
+        .check_online("https://icedrive.net/file/12345678")
+        .await
+        .expect("icedrive check_online");
+    assert!(check.online);
+    assert_eq!(check.file_name.as_deref(), Some("sample-archive.zip"));
+    assert_eq!(check.file_size, Some(5_242_880));
+
+    let dl = host
+        .resolve_download("https://icedrive.net/file/12345678")
+        .await
+        .expect("icedrive resolve_download");
+    assert_eq!(
+        dl.url,
+        "https://cdn.example.invalid/icedrive/sample-archive.zip"
+    );
+
+    let legacy_dl = host
+        .resolve_download("https://icedrive.net/0/SAMPLELEGACY01")
+        .await
+        .expect("icedrive legacy resolve");
+    assert_eq!(
+        legacy_dl.url,
+        "https://cdn.example.invalid/icedrive/sample-archive.zip"
+    );
+
+    let offline = host
+        .check_online("https://icedrive.net/file/99999999")
+        .await
+        .expect("icedrive offline");
+    assert!(!offline.online);
+}
+
+#[tokio::test]
+async fn icedrive_folder_decrypt_and_offline() {
+    let host = catalog_host(
+        &["icedrive-folder"],
+        &plugin_replay("decrypters/icedrive-folder/replay.json"),
+    )
+    .await;
+    let res = host
+        .decrypt_links("https://icedrive.net/s/SAMPLEFOLDER01")
+        .await
+        .expect("icedrive-folder decrypt");
+    assert_eq!(res.package_name.as_deref(), Some("Sample Share"));
     let urls: Vec<&str> = res.links.iter().map(|l| l.url.as_str()).collect();
     assert_eq!(
         urls,
@@ -11742,6 +11789,13 @@ async fn pixiv_sketch_decrypt_and_offline() {
 
     assert!(
         host.decrypt_links("https://sketch.pixiv.net/@missinguser")
+            "https://icedrive.net/file/101",
+            "https://icedrive.net/file/202"
+        ]
+    );
+
+    assert!(
+        host.decrypt_links("https://icedrive.net/s/MISSINGFOLDER")
             .await
             .is_err()
     );
@@ -11783,6 +11837,27 @@ async fn ponyfm_decrypt_and_offline() {
 
     assert!(
         host.decrypt_links("https://pony.fm/tracks/999999-missing")
+async fn scnlog_decrypt_and_offline() {
+    let host = catalog_host(&["scnlog"], &plugin_replay("decrypters/scnlog/replay.json")).await;
+    let res = host
+        .decrypt_links("https://scnlog.eu/movies/sample-release-2025-1080p/")
+        .await
+        .expect("scnlog decrypt");
+    assert_eq!(
+        res.package_name.as_deref(),
+        Some("Sample.Release.2025.1080p.WEB-GROUP")
+    );
+    let urls: Vec<&str> = res.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://host1.example.invalid/file/AAA111",
+            "https://host2.example.invalid/file/BBB222"
+        ]
+    );
+
+    assert!(
+        host.decrypt_links("https://scnlog.me/movies/missing-release-404/")
             .await
             .is_err()
     );
@@ -11870,3 +11945,231 @@ async fn w13_b04_xfs_and_yetishare_offline() {
         assert_eq!(offline.state, OnlineState::Offline, "{url}");
     }
 }
+async fn scene_rls_nfo_decrypt_and_offline() {
+    let host = catalog_host(
+        &["scene-rls-nfo"],
+        &plugin_replay("decrypters/scene-rls-nfo/replay.json"),
+    )
+    .await;
+    let res = host
+        .decrypt_links("https://nfo.scene-rls.net/view/83028647")
+        .await
+        .expect("scene-rls-nfo decrypt");
+    assert_eq!(res.package_name.as_deref(), Some("Sample.Movie.2026.1080p"));
+    let urls: Vec<&str> = res.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://host1.example.invalid/view/AAA/sample.mp4",
+            "https://host1.example.invalid/view/BBB/sample.srt"
+        ]
+    );
+
+    assert!(
+        host.decrypt_links("https://nfo.scene-rls.net/view/99999999")
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn krakenfiles_check_resolve_and_offline() {
+    let host = catalog_host(
+        &["krakenfiles"],
+        &plugin_replay("hosters/krakenfiles/replay.json"),
+    )
+    .await;
+    accept_captchas(&host);
+
+    let check = host
+        .check_online("https://krakenfiles.com/view/ab12cd34ef/file.html")
+        .await
+        .expect("krakenfiles check_online");
+    assert!(check.online);
+    assert_eq!(check.file_name.as_deref(), Some("sample-mix.mp3"));
+    assert_eq!(check.file_size, Some(13_107_200));
+
+    let dl = host
+        .resolve_download("https://krakenfiles.com/view/ab12cd34ef/file.html")
+        .await
+        .expect("krakenfiles resolve_download");
+    assert_eq!(
+        dl.url,
+        "https://s1.example.invalid/download/ab12cd34ef/sample-mix.mp3"
+    );
+
+    let offline = host
+        .check_online("https://krakenfiles.com/view/missing00/file.html")
+        .await
+        .expect("krakenfiles offline");
+    assert!(!offline.online);
+}
+
+#[tokio::test]
+async fn krakenfiles_folder_decrypt_and_offline() {
+    let host = catalog_host(
+        &["krakenfiles-folder"],
+        &plugin_replay("decrypters/krakenfiles-folder/replay.json"),
+    )
+    .await;
+    let res = host
+        .decrypt_links("https://krakenfiles.com/profiles/sampleuser")
+        .await
+        .expect("krakenfiles-folder decrypt");
+    assert_eq!(res.package_name.as_deref(), Some("Sample Releases"));
+    let urls: Vec<&str> = res.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://krakenfiles.com/view/file0001/file.html",
+            "https://krakenfiles.com/view/file0002/file.html",
+            "https://krakenfiles.com/view/file0003/file.html"
+        ]
+    );
+
+    assert!(
+        host.decrypt_links("https://krakenfiles.com/profiles/missinguser")
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn generic_base64_decrypt_and_invalid() {
+    let host = catalog_host(
+        &["generic-base64"],
+        &plugin_replay("decrypters/generic-base64/replay.json"),
+    )
+    .await;
+    let single = host
+        .decrypt_links(
+            "https://hovatek.com/redirectcode.php?link=aHR0cHM6Ly9ob3N0MS5leGFtcGxlLmludmFsaWQvZmlsZS9zYW1wbGUuemlw",
+        )
+        .await
+        .expect("hovatek single decode");
+    assert_eq!(
+        single
+            .links
+            .iter()
+            .map(|l| l.url.as_str())
+            .collect::<Vec<_>>(),
+        ["https://host1.example.invalid/file/sample.zip"]
+    );
+
+    let nested = host
+        .decrypt_links(
+            "https://hovatek.com/redirectcode.php?link=YUhSMGNITTZMeTlvYjNOME1TNWxlR0Z0Y0d4bExtbHVkbUZzYVdRdlptbHNaUzl6WVcxd2JHVXVlbWx3",
+        )
+        .await
+        .expect("hovatek double decode");
+    assert_eq!(
+        nested
+            .links
+            .iter()
+            .map(|l| l.url.as_str())
+            .collect::<Vec<_>>(),
+        ["https://host1.example.invalid/file/sample.zip"]
+    );
+
+    assert!(
+        host.decrypt_links("https://hovatek.com/redirectcode.php?link=bm90LWEtdXJs")
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn porn3dx_decrypt_and_offline() {
+    let host = catalog_host(&["porn3dx"], &plugin_replay("decrypters/porn3dx/replay.json")).await;
+    let res = host
+        .decrypt_links("https://porn3dx.com/post/123456/sample-render-post")
+        .await
+        .expect("porn3dx decrypt");
+    assert_eq!(res.package_name.as_deref(), Some("Sample Render Post"));
+    let urls: Vec<&str> = res.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        ["https://media.example.invalid/media/uuid-0001/original.jpg"]
+    );
+
+    assert!(
+        host.decrypt_links("https://porn3dx.com/post/999999/missing-post")
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn upstore_check_resolve_and_offline() {
+    let host = catalog_host(&["upstore"], &plugin_replay("hosters/upstore/replay.json")).await;
+    accept_captchas(&host);
+
+    let check = host
+        .check_online("https://upstore.net/UpSample01")
+        .await
+        .expect("upstore check_online");
+    assert!(check.online);
+    assert_eq!(check.file_name.as_deref(), Some("sample-pack.zip"));
+    assert_eq!(check.file_size, Some(25_165_824));
+
+    let dl = host
+        .resolve_download("https://upsto.re/UpSample01")
+        .await
+        .expect("upstore resolve_download");
+    assert_eq!(
+        dl.url,
+        "https://d12.example.invalid/l/UpSample01/sample-pack.zip"
+    );
+
+    let offline = host
+        .check_online("https://upstore.net/Missing001")
+        .await
+        .expect("upstore offline");
+    assert!(!offline.online);
+}
+
+#[tokio::test]
+async fn lhtranslation_decrypt_and_offline() {
+    let host = catalog_host(
+        &["lhtranslation"],
+        &plugin_replay("decrypters/lhtranslation/replay.json"),
+    )
+    .await;
+    let chapter = host
+        .decrypt_links("https://lhtranslation.net/manga/sample-series/chapter-12/")
+        .await
+        .expect("lhtranslation chapter decrypt");
+    assert_eq!(
+        chapter.package_name.as_deref(),
+        Some("Sample Series - Chapter 12")
+    );
+    let img_urls: Vec<&str> = chapter.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        img_urls,
+        [
+            "https://cdn.example.invalid/manga/sample/ch12/001.jpg",
+            "https://cdn.example.invalid/manga/sample/ch12/002.jpg"
+        ]
+    );
+
+    let manga = host
+        .decrypt_links("https://lhtranslation.net/manga/sample-series/")
+        .await
+        .expect("lhtranslation manga decrypt");
+    assert_eq!(manga.package_name.as_deref(), Some("Sample Series"));
+    let ch_urls: Vec<&str> = manga.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(
+        ch_urls,
+        [
+            "https://lhtranslation.net/manga/sample-series/chapter-12/",
+            "https://lhtranslation.net/manga/sample-series/chapter-11/"
+        ]
+    );
+
+    assert!(
+        host.decrypt_links("https://lhtranslation.net/manga/missing-series/chapter-1/")
+            .await
+            .is_err()
+    );
+}
+

@@ -17,6 +17,7 @@ A new wave adds its section and unit table here; move it to the archive once the
 | `unit-126-w13-a-02` | `done (2026-12-01)` | Slice A Batch 2 (`replay-only`). Ported (11): `hdporn92`, `ilikecomix`, `gedecomix`, `androidfilehost`, `vexfile`, `mods-to`, `ufile`, `subsource`, `subsource-crawler`, `recordbate`, `rmz`. Skipped (2): `freetp.org` (Turnstile gate/403), `bestcam.tv` (HLS-only). |
 | `unit-127-w13-b-03` | `done (2026-12-01)` | Slice B Batch 3 (`replay-only`). Ported (10): 4 KVS (`xozilla.com`, `xxbrits.com`, `alotporn.com`, `pervclips.com`), 6 XFS (`mega4upload.net`, `megadb.net`, `miravd.com`/`miravid.club`, `mwdy.cc`, `okprime.site`). Skipped (2): `mylink.vc` (dead/changed), `nippyfile.com` (redirected/changed). |
 | `unit-128-w13-b-04` | `done (2026-12-01)` | Slice B Batch 4 (`replay-only`). Ported (9): `pixiv-sketch`, `ponyfm`, `pornktube`, + 2 KVS (`porn00.org`, `pornalin.com`), + 2 XFS (`rarlink.com`, `streamruby.com`), + 2 YetiShare (`shareplace.org`, `sharing.wtf`). Skipped (3): `pietsmiet.de` (HLS-only/404 API), `readallcomics.com` (changed beyond ref), `sextube-6.com` (HLS + Anubis PoW). |
+| `unit-129-w13-a-03` | `done (2026-12-01)` | Slice A Batch 3 (`replay-only`). Ported (10): `icedrive`, `icedrive-folder`, `scnlog`, `scene-rls-nfo`, `krakenfiles`, `krakenfiles-folder`, `generic-base64`, `porn3dx`, `upstore`, `lhtranslation`. Skipped (4): `streamcash.to` (HLS-only), `psa.wf` (unimplemented btcut step), `sexyandfunny.com` (changed to WP), `ivpaste.com` (truncated HTML). |
 
 ## Open Work (candidates, wait for the user's direction)
 

@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://scnlog.me/movies/sample-release-2025-1080p/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Sample Release</title></head><body><div class=\"post\"><p><strong>Release:</strong> Sample.Release.2025.1080p.WEB-GROUP</p><div class=\"download\"><a href=\"https://host1.example.invalid/file/AAA111\">Host1</a><a href=\"https://host2.example.invalid/file/BBB222\">Host2</a><a href=\"https://scnlog.me/movies/\">Movies</a></div></div><!-- padding for minimum page length check: 012345678901234567890123456789012345678901234567890123456789 --></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://scnlog.me/movies/missing-release-404/",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>404 Page Not Found</title></head><body>Not found</body></html>"
+  }
+]

@@ -1,0 +1,40 @@
+[
+  {
+    "method": "GET",
+    "url": "https://upstore.net/UpSample01",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Download file sample-pack.zip &mdash; upstore.net</title></head><body><h2 class=\"comment\">sample-pack.zip</h2><span class=\"size\">24.0 MB</span><form method=\"post\" action=\"/UpSample01\"><input type=\"hidden\" name=\"hash\" value=\"h1_up\" /><input type=\"submit\" name=\"free\" value=\"Slow download\" /></form></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://upstore.net/UpSample01",
+    "bodyContains": ["hash=h1_up", "free=Slow%20download"],
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><script>var sec = 1;</script><form method=\"post\" action=\"/UpSample01\"><input type=\"hidden\" name=\"hash\" value=\"h2_up\" /><div class=\"h-captcha\" data-sitekey=\"10000000-ffff-ffff-ffff-000000000001\"></div><button type=\"submit\">Get download link</button></form></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://upstore.net/UpSample01",
+    "bodyContains": ["hash=h2_up", "h-captcha-response=SOLVED_TOKEN"],
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><div class=\"center\"><a href=\"https://d12.example.invalid/l/UpSample01/sample-pack.zip\">Download file</a></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://upstore.net/Missing001",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><span class=\"error\">File not found</span></body></html>"
+  }
+]

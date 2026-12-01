@@ -1,0 +1,29 @@
+[
+  {
+    "method": "GET",
+    "url": "https://apis.icedrive.net/v3/webapp/download-multi&items=file-12345678&public=1",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":false,\"urls\":[{\"url\":\"https://cdn.example.invalid/icedrive/sample-archive.zip\",\"filename\":\"sample-archive.zip\",\"filesize\":5242880}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://apis.icedrive.net/v3/webapp/download-multi&items=file-99999999&public=1",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":true,\"code\":5000,\"message\":\"No files found\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://icedrive.net/0/SAMPLELEGACY01",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body><p>Filename</p><p class=\"value\">legacy-doc.pdf</p><p>Size</p><p class=\"value\">1.5 MB</p><button onclick=\"previewItem('12345678')\">Preview</button></body></html>"
+  }
+]
