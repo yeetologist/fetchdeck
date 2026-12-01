@@ -32,6 +32,7 @@ export const YETISHARE_SITES: readonly YetiShareSite[] = [
   { host: "asdocs.net", aliases: ["asdfiles.com"] },
   { host: "bippupload.com" },
   { host: "bowfile.com" },
+  { host: "cnubis.com" },
   { host: "dasan.co" },
   { host: "devdrive.cloud" },
   { host: "fhscript.com" },
