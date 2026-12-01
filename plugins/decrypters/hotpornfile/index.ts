@@ -40,7 +40,7 @@ export default defineDecrypterPlugin({
     name: "Hotpornfile",
     version: "0.1.0",
     kind: "decrypter",
-    urlPatterns: [URL_PATTERN],
+    urlPatterns: ["^https?://(?:www\\.)?hotpornfile\\.org/[^/]+/\\d+/?(?:[?#].*)?$"],
   },
 
   canHandle(url: string): boolean {

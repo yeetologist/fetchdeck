@@ -10,48 +10,14 @@ Java plugins with no FetchDeck plugin and no triage entry in `MAP.md`. That cove
 
 None left: Wave 12 (`unit-54`..`unit-119` in `MAP.md`) ported or triaged every row.
 
-## Wave 13 candidates (recovered) (34)
+## Wave 13 candidates (recovered) (0)
 
 Recovered from `census: challenge` false positives (HTTP 200 pages carrying Cloudflare's passive `challenge-platform` beacon), `svn_trunk` API-backed plugins, and prior bot-wall skips that now answer cleanly. Sorted by Tranco rank.
 
 | Java plugin | Kind | Domains | Tranco | Note |
 |---|---|---|---|---|
-| `PlayhydraxCom.java` | hoster | playhydrax.com, abyss.to, abysscdn.com | 736284 | from challenge; home: http-200 |
-| `DncHllArCom.java` | decrypter | dancehallarena.com | 913834 | from challenge; home: http-200 |
-| `FourShareVn.java` | hoster | 4share.vn |  | from skipped (unit-47-standalone-batch-16); home: http-200; api: https://api.4share.vn/api/v1 (http-200) |
-| `FreediscussionsCom.java` | hoster | freediscussions.com |  | from skipped (unit-79-never-batch-9); home: http-200; api: https://janus.freediscussions.com/graphql (http-400) |
-| `HighWayMe2.java` | hoster | high-way.me |  | from skipped (unit-82-never-batch-10); home: http-200; api: https://high-way.me/apiV2.php (http-200) |
-| `IcerBoxCom.java` | decrypter | icerbox.com |  | from skipped (unit-50-standalone-batch-19); home: http-200; api: https://icerbox.com/api/v1/folder (http-422) |
-| `IcerBoxCom.java` | hoster | icerbox.com |  | from skipped (unit-50-standalone-batch-19); home: http-200; api: https://icerbox.com/api/v1 (http-404) |
-| `ImcontentMe.java` | decrypter | player.imcontent.me |  | from skipped (unit-84-adult-batch-9); home: http-200; api: https://player.imcontent.me/v2/getVideo (http-200) |
-| `ImdbComCrawler.java` | decrypter | imdb.com |  | from skipped (unit-85-never-batch-11); home: http-202; was bot-wall skip |
-| `IronfilesNet.java` | hoster | ironfiles.net |  | from skipped (unit-50-standalone-batch-19); home: http-200; api: https://ironfiles.net/api (http-200) |
-| `JoinPeerTubeOrg.java` | hoster | joinpeertube.org |  | from skipped (unit-85-never-batch-11); home: http-200; api: https://instances.joinpeertube.org/api/v1/instances (http-200) |
-| `Keep2ShareCcDecrypter.java` | decrypter | k2s.cc, keep2share.cc, k2share.cc (+6) |  | from skipped (unit-90-never-batch-12); home: http-200; api: https://api.k2s.cc/v1/files (http-401) |
-| `LeechallIo.java` | hoster | leechall.io |  | from skipped (mh-04-batch-4); home: http-200; api: https://leechall.io/api (http-200) |
-| `MaisUolComBr.java` | hoster | mais.uol.com.br |  | from skipped (unit-50-standalone-batch-19); home: http-200; api: https://api.mais.uol.com.br/api (http-200) |
-| `MetArtCom.java` | hoster | goddessnudes.com |  | from skipped (unit-119-wave12-records); home: http-200; api: https://goddessnudes.com/api/user-data (http-200) |
-| `MetArtCom.java` | hoster | lovehairy.com |  | from skipped (unit-119-wave12-records); home: http-200; api: https://lovehairy.com/api/user-data (http-200) |
-| `OboomIo.java` | hoster | oboom.io |  | from skipped (unit-51-standalone-batch-20); home: http-200; api: https://oboom.io/api/2.0 (http-404) |
-| `OffCloudCom.java` | hoster | offcloud.com |  | from skipped (unit-51-standalone-batch-20); home: http-200; api: https://offcloud.com/api (http-401, ua: JDownloader) |
-| `PanBaiduCom.java` | hoster | pan.baidu.com |  | from skipped (unit-51-standalone-batch-20); home: http-200; api: https://pan.baidu.com/api/getcaptcha (http-200) |
-| `PluginForCaptchaSolverAntiCaptchaCom.java` | hoster | anti-captcha.com |  | from skipped (unit-102-never-batch-16); home: http-200; api: https://api.anti-captcha.com (http-405) |
-| `PluginForCaptchaSolverCaptchasIo.java` | hoster | captchas.io |  | from skipped (unit-102-never-batch-16); home: http-200; api: https://api.captchas.io (http-200) |
-| `PluginForCaptchaSolverTwoCaptcha.java` | hoster | 2captcha.com |  | from skipped (unit-103-never-batch-17); home: http-200; api: https://api.2captcha.com (http-200) |
-| `PreFilesCom.java` | hoster | prefiles.com |  | from skipped (unit-104-never-batch-18); home: http-200; was bot-wall skip |
-| `SexCom.java` | decrypter | sex.com |  | from skipped (unit-107-never-batch-21); home: http-200; was bot-wall skip |
-| `SexComCrawler.java` | decrypter | sex.com |  | from skipped (unit-107-never-batch-21); home: http-200; api: https://shorts.sex.com/api/media/getMedia (http-422) |
-| `SimplyDebridCom.java` | hoster | simply-debrid.com |  | from skipped (unit-51-standalone-batch-20); home: http-200; api: https://simply-debrid.com/api (http-404, ua: Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:26.0) Gecko/20100101 Firefox/26.0) |
-| `SimplyPremiumCom2.java` | hoster | simply-premium.com |  | from skipped (unit-107-never-batch-21); home: http-200; api: https://simply-premium.com/apiV2.php (http-200) |
-| `SwiftloadIo.java` | hoster | swiftload.io |  | from skipped (unit-109-never-batch-23); home: http-200; was bot-wall skip |
-| `TwojplikPl.java` | hoster | twojplik.to, twojplik.pl, plik.to |  | from skipped (unit-52-standalone-batch-21); home: http-200; was bot-wall skip |
-| `Up4streamCom.java` | hoster | up4stream.com, ups2up.fun |  | from skipped (unit-111-never-batch-25); home: http-200; was bot-wall skip |
-| `UploaderJp.java` | hoster | uploader.jp |  | from skipped (unit-96-adult-batch-13); home: http-200; was bot-wall skip |
-| `UploaderJpFolder.java` | decrypter | uploader.jp |  | from skipped (unit-96-adult-batch-13); home: http-200; was bot-wall skip |
-| `VineCo.java` | hoster | vine.co |  | from skipped (unit-115-never-batch-29); home: http-200; was bot-wall skip |
-| `WunschgutscheinCouponCrawler.java` | decrypter | wunschgutschein.at |  | from skipped (unit-43-standalone-batch-12); home: http-200; api: https://app.wunschgutschein.at/api/v2 (http-404) |
 
-## Skipped, with a reason (960)
+## Skipped, with a reason (986)
 
 Triaged and skipped. The reason is in the named `MAP.md` row (changed beyond the reference, discontinued, bot wall, account-only, DRM, multihoster contract gaps, …).
 
@@ -1017,6 +983,32 @@ Triaged and skipped. The reason is in the named `MAP.md` row (changed beyond the
 | `DoubleJNetAu.java` | hoster | doublej.net.au |  | see MAP.md `unit-136-w13-c-03` |
 | `FbjavNet.java` | decrypter | fbjav.net |  | see MAP.md `unit-136-w13-c-03` |
 | `FileBitPl.java` | hoster | filebit.pl |  | see MAP.md `unit-136-w13-c-03` |
+| `Up4streamCom.java` | hoster | up4stream.com, ups2up.fun |  | see MAP.md `unit-137-w13-c-06` |
+| `UploaderJp.java` | hoster | uploader.jp |  | see MAP.md `unit-137-w13-c-06` |
+| `UploaderJpFolder.java` | decrypter | uploader.jp |  | see MAP.md `unit-137-w13-c-06` |
+| `VineCo.java` | hoster | vine.co |  | see MAP.md `unit-137-w13-c-06` |
+| `WunschgutscheinCouponCrawler.java` | decrypter | wunschgutschein.at |  | see MAP.md `unit-137-w13-c-06` |
+| `MetArtCom.java` | hoster | lovehairy.com |  | see MAP.md `unit-138-w13-c-05` |
+| `OboomIo.java` | hoster | oboom.io |  | see MAP.md `unit-138-w13-c-05` |
+| `OffCloudCom.java` | hoster | offcloud.com |  | see MAP.md `unit-138-w13-c-05` |
+| `PanBaiduCom.java` | hoster | pan.baidu.com |  | see MAP.md `unit-138-w13-c-05` |
+| `PluginForCaptchaSolverAntiCaptchaCom.java` | hoster | anti-captcha.com |  | see MAP.md `unit-138-w13-c-05` |
+| `PluginForCaptchaSolverCaptchasIo.java` | hoster | captchas.io |  | see MAP.md `unit-138-w13-c-05` |
+| `PluginForCaptchaSolverTwoCaptcha.java` | hoster | 2captcha.com |  | see MAP.md `unit-138-w13-c-05` |
+| `PreFilesCom.java` | hoster | prefiles.com |  | see MAP.md `unit-138-w13-c-05` |
+| `SexCom.java` | decrypter | sex.com |  | see MAP.md `unit-138-w13-c-05` |
+| `SimplyDebridCom.java` | hoster | simply-debrid.com |  | see MAP.md `unit-138-w13-c-05` |
+| `SimplyPremiumCom2.java` | hoster | simply-premium.com |  | see MAP.md `unit-138-w13-c-05` |
+| `SwiftloadIo.java` | hoster | swiftload.io |  | see MAP.md `unit-138-w13-c-05` |
+| `PlayhydraxCom.java` | hoster | playhydrax.com, abyss.to, abysscdn.com | 736284 | see MAP.md `unit-139-w13-a-05-c04` |
+| `FourShareVn.java` | hoster | 4share.vn |  | see MAP.md `unit-139-w13-a-05-c04` |
+| `FreediscussionsCom.java` | hoster | freediscussions.com |  | see MAP.md `unit-139-w13-a-05-c04` |
+| `ImcontentMe.java` | decrypter | player.imcontent.me |  | see MAP.md `unit-139-w13-a-05-c04` |
+| `ImdbComCrawler.java` | decrypter | imdb.com |  | see MAP.md `unit-139-w13-a-05-c04` |
+| `JoinPeerTubeOrg.java` | hoster | joinpeertube.org |  | see MAP.md `unit-139-w13-a-05-c04` |
+| `LeechallIo.java` | hoster | leechall.io |  | see MAP.md `unit-139-w13-a-05-c04` |
+| `MaisUolComBr.java` | hoster | mais.uol.com.br |  | see MAP.md `unit-139-w13-a-05-c04` |
+| `MetArtCom.java` | hoster | goddessnudes.com |  | see MAP.md `unit-139-w13-a-05-c04` |
 
 ## Adult, deferred (0)
 

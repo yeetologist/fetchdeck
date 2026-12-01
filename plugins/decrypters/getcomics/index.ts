@@ -16,7 +16,7 @@ export default defineDecrypterPlugin({
     name: "GetComics",
     version: "0.1.0",
     kind: "decrypter",
-    urlPatterns: [URL_PATTERN],
+    urlPatterns: ["^https?://(?:www\\.)?(?:getcomics\\.org|getcomics\\.info)/.+/.+$"],
   },
 
   canHandle(url: string): boolean {

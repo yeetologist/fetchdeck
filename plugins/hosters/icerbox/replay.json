@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://icerbox.com/api/v1/files?ids=SAMPLE01",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"data\":[{\"id\":\"SAMPLE01\",\"status\":\"active\",\"name\":\"sample-archive.zip\",\"size\":2097152,\"free_available\":false}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://icerbox.com/api/v1/files?ids=MISSING1",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"data\":[]}"
+  }
+]

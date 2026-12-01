@@ -1,0 +1,43 @@
+[
+  {
+    "method": "POST",
+    "url": "https://ironfiles.net/api/auth",
+    "bodyContains": ["password=sample-pass"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "set-cookie": "PHPSESSID=FAKESESSION01; path=/"
+    },
+    "text": "{\"result\":true,\"premium\":true}"
+  },
+  {
+    "method": "POST",
+    "url": "https://ironfiles.net/api/auth",
+    "bodyContains": ["password=freepass000"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "set-cookie": "PHPSESSID=FREESESSION01; path=/"
+    },
+    "text": "{\"result\":true,\"premium\":false}"
+  },
+  {
+    "method": "POST",
+    "url": "https://ironfiles.net/api/auth",
+    "bodyContains": ["password=BADPASS0000"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"result\":false,\"message\":\"Invalid login or password\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://ironfiles.net/api/fileInfo/file/10001/key/abc123",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"result\":true,\"filename\":\"sample-archive.zip\",\"size\":\"1024\"}"
+  }
+]

@@ -93,7 +93,7 @@ export default defineHosterPlugin({
       throw blockedError();
     }
     if (resp.status === 404 || resp.status === 410 || OFFLINE_RE.test(resp.text)) {
-      return { online: false };
+      return { state: "offline" };
     }
     if (resp.status < 200 || resp.status >= 300) {
       throw new Error(`upstore returned HTTP ${resp.status}`);
@@ -101,9 +101,9 @@ export default defineHosterPlugin({
 
     const info = extractFileInfo(ctx, resp.text);
     return {
-      online: true,
-      fileName: info.fileName,
-      fileSize: info.fileSize,
+      state: "online",
+      filename: info.fileName,
+      sizeBytes: info.fileSize,
     };
   },
 
@@ -133,8 +133,8 @@ export default defineHosterPlugin({
     if (directInitial) {
       return {
         url: directInitial,
-        fileName: info.fileName,
-        fileSize: info.fileSize,
+        filename: info.fileName,
+        sizeBytes: info.fileSize,
       };
     }
 
@@ -244,8 +244,8 @@ export default defineHosterPlugin({
     if (directBeforeCaptcha) {
       return {
         url: directBeforeCaptcha,
-        fileName: info.fileName,
-        fileSize: info.fileSize,
+        filename: info.fileName,
+        sizeBytes: info.fileSize,
       };
     }
 
@@ -304,8 +304,8 @@ export default defineHosterPlugin({
     }
     return {
       url: directUrl,
-      fileName: info.fileName,
-      fileSize: info.fileSize,
+      filename: info.fileName,
+      sizeBytes: info.fileSize,
     };
   },
 });

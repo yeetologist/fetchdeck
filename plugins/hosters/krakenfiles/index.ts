@@ -54,24 +54,24 @@ async function fetchJsonInfo(ctx: HostContext, fileId: string): Promise<CheckRes
     throw blockedError();
   }
   if (resp.status === 404 || resp.status === 410) {
-    return { online: false };
+    return { state: "offline" };
   }
   if (resp.status < 200 || resp.status >= 300) {
     throw new Error(`krakenfiles API returned HTTP ${resp.status}`);
   }
   const trimmed = resp.text.trim();
   if (trimmed === "[]" || trimmed === "") {
-    return { online: false };
+    return { state: "offline" };
   }
 
   const data = parseJsonObject<KrakenJsonMeta>(trimmed, "krakenfiles API");
   if (!data.hash) {
-    return { online: false };
+    return { state: "offline" };
   }
   return {
-    online: true,
-    fileName: data.title ? decodeHtmlEntities(data.title).trim() : undefined,
-    fileSize: parseMetaSize(data.size),
+    state: "online",
+    filename: data.title ? decodeHtmlEntities(data.title).trim() : undefined,
+    sizeBytes: parseMetaSize(data.size),
   };
 }
 
@@ -115,7 +115,7 @@ export default defineHosterPlugin({
     }
 
     const meta = await fetchJsonInfo(ctx, fileId);
-    if (!meta.online) {
+    if (meta.state !== "online") {
       throw new Error("file not found on krakenfiles");
     }
 
@@ -183,8 +183,8 @@ export default defineHosterPlugin({
 
     return {
       url: result.url,
-      fileName: meta.fileName,
-      fileSize: meta.fileSize,
+      filename: meta.filename,
+      sizeBytes: meta.sizeBytes,
       headers: { Referer: pageResp.finalUrl || viewUrl },
     };
   },

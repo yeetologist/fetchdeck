@@ -11,7 +11,7 @@ export default defineDecrypterPlugin({
     name: "ControlC / Pasted.co",
     version: "0.1.0",
     kind: "decrypter",
-    urlPatterns: [URL_PATTERN],
+    urlPatterns: [`^https?://(?:www\\.)?${HOSTS}/[a-z0-9]+(?:[/?#].*)?$`],
   },
 
   canHandle(url: string): boolean {

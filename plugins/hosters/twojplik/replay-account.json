@@ -1,0 +1,52 @@
+[
+  {
+    "method": "POST",
+    "url": "https://jd2.twojplik.pl/api/v1/user/getUserSession",
+    "bodyContains": ["password=sample-pass"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "text": "{\"status\":true,\"alertType\":\"success\",\"alertText\":\"OK\",\"data\":{\"user\":{\"sessionKey\":\"FAKESESSION01\",\"premium\":{\"expireTime\":1798761600,\"transferLeft\":1073741824,\"transferLimit\":2147483648,\"name\":\"Premium\",\"chunksPerFile\":4,\"filesAtOnce\":5}}}}"
+  },
+  {
+    "method": "POST",
+    "url": "https://jd2.twojplik.pl/api/v1/user/getUserSession",
+    "bodyContains": ["password=freepass000"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "text": "{\"status\":true,\"alertType\":\"success\",\"alertText\":\"OK\",\"data\":{\"user\":{\"sessionKey\":\"FREESESSION02\",\"premium\":null}}}"
+  },
+  {
+    "method": "POST",
+    "url": "https://jd2.twojplik.pl/api/v1/user/getUserSession",
+    "bodyContains": ["password=BADPASS0000"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "text": "{\"status\":false,\"alertType\":\"error\",\"alertText\":\"Podałeś nieprawidłowe dane dostępowe.\",\"data\":[]}"
+  },
+  {
+    "method": "POST",
+    "url": "https://jd2.twojplik.pl/api/v1/file/getDirectlink",
+    "bodyContains": ["fileCode=SAMPLEFILECODE123456", "sessionKey=FAKESESSION01"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "text": "{\"status\":true,\"alertType\":\"success\",\"alertText\":\"OK\",\"data\":{\"file\":{\"name\":\"sample-archive.zip\",\"directlink\":\"https://cdn.example.invalid/dl/SAMPLEFILECODE123456/sample-archive.zip\"}}}"
+  },
+  {
+    "method": "POST",
+    "url": "https://jd2.twojplik.pl/api/v1/file/getDirectlink",
+    "bodyContains": ["sessionKey=STALESESSION01"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "text": "{\"status\":false,\"alertType\":\"error\",\"alertText\":\"Session expired\",\"data\":[]}"
+  }
+]
