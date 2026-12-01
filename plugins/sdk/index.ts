@@ -94,6 +94,8 @@ export interface ResolvedDownload {
   readonly filename?: string;
   readonly headers?: Readonly<Record<string, string>>;
   readonly cipher?: ContentCipher;
+  /** `url` is an HLS (`.m3u8`) playlist: the host downloads and decrypts the stream itself. */
+  readonly hls?: boolean;
 }
 
 export interface AccountCredentials {

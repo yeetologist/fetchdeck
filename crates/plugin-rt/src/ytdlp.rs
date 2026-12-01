@@ -94,6 +94,7 @@ pub async fn resolve_download(url: &str) -> Result<ResolvedDownload, PluginError
         filename,
         headers: info.http_headers,
         cipher: None,
+        hls: false,
     })
 }
 
