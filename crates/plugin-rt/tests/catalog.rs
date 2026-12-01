@@ -12328,5 +12328,88 @@ async fn uploadg_online_resolve_and_offline() {
         .check_online("https://uploadg.com/drive/s/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
         .await
         .expect("uploadg offline");
+
+#[tokio::test]
+async fn w13_c00_upskirttv_resolve_and_offline() {
+    let host = catalog_host(&["upskirttv"], &plugin_replay("hosters/upskirttv/replay.json")).await;
+
+    let online = host
+        .check_online("https://upskirt.tv/play/1086222/sample-upskirt-clip")
+        .await
+        .expect("upskirttv check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample upskirt clip.mp4"));
+
+    let resolved = host
+        .resolve_download("https://upskirt.tv/play/1086222/sample-upskirt-clip")
+        .await
+        .expect("upskirttv resolve");
+    assert_eq!(
+        resolved.url,
+        "https://cdn.example.invalid/mp4/1086222_720p.mp4?ri=38500000&rs=2502500"
+    );
+    assert_eq!(
+        resolved.filename.as_deref(),
+        Some("sample upskirt clip.mp4")
+    );
+
+    let offline = host
+        .check_online("https://upskirt.tv/play/999999999")
+        .await
+        .expect("upskirttv offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}
+
+#[tokio::test]
+async fn w13_c00_mangadex_decrypt() {
+    let host = catalog_host(&["mangadex"], &plugin_replay("decrypters/mangadex/replay.json")).await;
+
+    let ch = host
+        .decrypt_links("https://mangadex.org/chapter/202be835-13d1-467c-aaeb-b5421404af83")
+        .await
+        .expect("mangadex chapter decrypt");
+    assert_eq!(ch.package_name.as_deref(), Some("Sample Manga-Vol_1-Ch_1-en"));
+    assert_eq!(ch.links.len(), 2);
+    assert_eq!(
+        ch.links[0].url,
+        "https://node.example.invalid/data/abc123/1-hash.jpg"
+    );
+    assert_eq!(
+        ch.links[0].filename.as_deref(),
+        Some("Sample Manga-Page_1.jpg")
+    );
+
+    let title = host
+        .decrypt_links("https://mangadex.cc/title/dc07afaa-643a-4bf4-a9d0-b21ecc101736")
+        .await
+        .expect("mangadex title decrypt");
+    assert_eq!(title.package_name.as_deref(), Some("Sample Manga"));
+    assert_eq!(title.links.len(), 2);
+    assert_eq!(
+        title.links[0].url,
+        "https://uploads.mangadex.org/covers/dc07afaa-643a-4bf4-a9d0-b21ecc101736/cover-v1.png"
+    );
+    assert_eq!(
+        title.links[1].url,
+        "https://mangadex.org/chapter/202be835-13d1-467c-aaeb-b5421404af83"
+    );
+}
+
+#[tokio::test]
+async fn w13_c00_extmatrix_check_online_and_offline() {
+    let host = catalog_host(&["extmatrix"], &plugin_replay("hosters/extmatrix/replay.json")).await;
+
+    let online = host
+        .check_online("https://www.extmatrix.com/v2/files/SAMPLE01/sample-archive.zip.html")
+        .await
+        .expect("extmatrix check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-archive.zip"));
+    assert_eq!(online.size_bytes, Some(1_048_576));
+
+    let offline = host
+        .check_online("https://extmatrix.com/files/MISSING01")
+        .await
+        .expect("extmatrix offline");
     assert_eq!(offline.state, OnlineState::Offline);
 }

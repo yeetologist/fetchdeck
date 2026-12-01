@@ -1,0 +1,47 @@
+[
+  {
+    "method": "GET",
+    "url": "https://api.mangadex.org/chapter/202be835-13d1-467c-aaeb-b5421404af83?includes[]=scanlation_group&includes[]=manga&includes[]=user",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"result\":\"ok\",\"response\":\"entity\",\"data\":{\"id\":\"202be835-13d1-467c-aaeb-b5421404af83\",\"type\":\"chapter\",\"attributes\":{\"volume\":\"1\",\"chapter\":\"1\",\"title\":null,\"translatedLanguage\":\"en\"},\"relationships\":[{\"id\":\"dc07afaa-643a-4bf4-a9d0-b21ecc101736\",\"type\":\"manga\",\"attributes\":{\"title\":{\"en\":\"Sample Manga\"},\"status\":\"ongoing\"}}]}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.mangadex.org/at-home/server/202be835-13d1-467c-aaeb-b5421404af83?forcePort443=false",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"result\":\"ok\",\"baseUrl\":\"https://node.example.invalid\",\"chapter\":{\"hash\":\"abc123\",\"data\":[\"1-hash.jpg\",\"2-hash.png\"]}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.mangadex.org/manga/dc07afaa-643a-4bf4-a9d0-b21ecc101736/?includes[]=artist&includes[]=author&includes[]=cover_art",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"result\":\"ok\",\"response\":\"entity\",\"data\":{\"id\":\"dc07afaa-643a-4bf4-a9d0-b21ecc101736\",\"type\":\"manga\",\"attributes\":{\"title\":{\"en\":\"Sample Manga\"}}}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.mangadex.org/cover?order[volume]=asc&manga[]=dc07afaa-643a-4bf4-a9d0-b21ecc101736&limit=32&offset=0",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"result\":\"ok\",\"response\":\"collection\",\"data\":[{\"id\":\"314de0a1-0783-4e86-a3b3-37b5afe21485\",\"type\":\"cover_art\",\"attributes\":{\"volume\":\"1\",\"fileName\":\"cover-v1.png\"}}],\"limit\":32,\"offset\":0,\"total\":1}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.mangadex.org/manga/dc07afaa-643a-4bf4-a9d0-b21ecc101736/feed?limit=32&includes[]=scanlation_group&includes[]=user&order[volume]=desc&order[chapter]=desc&offset=0&contentRating[]=safe&contentRating[]=suggestive&contentRating[]=erotica&contentRating[]=pornographic",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"result\":\"ok\",\"response\":\"collection\",\"data\":[{\"id\":\"202be835-13d1-467c-aaeb-b5421404af83\",\"type\":\"chapter\"}],\"limit\":32,\"offset\":0,\"total\":1}"
+  }
+]

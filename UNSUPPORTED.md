@@ -10,25 +10,12 @@ Java plugins with no FetchDeck plugin and no triage entry in `MAP.md`. That cove
 
 None left: Wave 12 (`unit-54`..`unit-119` in `MAP.md`) ported or triaged every row.
 
-## Wave 13 candidates (recovered) (106)
+## Wave 13 candidates (recovered) (92)
 
 Recovered from `census: challenge` false positives (HTTP 200 pages carrying Cloudflare's passive `challenge-platform` beacon), `svn_trunk` API-backed plugins, and prior bot-wall skips that now answer cleanly. Sorted by Tranco rank.
 
 | Java plugin | Kind | Domains | Tranco | Note |
 |---|---|---|---|---|
-| `CnetCom.java` | hoster | cnet.com | 770 | from skipped (unit-32-standalone-batch-1); home: http-200; was bot-wall skip |
-| `UpskirtTv.java` | hoster | upskirt.tv | 1497 | from skipped (unit-54-recheck-batch-1); home: http-200; api: https://api.upskirt.tv/hls (http-405) |
-| `OrfAt.java` | decrypter | orf.at | 3375 | from skipped (unit-33-standalone-batch-2); home: http-200; api: https://api-tvthek.orf.at/api/v4.3/public (http-404) |
-| `FivehundretPxCom.java` | hoster | 500px.com | 4178 | from skipped (unit-33-standalone-batch-2); home: http-200; api: https://api.500px.com (http-200) |
-| `FivehundretPxComCrawler.java` | decrypter | 500px.com | 4178 | from skipped (unit-33-standalone-batch-2); home: http-200; api: https://api.500px.com/v1/users (http-200) |
-| `MangadexOrg.java` | decrypter | mangadex.org, mangadex.cc | 5807 | from skipped (unit-34-standalone-batch-3); home: http-200; api: https://api.mangadex.org (http-200, ua: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36) |
-| `LiteroticaCom.java` | hoster | literotica.com | 5929 | from skipped (unit-34-standalone-batch-3); home: http-200; api: https://literotica.com/api/3/stories (http-405) |
-| `GirlswithmuscleCom.java` | decrypter | girlswithmuscle.com | 21169 | from skipped (unit-36-standalone-batch-5); home: http-200; was bot-wall skip |
-| `JoyReactor.java` | decrypter | reactor.cc, joyreactor.cc, joyreactor.com | 26386 | from skipped (unit-36-standalone-batch-5); home: http-200; was bot-wall skip |
-| `VidaraTo.java` | hoster | vidara.to, vidara.so, vidaraa.cc (+2) | 36278 | from skipped (unit-38-standalone-batch-7); home: http-200; api: https://vidara.to/api/stream (http-405) |
-| `MetArtCom.java` | hoster | metartnetwork.com | 94812 | from skipped (unit-58-adult-batch-1); home: http-200; api: https://metartnetwork.com/api/user-data (http-200) |
-| `MetArtCom.java` | hoster | metart.com | 110676 | from skipped (unit-58-adult-batch-1); home: http-200; api: https://metart.com/api/user-data (http-200) |
-| `ExtMatrixCom.java` | hoster | extmatrix.com | 114147 | from skipped (unit-42-standalone-batch-11); home: http-200; api: https://extmatrix.com/v2/terms (http-200) |
 | `PutIO.java` | hoster | put.io | 121537 | from skipped (unit-15-remote-server); home: http-200; api: https://api.put.io/v2 (http-404) |
 | `SaveTv.java` | hoster | save.tv | 138372 | from skipped (unit-14-phase1-closeout); home: http-200; api: https://api.save.tv/v3 (http-200, ua: JDownloader) |
 | `WunschgutscheinCouponCrawler.java` | decrypter | wunschgutschein.de | 142126 | from skipped (unit-43-standalone-batch-12); home: http-200; api: https://app.wunschgutschein.de/api/v2 (http-200) |
@@ -102,7 +89,6 @@ Recovered from `census: challenge` false positives (HTTP 200 pages carrying Clou
 | `PluginForCaptchaSolverCaptchasIo.java` | hoster | captchas.io |  | from skipped (unit-102-never-batch-16); home: http-200; api: https://api.captchas.io (http-200) |
 | `PluginForCaptchaSolverTwoCaptcha.java` | hoster | 2captcha.com |  | from skipped (unit-103-never-batch-17); home: http-200; api: https://api.2captcha.com (http-200) |
 | `PreFilesCom.java` | hoster | prefiles.com |  | from skipped (unit-104-never-batch-18); home: http-200; was bot-wall skip |
-| `ReactorCC.java` | decrypter | reactor.cc, joyreactor.cc |  | from skipped (unit-105-never-batch-19); home: http-200; was bot-wall skip |
 | `SexCom.java` | decrypter | sex.com |  | from skipped (unit-107-never-batch-21); home: http-200; was bot-wall skip |
 | `SexComCrawler.java` | decrypter | sex.com |  | from skipped (unit-107-never-batch-21); home: http-200; api: https://shorts.sex.com/api/media/getMedia (http-422) |
 | `SimplyDebridCom.java` | hoster | simply-debrid.com |  | from skipped (unit-51-standalone-batch-20); home: http-200; api: https://simply-debrid.com/api (http-404, ua: Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:26.0) Gecko/20100101 Firefox/26.0) |
@@ -123,7 +109,7 @@ Recovered from `census: challenge` false positives (HTTP 200 pages carrying Clou
 | `XxxTube.java` | hoster | x-x-x.tube |  | from challenge; home: http-200 |
 | `ZerofsLink.java` | hoster | zerofs.link |  | from challenge; home: http-200 |
 
-## Skipped, with a reason (911)
+## Skipped, with a reason (922)
 
 Triaged and skipped. The reason is in the named `MAP.md` row (changed beyond the reference, discontinued, bot wall, account-only, DRM, multihoster contract gaps, …).
 
@@ -1040,6 +1026,17 @@ Triaged and skipped. The reason is in the named `MAP.md` row (changed beyond the
 | `IvPasteCom.java` | decrypter | ivpaste.com | 294401 | see MAP.md `unit-129-w13-a-03` |
 | `UnknownPornScript2.java` | hoster | chickswithdicks.video |  | see MAP.md `unit-130-w13-b-05` |
 | `UnknownPornScript2.java` | hoster | tubechica.com |  | see MAP.md `unit-130-w13-b-05` |
+| `CnetCom.java` | hoster | cnet.com | 770 | see MAP.md `unit-131-w13-c-00` |
+| `OrfAt.java` | decrypter | orf.at | 3375 | see MAP.md `unit-131-w13-c-00` |
+| `FivehundretPxCom.java` | hoster | 500px.com | 4178 | see MAP.md `unit-131-w13-c-00` |
+| `FivehundretPxComCrawler.java` | decrypter | 500px.com | 4178 | see MAP.md `unit-131-w13-c-00` |
+| `LiteroticaCom.java` | hoster | literotica.com | 5929 | see MAP.md `unit-131-w13-c-00` |
+| `GirlswithmuscleCom.java` | decrypter | girlswithmuscle.com | 21169 | see MAP.md `unit-131-w13-c-00` |
+| `JoyReactor.java` | decrypter | reactor.cc, joyreactor.cc, joyreactor.com | 26386 | see MAP.md `unit-131-w13-c-00` |
+| `VidaraTo.java` | hoster | vidara.to, vidara.so, vidaraa.cc (+2) | 36278 | see MAP.md `unit-131-w13-c-00` |
+| `MetArtCom.java` | hoster | metartnetwork.com | 94812 | see MAP.md `unit-131-w13-c-00` |
+| `MetArtCom.java` | hoster | metart.com | 110676 | see MAP.md `unit-131-w13-c-00` |
+| `ReactorCC.java` | decrypter | reactor.cc, joyreactor.cc |  | see MAP.md `unit-131-w13-c-00` |
 
 ## Adult, deferred (0)
 

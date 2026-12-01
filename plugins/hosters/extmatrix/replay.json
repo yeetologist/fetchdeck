@@ -1,0 +1,22 @@
+[
+  {
+    "method": "POST",
+    "url": "https://www.extmatrix.com/v2/api/files/check-links",
+    "bodyContains": ["SAMPLE01"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"items\":[{\"url\":\"https://www.extmatrix.com/v2/files/SAMPLE01\",\"status\":\"valid\",\"fileId\":\"SAMPLE01\",\"name\":\"sample-archive.zip\",\"size\":1048576}]}"
+  },
+  {
+    "method": "POST",
+    "url": "https://www.extmatrix.com/v2/api/files/check-links",
+    "bodyContains": ["MISSING01"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"items\":[{\"url\":\"https://www.extmatrix.com/v2/files/MISSING01\",\"status\":\"dead\",\"fileId\":\"MISSING01\"}]}"
+  }
+]

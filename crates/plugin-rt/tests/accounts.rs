@@ -1761,3 +1761,104 @@ async fn jumploads_free_account_uses_free_path() {
     );
     assert_eq!(resolved.filename.as_deref(), Some("sample-file.zip"));
 }
+
+// ── extmatrix: JSON API login with session cookie; premium account required to download ──
+
+const EXTMATRIX_URL: &str =
+    "https://www.extmatrix.com/v2/files/SAMPLE01/sample-archive.zip.html";
+const EXTMATRIX_DL: &str = "https://cdn.example.invalid/dl/SAMPLE01/sample-archive.zip";
+
+#[tokio::test]
+async fn extmatrix_login_reports_premium() {
+    let host = hoster_host(
+        "extmatrix",
+        only(account_replay("extmatrix"), "\"isPremium\":true"),
+    )
+    .await;
+    let info = host
+        .login("extmatrix", "acc-1", &creds("sample-pass"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(true));
+    assert_eq!(info.expires_at, Some(1_798_761_600_000));
+    assert_eq!(info.session.as_deref(), Some("em_session=FAKESESSION01"));
+}
+
+#[tokio::test]
+async fn extmatrix_premium_resolves_direct() {
+    let entries = account_replay("extmatrix")
+        .into_iter()
+        .filter(|e| e.text.contains("\"loggedIn\":true") || e.url.ends_with("/link"))
+        .collect();
+    let host = hoster_host("extmatrix", entries).await;
+    let resolved = host
+        .resolve_download_with(
+            "extmatrix",
+            EXTMATRIX_URL,
+            "acc-1",
+            &creds_with("sample-pass", "em_session=FAKESESSION01"),
+        )
+        .await
+        .expect("resolve");
+    assert_eq!(resolved.url, EXTMATRIX_DL);
+    assert_eq!(resolved.filename.as_deref(), Some("sample-archive.zip"));
+}
+
+#[tokio::test]
+async fn extmatrix_bad_credentials_are_invalid() {
+    let entries = account_replay("extmatrix")
+        .into_iter()
+        .filter(|e| {
+            e.text.contains("invalid_credentials") || e.text.contains("\"loggedIn\":false")
+        })
+        .collect();
+    let host = hoster_host("extmatrix", entries).await;
+    let info = host
+        .login("extmatrix", "acc-1", &creds("BADPASS0000"))
+        .await
+        .expect("login");
+    assert!(!info.valid);
+    assert_eq!(
+        resolve_kind(
+            &host,
+            "extmatrix",
+            EXTMATRIX_URL,
+            &creds_with("sample-pass", "em_session=STALESESSION01")
+        )
+        .await,
+        AccountErrorKind::Invalid
+    );
+
+    let captcha_host = hoster_host(
+        "extmatrix",
+        only(account_replay("extmatrix"), "captcha_required"),
+    )
+    .await;
+    let captcha = captcha_host
+        .login("extmatrix", "acc-1", &creds("CAPTCHAPASS"))
+        .await;
+    assert!(captcha.is_err(), "{captcha:?}");
+}
+
+#[tokio::test]
+async fn extmatrix_free_account_cannot_resolve() {
+    let host = hoster_host(
+        "extmatrix",
+        only(account_replay("extmatrix"), "\"isPremium\":false"),
+    )
+    .await;
+    let info = host
+        .login("extmatrix", "acc-1", &creds("freepass000"))
+        .await
+        .expect("login");
+    assert!(info.valid);
+    assert_eq!(info.premium, Some(false));
+    assert_eq!(info.session, None);
+
+    let err = host
+        .resolve_download_with("extmatrix", EXTMATRIX_URL, "acc-1", &creds("freepass000"))
+        .await
+        .expect_err("free account cannot resolve extmatrix");
+    assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
+}

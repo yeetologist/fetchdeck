@@ -1,0 +1,32 @@
+[
+  {
+    "method": "GET",
+    "url": "https://upskirt.tv/play/1086222/sample-upskirt-clip",
+    "status": 200,
+    "finalUrl": "https://upskirt.tv/play/1086222/sample-upskirt-clip",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><head><title>Sample Upskirt Clip - Upskirt TV</title></head><body></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.upskirt.tv/hls",
+    "bodyContains": ["id=1086222"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"links\":[{\"src\":\"https://cdn.example.invalid/hls/1086222_720p.mp4/index.m3u8\",\"title\":\"720p\"}],\"mp4\":[{\"src\":\"https://cdn.example.invalid/mp4/1086222_480p.mp4?ri=21020000&rs=1366300\",\"title\":\"480p\"},{\"src\":\"https://cdn.example.invalid/mp4/1086222_720p.mp4?ri=38500000&rs=2502500\",\"title\":\"720p\"}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://upskirt.tv/play/999999999",
+    "status": 404,
+    "finalUrl": "https://upskirt.tv/play/999999999",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<!doctype html><html><head><title>404 - Lost?</title></head><body></body></html>"
+  }
+]
