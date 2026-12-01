@@ -31,7 +31,7 @@ export interface XfsSiteOverride {
 /** Per-domain overrides for XFileSharingPro hosts that deviate from defaults. */
 export const XFS_SITE_OVERRIDES: Readonly<Record<string, XfsSiteOverride>> = {};
 
-/** 68 census-ok XFileSharingPro domains (with movedTo domains promoted and old hosts kept as aliases). */
+/** 71 census-ok XFileSharingPro domains (with movedTo domains promoted and old hosts kept as aliases). */
 export const XFS_SITES: readonly XfsSite[] = [
   { host: "1vid.xyz" },
   { host: "abstream.to" },
@@ -87,6 +87,7 @@ export const XFS_SITES: readonly XfsSite[] = [
   { host: "downup.me", aliases: ["downup.space", "dwp.la"] },
   { host: "easybytez.org" },
   { host: "elitefile.net", aliases: ["elfile.net"] },
+  { host: "ex-load.com" },
   { host: "ezvn.net" },
   { host: "fappic.com" },
   { host: "fastbit.cc" },
@@ -94,7 +95,9 @@ export const XFS_SITES: readonly XfsSite[] = [
   { host: "fastream.to" },
   { host: "file.al", aliases: ["1f.al"] },
   { host: "fileblade.com" },
+  { host: "filedot.sc", aliases: ["filedot.st", "filedot.to", "filedot.xyz", "filedot.top"] },
   { host: "filefox.cc" },
+  { host: "fileq.net" },
   { host: "fileserve.com" },
   { host: "filespace.com", aliases: ["spaceforfiles.com"] },
   { host: "filespayouts.com", aliases: ["filespayout.com"] },

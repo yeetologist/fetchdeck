@@ -37,6 +37,7 @@ export const YETISHARE_SITES: readonly YetiShareSite[] = [
   { host: "devdrive.cloud" },
   { host: "fhscript.com" },
   { host: "fileknot.io" },
+  { host: "fileris.com" },
   { host: "filestank.com" },
   { host: "iwara.zip" },
   { host: "koramaup.com" },
