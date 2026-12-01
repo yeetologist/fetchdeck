@@ -123,7 +123,8 @@ export default defineDecrypterPlugin({
     kind: "decrypter",
     urlPatterns: [
       "^https?://(?:www\\.)?gofile\\.io/(?:#download#|d/)[A-Za-z0-9-]+",
-      "^https?://(?:www\\.)?gofile\\.io/\\?c=[A-Za-z0-9-]+(?:$|#(?!file=))",
+      // The `#file=` share links belong to the gofile hoster; `canHandle` rejects them.
+      "^https?://(?:www\\.)?gofile\\.io/\\?c=[A-Za-z0-9-]+",
     ],
   },
 

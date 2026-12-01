@@ -10,6 +10,15 @@
   },
   {
     "method": "GET",
+    "url": "https://disk.yandex.com/d/FILEKEY",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<!doctype html><html><body><script>window.__PRELOADED_STATE__={\"hash\":\"FILEKEY==\",\"type\":\"file\"}</script></body></html>"
+  },
+  {
+    "method": "GET",
     "url": "https://cloud-api.yandex.com/v1/disk/public/resources?limit=200&offset=0&public_key=SAMPLEKEY%3D%3D&path=%2F",
     "status": 200,
     "headers": {

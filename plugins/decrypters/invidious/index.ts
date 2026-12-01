@@ -46,6 +46,6 @@ export default defineDecrypterPlugin({
     if (!id) {
       throw new Error("invidious url without video id");
     }
-    return [{ url: `https://www.youtube.com/watch?v=${id}` }];
+    return { links: [{ url: `https://www.youtube.com/watch?v=${id}` }] };
   },
 });
