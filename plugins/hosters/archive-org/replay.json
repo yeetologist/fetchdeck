@@ -1,0 +1,21 @@
+[
+  {
+    "method": "HEAD",
+    "url": "https://archive.org/download/BigBuckBunny_124/Content/big_buck_bunny_720p_surround.mp4",
+    "status": 200,
+    "headers": {
+      "content-type": "video/mp4",
+      "content-length": "61878609"
+    },
+    "text": ""
+  },
+  {
+    "method": "HEAD",
+    "url": "https://archive.org/download/BigBuckBunny_124/Content/missing.mp4",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": ""
+  }
+]

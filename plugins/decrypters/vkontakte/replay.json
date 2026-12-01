@@ -1,0 +1,22 @@
+[
+  {
+    "method": "POST",
+    "url": "https://vk.ru/al_video.php?act=show",
+    "bodyContains": ["video=-123_456789"],
+    "status": 200,
+    "headers": {
+      "content-type": "text/javascript; charset=windows-1251"
+    },
+    "text": "<!--{\"payload\":[0,[{\"vid\":456789,\"hd\":3,\"md_title\":\"Sample clip\",\"md_author\":\"Sample Channel\",\"date\":1700000000,\"url360\":\"https://cdn.example.invalid/vk/360.mp4\",\"url720\":\"https://cdn.example.invalid/vk/720.mp4\",\"hls\":\"https://cdn.example.invalid/vk/master.m3u8\"}],{\"lang\":{\"video_player\":\"Video player\"}}]}-->"
+  },
+  {
+    "method": "POST",
+    "url": "https://vk.ru/al_video.php?act=show",
+    "bodyContains": ["video=-123_999999"],
+    "status": 200,
+    "headers": {
+      "content-type": "text/javascript; charset=windows-1251"
+    },
+    "text": "<!--{\"payload\":[0,[],{}]}-->"
+  }
+]

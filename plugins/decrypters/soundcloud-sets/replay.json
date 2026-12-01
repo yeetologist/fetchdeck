@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://soundcloud.com/forss/sets/soulhack",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<!DOCTYPE html><html><head><title>Soulhack by Forss</title></head><body><script>window.__sc_hydration = [{\"hydratable\":\"apiClient\",\"data\":{\"id\":\"CLIENTID0000000000000000000000AA\",\"isExpiring\":true}},{\"hydratable\":\"playlist\",\"data\":{\"kind\":\"playlist\",\"id\":1234,\"title\":\"Soulhack\",\"track_count\":2,\"user\":{\"username\":\"Forss\"},\"tracks\":[{\"id\":290,\"title\":\"City Ports\",\"permalink_url\":\"https://soundcloud.com/forss/city-ports\"},{\"id\":291,\"title\":\"Flickermood\",\"permalink_url\":\"https://soundcloud.com/forss/flickermood\"}]}}];</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://soundcloud.com/nobody/sets/deleted-set",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<!DOCTYPE html><html><head><title>SoundCloud</title></head><body></body></html>"
+  }
+]
