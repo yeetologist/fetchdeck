@@ -1280,3 +1280,158 @@ async fn w14_k08_youku_best_offline_geo() {
             .is_err()
     );
 }
+
+#[tokio::test]
+async fn w14_k09_hosters() {
+    k04_hoster(
+        "filmbild",
+        "https://www.bild.de/video/clip/news/sample-clip-12345678.bild.html",
+        "https://media.example.invalid/clip.mp4",
+        "Sample Clip - Part One.mp4",
+        "https://www.bild.de/video/clip/news/gone-87654321.bild.html",
+    )
+    .await;
+    k04_hoster(
+        "mojevideo",
+        "https://www.mojevideo.sk/video/3a1b2/sample_video.html",
+        "https://cache01.mojevideo.sk/securevideos69/123456.mp4?md5=abcdef0123&expires=1700000000",
+        "Sample Video.mp4",
+        "https://www.mojevideo.sk/video/3a1b3/gone_video.html",
+    )
+    .await;
+    k04_hoster(
+        "younow",
+        "https://www.younow.com/sampleuser/111222333",
+        "https://hls.example.invalid/111222333/master.m3u8",
+        "sampleuser_111222333 - Hello.mp4",
+        "https://www.younow.com/x/999",
+    )
+    .await;
+    k04_hoster(
+        "rokfin",
+        "https://rokfin.com/post/12345",
+        "https://stream.example.invalid/12345/master.m3u8",
+        "Sample Post.mp4",
+        "https://rokfin.com/post/404",
+    )
+    .await;
+    k04_hoster(
+        "nrk",
+        "https://tv.nrk.no/serie/sample-serie/sesong/1/episode/2",
+        "https://nrk.example.invalid/open/ps/kmte5000/master.m3u8?bw_low=10",
+        "Sample Serie_S01E02 - Episode Two.mp4",
+        "https://tv.nrk.no/serie/gone-serie/sesong/1/episode/1",
+    )
+    .await;
+    k04_hoster(
+        "myspass",
+        "https://www.myspass.de/player/1234/sample-episode/44001",
+        "https://cdn.example.invalid/videos/44001/master.m3u8",
+        "Sample Show - S02E03 - Gast.mp4",
+        "https://www.myspass.de/player/1234/gone-episode/99999",
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn w14_k09_hoster_errors() {
+    let younow = k08_host("younow", "hosters").await;
+    assert!(
+        younow
+            .resolve_download("https://www.younow.com/x/777")
+            .await
+            .is_err()
+    );
+    let rokfin = k08_host("rokfin", "hosters").await;
+    assert!(
+        rokfin
+            .resolve_download("https://rokfin.com/stream/777")
+            .await
+            .is_err()
+    );
+}
+
+async fn k09_urls(id: &str, url: &str) -> (Option<String>, Vec<String>) {
+    let host = k08_host(id, "decrypters").await;
+    let res = host.decrypt_links(url).await.expect(url);
+    (
+        res.package_name.clone(),
+        res.links.iter().map(|l| l.url.clone()).collect(),
+    )
+}
+
+#[tokio::test]
+async fn w14_k09_redirect_decrypters() {
+    let (_, links) = k09_urls("href-li", "https://href.li/?https://example.com/a?b=1").await;
+    assert_eq!(links, ["https://example.com/a?b=1"]);
+    let (_, links) = k09_urls("hooktube", "https://cinemaphile.com/watch?v=dQw4w9WgXcQ").await;
+    assert_eq!(links, ["https://www.youtube.com/watch?v=dQw4w9WgXcQ"]);
+    let (_, links) = k09_urls("kika", "https://www.kika.de/x/videos/ard-clip-100").await;
+    assert_eq!(
+        links,
+        ["https://www.ardmediathek.de/video/dummy-series/dummy-title-url/ard/Y3JpZDovL2FyZC5kZS8xMjM"]
+    );
+}
+
+#[tokio::test]
+async fn w14_k09_media_decrypters() {
+    let host = k08_host("hypem", "decrypters").await;
+    let res = host
+        .decrypt_links("https://hypem.com/track/2abcd")
+        .await
+        .expect("hypem");
+    assert_eq!(res.links[0].url, "https://media.example.invalid/sample.mp3");
+    assert_eq!(
+        res.links[0].filename.as_deref(),
+        Some("Sample Artist - Sample Song.mp3")
+    );
+    assert!(host.decrypt_links("https://hypem.com/track/gone1").await.is_err());
+
+    let host = k08_host("germantv-mediathek", "decrypters").await;
+    let res = host
+        .decrypt_links("https://www.muenchen.tv/mediathek/video/sample-clip-01-02-2024/")
+        .await
+        .expect("muenchen.tv");
+    assert_eq!(res.links[0].url, "https://media.example.invalid/clip.mp4");
+    assert_eq!(res.links[0].filename.as_deref(), Some("Sample & Clip.mp4"));
+
+    let (pkg, links) = k09_urls("areena-yle", "https://areena.yle.fi/1-4000001").await;
+    assert_eq!(pkg.as_deref(), Some("Sample Show"));
+    assert_eq!(links.len(), 2);
+    assert!(links[0].ends_with("/720.m3u8"));
+
+    let (pkg, links) = k09_urls("mediaccc", "https://media.ccc.de/v/sample-talk").await;
+    assert_eq!(pkg.as_deref(), Some("Sample Talk"));
+    assert_eq!(links[0], "https://cdn.example.invalid/talk-hd.mp4");
+    let (_, links) = k09_urls("mediaccc", "https://media.ccc.de/c/sample-conf").await;
+    assert_eq!(
+        links,
+        ["https://media.ccc.de/v/talk-one", "https://media.ccc.de/v/talk-two"]
+    );
+
+    let (pkg, links) =
+        k09_urls("kika", "https://www.kika.de/sample-show/videos/sample-folge-100").await;
+    assert_eq!(pkg.as_deref(), Some("Sample Folge"));
+    assert_eq!(links.len(), 2);
+
+    let (pkg, links) = k09_urls("slideslive", "https://slideslive.com/38955218/sample-talk").await;
+    assert_eq!(pkg.as_deref(), Some("Sample Talk"));
+    assert_eq!(
+        links,
+        [
+            "https://vod.example.invalid/abc123/master.m3u8",
+            "https://slides.example.invalid/38955218/slides/original/00001.png?class=432",
+            "https://slides.example.invalid/38955218/slides/original/00002.png?class=432",
+        ]
+    );
+
+    let (pkg, links) = k09_urls("younow-channel", "https://www.younow.com/sampleuser").await;
+    assert_eq!(pkg.as_deref(), Some("sampleuser"));
+    assert_eq!(
+        links,
+        [
+            "https://www.younow.com/sampleuser/111",
+            "https://www.younow.com/sampleuser/222"
+        ]
+    );
+}

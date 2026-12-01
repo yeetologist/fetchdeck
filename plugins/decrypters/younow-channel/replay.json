@@ -1,0 +1,22 @@
+[
+  {
+    "url": "https://api.younow.com/php/api/broadcast/info/user=sampleuser/curId=0",
+    "status": 200,
+    "text": "{\"userId\":\"4242\",\"profile\":\"sampleuser\"}"
+  },
+  {
+    "url": "https://cdn.younow.com/php/api/moment/profile/channelId=4242/createdBefore=0/records=20",
+    "status": 200,
+    "text": "{\"hasMore\":true,\"items\":[{\"type\":\"collection\",\"broadcastId\":111,\"created\":1700000100,\"broadcastTitle\":\"First\"},{\"type\":\"moment\",\"momentId\":5},{\"type\":\"collection\",\"broadcastId\":222,\"created\":1700000000}]}"
+  },
+  {
+    "url": "https://cdn.younow.com/php/api/moment/profile/channelId=4242/createdBefore=1700000000/records=20",
+    "status": 200,
+    "text": "{\"hasMore\":false,\"items\":[]}"
+  },
+  {
+    "url": "https://api.younow.com/php/api/broadcast/info/user=nobody/curId=0",
+    "status": 200,
+    "text": "{\"errorCode\":102,\"errorMsg\":\"User not found\"}"
+  }
+]

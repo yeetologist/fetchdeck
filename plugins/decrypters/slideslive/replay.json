@@ -1,0 +1,18 @@
+[
+  {
+    "url": "https://slideslive.com/38955218/sample-talk",
+    "status": 200,
+    "text": "<meta name=\"twitter:title\" content=\"Sample Talk\"><div data-player-token=\"tok123\"></div><script>{\"slideslive_on_the_fly_resized_slides_host\":\"slides.example.invalid\"}</script>"
+  },
+  {
+    "url": "https://slideslive.com/player/38955218?player_token=tok123",
+    "status": 200,
+    "text": "#EXTM3U\n#EXT-SL-VOD-VIDEO-SERVICE-NAME:yoda\n#EXT-SL-VOD-VIDEO-ID:abc123\n#EXT-SL-VOD-VIDEO-SERVERS:[\"vod.example.invalid\"]\n#EXT-SL-VOD-SLIDES-XML-URL:https://slides.example.invalid/38955218/slides.xml\n"
+  },
+  {
+    "url": "https://slides.example.invalid/38955218/slides.xml",
+    "status": 200,
+    "text": "<videoSlides><slide><slideName>00001</slideName></slide><slide><slideName>00002</slideName></slide></videoSlides>"
+  },
+  { "url": "https://slideslive.com/1/gone", "status": 404, "text": "" }
+]

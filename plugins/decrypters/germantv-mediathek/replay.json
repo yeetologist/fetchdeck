@@ -1,0 +1,8 @@
+[
+  {
+    "url": "https://www.muenchen.tv/mediathek/video/sample-clip-01-02-2024/",
+    "status": 200,
+    "text": "<script type=\"application/ld+json\">{\"@type\":\"VideoObject\",\"name\":\"Sample &amp; Clip\",\"contentUrl\":\"https://media.example.invalid/clip.mp4\"}</script>"
+  },
+  { "url": "https://www.muenchen.tv/mediathek/video/gone-01-02-2024/", "status": 404, "text": "" }
+]

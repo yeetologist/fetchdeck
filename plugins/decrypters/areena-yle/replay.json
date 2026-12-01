@@ -1,0 +1,18 @@
+[
+  {
+    "url": "https://areena.yle.fi/1-4000001",
+    "status": 200,
+    "text": "<meta itemprop=\"name\" content=\"Sample Show\"><meta property=\"og:video:url\" content=\"https://player.example.invalid/p/1/embed\">"
+  },
+  {
+    "url": "https://player.example.invalid/p/1/embed",
+    "status": 200,
+    "text": "{\"dataUrl\":\"https:\\/\\/cdn.example.invalid\\/p\\/1\\/sp\\/100\\/url\\/format\\/url\\/protocol\\/https\",\"flavors\":[{\"containerFormat\":\"isom\",\"bitrate\":1,\"id\":\"0_aaa\"}]}"
+  },
+  {
+    "url": "https://cdn.example.invalid/p/1/sp/100/applehttp/flavorIds/0_aaa/format/applehttp/protocol/https/a.m3u8",
+    "status": 200,
+    "text": "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=2000000,RESOLUTION=1280x720\n720.m3u8\n"
+  },
+  { "url": "https://areena.yle.fi/1-4000404", "status": 404, "text": "" }
+]

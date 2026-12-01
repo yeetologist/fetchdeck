@@ -1,0 +1,27 @@
+[
+  {
+    "url": "https://www.kika.de/_next-api/proxy/v1/videos/ard-clip-100",
+    "status": 200,
+    "text": "{\"externalId\":\"ard-Y3JpZDovL2FyZC5kZS8xMjM\"}"
+  },
+  {
+    "url": "https://www.kika.de/_next-api/proxy/v1/videos/sample-folge-100",
+    "status": 200,
+    "text": "{\"externalId\":\"zdf-12345678-aaaa-bbbb-cccc-1234567890ab\"}"
+  },
+  {
+    "url": "https://www.kika.de/sample-show/videos/sample-folge-100",
+    "status": 200,
+    "text": "<title>Sample Folge (Hörfassung) | KiKA</title>"
+  },
+  {
+    "url": "https://www.kika.de/_next-api/proxy/v1/videos/sample-folge-100/assets",
+    "status": 200,
+    "text": "{\"webvttUrl\":\"https://media.example.invalid/sub.vtt\",\"assets\":[{\"type\":\"hls\",\"url\":\"https://media.example.invalid/master.m3u8\"},{\"type\":\"progressive\",\"url\":\"https://media.example.invalid/12345678-aaaa-bbbb-cccc-1234567890ab_1080.mp4\",\"frameHeight\":1080,\"fileName\":\"12345678-aaaa-bbbb-cccc-1234567890ab_1080.mp4\",\"fileSize\":1000000}]}"
+  },
+  {
+    "url": "https://www.kika.de/_next-api/proxy/v1/videos/gone-100",
+    "status": 404,
+    "text": ""
+  }
+]

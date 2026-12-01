@@ -1,0 +1,27 @@
+[
+  {
+    "url": "https://www.myspass.de/player/1234/sample-episode/44001",
+    "status": 200,
+    "text": "<script src=\"/_next/static/chunks/main-0a1b2c.js\"></script>"
+  },
+  {
+    "url": "https://www.myspass.de/_next/static/chunks/main-0a1b2c.js",
+    "status": 200,
+    "text": "const c={uri:`https://cdn.example.invalid${p}`,h:\"Bearer abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab\"};"
+  },
+  {
+    "url": "https://cms-myspass.vanilla-ott.com/api/videos/44001?populate[season][fields]=name&populate[format][fields]=name&",
+    "status": 200,
+    "text": "{\"data\":{\"attributes\":{\"title\":\"Gast (Folge 3)\",\"unique_name\":\"Sample Show Staffel 2 Folge 3\",\"video_url\":\"/videos/44001/master.m3u8\",\"format\":{\"data\":{\"attributes\":{\"name\":\"Sample Show\"}}}}}}"
+  },
+  {
+    "url": "https://www.myspass.de/player/1234/gone-episode/99999",
+    "status": 200,
+    "text": "<script src=\"/_next/static/chunks/main-0a1b2c.js\"></script>"
+  },
+  {
+    "url": "https://cms-myspass.vanilla-ott.com/api/videos/99999?populate[season][fields]=name&populate[format][fields]=name&",
+    "status": 404,
+    "text": "{\"data\":null,\"error\":{\"status\":404}}"
+  }
+]
