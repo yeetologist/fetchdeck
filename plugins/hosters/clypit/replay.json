@@ -1,0 +1,16 @@
+[
+  {
+    "method": "GET",
+    "url": "https://api.clyp.it/AbCd1234/playlist",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"AudioFiles\":[{\"Title\":\"Sample & Clip\",\"Description\":\"recorded at home\",\"SecureMp3Url\":\"https://a.example.invalid/AbCd1234.mp3\",\"Mp3Url\":\"http://a.example.invalid/AbCd1234.mp3\"}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.clyp.it/Missing1/playlist",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body>Not Found</body></html>"
+  }
+]

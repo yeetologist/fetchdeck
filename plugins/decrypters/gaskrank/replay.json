@@ -1,0 +1,16 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.gaskrank.tv/tv/motorrad-fun/",
+    "status": 200,
+    "headers": { "content-type": "text/html; charset=utf-8" },
+    "text": "<html><head><title>Gaskrank TV - neueste Filme</title></head><body><a class=\"gkVidPu3117\" href=\"/tv/motorrad-fun/sample-clip-3117.htm\">Sample clip</a><a class=\"gkVidPu35716\" href=\"/tv/motorrad-fun/second-clip.htm\">Second clip</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.gaskrank.tv/tv/empty/",
+    "status": 200,
+    "headers": { "content-type": "text/html; charset=utf-8" },
+    "text": "<html><head><title>Gaskrank TV</title></head><body>No clips here</body></html>"
+  }
+]
