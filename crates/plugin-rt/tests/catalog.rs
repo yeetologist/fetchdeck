@@ -9558,3 +9558,30 @@ async fn pisshamster_resolve_and_offline() {
         .expect("pisshamster offline");
     assert_eq!(offline.state, OnlineState::Offline);
 }
+
+#[tokio::test]
+async fn hdpussy_online_resolve_and_offline() {
+    let host = catalog_host(&["hdpussy"], &plugin_replay("hosters/hdpussy/replay.json")).await;
+
+    let online = host
+        .check_online("https://www.hdpussy.xxx/video/65df376cb19d1a208ea312d7f58c7579")
+        .await
+        .expect("hdpussy online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(
+        online.filename.as_deref(),
+        Some("A Sexy Surprise & More.mp4")
+    );
+
+    let resolved = host
+        .resolve_download("https://hdpussy.xxx/video/65df376cb19d1a208ea312d7f58c7579/")
+        .await
+        .expect("hdpussy resolve");
+    assert_eq!(resolved.url, "https://media.example.invalid/SampleClip.mp4");
+
+    let offline = host
+        .check_online("https://hdpussy.xxx/video/00000000000000000000000000000000/")
+        .await
+        .expect("hdpussy offline");
+    assert_eq!(offline.state, OnlineState::Offline);
+}

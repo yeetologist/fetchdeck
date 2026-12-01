@@ -1,0 +1,22 @@
+[
+  {
+    "method": "GET",
+    "url": "https://hdpussy.xxx/video/65df376cb19d1a208ea312d7f58c7579/",
+    "status": 200,
+    "finalUrl": "https://hdpussy.xxx/video/65df376cb19d1a208ea312d7f58c7579/",
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<html><head><title>A Sexy Surprise &amp; More | HD Pussy XXX</title></head><body><div class=\"title-box\">A Sexy Surprise &amp; More</div><video><source src=\"https://media.example.invalid/SampleClip.mp4\" type=\"video/mp4\"/></video></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://hdpussy.xxx/video/00000000000000000000000000000000/",
+    "status": 404,
+    "finalUrl": "https://hdpussy.xxx/video/00000000000000000000000000000000/",
+    "headers": {
+      "content-type": "text/html; charset=UTF-8"
+    },
+    "text": "<html><body><h1>This page not found</h1></body></html>"
+  }
+]
