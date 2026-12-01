@@ -1,0 +1,23 @@
+[
+  {
+    "method": "GET",
+    "url": "https://trailers.apple.com/trailers/sample-studio/sample-movie/",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><head><title>Sample Movie</title></head><body><script>var FilmId = '12345';</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://trailers.apple.com/trailers/feeds/data/12345.json",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"page\":{\"movie_title\":\"Sample Movie\"},\"clips\":[{\"title\":\"Trailer\",\"versions\":{\"enus\":{\"sizes\":{\"480p\":{\"src\":\"https://mov.example.invalid/sample_480.mov\",\"height\":480},\"1080p\":{\"src\":\"https://mov.example.invalid/sample_1080.mov\",\"height\":1080}}}}}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://trailers.apple.com/trailers/sample-studio/missing-movie/",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body>Not found</body></html>"
+  }
+]

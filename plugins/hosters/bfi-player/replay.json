@@ -1,0 +1,30 @@
+[
+  {
+    "method": "GET",
+    "url": "https://player.bfi.org.uk/film/watch-sample-film-2024",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><head><meta property=\"og:title\" content=\"Watch Sample Film (2024)\" /></head><body><div class=\"player\" data-video=\"ABC123embedCode\"></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "http://player.ooyala.com/player.js?embedCode=ABC123embedCode",
+    "status": 200,
+    "headers": { "content-type": "application/javascript" },
+    "text": "mobile_player_url=\"https://player.ooyala.com/mobile/v1/player?embedCode=ABC123embedCode&device=\""
+  },
+  {
+    "method": "GET",
+    "url": "https://player.ooyala.com/mobile/v1/player?embedCode=ABC123embedCode&device=unknown",
+    "status": 200,
+    "headers": { "content-type": "application/javascript" },
+    "text": "var streams=window.oo_testEnv?[]:eval(\"{\\\"ipad_url\\\":\\\"https://hls.example.invalid/sample/master.m3u8\\\"}\");"
+  },
+  {
+    "method": "GET",
+    "url": "https://player.bfi.org.uk/film/watch-missing-film-1999",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body>Not found</body></html>"
+  }
+]

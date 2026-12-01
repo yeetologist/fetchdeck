@@ -1,0 +1,30 @@
+[
+  {
+    "method": "GET",
+    "url": "http://plr.video.mediaset.it/html/metainfo.sjson?id=1234567",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"title\":\"Sample Clip\",\"production-date\":\"01/02/2020\"}"
+  },
+  {
+    "method": "GET",
+    "url": "http://www.video.mediaset.it/player/js/mediaset/Configuration.js",
+    "status": 200,
+    "headers": { "content-type": "application/javascript" },
+    "text": "var CDN_SELECTOR_URL = \"http://cdnsel01.mediaset.net/\";"
+  },
+  {
+    "method": "GET",
+    "url": "http://cdnsel01.mediaset.net/GetCdn.aspx?format=json&streamid=1234567",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"videoList\":[\"http://cdn.example.invalid/low.mp4\",\"http://cdn.example.invalid/mid.mp4\",\"http://cdn.example.invalid/high.mp4\"]}"
+  },
+  {
+    "method": "GET",
+    "url": "http://plr.video.mediaset.it/html/metainfo.sjson?id=9999999",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{}"
+  }
+]

@@ -1,0 +1,16 @@
+[
+  {
+    "method": "GET",
+    "url": "https://video.fc2.com/a/account/12345678/content",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body><span class=\"memberName\">SampleUser</span><a href=\"https://video.fc2.com/content/AbC123\" class=\"c-boxList-111_video_ttl\">First Video</a><a href=\"https://video.fc2.com/content/XyZ789\" class=\"c-boxList-111_video_ttl\">Second Video</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://video.fc2.com/a/account/99999999/content",
+    "status": 403,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body>Login required</body></html>"
+  }
+]

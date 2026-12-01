@@ -1,0 +1,16 @@
+[
+  {
+    "method": "GET",
+    "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url%7Csize%7Cmime&titles=File%3AExample.jpg",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"query\":{\"pages\":{\"6428847\":{\"pageid\":6428847,\"ns\":6,\"title\":\"File:Example.jpg\",\"imageinfo\":[{\"size\":9022,\"width\":172,\"height\":178,\"url\":\"https://upload.example.invalid/commons/a/a9/Example.jpg\",\"mime\":\"image/jpeg\"}]}}}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url%7Csize%7Cmime&titles=File%3AMissing.jpg",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"query\":{\"pages\":{\"-1\":{\"title\":\"File:Missing.jpg\",\"missing\":\"\"}}}}"
+  }
+]

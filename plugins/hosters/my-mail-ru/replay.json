@@ -1,0 +1,23 @@
+[
+  {
+    "method": "GET",
+    "url": "https://my.mail.ru/mail/sampleuser/video/123.html",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body>video page</body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://my.mail.ru/mail/sampleuser/ajax?ajax_call=1&func_name=video.get_item&mna=&mnb=&arg_id=123",
+    "status": 200,
+    "headers": { "content-type": "application/javascript" },
+    "text": "{\"signVideoUrl\":\"https:\\/\\/api.video.example.invalid\\/sign?video=123\",\"videoTitle\":\"Sample Video\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.video.example.invalid/sign?video=123",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"videos\":[{\"url\":\"https://cdn.example.invalid/video/720.mp4\"},{\"url\":\"https://cdn.example.invalid/video/480.mp4\"}]}"
+  }
+]

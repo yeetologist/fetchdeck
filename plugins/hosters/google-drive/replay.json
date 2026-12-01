@@ -1,0 +1,16 @@
+[
+  {
+    "method": "POST",
+    "url": "https://drive.google.com/uc?id=FILEID123&authuser=0&export=download",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"fileName\":\"sample.pdf\",\"sizeBytes\":1024,\"downloadUrl\":\"https://drive.usercontent.example.invalid/download?id=FILEID123&export=download\"}"
+  },
+  {
+    "method": "POST",
+    "url": "https://drive.google.com/uc?id=MISSING789&authuser=0&export=download",
+    "status": 404,
+    "headers": { "content-type": "application/json" },
+    "text": "{}"
+  }
+]

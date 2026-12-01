@@ -1,0 +1,16 @@
+[
+  {
+    "method": "GET",
+    "url": "https://playout.3qsdn.com/config/3f1a2b3c-4d5e-6f70-8192-a3b4c5d6e7f8",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"streamContent\":\"video\",\"title\":\"Sample clip\",\"upload_date\":\"2020-01-02T03:04:05Z\",\"sources\":{\"progressive\":[{\"src\":\"https://cdn.example.invalid/sample_720.mp4\",\"type\":\"video/mp4\",\"height\":720},{\"src\":\"https://cdn.example.invalid/sample_480.mp4\",\"type\":\"video/mp4\",\"height\":480}]}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://playout.3qsdn.com/config/00000000-0000-0000-0000-000000000000",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body>Not found</body></html>"
+  }
+]
