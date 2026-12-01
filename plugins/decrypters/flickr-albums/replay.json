@@ -1,0 +1,92 @@
+[
+  {
+    "method": "GET",
+    "url": "https://api.flickr.com/services/rest?method=flickr.photosets.getInfo&photoset_id=72157600000000000&api_key=d4164f487cc0c73caae134d4644b3410&format=json&nojsoncallback=1",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"stat\":\"ok\",\"photoset\":{\"id\":\"72157600000000000\",\"owner\":\"12345@N04\",\"ownername\":\"Sample User\",\"title\":{\"_content\":\"Harbor album\"},\"description\":{\"_content\":\"Twilight shots\"}}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.flickr.com/services/rest?method=flickr.photosets.getPhotos&photoset_id=72157600000000000&per_page=500&api_key=d4164f487cc0c73caae134d4644b3410&format=json&nojsoncallback=1",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"stat\":\"ok\",\"photoset\":{\"page\":1,\"pages\":1,\"per_page\":500,\"total\":2,\"photo\":[{\"id\":\"11111111111\",\"owner\":\"12345@N04\",\"pathalias\":\"sampleuser\"},{\"id\":\"22222222222\",\"owner\":\"12345@N04\",\"pathalias\":\"sampleuser\"}]}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.flickr.com/services/rest?method=flickr.galleries.getPhotos&gallery_id=72157699999999999&per_page=500&get_gallery_info=1&api_key=d4164f487cc0c73caae134d4644b3410&format=json&nojsoncallback=1",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"stat\":\"ok\",\"gallery\":{\"id\":\"72157699999999999\",\"owner\":\"12345@N04\",\"username\":\"sampleuser\",\"title\":{\"_content\":\"Curated shots\"}},\"photos\":{\"page\":1,\"pages\":1,\"per_page\":500,\"total\":1,\"photo\":[{\"id\":\"33333333333\",\"owner\":\"12345@N04\",\"pathalias\":\"sampleuser\"}]}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.flickr.com/services/rest?method=flickr.urls.lookupGroup&url=https%3A%2F%2Fwww.flickr.com%2Fgroups%2Fsamplegroup%2F&api_key=d4164f487cc0c73caae134d4644b3410&format=json&nojsoncallback=1",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"stat\":\"ok\",\"group\":{\"id\":\"98765432@N00\",\"groupname\":{\"_content\":\"Sample Group\"}}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.flickr.com/services/rest?method=flickr.groups.pools.getPhotos&group_id=98765432%40N00&per_page=500&get_group_info=1&api_key=d4164f487cc0c73caae134d4644b3410&format=json&nojsoncallback=1",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"stat\":\"ok\",\"group\":{\"nsid\":\"98765432@N00\",\"name\":\"Sample Group\"},\"photos\":{\"page\":1,\"pages\":1,\"per_page\":500,\"total\":1,\"photo\":[{\"id\":\"44444444444\",\"owner\":\"55555@N05\",\"pathalias\":\"otheruser\"}]}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.flickr.com/services/rest?method=flickr.urls.lookupUser&url=https%3A%2F%2Fwww.flickr.com%2Fphotos%2Fsampleuser%2F&api_key=d4164f487cc0c73caae134d4644b3410&format=json&nojsoncallback=1",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"stat\":\"ok\",\"user\":{\"id\":\"12345@N04\",\"username\":{\"_content\":\"Sample User\"}}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.flickr.com/services/rest?method=flickr.people.getPublicPhotos&user_id=12345%40N04&per_page=500&api_key=d4164f487cc0c73caae134d4644b3410&format=json&nojsoncallback=1",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"stat\":\"ok\",\"photos\":{\"page\":1,\"pages\":2,\"per_page\":500,\"total\":2,\"photo\":[{\"id\":\"66666666666\",\"owner\":\"12345@N04\",\"pathalias\":\"sampleuser\"}]}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.flickr.com/services/rest?method=flickr.people.getPublicPhotos&user_id=12345%40N04&per_page=500&page=2&api_key=d4164f487cc0c73caae134d4644b3410&format=json&nojsoncallback=1",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"stat\":\"ok\",\"photos\":{\"page\":2,\"pages\":2,\"per_page\":500,\"total\":2,\"photo\":[{\"id\":\"77777777777\",\"owner\":\"12345@N04\",\"pathalias\":\"sampleuser\"}]}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.flickr.com/services/rest?method=flickr.urls.lookupUser&url=https%3A%2F%2Fwww.flickr.com%2Fphotos%2Femptyuser%2F&api_key=d4164f487cc0c73caae134d4644b3410&format=json&nojsoncallback=1",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"stat\":\"ok\",\"user\":{\"id\":\"88888@N03\",\"username\":{\"_content\":\"Empty User\"}}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.flickr.com/services/rest?method=flickr.people.getPublicPhotos&user_id=88888%40N03&per_page=500&api_key=d4164f487cc0c73caae134d4644b3410&format=json&nojsoncallback=1",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"stat\":\"ok\",\"photos\":{\"page\":1,\"pages\":1,\"per_page\":500,\"total\":0,\"photo\":[]}}"
+  }
+]

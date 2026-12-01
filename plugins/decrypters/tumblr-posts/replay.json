@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.tumblr.com/sampleblog/123456789",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<!DOCTYPE html><html><head><title>sampleblog</title></head><body><script type=\"application/json\" id=\"___INITIAL_STATE___\">{\"PeeprRoute\":{\"initialTimeline\":{\"objects\":[{\"blogName\":\"sampleblog\",\"slug\":\"a-sample-post\",\"content\":[{\"type\":\"image\",\"media\":[{\"url\":\"https://sampleblog.media.tumblr.com/abc123/photo.jpg\",\"width\":1280,\"height\":720},{\"url\":\"https://sampleblog.media.tumblr.com/abc123/photo_500.jpg\",\"width\":500,\"height\":281}]},{\"type\":\"text\",\"text\":\"hello\"},{\"type\":\"video\",\"url\":\"https://va.media.tumblr.com/tumblr_abcdef123/720.mp4\",\"media\":{\"url\":\"https://va.media.tumblr.com/tumblr_abcdef123/480.mp4\"}}]},{\"blogName\":\"sampleblog\",\"slug\":\"repost\",\"content\":[],\"trail\":[{\"content\":[{\"type\":\"image\",\"media\":[{\"url\":\"https://sampleblog.media.tumblr.com/repost/photo.gifv\"}]}]}]}]}}}</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.tumblr.com/goneblog/999999999",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<!DOCTYPE html><html><body>Not found</body></html>"
+  }
+]

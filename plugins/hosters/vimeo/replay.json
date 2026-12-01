@@ -1,0 +1,29 @@
+[
+  {
+    "method": "GET",
+    "url": "https://player.vimeo.com/video/76979871",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<!DOCTYPE html><html><head><title>Sample Clip on Vimeo</title></head><body><div id=\"player\"></div><script>window.playerConfig = {\"request\":{\"files\":{\"progressive\":[],\"hls\":{\"default_cdn\":\"primary\",\"cdns\":{\"primary\":{\"url\":\"https://vod.example.invalid/76979871/playlist.m3u8?token=REDACTED\",\"origin\":\"gcs\"}}}}},\"video\":{\"id\":76979871,\"title\":\"Sample Clip\",\"width\":1280,\"height\":720}}</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://player.vimeo.com/video/222222222",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<!DOCTYPE html><html><head><title>Progressive Sample on Vimeo</title></head><body><script>window.playerConfig = {\"request\":{\"files\":{\"progressive\":[{\"quality\":\"540p\",\"width\":960,\"height\":540,\"url\":\"https://vod.example.invalid/222222222/540.mp4?token=REDACTED\"},{\"quality\":\"720p\",\"width\":1280,\"height\":720,\"url\":\"https://vod.example.invalid/222222222/720.mp4?token=REDACTED\"}],\"hls\":{}}},\"video\":{\"id\":222222222,\"title\":\"Progressive Sample\",\"width\":1280,\"height\":720}}</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://player.vimeo.com/video/333333333",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<!DOCTYPE html><html><head><title>Page not found</title></head><body>This video does not exist.</body></html>"
+  }
+]

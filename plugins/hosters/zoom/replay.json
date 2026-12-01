@@ -1,0 +1,38 @@
+[
+  {
+    "method": "GET",
+    "url": "https://acme.zoom.us/rec/play/AbCd123",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<!DOCTYPE html><html><head><title>Zoom Recording</title></head><body><script>var page = {meeting_id:\"98765432109\",fileId:\"AbCd123\",needRecaptcha:false};</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://acme.zoom.us/nws/recording/1.0/play/info/AbCd123?canPlayFromShare=true&from=share_recording_detail&continueMode=true&componentName=rec-play&originRequestUrl=https%3A%2F%2Facme.zoom.us%2Frec%2Fplay%2FAbCd123",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":true,\"errorCode\":0,\"errorMessage\":null,\"result\":{\"componentName\":\"rec-play\",\"hasValidToken\":true,\"meetingId\":\"98765432109\",\"meet\":{\"topic\":\"Weekly Sync\"},\"recording\":{\"displayFileName\":\"GMT20240101-120000_Recording\",\"fileSizeInMB\":\"45.5 MB\"},\"viewMp4Url\":\"https://ssr.example.invalid/rec/AbCd123/download.mp4\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://acme.zoom.us/rec/play/ZzZz999",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<!DOCTYPE html><html><head><title>Zoom Recording</title></head><body><script>var page = {fileId:\"ZzZz999\"};</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://acme.zoom.us/nws/recording/1.0/play/info/ZzZz999?canPlayFromShare=true&from=share_recording_detail&continueMode=true&componentName=rec-play&originRequestUrl=https%3A%2F%2Facme.zoom.us%2Frec%2Fplay%2FZzZz999",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":false,\"errorCode\":3301,\"errorMessage\":\"This recording does not exist.\",\"result\":null}"
+  }
+]
