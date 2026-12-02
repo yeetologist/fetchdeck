@@ -33,8 +33,10 @@ use crate::extract::unpack::{ExtractReport, extract_set_with_subfolder};
 use crate::folderwatch::{FolderWatchConfig, spawn as spawn_folder_watch_task};
 use crate::hosterrules::{parallel_limit_reached, rule_for};
 use crate::linkgrabber::rules::SpecialPackageOptions;
+pub use crate::linkgrabber::service::CrawlerStatus;
 use crate::linkgrabber::service::{
-    IngestReport, LinkGrabberError, LinkGrabberService, is_html, spawn_clipboard_watcher,
+    CrawlControl, CrawlPhase, CrawlProgress, IngestReport, LinkGrabberError, LinkGrabberService,
+    is_html, spawn_clipboard_watcher,
 };
 use crate::linkgrabber::{
     CoveredDomains, GrabbedPackage, VARIOUS_PACKAGE_NAME, domain_covers, is_special_package_name,
@@ -105,6 +107,7 @@ pub enum CoreEvent {
         speed: u64,
         active: usize,
     },
+    CrawlerStatus(CrawlerStatus),
     /// Emitted by a remote client on (re)connect or server broadcast lag; never emitted locally.
     Resync,
 }
@@ -193,6 +196,71 @@ struct LocalCore {
     shutdown_when_done: AtomicBool,
     /// Runs when an armed shutdown fires; replaceable so tests never touch the machine.
     shutdown_action: std::sync::Mutex<Arc<ShutdownAction>>,
+    /// Active and queued `LinkGrabber` crawl status + cancel generation.
+    crawl: std::sync::Mutex<CrawlState>,
+    /// Broadcasts the latest `cancel_gen` to wake active/queued crawl jobs on cancel.
+    crawl_cancel: watch::Sender<u64>,
+}
+
+#[derive(Default)]
+struct CrawlState {
+    cancel_gen: u64,
+    queued: usize,
+    active: bool,
+    phase: Option<CrawlPhase>,
+    done: usize,
+    total: usize,
+}
+
+impl CrawlState {
+    const fn snapshot(&self) -> CrawlerStatus {
+        CrawlerStatus {
+            active: self.active,
+            phase: self.phase,
+            done: self.done,
+            total: self.total,
+            queued: self.queued,
+        }
+    }
+}
+
+struct CrawlQueueGuard {
+    core: Arc<LocalCore>,
+    pending: bool,
+}
+
+impl Drop for CrawlQueueGuard {
+    fn drop(&mut self) {
+        if !self.pending {
+            return;
+        }
+        let snap = self.core.crawl.lock().ok().map(|mut s| {
+            s.queued = s.queued.saturating_sub(1);
+            s.snapshot()
+        });
+        if let Some(snap) = snap {
+            self.core.emit(CoreEvent::CrawlerStatus(snap));
+        }
+    }
+}
+
+struct CrawlActiveGuard {
+    core: Arc<LocalCore>,
+}
+
+impl Drop for CrawlActiveGuard {
+    fn drop(&mut self) {
+        let snap = self.core.crawl.lock().ok().map(|mut s| {
+            s.active = false;
+            s.phase = None;
+            s.done = 0;
+            s.total = 0;
+            s.snapshot()
+        });
+        if let Some(snap) = snap {
+            self.core.emit(CoreEvent::CrawlerStatus(snap));
+        }
+    }
 }
 
 type ShutdownAction = dyn Fn() + Send + Sync;
@@ -261,6 +329,7 @@ impl CoreClient {
         let mut grabber =
             LinkGrabberService::new(engine.clone(), config.default_download_dir.clone());
         grabber.set_subfolder_by_package(config.subfolder_by_package);
+        grabber.set_deep_analyze_unknown_html(config.deep_analyze_unknown_html);
         grabber.set_special_packages(special_options(&config));
         grabber.set_dlc_key_service_url(config.dlc_key_service_url.clone());
         if let Some(host) = &plugins {
@@ -273,6 +342,7 @@ impl CoreClient {
         let (clipboard, _) = watch::channel(config.clipboard_monitor_enabled);
         let (folder_watch, _) = watch::channel(FolderWatchConfig::from_config(&config));
         let (plugin_auto, _) = watch::channel(config.plugin_auto_update);
+        let (crawl_cancel, _) = watch::channel(0u64);
         let keep_awake_setting = AtomicBool::new(config.keep_awake_while_downloading);
         let inner = Arc::new(LocalCore {
             store: Mutex::new(store),
@@ -301,6 +371,8 @@ impl CoreClient {
             power: std::sync::Mutex::new(None),
             shutdown_when_done: AtomicBool::new(false),
             shutdown_action: std::sync::Mutex::new(Arc::new(power::system_shutdown as fn())),
+            crawl: std::sync::Mutex::new(CrawlState::default()),
+            crawl_cancel,
         });
         if let Some(host) = &inner.plugins {
             let weak = Arc::downgrade(&inner);
@@ -355,21 +427,58 @@ impl CoreClient {
         }
     }
 
+    /// Current `LinkGrabber` crawl activity (active phase, progress, and queued jobs).
+    pub async fn crawler_status(&self) -> Result<CrawlerStatus, CoreError> {
+        match &self.inner {
+            Inner::Remote(remote) => remote.crawler_status().await,
+            Inner::Local(local) => Ok(local.crawler_status()),
+        }
+    }
+
+    /// Cancels any active and queued `LinkGrabber` crawls; already-discovered links in the active
+    /// crawl are still staged with remaining links marked `Unknown`.
+    pub async fn cancel_crawl(&self) -> Result<(), CoreError> {
+        match &self.inner {
+            Inner::Remote(remote) => remote.cancel_crawl().await,
+            Inner::Local(local) => {
+                local.cancel_crawl();
+                Ok(())
+            }
+        }
+    }
+
     /// Extracts links from text (decrypters expand them), checks them online and stages them.
     pub async fn add_links(&self, text: &str) -> Result<IngestReport, CoreError> {
+        self.add_links_with_options(text, false).await
+    }
+
+    /// Like [`Self::add_links`], with explicit deep HTML link analysis when `deep` is `true`.
+    pub async fn add_links_with_options(
+        &self,
+        text: &str,
+        deep: bool,
+    ) -> Result<IngestReport, CoreError> {
         let local = match &self.inner {
-            Inner::Remote(remote) => return remote.add_links(text).await,
+            Inner::Remote(remote) => return remote.add_links_with_options(text, deep).await,
             Inner::Local(local) => local,
         };
+        let Some((mut grabber, _active, my_gen)) = local.acquire_crawl(CrawlPhase::Expanding).await
+        else {
+            return Ok(IngestReport::default());
+        };
+        let on_progress = |p| local.update_crawl_progress(p);
+        let mut control = CrawlControl::new(&on_progress, local.crawl_cancel.subscribe(), my_gen);
         let (mut report, effective_dir, options) = {
-            let mut grabber = local.grabber.lock().await;
-            let report = grabber.ingest_text(text, true).await;
+            let report = grabber
+                .ingest_text_controlled(text, true, deep, Some(&mut control))
+                .await;
             (
                 report,
                 grabber.effective_default_dir(),
                 grabber.special_packages(),
             )
         };
+        drop(grabber);
         local.stage(&mut report, &effective_dir, options).await?;
         Ok(report)
     }
@@ -379,15 +488,23 @@ impl CoreClient {
             Inner::Remote(remote) => return remote.add_container(path).await,
             Inner::Local(local) => local,
         };
+        let Some((mut grabber, _active, my_gen)) = local.acquire_crawl(CrawlPhase::Decoding).await
+        else {
+            return Ok(IngestReport::default());
+        };
+        let on_progress = |p| local.update_crawl_progress(p);
+        let mut control = CrawlControl::new(&on_progress, local.crawl_cancel.subscribe(), my_gen);
         let (mut report, effective_dir, options) = {
-            let mut grabber = local.grabber.lock().await;
-            let report = grabber.ingest_container_file(path, true).await?;
+            let report = grabber
+                .ingest_container_controlled(path, true, Some(&mut control))
+                .await?;
             (
                 report,
                 grabber.effective_default_dir(),
                 grabber.special_packages(),
             )
         };
+        drop(grabber);
         local.stage(&mut report, &effective_dir, options).await?;
         Ok(report)
     }
@@ -688,6 +805,7 @@ impl CoreClient {
             let old_plain = grabber.plain_default_dir().to_owned();
             grabber.set_default_download_dir(config.default_download_dir.clone());
             grabber.set_subfolder_by_package(config.subfolder_by_package);
+            grabber.set_deep_analyze_unknown_html(config.deep_analyze_unknown_html);
             grabber.set_special_packages(special_options(&config));
             grabber.set_dlc_key_service_url(config.dlc_key_service_url.clone());
             (
@@ -1233,6 +1351,106 @@ impl LocalCore {
     fn emit(&self, event: CoreEvent) {
         // No subscribers is fine.
         let _ = self.events.send(event);
+    }
+
+    fn crawler_status(&self) -> CrawlerStatus {
+        self.crawl
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .snapshot()
+    }
+
+    fn cancel_crawl(&self) {
+        let next_gen = {
+            let mut state = self
+                .crawl
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            state.cancel_gen = state.cancel_gen.wrapping_add(1);
+            state.cancel_gen
+        };
+        let _ = self.crawl_cancel.send(next_gen);
+    }
+
+    fn update_crawl_progress(&self, progress: CrawlProgress) {
+        let snap = {
+            let mut state = self
+                .crawl
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            if !state.active {
+                return;
+            }
+            if state.phase == Some(progress.phase)
+                && state.done == progress.done
+                && state.total == progress.total
+            {
+                return;
+            }
+            state.phase = Some(progress.phase);
+            state.done = progress.done;
+            state.total = progress.total;
+            state.snapshot()
+        };
+        self.emit(CoreEvent::CrawlerStatus(snap));
+    }
+
+    async fn acquire_crawl(
+        self: &Arc<Self>,
+        initial_phase: CrawlPhase,
+    ) -> Option<(
+        tokio::sync::MutexGuard<'_, LinkGrabberService>,
+        CrawlActiveGuard,
+        u64,
+    )> {
+        let (my_gen, queued_snap) = {
+            let mut state = self
+                .crawl
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            let my_gen = state.cancel_gen;
+            state.queued += 1;
+            (my_gen, state.snapshot())
+        };
+        self.emit(CoreEvent::CrawlerStatus(queued_snap));
+        let mut queue_guard = CrawlQueueGuard {
+            core: Arc::clone(self),
+            pending: true,
+        };
+        let mut cancel_rx = self.crawl_cancel.subscribe();
+        let grabber = tokio::select! {
+            biased;
+            _ = cancel_rx.wait_for(|&g| g > my_gen) => return None,
+            guard = self.grabber.lock() => guard,
+        };
+        let (cancelled, snap) = {
+            let mut state = self
+                .crawl
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            queue_guard.pending = false;
+            state.queued = state.queued.saturating_sub(1);
+            if state.cancel_gen > my_gen {
+                (true, state.snapshot())
+            } else {
+                state.active = true;
+                state.phase = Some(initial_phase);
+                state.done = 0;
+                state.total = 0;
+                (false, state.snapshot())
+            }
+        };
+        self.emit(CoreEvent::CrawlerStatus(snap));
+        if cancelled {
+            return None;
+        }
+        Some((
+            grabber,
+            CrawlActiveGuard {
+                core: Arc::clone(self),
+            },
+            my_gen,
+        ))
     }
 
     /// Starts the keep-awake thread; a second call replaces the first, which then exits.

@@ -1,3 +1,4 @@
+pub mod deep;
 pub mod extract;
 pub mod filter;
 pub mod naming;

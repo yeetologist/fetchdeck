@@ -532,3 +532,164 @@ async fn hoster_missing_size_probes_resolved_media_url_and_skips_hls_and_html() 
         "HLS playlist should not be HEAD-probed: {heads:?}"
     );
 }
+
+#[tokio::test]
+async fn deep_analyze_explicit_scans_html_groups_by_title_and_keeps_binary_fallback() {
+    let listener = TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind loopback");
+    let addr = listener.local_addr().expect("local addr");
+    let server = tokio::spawn(async move {
+        loop {
+            let Ok((mut socket, _)) = listener.accept().await else {
+                break;
+            };
+            tokio::spawn(async move {
+                let mut buf = [0u8; 4096];
+                let Ok(n) = socket.read(&mut buf).await else {
+                    return;
+                };
+                let req = String::from_utf8_lossy(&buf[..n]);
+                let first = req.lines().next().unwrap_or("");
+                let mut parts = first.split_whitespace();
+                let _method = parts.next().unwrap_or("");
+                let path = parts.next().unwrap_or("");
+                let resp = match path {
+                    "/gallery" => {
+                        let html = "<html><head><title>Holiday Photos</title>\
+                            <link rel=\"stylesheet\" href=\"/site.css\"></head>\
+                            <body>\
+                            <a href=\"/tag/other/\">Other Tag</a>\
+                            <a href=\"/login\">Login</a>\
+                            <a href=\"/dl/photo1.jpg\">One</a>\
+                            <a href=\"/dl/photo2.jpg\">Two</a>\
+                            <script src=\"/app.js\"></script>\
+                            </body></html>";
+                        format!(
+                            "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{html}",
+                            html.len()
+                        )
+                    }
+                    "/dl/direct.bin" => {
+                        "HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: 4\r\nConnection: close\r\n\r\nDATA"
+                            .to_owned()
+                    }
+                    "/blocked" => {
+                        "HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                            .to_owned()
+                    }
+                    _ => "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                        .to_owned(),
+                };
+                let _ = socket.write_all(resp.as_bytes()).await;
+            });
+        }
+    });
+
+    let engine = HttpDownloadEngine::new(BandwidthLimiter::new(None)).expect("engine");
+    let mut svc = LinkGrabberService::new(engine, "/downloads");
+    let input =
+        format!("http://{addr}/gallery\nhttp://{addr}/dl/direct.bin\nhttp://{addr}/blocked");
+    let report = svc.ingest_text_with_options(&input, false, true).await;
+    server.abort();
+
+    let all_urls: Vec<&str> = report
+        .packages
+        .iter()
+        .flat_map(|p| p.links.iter())
+        .map(|l| l.url.as_str())
+        .collect();
+    assert!(all_urls.contains(&format!("http://{addr}/dl/photo1.jpg").as_str()));
+    assert!(all_urls.contains(&format!("http://{addr}/dl/photo2.jpg").as_str()));
+    assert!(
+        !all_urls
+            .iter()
+            .any(|u| u.contains("/tag/other") || u.contains("/login")),
+        "plain HTML nav links should be dropped: {all_urls:?}"
+    );
+    assert!(
+        !report.packages.iter().any(|p| p.name == "Holiday Photos"),
+        "deep-analyzed links should use normal LinkGrabber packaging, not <title>"
+    );
+    assert!(
+        all_urls.contains(&format!("http://{addr}/dl/direct.bin").as_str()),
+        "binary URL should be kept as-is: {all_urls:?}"
+    );
+    assert!(
+        all_urls.contains(&format!("http://{addr}/blocked").as_str()),
+        "failed deep-analyze URL should fall back to original link: {all_urls:?}"
+    );
+    assert!(
+        report.warnings.iter().any(|w| w.contains("HTTP 403")),
+        "failed deep-analyze fetch should surface warning: {:?}",
+        report.warnings
+    );
+}
+
+#[tokio::test]
+async fn deep_analyze_auto_fallback_scans_unknown_html_only_when_enabled() {
+    let listener = TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind loopback");
+    let addr = listener.local_addr().expect("local addr");
+    let server = tokio::spawn(async move {
+        loop {
+            let Ok((mut socket, _)) = listener.accept().await else {
+                break;
+            };
+            tokio::spawn(async move {
+                let mut buf = [0u8; 4096];
+                let Ok(n) = socket.read(&mut buf).await else {
+                    return;
+                };
+                let req = String::from_utf8_lossy(&buf[..n]);
+                let path = req
+                    .lines()
+                    .next()
+                    .and_then(|l| l.split_whitespace().nth(1))
+                    .unwrap_or("");
+                let resp = if path == "/post" {
+                    let html = "<html><head><title>Release Pack</title></head>\
+                        <body><a href=\"/about\">About</a><a href=\"/files/pack.zip\">Pack</a></body></html>";
+                    format!(
+                        "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{html}",
+                        html.len()
+                    )
+                } else {
+                    "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                        .to_owned()
+                };
+                let _ = socket.write_all(resp.as_bytes()).await;
+            });
+        }
+    });
+
+    let engine = HttpDownloadEngine::new(BandwidthLimiter::new(None)).expect("engine");
+    let page_url = format!("http://{addr}/post");
+
+    // Enabled by default: automatically deep-scans the unrecognized HTML page and drops /about.
+    let mut svc_on = LinkGrabberService::new(engine.clone(), "/downloads");
+    let report_on = svc_on.ingest_text(&page_url, false).await;
+
+    // Explicitly disabled: keeps original URL without deep scanning.
+    let mut svc_off = LinkGrabberService::new(engine, "/downloads");
+    svc_off.set_deep_analyze_unknown_html(false);
+    let report_off = svc_off.ingest_text(&page_url, false).await;
+    server.abort();
+
+    let urls_off: Vec<&str> = report_off
+        .packages
+        .iter()
+        .flat_map(|p| p.links.iter())
+        .map(|l| l.url.as_str())
+        .collect();
+    assert_eq!(urls_off, vec![page_url.as_str()]);
+
+    assert_eq!(report_on.packages.len(), 1);
+    assert_eq!(report_on.packages[0].name, "Various Files");
+    assert_eq!(report_on.packages[0].links.len(), 1);
+    assert_eq!(
+        report_on.packages[0].links[0].url,
+        format!("http://{addr}/files/pack.zip")
+    );
+}

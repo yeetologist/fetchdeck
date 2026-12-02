@@ -25,7 +25,7 @@ fn main() -> ExitCode {
         _ => {
             eprintln!("Usage: fetchdeck-cli decode-container <path.ccf|path.rsdf>");
             eprintln!(
-                "       fetchdeck-cli get [--dir <folder>] [--dlc-key-service <url>] <url|container>..."
+                "       fetchdeck-cli get [--dir <folder>] [--dlc-key-service <url>] [--deep] <url|container>..."
             );
             eprintln!("       fetchdeck-cli plugins update");
             eprintln!(
@@ -201,9 +201,17 @@ fn account_line(a: &AccountView) -> String {
     )
 }
 
-fn parse_get_args(args: &[String]) -> Result<(PathBuf, Option<String>, &[String]), String> {
+struct GetArgs<'a> {
+    dir: PathBuf,
+    dlc_key_service: Option<String>,
+    deep: bool,
+    inputs: &'a [String],
+}
+
+fn parse_get_args(args: &[String]) -> Result<GetArgs<'_>, String> {
     let mut dir = PathBuf::from("downloads");
     let mut dlc_key_service = None;
+    let mut deep = false;
     let mut idx = 0;
     while idx < args.len() {
         match args[idx].as_str() {
@@ -221,6 +229,10 @@ fn parse_get_args(args: &[String]) -> Result<(PathBuf, Option<String>, &[String]
                 dlc_key_service = Some(value.clone());
                 idx += 2;
             }
+            "--deep" => {
+                deep = true;
+                idx += 1;
+            }
             _ => break,
         }
     }
@@ -228,12 +240,17 @@ fn parse_get_args(args: &[String]) -> Result<(PathBuf, Option<String>, &[String]
     if inputs.is_empty() {
         return Err("at least one URL or container path is required".to_owned());
     }
-    Ok((dir, dlc_key_service, inputs))
+    Ok(GetArgs {
+        dir,
+        dlc_key_service,
+        deep,
+        inputs,
+    })
 }
 
 /// Adds every URL / container, downloads everything and waits for auto-extraction.
 fn run_get(args: &[String]) -> ExitCode {
-    let (dir, dlc_key_service, inputs) = match parse_get_args(args) {
+    let parsed = match parse_get_args(args) {
         Ok(parsed) => parsed,
         Err(err) => {
             eprintln!("error: {err}");
@@ -247,7 +264,12 @@ fn run_get(args: &[String]) -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    match runtime.block_on(get(dir, dlc_key_service, inputs)) {
+    match runtime.block_on(get(
+        parsed.dir,
+        parsed.dlc_key_service,
+        parsed.deep,
+        parsed.inputs,
+    )) {
         Ok(true) => ExitCode::SUCCESS,
         Ok(false) => ExitCode::FAILURE,
         Err(err) => {
@@ -260,6 +282,7 @@ fn run_get(args: &[String]) -> ExitCode {
 async fn get(
     dir: PathBuf,
     dlc_key_service: Option<String>,
+    deep: bool,
     inputs: &[String],
 ) -> Result<bool, CoreError> {
     let store = QueueStore::open_in_memory().await?;
@@ -274,7 +297,7 @@ async fn get(
         if Path::new(input).is_file() {
             core.add_container(Path::new(input)).await?;
         } else {
-            core.add_links(input).await?;
+            core.add_links_with_options(input, deep).await?;
         }
     }
     core.confirm_all().await?;

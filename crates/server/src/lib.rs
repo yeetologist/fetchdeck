@@ -20,7 +20,7 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, post};
 use axum::{Json, Router};
 use fetchdeck_core::client::{
-    CaptchaRequest, CoreClient, CoreError, PackageSnapshot, PropertiesUpdate,
+    CaptchaRequest, CoreClient, CoreError, CrawlerStatus, PackageSnapshot, PropertiesUpdate,
 };
 use fetchdeck_core::linkgrabber::service::IngestReport;
 use fetchdeck_core::storage::{AccountView, AppConfig, StagedLinkRecord};
@@ -47,6 +47,8 @@ struct ErrorBody {
 #[derive(Deserialize)]
 struct LinksRequest {
     text: String,
+    #[serde(default)]
+    deep: bool,
 }
 
 #[derive(Deserialize)]
@@ -206,6 +208,8 @@ pub fn router(core: CoreClient, token: String) -> Router {
         .route("/downloads/reorder", post(reorder_packages))
         .route("/downloads/reorder-items", post(reorder_items))
         .route("/linkgrabber", get(list_linkgrabber))
+        .route("/crawler", get(crawler_status))
+        .route("/crawler/cancel", post(cancel_crawl))
         .route("/linkgrabber/confirm", post(confirm_packages))
         .route("/linkgrabber/properties", post(update_staged_properties))
         .route("/linkgrabber/remove", post(remove_staged))
@@ -272,11 +276,25 @@ async fn list_linkgrabber(
     Ok(Json(state.core.link_grabber().await?))
 }
 
+async fn crawler_status(State(state): State<AppState>) -> Result<Json<CrawlerStatus>, ApiError> {
+    Ok(Json(state.core.crawler_status().await?))
+}
+
+async fn cancel_crawl(State(state): State<AppState>) -> Result<StatusCode, ApiError> {
+    state.core.cancel_crawl().await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
 async fn add_links(
     State(state): State<AppState>,
     Json(body): Json<LinksRequest>,
 ) -> Result<Json<IngestReport>, ApiError> {
-    Ok(Json(state.core.add_links(&body.text).await?))
+    Ok(Json(
+        state
+            .core
+            .add_links_with_options(&body.text, body.deep)
+            .await?,
+    ))
 }
 
 async fn add_container(

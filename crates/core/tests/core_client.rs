@@ -1047,3 +1047,96 @@ async fn various_and_offline_packages_promote_across_ingests_and_restarts() {
     assert_eq!(dl[0].package.name, VARIOUS_PACKAGE_NAME);
     assert_eq!(dl[0].package.download_folder, new_out_str);
 }
+
+#[tokio::test]
+async fn crawler_status_emits_progress_and_cancel_preserves_partial_links() {
+    use fetchdeck_core::linkgrabber::Availability;
+    use fetchdeck_core::linkgrabber::service::CrawlPhase;
+
+    // A server that answers `/fast.bin` immediately and stalls `/stall.bin` until dropped.
+    let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
+    let base = format!("http://{}", listener.local_addr().expect("addr"));
+    let (stall_seen_tx, mut stall_seen_rx) = tokio::sync::mpsc::channel::<()>(4);
+    tokio::spawn(async move {
+        while let Ok((mut socket, _)) = listener.accept().await {
+            let stall_seen_tx = stall_seen_tx.clone();
+            tokio::spawn(async move {
+                let mut buf = vec![0u8; 4096];
+                let n = socket.read(&mut buf).await.unwrap_or(0);
+                let req = String::from_utf8_lossy(&buf[..n]);
+                let path = req.split_whitespace().nth(1).unwrap_or("/");
+                if path == "/fast.bin" {
+                    let _ = socket
+                        .write_all(
+                            b"HTTP/1.1 200 OK\r\ncontent-type: application/octet-stream\r\ncontent-length: 4\r\nconnection: close\r\n\r\nDATA",
+                        )
+                        .await;
+                } else {
+                    let _ = stall_seen_tx.send(()).await;
+                    tokio::time::sleep(Duration::from_secs(30)).await;
+                }
+            });
+        }
+    });
+
+    let dir = temp_dir("crawler_status");
+    let store = QueueStore::open_local(&dir.join("q.db"))
+        .await
+        .expect("open");
+    let core = CoreClient::new(store, None).await.expect("core");
+    let mut events = core.subscribe();
+
+    // 1. Normal crawl emits Expanding -> Checking -> idle.
+    core.add_links(&format!("{base}/fast.bin"))
+        .await
+        .expect("add fast");
+    let mut phases = Vec::new();
+    let mut saw_idle = false;
+    while let Ok(ev) = events.try_recv() {
+        if let CoreEvent::CrawlerStatus(status) = ev {
+            if let Some(phase) = status.phase {
+                phases.push(phase);
+            } else if !status.active && status.queued == 0 {
+                saw_idle = true;
+            }
+        }
+    }
+    assert!(phases.contains(&CrawlPhase::Expanding), "{phases:?}");
+    assert!(phases.contains(&CrawlPhase::Checking), "{phases:?}");
+    assert!(saw_idle);
+    assert!(!core.crawler_status().await.expect("status").is_busy());
+
+    // 2. Active slow crawl + queued second crawl: cancel aborts both, keeps active link as Unknown.
+    let c1 = core.clone();
+    let url_stall = format!("{base}/stall.bin");
+    let h1 = tokio::spawn(async move { c1.add_links(&url_stall).await });
+    tokio::time::timeout(Duration::from_secs(5), stall_seen_rx.recv())
+        .await
+        .expect("stall request reached server");
+
+    let c2 = core.clone();
+    let url_queued = format!("{base}/queued.bin");
+    let h2 = tokio::spawn(async move { c2.add_links(&url_queued).await });
+    // Wait until the second crawl is visible as queued.
+    tokio::time::timeout(Duration::from_secs(5), async {
+        loop {
+            let st = core.crawler_status().await.expect("status");
+            if st.active && st.queued == 1 {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .expect("second crawl queued");
+
+    core.cancel_crawl().await.expect("cancel");
+    let r1 = h1.await.expect("join1").expect("res1");
+    let r2 = h2.await.expect("join2").expect("res2");
+
+    // Active crawl kept its discovered link with Unknown availability; queued crawl was aborted.
+    assert_eq!(r1.packages.len(), 1);
+    assert_eq!(r1.packages[0].links[0].availability, Availability::Unknown);
+    assert_eq!(r2.packages.len(), 0);
+    assert!(!core.crawler_status().await.expect("idle status").is_busy());
+}

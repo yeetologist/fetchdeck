@@ -16,6 +16,7 @@ use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
 use gpui_kit::component::label::Label;
 use gpui_kit::component::menu::{DropdownMenu, PopupMenuItem};
+use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::status_bar::StatusBar;
 use gpui_kit::component::switch::Switch;
 use gpui_kit::component::tab::TabBar;
@@ -37,9 +38,9 @@ use crate::favicons::{
 use crate::state::{
     ACCOUNTS_TAB, AUTO_EXTRACT_CHOICES, COLLISION_POLICIES, GrabberViews, Group, LINKGRABBER_TAB,
     MoveTarget, PropertiesForm, PropertiesTarget, Reorder, SPEED_PRESETS, SettingsForm, ShellState,
-    TABS, Update, auto_extract_label, collision_label, custom_limit, download_groups,
+    Update, auto_extract_label, collision_label, crawler_label, custom_limit, download_groups,
     file_type_label, format_rate, grabber_groups, is_container, limit_label, next_image_captcha,
-    pending_token_captchas, validate_add_account,
+    pending_token_captchas, tab_labels, validate_add_account,
 };
 use crate::tables::{
     AccountAction, AccountTable, Kind, RowAction, Target, TreeTable, sync_table_lead,
@@ -367,18 +368,21 @@ impl Shell {
                 let accounts = core.accounts().await?;
                 let hosters = core.account_hosters().await?;
                 let captchas = core.captchas().await?;
+                let crawler = core.crawler_status().await?;
                 Ok::<_, CoreError>((
                     downloads,
                     staged,
                     accounts,
                     hosters,
                     captchas,
+                    crawler,
                     core.config().await,
                 ))
             },
-            |this, (downloads, staged, accounts, hosters, captchas, config), cx| {
+            |this, (downloads, staged, accounts, hosters, captchas, crawler, config), cx| {
                 this.state.load(&config);
                 this.state.captchas = captchas;
+                this.state.crawler = crawler;
                 let hosts: Vec<String> = downloads
                     .iter()
                     .flat_map(|p| p.items.iter().map(|i| i.host.clone()))
@@ -988,7 +992,13 @@ impl Shell {
             .update(cx, |input, cx| input.set_value(text, window, cx));
         let (links, shell) = (self.links.clone(), cx.weak_entity());
         window.open_dialog(cx, move |dialog, _, _| {
-            let (links, open, add) = (links.clone(), shell.clone(), shell.clone());
+            let (links_deep, links_add, open, deep, add) = (
+                links.clone(),
+                links.clone(),
+                shell.clone(),
+                shell.clone(),
+                shell.clone(),
+            );
             dialog
                 .title("Add Links")
                 .w(px(600.))
@@ -1005,9 +1015,17 @@ impl Shell {
                                     open.update(cx, |_, cx| Self::pick_containers(cx)).ok();
                                 }),
                         )
+                        .child(Button::new("deep-analyze").label("Deep Analyze").on_click(
+                            move |_, window, cx| {
+                                let text = links_deep.read(cx).value().to_string();
+                                window.close_dialog(cx);
+                                deep.update(cx, |this, cx| this.add_links_deep(text, cx))
+                                    .ok();
+                            },
+                        ))
                         .child(Button::new("add").primary().label("Add").on_click(
                             move |_, window, cx| {
-                                let text = links.read(cx).value().to_string();
+                                let text = links_add.read(cx).value().to_string();
                                 window.close_dialog(cx);
                                 add.update(cx, |this, cx| this.add_links(text, cx)).ok();
                             },
@@ -1016,13 +1034,32 @@ impl Shell {
         });
     }
 
-    fn add_links(&self, text: String, cx: &mut Context<Self>) {
+    fn add_links(&mut self, text: String, cx: &mut Context<Self>) {
+        self.add_links_with_options(text, false, cx);
+    }
+
+    fn add_links_deep(&mut self, text: String, cx: &mut Context<Self>) {
+        self.add_links_with_options(text, true, cx);
+    }
+
+    fn add_links_with_options(&mut self, text: String, deep: bool, cx: &mut Context<Self>) {
+        self.state.tab = LINKGRABBER_TAB;
+        cx.notify();
         let core = self.core.clone();
         self.call(
             cx,
-            async move { core.add_links(&text).await },
-            |this, _, _| this.state.tab = LINKGRABBER_TAB,
+            async move { core.add_links_with_options(&text, deep).await },
+            |this, report, _| {
+                if !report.warnings.is_empty() {
+                    this.state.last_error = Some(report.warnings.join("; "));
+                }
+            },
         );
+    }
+
+    fn cancel_crawl(&self, cx: &mut Context<Self>) {
+        let core = self.core.clone();
+        self.call(cx, async move { core.cancel_crawl().await }, |_, (), _| {});
     }
 
     // shortcut: the native picker has no extension filter; non-containers are reported after picking.
@@ -1062,6 +1099,8 @@ impl Shell {
         if containers.is_empty() {
             return;
         }
+        self.state.tab = LINKGRABBER_TAB;
+        cx.notify();
         let core = self.core.clone();
         self.call(
             cx,
@@ -1071,7 +1110,7 @@ impl Shell {
                 }
                 Ok::<_, CoreError>(())
             },
-            |this, (), _| this.state.tab = LINKGRABBER_TAB,
+            |_, (), _| {},
         );
     }
 
@@ -1908,8 +1947,10 @@ impl Shell {
             }
         }
         v_flex()
+            .id("views-sidebar")
             .w(px(230.))
             .h_full()
+            .overflow_y_scroll()
             .gap_3()
             .pl_3()
             .border_l_1()
@@ -1958,6 +1999,9 @@ impl Shell {
                         .gap_2()
                         .child(
                             h_flex()
+                                .flex_1()
+                                .min_w_0()
+                                .overflow_hidden()
                                 .gap_1()
                                 .items_center()
                                 .child(host_icon(&host, &self.favicons))
@@ -2279,6 +2323,15 @@ impl Shell {
                         cx.notify();
                     })),
             )
+            .child(
+                Checkbox::new("deep-analyze-unknown-html")
+                    .label("Auto deep-analyze unrecognized HTML pages")
+                    .checked(self.form.deep_analyze_unknown_html)
+                    .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                        this.form.deep_analyze_unknown_html = *checked;
+                        cx.notify();
+                    })),
+            )
             .child(self.special_packages_section(cx))
             .child(field("Max concurrent downloads", &self.max_concurrent))
             .child(field("Max chunks per download", &self.max_chunks))
@@ -2364,13 +2417,27 @@ impl Shell {
     fn status_bar(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let state = &self.state;
         let (token_count, oldest_token) = pending_token_captchas(&state.captchas);
-        let mut bar = StatusBar::new()
-            .left(Label::new(format!(
-                "{} · {} active",
-                format_rate(state.speed),
-                state.active
-            )))
-            .left(Label::new(state.last_error.clone().unwrap_or_default()));
+        let mut bar = StatusBar::new().left(Label::new(format!(
+            "{} · {} active",
+            format_rate(state.speed),
+            state.active
+        )));
+        if let Some(crawl_text) = crawler_label(&state.crawler) {
+            bar = bar.left(
+                h_flex()
+                    .gap_2()
+                    .items_center()
+                    .child(Spinner::new().xsmall())
+                    .child(Label::new(crawl_text))
+                    .child(
+                        Button::new("cancel-crawl")
+                            .xsmall()
+                            .label("Stop")
+                            .on_click(cx.listener(|this, _, _, cx| this.cancel_crawl(cx))),
+                    ),
+            );
+        }
+        bar = bar.left(Label::new(state.last_error.clone().unwrap_or_default()));
         if let Some(release) = &state.release {
             let url = release.url.clone();
             bar = bar.left(
@@ -2504,7 +2571,7 @@ impl Render for Shell {
                         this.state.tab = *ix;
                         cx.notify();
                     }))
-                    .children(TABS),
+                    .children(tab_labels(&self.state.crawler)),
             )
             .child(div().flex_1().min_h_0().p_4().child(body))
             .child(self.status_bar(cx))

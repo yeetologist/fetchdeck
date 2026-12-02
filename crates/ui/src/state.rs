@@ -5,12 +5,13 @@ use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 
 use fetchdeck_core::client::{
-    CaptchaChallenge, CaptchaRequest, CoreEvent, PackageSnapshot, PropertiesUpdate,
+    CaptchaChallenge, CaptchaRequest, CoreEvent, CrawlerStatus, PackageSnapshot, PropertiesUpdate,
 };
 use fetchdeck_core::engine::byte_map::ByteRangeSnapshot;
 use fetchdeck_core::hosterrules::{format_hoster_rules, parse_hoster_rules};
 use fetchdeck_core::linkgrabber::Availability;
 use fetchdeck_core::linkgrabber::naming::FileType;
+use fetchdeck_core::linkgrabber::service::CrawlPhase;
 use fetchdeck_core::proxy::{format_proxy_rules, parse_proxy_rules};
 use fetchdeck_core::scheduler::{format_schedule, parse_schedule};
 use fetchdeck_core::storage::{
@@ -74,6 +75,8 @@ pub struct ShellState {
     pub speed_limit: Option<u64>,
     pub remote: bool,
     pub captchas: Vec<CaptchaRequest>,
+    /// Live `LinkGrabber` crawl activity (active phase, progress, queued count).
+    pub crawler: CrawlerStatus,
     /// Newer app release found at startup (ADR-029).
     pub release: Option<AppRelease>,
     pub views: GrabberViews,
@@ -86,6 +89,10 @@ impl ShellState {
             CoreEvent::Stats { speed, active } => {
                 self.speed = *speed;
                 self.active = *active;
+                Update::Redraw
+            }
+            CoreEvent::CrawlerStatus(status) => {
+                self.crawler = status.clone();
                 Update::Redraw
             }
             CoreEvent::ItemState { status, error, .. } => {
@@ -119,6 +126,41 @@ impl ShellState {
         self.plugin_auto_update = config.plugin_auto_update;
         self.speed_limit = config.speed_limit_bytes_per_sec;
     }
+}
+
+/// Human-readable status bar text for an active or queued crawl; `None` when idle.
+#[must_use]
+pub fn crawler_label(status: &CrawlerStatus) -> Option<String> {
+    if !status.is_busy() {
+        return None;
+    }
+    let mut text = match (status.phase, status.total) {
+        (Some(CrawlPhase::Decoding), _) => "Crawling: decoding container…".to_owned(),
+        (Some(CrawlPhase::Expanding), total) if total > 0 => {
+            format!("Crawling: expanding {}/{total}…", status.done)
+        }
+        (Some(CrawlPhase::Expanding), _) => "Crawling: expanding…".to_owned(),
+        (Some(CrawlPhase::Checking), total) if total > 0 => {
+            format!("Crawling: checking {}/{total}…", status.done)
+        }
+        (Some(CrawlPhase::Checking), _) => "Crawling: checking…".to_owned(),
+        (None, _) => "Crawling…".to_owned(),
+    };
+    if status.queued > 0 {
+        use std::fmt::Write;
+        let _ = write!(text, " (+{} queued)", status.queued);
+    }
+    Some(text)
+}
+
+/// Top-level tab labels, adding a crawling indicator to `LinkGrabber` while busy.
+#[must_use]
+pub fn tab_labels(status: &CrawlerStatus) -> [&'static str; 4] {
+    let mut tabs = TABS;
+    if status.is_busy() {
+        tabs[LINKGRABBER_TAB] = "LinkGrabber · Crawling";
+    }
+    tabs
 }
 
 /// One file row (Downloads or `LinkGrabber`).
@@ -1510,6 +1552,7 @@ enum ConnectionMode {
 pub struct SettingsForm {
     pub download_dir: String,
     pub subfolder_by_package: bool,
+    pub deep_analyze_unknown_html: bool,
     pub various_package_enabled: bool,
     pub various_package_limit: String,
     pub offline_package_enabled: bool,
@@ -1536,6 +1579,7 @@ impl SettingsForm {
         Self {
             download_dir: config.default_download_dir.clone(),
             subfolder_by_package: config.subfolder_by_package,
+            deep_analyze_unknown_html: config.deep_analyze_unknown_html,
             various_package_enabled: config.various_package_enabled,
             various_package_limit: config.various_package_limit.to_string(),
             offline_package_enabled: config.offline_package_enabled,
@@ -1588,6 +1632,7 @@ impl SettingsForm {
         }
         dir.clone_into(&mut fresh.default_download_dir);
         fresh.subfolder_by_package = self.subfolder_by_package;
+        fresh.deep_analyze_unknown_html = self.deep_analyze_unknown_html;
         fresh.various_package_enabled = self.various_package_enabled;
         fresh.various_package_limit =
             non_negative(&self.various_package_limit, "Various Files link limit")?;
@@ -2621,15 +2666,18 @@ mod tests {
 
         let mut form = SettingsForm::from_config(&AppConfig::default());
         assert!(!form.subfolder_by_package);
+        assert!(form.deep_analyze_unknown_html);
         assert!(form.various_package_enabled);
         assert_eq!(form.various_package_limit, "1");
         assert!(form.offline_package_enabled);
         form.subfolder_by_package = true;
+        form.deep_analyze_unknown_html = false;
         form.various_package_enabled = false;
         form.various_package_limit = "0".to_owned();
         form.offline_package_enabled = false;
         let merged = form.merge(AppConfig::default()).expect("merge");
         assert!(merged.subfolder_by_package);
+        assert!(!merged.deep_analyze_unknown_html);
         assert!(!merged.various_package_enabled);
         assert_eq!(merged.various_package_limit, 0);
         assert!(!merged.offline_package_enabled);
@@ -2750,5 +2798,57 @@ mod tests {
         assert_eq!(tree.groups[0].key, "p2");
         assert_eq!(tree.groups[1].items[0].id, "b");
         assert_eq!(tree.download_cell(0, 7), "0 B");
+    }
+
+    #[test]
+    fn crawler_status_formats_labels_and_updates_shell_state() {
+        let mut state = ShellState::default();
+        assert_eq!(crawler_label(&state.crawler), None);
+        assert_eq!(tab_labels(&state.crawler)[LINKGRABBER_TAB], "LinkGrabber");
+
+        let status = CrawlerStatus {
+            active: true,
+            phase: Some(CrawlPhase::Expanding),
+            done: 2,
+            total: 5,
+            queued: 1,
+        };
+        assert_eq!(
+            state.apply(&CoreEvent::CrawlerStatus(status.clone())),
+            Update::Redraw
+        );
+        assert_eq!(state.crawler, status);
+        assert_eq!(
+            crawler_label(&state.crawler).as_deref(),
+            Some("Crawling: expanding 2/5… (+1 queued)")
+        );
+        assert_eq!(
+            tab_labels(&state.crawler)[LINKGRABBER_TAB],
+            "LinkGrabber · Crawling"
+        );
+
+        let checking = CrawlerStatus {
+            active: true,
+            phase: Some(CrawlPhase::Checking),
+            done: 12,
+            total: 40,
+            queued: 0,
+        };
+        assert_eq!(
+            crawler_label(&checking).as_deref(),
+            Some("Crawling: checking 12/40…")
+        );
+
+        let decoding = CrawlerStatus {
+            active: true,
+            phase: Some(CrawlPhase::Decoding),
+            done: 0,
+            total: 0,
+            queued: 0,
+        };
+        assert_eq!(
+            crawler_label(&decoding).as_deref(),
+            Some("Crawling: decoding container…")
+        );
     }
 }

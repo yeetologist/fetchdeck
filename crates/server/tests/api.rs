@@ -471,3 +471,87 @@ async fn account_routes_and_sse_never_leak_password() {
 
     server.abort();
 }
+
+#[tokio::test]
+async fn post_links_with_deep_flag_extracts_embedded_page_links() {
+    let page_app = Router::new()
+        .route(
+            "/index",
+            get(|| async {
+                (
+                    [("content-type", "text/html; charset=utf-8")],
+                    "<html><head><title>Deep API Pack</title></head>\
+                     <body><a href=\"/files/one.zip\">One</a></body></html>",
+                )
+            }),
+        )
+        .route("/files/one.zip", get(|| async { "ZIPDATA" }));
+    let page_listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind page server");
+    let page_addr = page_listener.local_addr().expect("page addr");
+    let page_server = tokio::spawn(async move {
+        let _ = axum::serve(page_listener, page_app).await;
+    });
+
+    let core = make_core().await;
+    let (base, api_server) = spawn_server(core, TEST_TOKEN).await;
+    let client = Client::new();
+
+    let resp = client
+        .post(format!("{base}/v1/links"))
+        .header("Authorization", format!("Bearer {TEST_TOKEN}"))
+        .header("Content-Type", "application/json")
+        .body(
+            serde_json::to_vec(&serde_json::json!({
+                "text": format!("http://{page_addr}/index"),
+                "deep": true
+            }))
+            .expect("json"),
+        )
+        .send()
+        .await
+        .expect("post /v1/links");
+    assert_eq!(resp.status(), StatusCode::OK);
+    let report: IngestReport =
+        serde_json::from_slice(&resp.bytes().await.expect("bytes")).expect("ingest report");
+
+    api_server.abort();
+    page_server.abort();
+
+    assert_eq!(report.packages.len(), 1);
+    assert_eq!(report.packages[0].name, "Various Files");
+    assert_eq!(report.packages[0].links.len(), 1);
+    assert_eq!(
+        report.packages[0].links[0].url,
+        format!("http://{page_addr}/files/one.zip")
+    );
+}
+
+#[tokio::test]
+async fn crawler_status_and_cancel_endpoints() {
+    let core = make_core().await;
+    let (base, server) = spawn_server(core, TEST_TOKEN).await;
+    let client = Client::new();
+
+    let resp = client
+        .get(format!("{base}/v1/crawler"))
+        .header("Authorization", format!("Bearer {TEST_TOKEN}"))
+        .send()
+        .await
+        .expect("get /v1/crawler");
+    assert_eq!(resp.status(), StatusCode::OK);
+    let status: fetchdeck_core::client::CrawlerStatus =
+        serde_json::from_slice(&resp.bytes().await.expect("bytes")).expect("crawler status");
+    assert!(!status.is_busy());
+
+    let resp = client
+        .post(format!("{base}/v1/crawler/cancel"))
+        .header("Authorization", format!("Bearer {TEST_TOKEN}"))
+        .send()
+        .await
+        .expect("post /v1/crawler/cancel");
+    assert_eq!(resp.status(), StatusCode::NO_CONTENT);
+
+    server.abort();
+}

@@ -11,7 +11,8 @@ use tokio::task::JoinHandle;
 use url::Url;
 
 use super::{
-    CaptchaRequest, CoreError, CoreEvent, EVENT_CAPACITY, PackageSnapshot, PropertiesUpdate,
+    CaptchaRequest, CoreError, CoreEvent, CrawlerStatus, EVENT_CAPACITY, PackageSnapshot,
+    PropertiesUpdate,
 };
 use crate::linkgrabber::service::IngestReport;
 use crate::storage::{AccountView, AppConfig, StagedLinkRecord};
@@ -103,8 +104,21 @@ impl RemoteCore {
         decode_json(resp).await
     }
 
-    pub(super) async fn add_links(&self, text: &str) -> Result<IngestReport, CoreError> {
-        let body = serde_json::to_vec(&serde_json::json!({ "text": text }))
+    pub(super) async fn crawler_status(&self) -> Result<CrawlerStatus, CoreError> {
+        let resp = self.send_get(&["crawler"]).await?;
+        decode_json(resp).await
+    }
+
+    pub(super) async fn cancel_crawl(&self) -> Result<(), CoreError> {
+        self.send_empty_post(&["crawler", "cancel"]).await
+    }
+
+    pub(super) async fn add_links_with_options(
+        &self,
+        text: &str,
+        deep: bool,
+    ) -> Result<IngestReport, CoreError> {
+        let body = serde_json::to_vec(&serde_json::json!({ "text": text, "deep": deep }))
             .map_err(|err| CoreError::Remote(err.to_string()))?;
         let resp = self.send_json_post(&["links"], body).await?;
         decode_json(resp).await

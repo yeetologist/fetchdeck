@@ -141,6 +141,9 @@ pub struct AppConfig {
     /// Append `<fd:packagename>` to the default download folder for new staged packages.
     #[serde(default)]
     pub subfolder_by_package: bool,
+    /// Automatically deep-analyze unrecognized HTML pages when adding links.
+    #[serde(default = "default_true")]
+    pub deep_analyze_unknown_html: bool,
     /// Group small filename-derived packages (`<= various_package_limit` links) into `"Various Files"`.
     #[serde(default = "default_true")]
     pub various_package_enabled: bool,
@@ -195,6 +198,7 @@ impl Default for AppConfig {
             captcha_timeout_secs: default_captcha_timeout(),
             plugin_auto_update: true,
             subfolder_by_package: false,
+            deep_analyze_unknown_html: true,
             various_package_enabled: true,
             various_package_limit: default_various_package_limit(),
             offline_package_enabled: true,
