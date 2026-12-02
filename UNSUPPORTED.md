@@ -1,6 +1,6 @@
 # JDownloader plugins FetchDeck does not support yet
 
-Snapshot from 2026-12-01, updated after Wave 12: 2225 rows. The Java plugins are in `svn_trunk/src/jd/plugins/{hoster,decrypter}`, and FetchDeck's are in `rust/plugins/{hosters,decrypters,multihosters,lib}`.
+Snapshot from 2026-12-02, updated after Wave 14: 1664 rows. The Java plugins are in `svn_trunk/src/jd/plugins/{hoster,decrypter}`, and FetchDeck's are in `rust/plugins/{hosters,decrypters,multihosters,lib}`.
 
 A plugin counts as supported when one of its domains (or its main domain label) appears in a FetchDeck plugin source. Every other Java plugin is listed below, grouped by why it isn't supported. Each row is one Java plugin class, or one census domain of a template family.
 
@@ -17,998 +17,932 @@ Recovered from `census: challenge` false positives (HTTP 200 pages carrying Clou
 | Java plugin | Kind | Domains | Tranco | Note |
 |---|---|---|---|---|
 
-## Skipped, with a reason (986)
+## Skipped, with a reason (920)
 
-Triaged and skipped. The reason is in the named `MAP.md` row (changed beyond the reference, discontinued, bot wall, account-only, DRM, multihoster contract gaps, …).
+Triaged and skipped (changed beyond the reference, discontinued, bot wall, account-only, DRM, multihoster contract gaps, …).
 
 | Java plugin | Kind | Domains | Tranco | Note |
 |---|---|---|---|---|
-| `AmazonCloud.java` | hoster | amazon.com | 27 | see MAP.md `unit-32-standalone-batch-1` |
-| `AmazonCloudDecrypter.java` | decrypter | amazon.com | 27 | see MAP.md `unit-32-standalone-batch-1` |
-| `GoogleDriveDirectoryIndex.java` | hoster | workers.dev, workers.cloudflare.com | 91 | see MAP.md `unit-32-standalone-batch-1` |
-| `OracleCom.java` | hoster | oracle.com | 221 | see MAP.md `unit-01-container-crypto` |
-| `OracleComCrawler.java` | decrypter | oracle.com | 221 | see MAP.md `unit-01-container-crypto` |
-| `Etsy.java` | decrypter | etsy.com | 341 | see MAP.md `unit-32-standalone-batch-1` |
-| `ScribdCom.java` | hoster | scribd.com | 505 | see MAP.md `unit-32-standalone-batch-1` |
-| `ScribdComCrawler.java` | decrypter | scribd.com | 505 | see MAP.md `unit-32-standalone-batch-1` |
-| `DeviantArtCom.java` | hoster | deviantart.com | 579 | see MAP.md `unit-32-standalone-batch-1` |
-| `DeviantArtComCrawler.java` | decrypter | deviantart.com | 579 | see MAP.md `unit-32-standalone-batch-1` |
-| `PbsOrg.java` | hoster | pbs.org | 934 | see MAP.md `unit-32-standalone-batch-1` |
-| `HitomiLa.java` | decrypter | hitomi.la | 1455 | see MAP.md `unit-32-standalone-batch-1` |
-| `ShutterStockCom.java` | hoster | shutterstock.com | 1930 | see MAP.md `unit-33-standalone-batch-2` |
-| `IgnCom.java` | decrypter | ign.com | 2080 | see MAP.md `unit-33-standalone-batch-2` |
-| `MathworksCom.java` | hoster | mathworks.com | 2975 | see MAP.md `unit-33-standalone-batch-2` |
-| `Ardmediathek.java` | decrypter | wdr.de | 3343 | see MAP.md `unit-33-standalone-batch-2` |
-| `ARDMediathek.java` | hoster | wdr.de | 3343 | see MAP.md `unit-33-standalone-batch-2` |
-| `ORFMediathek.java` | hoster | orf.at | 3375 | see MAP.md `unit-33-standalone-batch-2` |
-| `SternDe.java` | hoster | stern.de | 3832 | see MAP.md `unit-33-standalone-batch-2` |
-| `ArdmediathekEmbed.java` | decrypter | swrfernsehen.de, swr.de | 4097 | see MAP.md `unit-33-standalone-batch-2` |
-| `FourSharedCom.java` | hoster | 4shared.com | 4192 | see MAP.md `unit-33-standalone-batch-2` |
-| `FourSharedComFolder.java` | decrypter | 4shared.com | 4192 | see MAP.md `unit-33-standalone-batch-2` |
-| `TeraboxComFolder.java` | decrypter | terabox.com, teraearn.com, 1024tera.com (+8) | 4507 | see MAP.md `unit-33-standalone-batch-2` |
-| `PscpTv.java` | hoster | pscp.tv | 6730 | see MAP.md `unit-34-standalone-batch-3` |
-| `Ardmediathek.java` | decrypter | sportschau.de | 6760 | see MAP.md `unit-34-standalone-batch-3` |
-| `ARDMediathek.java` | hoster | sportschau.de | 6760 | see MAP.md `unit-34-standalone-batch-3` |
-| `MyPikpakCom.java` | hoster | mypikpak.com, mypikpak.net, pickpackapp.com | 7208 | see MAP.md `unit-34-standalone-batch-3` |
-| `HanimeTv.java` | hoster | hanime.tv | 7594 | see MAP.md `unit-34-standalone-batch-3` |
-| `Mangafox.java` | decrypter | fanfox.net | 7855 | see MAP.md `unit-34-standalone-batch-3` |
-| `Mangafox.java` | hoster | fanfox.net, mangahome.com | 7855 | see MAP.md `unit-34-standalone-batch-3` |
-| `SerienStreamTo.java` | decrypter | aniworld.to, aniworld.info | 8422 | see MAP.md `unit-34-standalone-batch-3` |
-| `Offline.java` | hoster | serveporn.com, seansporno.com, einfachporno.com (+19) | 10125 | see MAP.md `unit-34-standalone-batch-3` |
-| `Offline.java` | hoster | vine.co | 10972 | see MAP.md `unit-35-standalone-batch-4` |
-| `VineCoDecrypter.java` | decrypter | vine.co | 10972 | see MAP.md `unit-35-standalone-batch-4` |
-| `ComicWalkerCom.java` | decrypter | comic-walker.com | 11329 | see MAP.md `unit-35-standalone-batch-4` |
-| `AlphatvGr.java` | decrypter | alphatv.gr | 11995 | see MAP.md `unit-35-standalone-batch-4` |
-| `AlphatvGr.java` | hoster | alphatv.gr | 11995 | see MAP.md `unit-35-standalone-batch-4` |
-| `ChoMikujPl.java` | hoster | chomikuj.pl | 13401 | see MAP.md `unit-35-standalone-batch-4` |
-| `ChoMikujPlFolder.java` | decrypter | chomikuj.pl | 13401 | see MAP.md `unit-35-standalone-batch-4` |
-| `ArdMediathekRedirector.java` | decrypter | ard.de | 14956 | see MAP.md `unit-35-standalone-batch-4` |
-| `RtlBe.java` | decrypter | rtl.be | 15016 | see MAP.md `unit-35-standalone-batch-4` |
-| `Ardmediathek.java` | decrypter | daserste.de | 18547 | see MAP.md `unit-35-standalone-batch-4` |
-| `ARDMediathek.java` | hoster | daserste.de | 18547 | see MAP.md `unit-35-standalone-batch-4` |
-| `StreamrecorderIo.java` | hoster | streamrecorder.io | 19517 | see MAP.md `unit-36-standalone-batch-5` |
-| `AkiHCom.java` | hoster | aki-h.com | 21403 | see MAP.md `unit-36-standalone-batch-5` |
-| `CutyIo.java` | decrypter | cuttty.com, cuty.io, cutty.app (+2) | 22318 | see MAP.md `unit-36-standalone-batch-5` |
-| `Offline.java` | hoster | rarbg.to, rarbg.com, rarbgproxied.org (+15) | 22335 | see MAP.md `unit-36-standalone-batch-5` |
-| `Offline.java` | hoster | veoh.com | 22575 | see MAP.md `unit-36-standalone-batch-5` |
-| `VeohComDecrypter.java` | decrypter | veoh.com | 22575 | see MAP.md `unit-36-standalone-batch-5` |
-| `VideosectionCom.java` | hoster | videosection.com | 24214 | see MAP.md `unit-36-standalone-batch-5` |
-| `ProSevenDeDecrypter.java` | decrypter | prosieben.de | 24359 | see MAP.md `unit-36-standalone-batch-5` |
-| `VizCom.java` | hoster | viz.com | 24548 | see MAP.md `unit-36-standalone-batch-5` |
-| `VizComCrawler.java` | decrypter | viz.com | 24548 | see MAP.md `unit-36-standalone-batch-5` |
-| `DegooCom.java` | decrypter | degoo.com | 24606 | see MAP.md `unit-36-standalone-batch-5` |
-| `DegooCom.java` | hoster | degoo.com | 24606 | see MAP.md `unit-36-standalone-batch-5` |
-| `SoundClickCom.java` | hoster | soundclick.com | 25939 | see MAP.md `unit-36-standalone-batch-5` |
-| `VidsrcCrawler.java` | decrypter | vidsrc.sh, vidsrc.net, vidsrcme.ru (+5) | 28244 | see MAP.md `unit-37-standalone-batch-6` |
-| `UpfilesIo.java` | hoster | upfiles.com, upfiles.app, upfiles.io (+5) | 28872 | see MAP.md `unit-37-standalone-batch-6` |
-| `VivaTvDecrypt.java` | decrypter | mtv.de | 29118 | see MAP.md `unit-37-standalone-batch-6` |
-| `FacecastNet.java` | hoster | facecast.net | 29571 | see MAP.md `unit-37-standalone-batch-6` |
-| `FlshGt.java` | decrypter | flashget.com | 30109 | see MAP.md `unit-37-standalone-batch-6` |
-| `HdsexOrg.java` | hoster | hdsex.org | 30414 | see MAP.md `unit-37-standalone-batch-6` |
-| `ZMagsCom.java` | hoster | zmags.com | 30520 | see MAP.md `unit-37-standalone-batch-6` |
-| `HentaiFoundryComGallery.java` | decrypter | hentai-foundry.com | 32686 | see MAP.md `unit-37-standalone-batch-6` |
-| `SproutVideoCom.java` | hoster | sproutvideo.com | 32781 | see MAP.md `unit-37-standalone-batch-6` |
-| `OneTwoThreePanComFolder.java` | decrypter | 123pan.com | 33759 | see MAP.md `unit-37-standalone-batch-6` |
-| `KatholischDe.java` | decrypter | katholisch.de | 34087 | see MAP.md `unit-37-standalone-batch-6` |
-| `TvnowDe.java` | decrypter | tvnow.de | 34820 | see MAP.md `unit-38-standalone-batch-7` |
-| `TvnowDe.java` | hoster | tvnow.de | 34820 | see MAP.md `unit-38-standalone-batch-7` |
-| `PornportalCom.java` | hoster | brazzers.com, brazzer.com | 35420 | see MAP.md `unit-38-standalone-batch-7` |
-| `FourPlayersDe.java` | hoster | 4players.de | 35537 | see MAP.md `unit-38-standalone-batch-7` |
-| `FourPlayersDeCrawler.java` | decrypter | 4players.de | 35537 | see MAP.md `unit-38-standalone-batch-7` |
-| `AdultempireComCrawler.java` | decrypter | adultempire.com | 35626 | see MAP.md `unit-38-standalone-batch-7` |
-| `KinkCom.java` | hoster | kink.com | 36219 | see MAP.md `unit-38-standalone-batch-7` |
-| `RTLCms.java` | hoster | wetter.de | 37060 | see MAP.md `unit-38-standalone-batch-7` |
-| `FrancetelevisionsCom.java` | hoster | francetelevisions.fr | 37918 | see MAP.md `unit-38-standalone-batch-7` |
-| `BrighteonCom.java` | hoster | brighteon.com | 37977 | see MAP.md `unit-38-standalone-batch-7` |
-| `PornportalCom.java` | hoster | bangbros.com, bangbrothers.com, bangbrothers.net | 41113 | see MAP.md `unit-38-standalone-batch-7` |
-| `ExposureCo.java` | decrypter | exposure.co | 42144 | see MAP.md `unit-38-standalone-batch-7` |
-| `NaughtyamericaCom.java` | hoster | naughtyamerica.com | 43295 | see MAP.md `unit-38-standalone-batch-7` |
-| `NaughtyamericaComCrawler.java` | decrypter | naughtyamerica.com | 43295 | see MAP.md `unit-38-standalone-batch-7` |
-| `MobilismOrg.java` | hoster | mobilism.org | 48305 | multihoster; see MAP.md `mh-01-batch-1` |
-| `ProSevenDeDecrypter.java` | decrypter | sat1.de | 48676 | see MAP.md `unit-39-standalone-batch-8` |
-| `MixdropCo.java` | hoster | mixdrop.ag, mixdrop.co, mixdrop.to (+34) | 50237 | multihoster; see MAP.md `mh-01-batch-1` |
-| `SuicidegirlsCom.java` | hoster | suicidegirls.com | 50768 | see MAP.md `unit-39-standalone-batch-8` |
-| `SuicidegirlsComCrawler.java` | decrypter | suicidegirls.com | 50768 | see MAP.md `unit-39-standalone-batch-8` |
-| `MydirtyhobbyCom.java` | hoster | mydirtyhobby.com, mydirtyhobby.de | 52050 | see MAP.md `unit-39-standalone-batch-8` |
-| `CumcamsCc.java` | hoster | cumcams.cc | 52415 | see MAP.md `unit-39-standalone-batch-8` |
-| `VoeSxCrawler.java` | decrypter | voe.sx, voe-unblock.com, voe-unblock.net (+138) | 54986 | multihoster; see MAP.md `mh-01-batch-1` |
-| `SerienStreamTo.java` | decrypter | serienstream.to, serienstream.sx, s.to (+6) | 59484 | see MAP.md `unit-40-standalone-batch-9` |
-| `VivaTvDecrypt.java` | decrypter | spike.com | 60549 | see MAP.md `unit-40-standalone-batch-9` |
-| `MangahomeComCrawler.java` | decrypter | mangahome.com | 61254 | see MAP.md `unit-40-standalone-batch-9` |
-| `FypttTo.java` | hoster | fyptt.to | 62882 | see MAP.md `unit-40-standalone-batch-9` |
-| `ArchivebateComCrawler.java` | decrypter | archivebate.com, archivebate.cc | 63156 | see MAP.md `unit-40-standalone-batch-9` |
-| `SoundSnapCom.java` | hoster | soundsnap.com | 64381 | see MAP.md `unit-40-standalone-batch-9` |
-| `SoundSnapComCrawler.java` | decrypter | soundsnap.com | 64381 | see MAP.md `unit-40-standalone-batch-9` |
-| `AventertainmentsCom.java` | hoster | aventertainments.com | 65699 | see MAP.md `unit-40-standalone-batch-9` |
-| `AventertainmentsComCrawler.java` | decrypter | aventertainments.com | 65699 | see MAP.md `unit-40-standalone-batch-9` |
-| `JavynowCom.java` | hoster | javynow.com | 67711 | see MAP.md `unit-40-standalone-batch-9` |
-| `SxrNt.java` | decrypter | sexuria.net, sexuria.org | 70017 | see MAP.md `unit-40-standalone-batch-9` |
-| `AvxHmeW.java` | hoster | avxhm.se | 72063 | see MAP.md `unit-41-standalone-batch-10` |
-| `LiveDriveComFolder.java` | decrypter | livedrive.com | 72954 | see MAP.md `unit-41-standalone-batch-10` |
-| `PoopeegirlsCom.java` | hoster | poopeegirls.com | 73275 | see MAP.md `unit-41-standalone-batch-10` |
-| `FastShareCz.java` | hoster | fastshare.cloud, fastshare.live, fastshare.cz (+3) | 78857 | see MAP.md `unit-41-standalone-batch-10` |
-| `ShortxlinksCom.java` | decrypter | shortxlinks.com, shortxlinks.in | 81534 | see MAP.md `unit-41-standalone-batch-10` |
-| `BsTo.java` | decrypter | burningseries.ac, bs.to, burningseries.co (+10) | 87418 | see MAP.md `unit-41-standalone-batch-10` |
-| `SnipboardIo.java` | hoster | snipboard.io | 91372 | see MAP.md `unit-41-standalone-batch-10` |
-| `VivaTvDecrypt.java` | decrypter | mtv.co.uk | 97215 | see MAP.md `unit-37-standalone-batch-6` |
-| `BatoTo.java` | hoster | bato.to, battwo.com, batotoo.com (+54) | 97628 | multihoster; see MAP.md `mh-01-batch-1` |
-| `DatPiffCom.java` | hoster | datpiff.com | 98207 | see MAP.md `unit-42-standalone-batch-11` |
-| `DatpiffComCrawler.java` | decrypter | datpiff.com | 98207 | see MAP.md `unit-42-standalone-batch-11` |
-| `FotografDe.java` | decrypter | fotograf.de | 100362 | see MAP.md `unit-42-standalone-batch-11` |
-| `YoutvDe.java` | hoster | youtv.de | 100501 | see MAP.md `unit-42-standalone-batch-11` |
-| `CadoozVoucherCrawler.java` | decrypter | cadooz.com | 106046 | see MAP.md `unit-42-standalone-batch-11` |
-| `MirroredTo.java` | decrypter | mirrored.to, mirrorcreator.com, mir.cr | 106941 | see MAP.md `unit-42-standalone-batch-11` |
-| `UploadsRu.java` | hoster | uploads.ru | 110346 | see MAP.md `unit-42-standalone-batch-11` |
-| `DownmagazNet.java` | decrypter | downmagaz.net | 120172 | see MAP.md `unit-42-standalone-batch-11` |
-| `PropStoreAuction.java` | decrypter | propstoreauction.com | 121299 | see MAP.md `unit-42-standalone-batch-11` |
-| `PicstateCom.java` | hoster | picstate.com | 124084 | see MAP.md `unit-43-standalone-batch-12` |
-| `SeedrCc.java` | hoster | seedr.cc | 124184 | see MAP.md `unit-43-standalone-batch-12` |
-| `SeedrCcCrawler.java` | decrypter | seedr.cc | 124184 | see MAP.md `unit-43-standalone-batch-12` |
-| `AdfocUs.java` | decrypter | adfoc.us | 124384 | see MAP.md `unit-43-standalone-batch-12` |
-| `UlozTo.java` | hoster | uloz.to, ulozto.sk, ulozto.cz (+2) | 125782 | see MAP.md `unit-43-standalone-batch-12` |
-| `UlozToFolder.java` | decrypter | uloz.to, ulozto.sk, ulozto.cz (+2) | 125782 | see MAP.md `unit-43-standalone-batch-12` |
-| `AdriveCom.java` | hoster | adrive.com | 128286 | see MAP.md `unit-43-standalone-batch-12` |
-| `AdriveComDecrypter.java` | decrypter | adrive.com | 128286 | see MAP.md `unit-43-standalone-batch-12` |
-| `Filmpalast.java` | decrypter | filmpalast.to | 129991 | see MAP.md `unit-43-standalone-batch-12` |
-| `SaveTvDecrypter.java` | decrypter | save.tv | 138372 | see MAP.md `unit-14-phase1-closeout` |
-| `WunschgutscheinCouponDownload.java` | hoster | wunschgutschein.de | 142126 | see MAP.md `unit-43-standalone-batch-12` |
-| `ProSevenDeDecrypter.java` | decrypter | kabeleins.de | 147894 | see MAP.md `unit-43-standalone-batch-12` |
-| `FondsfinanzDe.java` | hoster | fondsfinanz.de | 149586 | see MAP.md `unit-43-standalone-batch-12` |
-| `ProtectedTo.java` | decrypter | protected.to | 167975 | see MAP.md `unit-44-standalone-batch-13` |
-| `RomHustlerCrawler.java` | decrypter | romhustler.org, romhustler.net | 168410 | see MAP.md `unit-44-standalone-batch-13` |
-| `RomulationOrg.java` | hoster | romulation.org | 175132 | see MAP.md `unit-44-standalone-batch-13` |
-| `PandoraTV.java` | hoster | pandora.tv | 176854 | see MAP.md `unit-44-standalone-batch-13` |
-| `MultCloudCom.java` | hoster | multcloud.com | 178174 | see MAP.md `unit-44-standalone-batch-13` |
-| `SledujtetoCz.java` | hoster | sledujteto.cz | 178590 | see MAP.md `unit-44-standalone-batch-13` |
-| `SdilejCz.java` | hoster | sdilej.cz | 192017 | see MAP.md `unit-44-standalone-batch-13` |
-| `LiveMixtapesComDecrypter.java` | decrypter | livemixtapes.com | 195215 | see MAP.md `unit-44-standalone-batch-13` |
-| `OdriveCom.java` | hoster | odrive.com | 204529 | see MAP.md `unit-44-standalone-batch-13` |
-| `OdriveComCrawler.java` | decrypter | odrive.com | 204529 | see MAP.md `unit-44-standalone-batch-13` |
-| `SnotrCom.java` | hoster | snotr.com | 206722 | see MAP.md `unit-44-standalone-batch-13` |
-| `VivaTvDecrypt.java` | decrypter | tvland.com | 228520 | see MAP.md `unit-44-standalone-batch-13` |
-| `StaSh.java` | hoster | sta.sh | 242918 | see MAP.md `unit-44-standalone-batch-13` |
-| `StaShDecrypter.java` | decrypter | sta.sh | 242918 | see MAP.md `unit-44-standalone-batch-13` |
-| `LoadvidCom.java` | hoster | loadvid.com | 244994 | see MAP.md `unit-45-standalone-batch-14` |
-| `FilesMonsterCom.java` | hoster | filesmonster.com | 248963 | see MAP.md `unit-45-standalone-batch-14` |
-| `FilesMonsterComFolder.java` | decrypter | filesmonster.com | 248963 | see MAP.md `unit-45-standalone-batch-14` |
-| `EasyuploadIo.java` | hoster | easyupload.io | 256345 | see MAP.md `unit-45-standalone-batch-14` |
-| `GigaPetaCom.java` | hoster | gigapeta.com | 274756 | see MAP.md `unit-45-standalone-batch-14` |
-| `GigapetaComFolder.java` | decrypter | gigapeta.com | 274756 | see MAP.md `unit-45-standalone-batch-14` |
-| `TitulkyCom.java` | hoster | titulky.com | 279628 | see MAP.md `unit-45-standalone-batch-14` |
-| `JpgChurch.java` | hoster | putmega.com | 282423 | see MAP.md `unit-45-standalone-batch-14` |
-| `Ardmediathek.java` | decrypter | eurovision.de | 296032 | see MAP.md `unit-45-standalone-batch-14` |
-| `ARDMediathek.java` | hoster | eurovision.de | 296032 | see MAP.md `unit-45-standalone-batch-14` |
-| `MtlAreRg.java` | decrypter | metalarea.org | 304072 | see MAP.md `unit-45-standalone-batch-14` |
-| `UploadgigCom.java` | hoster | uploadgig.com | 328692 | see MAP.md `unit-45-standalone-batch-14` |
-| `Wrdprss.java` | decrypter | cgpersia.com | 359342 | see MAP.md `unit-45-standalone-batch-14` |
-| `LinkSnappyCom.java` | hoster | linksnappy.com | 369629 | multihoster; see MAP.md `mh-01-batch-1` |
-| `EdiskCz.java` | hoster | edisk.cz, edisk.sk, edisk.eu | 372334 | see MAP.md `unit-45-standalone-batch-14` |
-| `AxfcNet.java` | hoster | axfc.net | 386586 | see MAP.md `unit-45-standalone-batch-14` |
-| `AnimeggOrg.java` | hoster | animegg.org | 390663 | see MAP.md `unit-46-standalone-batch-15` |
-| `VixeoIo.java` | hoster | vixeo.io | 401246 | see MAP.md `unit-46-standalone-batch-15` |
-| `RTLCms.java` | hoster | vip.de | 401289 | see MAP.md `unit-46-standalone-batch-15` |
-| `VidsonicNet.java` | hoster | vidsonic.net | 410238 | see MAP.md `unit-46-standalone-batch-15` |
-| `Offline.java` | hoster | vidguard.to, vid-guard.com, vgfplay.com (+6) | 412081 | see MAP.md `unit-46-standalone-batch-15` |
-| `VivaTvDecrypt.java` | decrypter | mtv.com.au | 469942 | see MAP.md `unit-37-standalone-batch-6` |
-| `AnimeUltimeNet.java` | hoster | anime-ultime.net | 474974 | see MAP.md `unit-46-standalone-batch-15` |
-| `Offline.java` | hoster | burningcamel.com, camelstyle.net | 485601 | see MAP.md `unit-46-standalone-batch-15` |
-| `NzbKingCom.java` | decrypter | nzbking.com | 491971 | see MAP.md `unit-46-standalone-batch-15` |
-| `EpubbooksCom.java` | hoster | epubbooks.com | 503582 | see MAP.md `unit-46-standalone-batch-15` |
-| `EpubbooksComCrawler.java` | decrypter | epubbooks.com | 503582 | see MAP.md `unit-46-standalone-batch-15` |
-| `WindfilesCom.java` | hoster | windfiles.com | 505074 | see MAP.md `unit-46-standalone-batch-15` |
-| `ThinfiCom.java` | decrypter | thinfi.com | 508038 | see MAP.md `unit-46-standalone-batch-15` |
-| `DataHuFolder.java` | decrypter | data.hu | 522299 | see MAP.md |
-| `BiqleRuCrawler.java` | decrypter | novids.com | 530893 | see MAP.md `unit-46-standalone-batch-15` |
-| `Nima4k.java` | decrypter | nima4k.org | 530985 | see MAP.md `unit-46-standalone-batch-15` |
-| `HostUjeNet.java` | hoster | hostuje.net | 539203 | see MAP.md `unit-46-standalone-batch-15` |
-| `AtvAt.java` | decrypter | atv.at | 543513 | see MAP.md `unit-46-standalone-batch-15` |
-| `NzbindexCom.java` | decrypter | nzbindex.com | 548531 | see MAP.md `unit-46-standalone-batch-15` |
-| `GxplayerXyz.java` | hoster | gxplayer.xyz | 558113 | see MAP.md `unit-46-standalone-batch-15` |
-| `VivaTvDecrypt.java` | decrypter | mtvu.com | 558580 | see MAP.md `unit-46-standalone-batch-15` |
-| `Offline.java` | hoster | avgle.com, avgle.io | 602804 | see MAP.md `unit-46-standalone-batch-15` |
-| `CopyCaseCom.java` | hoster | copycase.com | 615146 | see MAP.md `unit-46-standalone-batch-15` |
-| `Offline.java` | hoster | myvi.ru | 641174 | see MAP.md `unit-46-standalone-batch-15` |
-| `VideaCesky.java` | decrypter | videacesky.cz | 652243 | see MAP.md `unit-46-standalone-batch-15` |
-| `SpiegelDe.java` | decrypter | spon.de | 663670 | see MAP.md `unit-47-standalone-batch-16` |
-| `GermanTVChannelMediathek.java` | decrypter | frankenfernsehen.tv | 663807 | see MAP.md `unit-47-standalone-batch-16` |
-| `EmulatorgamesNet.java` | decrypter | emulatorgames.net | 705494 | see MAP.md `unit-47-standalone-batch-16` |
-| `Offline.java` | hoster | emulatorgames.net | 705494 | see MAP.md `unit-47-standalone-batch-16` |
-| `FeemooCom.java` | hoster | feemoo.com, feimaoyun.com | 711898 | see MAP.md `unit-47-standalone-batch-16` |
-| `Ez4shortCom.java` | decrypter | ez4short.com | 736543 | see MAP.md `unit-47-standalone-batch-16` |
-| `MegawrzutaPl.java` | hoster | megawrzuta.pl | 743705 | see MAP.md `unit-47-standalone-batch-16` |
-| `SatdlCom.java` | decrypter | satdl.com | 826081 | see MAP.md `unit-47-standalone-batch-16` |
-| `ZincdriveCom.java` | hoster | zincdrive.com, zdrive.to | 848650 | see MAP.md `unit-47-standalone-batch-16` |
-| `Ardmediathek.java` | decrypter | sputnik.de | 850971 | see MAP.md `unit-47-standalone-batch-16` |
-| `ARDMediathek.java` | hoster | sputnik.de | 850971 | see MAP.md `unit-47-standalone-batch-16` |
-| `GermanTVChannelMediathek.java` | decrypter | niederbayerntv.de | 853756 | see MAP.md `unit-47-standalone-batch-16` |
-| `ProSevenDeDecrypter.java` | decrypter | sixx.de | 878388 | see MAP.md `unit-47-standalone-batch-16` |
-| `OrangedoxCom.java` | decrypter | orangedox.com | 883707 | see MAP.md `unit-47-standalone-batch-16` |
-| `GigabazaRu.java` | hoster | gigabaza.ru | 884516 | see MAP.md `unit-47-standalone-batch-16` |
-| `MegaDebridEu.java` | hoster | mega-debrid.eu | 926327 | multihoster; see MAP.md `mh-02-batch-2` |
-| `ProSevenDeDecrypter.java` | decrypter | prosiebenmaxx.de | 949929 | see MAP.md `unit-47-standalone-batch-16` |
-| `Hamburg1De.java` | decrypter | hamburg1.de | 974932 | see MAP.md `unit-47-standalone-batch-16` |
-| `AccioDebridCom.java` | hoster | accio-debrid.com |  | multihoster; see MAP.md `mh-02-batch-2` |
-| `AnimeFrenzy.java` | decrypter | animefrenzy.cc, animefrenzy.vip, animefrenzy.net (+1) |  | see MAP.md `unit-47-standalone-batch-16` |
-| `AppFrameIo.java` | hoster | app.frame.io |  | see MAP.md |
-| `Ardmediathek.java` | decrypter | sandmann.de |  | see MAP.md `unit-51-standalone-batch-20` |
-| `ARDMediathek.java` | hoster | sandmann.de |  | see MAP.md `unit-51-standalone-batch-20` |
-| `BaseShareCom.java` | hoster | baseshare.com |  | see MAP.md `unit-48-standalone-batch-17` |
-| `BiqleRu.java` | hoster | biqle.ru |  | see MAP.md `unit-48-standalone-batch-17` |
-| `BoxCaCom.java` | hoster | boxca.com |  | see MAP.md `unit-48-standalone-batch-17` |
-| `ClictuneCom.java` | decrypter | clictune.com, mylinks.xyz, dlink4.com (+1) |  | see MAP.md `unit-48-standalone-batch-17` |
-| `Cloud1und1De.java` | decrypter | cloud.1und1.de |  | see MAP.md `unit-48-standalone-batch-17` |
-| `CloudgenicNet.java` | hoster | cloudgenic.net |  | see MAP.md `unit-48-standalone-batch-17` |
-| `CloudMailRuDecrypter.java` | decrypter | cloud.mail.ru |  | see MAP.md `unit-48-standalone-batch-17` |
-| `ConexaomegaCom.java` | hoster | conexaomega.com |  | see MAP.md `unit-48-standalone-batch-17` |
-| `ConexaomegaComBr.java` | hoster | conexaomega.com.br |  | see MAP.md `unit-48-standalone-batch-17` |
-| `ContainerCool.java` | decrypter | container.cool |  | see MAP.md `unit-01-container-crypto` |
-| `CopyCaseCom.java` | hoster | uxlo.com |  | see MAP.md `unit-53-standalone-batch-22` |
-| `DaddyScriptsDaddysLinkProtector.java` | decrypter | lnk.snahp.eu |  | see MAP.md `unit-50-standalone-batch-19` |
-| `DdebridCom.java` | hoster | ddebrid.com |  | multihoster; see MAP.md `mh-03-batch-3` |
-| `DebridFileCom.java` | hoster | debrid-file.com |  | multihoster; see MAP.md `mh-03-batch-3` |
-| `DebridplanetCom.java` | hoster | debridplanet.com |  | multihoster; see MAP.md `mh-03-batch-3` |
-| `DeluxemusicTvPlaylist.java` | decrypter | deluxemusic.de, deluxemusic.tv |  | see MAP.md `unit-48-standalone-batch-17` |
-| `DoodriveCom.java` | hoster | doodrive.com |  | see MAP.md `unit-48-standalone-batch-17` |
-| `DownloadGg.java` | hoster | download.gg |  | see MAP.md `unit-02-byte-range-chunking` |
-| `DropdenCom.java` | decrypter | dropden.com |  | see MAP.md `unit-49-standalone-batch-18` |
-| `DuFileCom.java` | hoster | dufile.com |  | see MAP.md `unit-49-standalone-batch-18` |
-| `FEmbedDecrypter.java` | decrypter | fembed.com, fembed.net, there.to (+32) |  | multihoster; see MAP.md `mh-03-batch-3` |
-| `FileImCom.java` | hoster | fileim.com |  | see MAP.md `unit-49-standalone-batch-18` |
-| `FilesonicMe.java` | hoster | filesonic.me |  | see MAP.md `unit-49-standalone-batch-18` |
-| `FiveSingCom.java` | hoster | 5sing.kugou.com |  | see MAP.md `unit-47-standalone-batch-16` |
-| `ForumXDADevelopersCom.java` | hoster | forum.xda-developers.com |  | see MAP.md `unit-49-standalone-batch-18` |
-| `FourShareVnFolder.java` | decrypter | 4share.vn |  | see MAP.md `unit-47-standalone-batch-16` |
-| `FstoreBiz.java` | hoster | fstore.biz, uploadfree.info, 2speed.net |  | see MAP.md `unit-49-standalone-batch-18` |
-| `GamesReveurDe.java` | hoster | games.reveur.de |  | see MAP.md `unit-49-standalone-batch-18` |
-| `GeneralMultiuploadDecrypter.java` | decrypter | uploadonall.com |  | see MAP.md `unit-53-standalone-batch-22` |
-| `GermanTVChannelMediathek.java` | decrypter | baden-tv.com |  | see MAP.md `unit-48-standalone-batch-17` |
-| `GermanTVChannelMediathek.java` | decrypter | tvingolstadt.de |  | see MAP.md `unit-52-standalone-batch-21` |
-| `GirlShareRo.java` | hoster | girlshare.ro |  | see MAP.md `unit-49-standalone-batch-18` |
-| `GlobalFilesNet.java` | hoster | global-files.net |  | see MAP.md `unit-49-standalone-batch-18` |
-| `GoogleDriveDirectoryIndex.java` | hoster | cdn.web-dl.eu.org |  | see MAP.md `unit-43-standalone-batch-12` |
-| `Grab8Com.java` | hoster | grab8.com |  | multihoster; see MAP.md `mh-04-batch-4` |
-| `Grab8Com.java` | hoster | prem.link |  | multihoster; see MAP.md `mh-04-batch-4` |
-| `GrabItShareCom.java` | hoster | grabitshare.com |  | see MAP.md `unit-49-standalone-batch-18` |
-| `HatfileCom.java` | hoster | hatfile.com |  | see MAP.md `unit-49-standalone-batch-18` |
-| `IcerboxBiz.java` | hoster | icerbox.biz |  | see MAP.md `unit-50-standalone-batch-19` |
-| `ImageHosterDecrypter.java` | decrypter | imagecurl.com |  | see MAP.md `unit-50-standalone-batch-19` |
-| `In91vipWin.java` | decrypter | in91vip.win |  | see MAP.md `unit-50-standalone-batch-19` |
-| `In91vipWin.java` | decrypter | lnk2.cc |  | see MAP.md `unit-50-standalone-batch-19` |
-| `JubaGetCom.java` | hoster | jubaget.com, juba-get.com |  | multihoster; see MAP.md `mh-04-batch-4` |
-| `LinkboxToCrawlerShorturls.java` | decrypter | lbx.to, lbx.so |  | see MAP.md `unit-50-standalone-batch-19` |
-| `LinkgenVip.java` | hoster | linkgen.vip |  | multihoster; see MAP.md `mh-04-batch-4` |
-| `LinkifierCom.java` | hoster | linkifier.com |  | multihoster; see MAP.md `mh-04-batch-4` |
-| `LinkTl.java` | decrypter | link.tl, lnkload.com, lnk.parts (+2) |  | see MAP.md `unit-12-gpui-views` |
-| `LiveMixtapesComDecrypter.java` | decrypter | livemixtap.es |  | see MAP.md `unit-50-standalone-batch-19` |
-| `LixstreamCom.java` | hoster | lixstream.com, boxlinkqrr.com, boxlinksgc.com (+63) |  | multihoster; see MAP.md `mh-05-batch-5` |
-| `LocknexCom.java` | decrypter | locknex.com |  | see MAP.md `unit-50-standalone-batch-19` |
-| `Me2lineCom.java` | decrypter | me2line.com |  | see MAP.md `unit-50-standalone-batch-19` |
-| `MegaCrypter.java` | hoster | megacrypter.noestasinvitado.com |  | see MAP.md `unit-50-standalone-batch-19` |
-| `MegaloadOrg.java` | hoster | megaload.org |  | see MAP.md `unit-50-standalone-batch-19` |
-| `MFS_ShortUrlScript.java` | decrypter | gourl.us |  | see MAP.md `unit-49-standalone-batch-18` |
-| `MooncloudSite.java` | hoster | mooncloud.site |  | see MAP.md `unit-50-standalone-batch-19` |
-| `MooncloudSiteCrawler.java` | decrypter | mooncloud.site |  | see MAP.md `unit-50-standalone-batch-19` |
-| `MultiShareCz.java` | hoster | multishare.cz |  | multihoster; see MAP.md `mh-05-batch-5` |
-| `MultiVipNet.java` | hoster | multivip.net |  | multihoster; see MAP.md `mh-05-batch-5` |
-| `MvpdjCom.java` | hoster | dj1234.com, mvpdj.com, mvpdj.cn |  | see MAP.md `unit-48-standalone-batch-17` |
-| `MyrientEristaMeFolder.java` | decrypter | myrient.erista.me |  | see MAP.md `unit-51-standalone-batch-20` |
-| `NnmT.java` | decrypter | relinker.org |  | see MAP.md `unit-51-standalone-batch-20` |
-| `Offline.java` | hoster | dansmovies.com |  | see MAP.md `unit-48-standalone-batch-17` |
-| `Offline.java` | hoster | filerio.in, filerio.com, filekeen.com |  | see MAP.md `unit-49-standalone-batch-18` |
-| `Offline.java` | hoster | fileupup.com |  | see MAP.md `unit-49-standalone-batch-18` |
-| `Offline.java` | hoster | hotfile.io |  | see MAP.md `unit-50-standalone-batch-19` |
-| `Offline.java` | hoster | imgmaze.com, imgmaze.pw, imgmaze.co (+1) |  | see MAP.md `unit-50-standalone-batch-19` |
-| `Offline.java` | hoster | imgview.net, imgview.pw, imgview.co |  | see MAP.md `unit-50-standalone-batch-19` |
-| `Offline.java` | hoster | isra.click |  | see MAP.md `unit-50-standalone-batch-19` |
-| `Offline.java` | hoster | letsupload.cc |  | see MAP.md `unit-50-standalone-batch-19` |
-| `Offline.java` | hoster | longfiles.com |  | see MAP.md `unit-50-standalone-batch-19` |
-| `Offline.java` | hoster | megaupload.nz |  | see MAP.md `unit-50-standalone-batch-19` |
-| `Offline.java` | hoster | myrient.erista.me |  | see MAP.md `unit-51-standalone-batch-20` |
-| `Offline.java` | hoster | openload.cc |  | see MAP.md `unit-51-standalone-batch-20` |
-| `Offline.java` | hoster | otrkeyfinder.com |  | see MAP.md `unit-51-standalone-batch-20` |
-| `Offline.java` | hoster | outletpic.com, imgoutlet.com, imgoutlet.pw (+1) |  | see MAP.md `unit-51-standalone-batch-20` |
-| `Offline.java` | hoster | pornfile.ulozto.net, pinkfile.cz, pornfile.cz |  | see MAP.md `unit-51-standalone-batch-20` |
-| `Offline.java` | hoster | saikoanimes.net |  | see MAP.md `unit-51-standalone-batch-20` |
-| `Offline.java` | hoster | streamup.ws, streamup.cc, strmup.to |  | see MAP.md `unit-52-standalone-batch-21` |
-| `Offline.java` | hoster | upload.st |  | see MAP.md `unit-15-remote-server` |
-| `Offline.java` | hoster | xfpan.cc, upfilex.com |  | see MAP.md `unit-53-standalone-batch-22` |
-| `Offline.java` | hoster | yourvoyeurvideos.com, homemade-voyeur.com |  | see MAP.md `unit-53-standalone-batch-22` |
-| `OiiIo.java` | decrypter | oii.io |  | see MAP.md `unit-51-standalone-batch-20` |
-| `OneTwoThreeEnjoy.java` | decrypter | upmovies.to, 123enjoy.net |  | see MAP.md `unit-53-standalone-batch-22` |
-| `ORFMediathekDecrypter.java` | decrypter | tvthek.orf.at |  | see MAP.md `unit-52-standalone-batch-21` |
-| `OtrDatenkellerNet.java` | hoster | otr.datenkeller.net, otr.datenkeller.at |  | see MAP.md `unit-51-standalone-batch-20` |
-| `OtrkeyfinderCom.java` | decrypter | otrkeyfinder.com |  | see MAP.md `unit-51-standalone-batch-20` |
-| `OuoIo.java` | decrypter | uskip.me |  | see MAP.md `unit-53-standalone-batch-22` |
-| `PanBaiduCom.java` | decrypter | pan.baidu.com |  | see MAP.md `unit-51-standalone-batch-20` |
-| `ParteeeyDe.java` | hoster | parteeey.de |  | see MAP.md `unit-51-standalone-batch-20` |
-| `ParteeeyDeGallery.java` | decrypter | parteeey.de |  | see MAP.md `unit-51-standalone-batch-20` |
-| `PremiumizeMeZeveraFolder.java` | decrypter | zevera.com |  | see MAP.md `unit-53-standalone-batch-22` |
-| `ProSevenDeDecrypter.java` | decrypter | kabeleinsdoku.de |  | see MAP.md `unit-50-standalone-batch-19` |
-| `ProSevenDeDecrypter.java` | decrypter | sat1gold.de |  | see MAP.md `unit-51-standalone-batch-20` |
-| `ProSevenDeDecrypter.java` | decrypter | the-voice-of-germany.de |  | see MAP.md `unit-52-standalone-batch-21` |
-| `Q32Pw.java` | decrypter | q32.pw, q32.link, q32.ru |  | see MAP.md `unit-51-standalone-batch-20` |
-| `RapidoxPl.java` | hoster | rapidox.pl |  | multihoster; see MAP.md `mh-06-batch-6` |
-| `RapidsPl.java` | hoster | rapids.pl |  | see MAP.md `unit-51-standalone-batch-20` |
-| `ReadMng.java` | decrypter | readmng.com |  | see MAP.md `unit-51-standalone-batch-20` |
-| `RinkuMe.java` | decrypter | rinku.me |  | see MAP.md `unit-51-standalone-batch-20` |
-| `RlCtCm.java` | decrypter | urlcut.com |  | see MAP.md `unit-53-standalone-batch-22` |
-| `RTLCms.java` | hoster | frauenzimmer.de |  | see MAP.md `unit-49-standalone-batch-18` |
-| `SaikoanimesNetFolder.java` | decrypter | saikoanimes.net |  | see MAP.md `unit-51-standalone-batch-20` |
-| `ShaHidMbcNetDecrypter.java` | decrypter | bluefishtv.com |  | see MAP.md `unit-48-standalone-batch-17` |
-| `ShortxlinksCom.java` | decrypter | arlinks.in |  | see MAP.md `unit-48-standalone-batch-17` |
-| `SuperdownComBr.java` | hoster | superdown.com.br |  | multihoster; see MAP.md `mh-06-batch-6` |
-| `SzrtPl.java` | decrypter | szort.pl |  | see MAP.md `unit-52-standalone-batch-21` |
-| `TaiwebsComBr0wsersCom.java` | decrypter | br0wsers.com |  | see MAP.md `unit-48-standalone-batch-17` |
-| `TeraboxUrlShortener.java` | decrypter | terabox.fun, terastream.fun |  | see MAP.md `unit-33-standalone-batch-2` |
-| `ThirteenDlNet.java` | decrypter | 13dl.net, 13dl.link, 13dl.to |  | see MAP.md `unit-47-standalone-batch-16` |
-| `ToplikPl.java` | hoster | toplik.pl |  | see MAP.md `unit-52-standalone-batch-21` |
-| `TrainbitCom.java` | hoster | trainbit.com |  | see MAP.md `unit-52-standalone-batch-21` |
-| `TransferChomikujPl.java` | hoster | transfer-chomikuj.pl |  | multihoster; see MAP.md `mh-06-batch-6` |
-| `TransloadMe.java` | hoster | transload.me |  | multihoster; see MAP.md `mh-07-batch-7` |
-| `TrinimixzoneCom.java` | hoster | trinimixzone.com |  | see MAP.md `unit-52-standalone-batch-21` |
-| `TrLink.java` | decrypter | tr.link |  | see MAP.md `unit-52-standalone-batch-21` |
-| `TrnmxznCm.java` | decrypter | trinimixzone.com |  | see MAP.md `unit-52-standalone-batch-21` |
-| `TrnTblMe.java` | decrypter | trntbl.me |  | see MAP.md `unit-52-standalone-batch-21` |
-| `TropicShareCom.java` | hoster | tropicshare.com |  | see MAP.md `unit-52-standalone-batch-21` |
-| `TvShowsClub.java` | decrypter | tvshows.club, tvshows.show, tvshows.me (+1) |  | see MAP.md `unit-52-standalone-batch-21` |
-| `TwojLimitPl.java` | hoster | twojlimit.pl |  | see MAP.md `unit-52-standalone-batch-21` |
-| `UbUniKoelnDe.java` | decrypter | ub.uni-koeln.de |  | see MAP.md `unit-53-standalone-batch-22` |
-| `UnionmangasCom.java` | decrypter | unionmangas.com, unionmangas.net, unionmangas.top (+1) |  | see MAP.md `unit-53-standalone-batch-22` |
-| `Up2shaRe.java` | hoster | up2sha.re |  | see MAP.md `unit-53-standalone-batch-22` |
-| `UpFileVn.java` | hoster | upfile.vn |  | see MAP.md `unit-53-standalone-batch-22` |
-| `UplodashCom.java` | hoster | uplodash.com, uploda.sh |  | see MAP.md `unit-53-standalone-batch-22` |
-| `VdiskWeiboCom.java` | hoster | vdisk.weibo.com |  | see MAP.md `unit-53-standalone-batch-22` |
-| `VidbleCom.java` | hoster | vidble.com |  | see MAP.md `unit-53-standalone-batch-22` |
-| `VidcloudStreameeeeee.java` | decrypter | streameeeeee.site |  | see MAP.md `unit-52-standalone-batch-21` |
-| `VidsSt.java` | hoster | vids.st |  | see MAP.md `unit-53-standalone-batch-22` |
-| `VivaTvDecrypt.java` | decrypter | funnyclips.cc |  | see MAP.md `unit-49-standalone-batch-18` |
-| `VivaTvDecrypt.java` | decrypter | mtviggy.com |  | see MAP.md `unit-50-standalone-batch-19` |
-| `VivaTvDecrypt.java` | decrypter | thedailyshow.cc.com |  | see MAP.md `unit-52-standalone-batch-21` |
-| `WiadomosciPlessPl.java` | decrypter | wiadomosci.pless.pl |  | see MAP.md `unit-53-standalone-batch-22` |
-| `WikiFortioCom.java` | hoster | wikifortio.com |  | see MAP.md `unit-53-standalone-batch-22` |
-| `WorldDebridCom.java` | hoster | world-debrid.com |  | multihoster; see MAP.md `mh-07-batch-7` |
-| `WrzutaNet.java` | hoster | wrzuta.net |  | see MAP.md `unit-53-standalone-batch-22` |
-| `WunschgutscheinCouponDownload.java` | hoster | wunschgutschein.at |  | see MAP.md `unit-43-standalone-batch-12` |
-| `GenericRedirectors.java` | decrypter | ixxx.com | 1462 | see MAP.md `unit-54-recheck-batch-1` |
-| `HulkShareCom.java` | hoster | hulkshare.com | 33910 | see MAP.md `unit-54-recheck-batch-1` |
-| `HulkShareComFolder.java` | decrypter | hulkshare.com | 33910 | see MAP.md `unit-54-recheck-batch-1` |
-| `AncensoredCom.java` | hoster | ancensored.com | 49090 | see MAP.md `unit-54-recheck-batch-1` |
-| `GotpornCom.java` | hoster | gotporn.com | 52572 | see MAP.md `unit-54-recheck-batch-1` |
-| `RTLCms.java` | hoster | kochbar.de | 52803 | see MAP.md `unit-57-never-batch-1` |
-| `PornhdCom.java` | hoster | pornhd.com | 52927 | see MAP.md `unit-54-recheck-batch-1` |
-| `GenericRedirectors.java` | decrypter | ymlp.com | 59150 | see MAP.md `unit-57-never-batch-1` |
-| `FuqerCom.java` | hoster | fuqer.com | 61989 | see MAP.md `unit-54-recheck-batch-1` |
-| `LiveMeCom.java` | decrypter | liveme.com | 62716 | see MAP.md `unit-55-recheck-batch-2` |
-| `PrimewireTf.java` | decrypter | primewire.tf, primewire.zip, primewire.si (+2) | 64418 | see MAP.md `unit-55-recheck-batch-2` |
-| `AvxHmeWCrawler.java` | decrypter | avxhome.st, xsava.xyz, avxhm.in (+15) | 72063 | see MAP.md `unit-57-never-batch-1` |
-| `RTLCms.java` | hoster | vox.de | 80955 | see MAP.md `unit-57-never-batch-1` |
-| `MuchohentaiCom.java` | hoster | muchohentai.com | 96091 | see MAP.md `unit-55-recheck-batch-2` |
-| `Open3dlabCom.java` | hoster | smutba.se | 96673 | see MAP.md `unit-58-adult-batch-1` |
-| `JulesjordanComDecrypter.java` | decrypter | julesjordan.com | 106566 | see MAP.md `unit-58-adult-batch-1` |
-| `AbbyWintersCom.java` | hoster | abbywinters.com | 110385 | see MAP.md `unit-58-adult-batch-1` |
-| `BadoinkvrCom.java` | hoster | povr.com | 113810 | see MAP.md `unit-58-adult-batch-1` |
-| `PornportalCom.java` | hoster | realitykings.com, gfleaks.com, inthevip.com (+15) | 117163 | see MAP.md `unit-58-adult-batch-1` |
-| `PorncideOnline.java` | hoster | porncide.online | 121806 | see MAP.md `unit-58-adult-batch-1` |
-| `HdsexOrg.java` | hoster | hdsex2.com | 122162 | see MAP.md `unit-58-adult-batch-1` |
-| `DeviantartShortlinks.java` | decrypter | fav.me | 139219 | see MAP.md `unit-55-recheck-batch-2` |
-| `XtremestreamCo.java` | hoster | xtremestream.co, xtremestream.xyz | 150805 | see MAP.md `unit-60-adult-batch-2` |
-| `PornportalCom.java` | hoster | letsdoeit.com | 161237 | see MAP.md `unit-60-adult-batch-2` |
-| `Open3dlabCom.java` | hoster | open3dlab.com | 164483 | see MAP.md `unit-60-adult-batch-2` |
-| `PornportalCom.java` | hoster | mofos.com, publicpickups.com, iknowthatgirl.com (+1) | 185697 | see MAP.md `unit-60-adult-batch-2` |
-| `PornportalCom.java` | hoster | digitalplayground.com | 207183 | see MAP.md `unit-62-adult-batch-3` |
-| `Offline.java` | hoster | uptobox.com, uptobox.fr, uptobox.eu (+4) | 210876 | see MAP.md `unit-55-recheck-batch-2` |
-| `NnmT.java` | decrypter | 2ch.io | 210971 | see MAP.md `unit-55-recheck-batch-2` |
-| `PornportalCom.java` | hoster | twistys.com, teenpinkvideos.com | 225839 | see MAP.md `unit-62-adult-batch-3` |
-| `SwrMediathekDeDecrypter.java` | decrypter | swrmediathek.de | 231041 | see MAP.md `unit-55-recheck-batch-2` |
-| `PornportalCom.java` | hoster | fakehub.com, femalefaketaxi.com, fakedrivingschool.com (+1) | 236321 | see MAP.md `unit-62-adult-batch-3` |
-| `BentBoxCo.java` | hoster | bentbox.co | 245442 | see MAP.md `unit-62-adult-batch-3` |
-| `BentBoxCoCrawler.java` | decrypter | bentbox.co | 245442 | see MAP.md `unit-62-adult-batch-3` |
-| `PornportalCom.java` | hoster | spicevids.com, babes.com, blackisbetter.com | 254561 | see MAP.md `unit-62-adult-batch-3` |
-| `XArt.java` | decrypter | x-art.com | 254575 | see MAP.md `unit-62-adult-batch-3` |
-| `XArtCom.java` | hoster | x-art.com | 254575 | see MAP.md `unit-65-adult-batch-4` |
-| `HotscopeTv.java` | hoster | hotscope.tv | 255357 | see MAP.md `unit-65-adult-batch-4` |
-| `PornportalCom.java` | hoster | seancody.com | 305010 | see MAP.md `unit-119-wave12-records` |
-| `GayTubeCom.java` | hoster | gaytube.com | 306584 | see MAP.md `unit-65-adult-batch-4` |
-| `ClipHunterCom.java` | hoster | cliphunter.com | 308370 | see MAP.md `unit-65-adult-batch-4` |
-| `Open3dlabCom.java` | hoster | sfmlab.com | 319545 | see MAP.md `unit-65-adult-batch-4` |
-| `CzechavCom.java` | hoster | czechav.com | 327199 | see MAP.md `unit-65-adult-batch-4` |
-| `CzechavComCrawler.java` | decrypter | czechav.com | 327199 | see MAP.md `unit-65-adult-batch-4` |
-| `PervcityCom.java` | hoster | pervcity.com | 332213 | see MAP.md `unit-67-adult-batch-5` |
-| `Offline.java` | hoster | sockshare.ws, putlocker.ws, vodu.ch (+1) | 337715 | see MAP.md `unit-55-recheck-batch-2` |
-| `DefineBabeCom.java` | hoster | definefetish.com | 345186 | see MAP.md `unit-67-adult-batch-5` |
-| `ProSevenDe.java` | hoster | 7tv.de | 352334 | see MAP.md `unit-55-recheck-batch-2` |
-| `UflashTv.java` | hoster | uflash.tv | 354147 | see MAP.md `unit-67-adult-batch-5` |
-| `TubePerverzijaCom.java` | decrypter | pervtube.net | 387073 | see MAP.md `unit-67-adult-batch-5` |
-| `PornportalCom.java` | hoster | sexyhub.com, fitnessrooms.com | 422134 | see MAP.md `unit-119-wave12-records` |
-| `PornportalCom.java` | hoster | transangels.com | 433652 | see MAP.md `unit-119-wave12-records` |
-| `VipissyCom.java` | hoster | vipissy.com | 447947 | see MAP.md `unit-67-adult-batch-5` |
-| `FuskatorCom.java` | decrypter | fuskator.com | 465992 | see MAP.md `unit-55-recheck-batch-2` |
-| `UnknownPornScript2.java` | hoster | tinydicktube.com | 486351 | see MAP.md `unit-56-recheck-batch-3` |
-| `OneTwoThreeVideoNl.java` | hoster | 123video.nl | 509866 | see MAP.md `unit-70-adult-batch-6` |
-| `DosyaTc.java` | hoster | dosya.tc | 521509 | see MAP.md `unit-56-recheck-batch-3` |
-| `MangareaderTo.java` | decrypter | mangareader.to | 522252 | see MAP.md `unit-56-recheck-batch-3` |
-| `AnyhentaiCom.java` | hoster | anyhentai.com | 522756 | see MAP.md `unit-70-adult-batch-6` |
-| `PornportalCom.java` | hoster | transsensual.com | 557626 | see MAP.md `unit-119-wave12-records` |
-| `RealGfPornCom.java` | hoster | realgfporn.com | 560739 | see MAP.md `unit-70-adult-batch-6` |
-| `FfetishPhotos.java` | decrypter | ffetish.video | 561239 | see MAP.md `unit-70-adult-batch-6` |
-| `OnlySpankingOrg.java` | decrypter | onlyspanking.video, onlyspanking.org | 590907 | see MAP.md `unit-70-adult-batch-6` |
-| `FfetishPhotos.java` | decrypter | ffetish.photos | 596002 | see MAP.md `unit-70-adult-batch-6` |
-| `KndGrlsCom.java` | decrypter | kindgirls.com | 616396 | see MAP.md `unit-70-adult-batch-6` |
-| `PornportalCom.java` | hoster | propertysex.com | 617592 | see MAP.md `unit-119-wave12-records` |
-| `OnlySpankingOrgSpankingPhotos.java` | decrypter | spanking.photos | 635877 | see MAP.md `unit-70-adult-batch-6` |
-| `PornportalCom.java` | hoster | hentaipros.com | 658749 | see MAP.md `unit-119-wave12-records` |
-| `HqqTv.java` | hoster | hqq.tv | 668704 | see MAP.md `unit-56-recheck-batch-3` |
-| `FikperCom.java` | hoster | fikper.com | 683998 | see MAP.md `unit-56-recheck-batch-3` |
-| `Offline.java` | hoster | tezzpic.com, imgrock.net, imgrock.info (+4) | 706910 | see MAP.md `unit-55-recheck-batch-2` |
-| `UnknownPornScript2.java` | hoster | chopsticktube.com | 893128 | see MAP.md `unit-77-adult-batch-7` |
-| `PornportalCom.java` | hoster | trueamateurs.com | 896772 | see MAP.md `unit-119-wave12-records` |
-| `PornportalCom.java` | hoster | milehighmedia.com, sweetheartvideo.com, realityjunkies.com | 903413 | see MAP.md `unit-119-wave12-records` |
-| `PornportalCom.java` | hoster | dancingbear.com | 921220 | see MAP.md `unit-119-wave12-records` |
-| `PornportalCom.java` | hoster | erito.com, eritos.com | 927554 | see MAP.md `unit-119-wave12-records` |
-| `ZeroscansCom.java` | decrypter | zscans.com, zeroscans.com | 973861 | see MAP.md `unit-56-recheck-batch-3` |
-| `AdfLy.java` | decrypter | adf.ly |  | see MAP.md `unit-57-never-batch-1` |
-| `AdshortCo.java` | hoster | adshort.co, adsrt.com, adsrt.me (+2) |  | see MAP.md `unit-57-never-batch-1` |
-| `AndroidhostRu.java` | hoster | androidhost.ru |  | see MAP.md `unit-57-never-batch-1` |
-| `AniStreamCom.java` | hoster | ani-stream.com |  | see MAP.md `unit-61-never-batch-2` |
-| `AnonfileDe.java` | hoster | anonfile.de |  | see MAP.md `unit-61-never-batch-2` |
-| `ARDMediathekCrawler.java` | decrypter | ardmediathek.de, daserste.de, sandmann.de (+7) |  | see MAP.md `unit-61-never-batch-2` |
-| `ArtStationComProjects.java` | decrypter | artstation.com |  | see MAP.md `unit-61-never-batch-2` |
-| `BoobinspectorComDecrypter.java` | decrypter | boobinspector.com |  | see MAP.md `unit-61-never-batch-2` |
-| `BoxComCrawler.java` | decrypter | box.com |  | see MAP.md `unit-61-never-batch-2` |
-| `BoysfoodComCrawler.java` | decrypter | boysfood.com |  | see MAP.md `unit-63-never-batch-3` |
-| `BurningCamelCom.java` | decrypter | burningcamel.com, camelstyle.net |  | see MAP.md `unit-63-never-batch-3` |
-| `BurningCamelComCrawler.java` | decrypter | burningcamel.com, camelstyle.net |  | see MAP.md `unit-63-never-batch-3` |
-| `CamseekTv.java` | decrypter | camseek.tv |  | see MAP.md `unit-63-never-batch-3` |
-| `CentfileCom.java` | hoster | centfile.com |  | see MAP.md `unit-63-never-batch-3` |
-| `ClicksflyCom.java` | hoster | clicksfly.com, clkfly.pw, clk.asia (+1) |  | see MAP.md `unit-63-never-batch-3` |
-| `ClipHunterComDecrypt.java` | decrypter | cliphunter.com |  | see MAP.md `unit-66-never-batch-4` |
-| `CloudcapcityCom.java` | hoster | cloudcapcity.com |  | see MAP.md `unit-66-never-batch-4` |
-| `CovynNet.java` | hoster | covyn.net |  | see MAP.md `unit-66-never-batch-4` |
-| `CrazypornXxxCrawler.java` | decrypter | crazyporn.xxx |  | see MAP.md `unit-66-never-batch-4` |
-| `DailyMotionComDecrypterV2.java` | decrypter | dailymotion.com |  | see MAP.md `unit-66-never-batch-4` |
-| `DailyMotionComV2.java` | hoster | dailymotion.com |  | see MAP.md `unit-66-never-batch-4` |
-| `DashfileNet.java` | hoster | dashfile.net |  | see MAP.md `unit-66-never-batch-4` |
-| `DociPlCrawler.java` | decrypter | doci.pl |  | see MAP.md `unit-68-never-batch-5` |
-| `DonkPartyComCrawler.java` | decrypter | donkparty.com |  | see MAP.md `unit-68-never-batch-5` |
-| `DroploadIo.java` | hoster | dropload.io, dropload.tv, dropload.pro (+2) |  | see MAP.md `unit-68-never-batch-5` |
-| `EightChanMoe.java` | decrypter | 8chan.moe, 8chan.se, 8chan.ce |  | see MAP.md `unit-68-never-batch-5` |
-| `EmbedriseCom.java` | hoster | embedrise.com |  | see MAP.md `unit-68-never-batch-5` |
-| `EroScriptsComCrawler.java` | decrypter | discuss.eroscripts.com |  | see MAP.md `unit-68-never-batch-5` |
-| `EroVideoNet.java` | decrypter | ero-video.net |  | see MAP.md `unit-72-never-batch-6` |
-| `EvilangelAdulttimeCom.java` | hoster | adulttime.com |  | see MAP.md `unit-72-never-batch-6` |
-| `EvilangelBlowpassCom.java` | hoster | blowpass.com |  | see MAP.md `unit-72-never-batch-6` |
-| `EvilAngelCom.java` | hoster | evilangel.com |  | see MAP.md `unit-72-never-batch-6` |
-| `EvilangelDfxtraCom.java` | hoster | dfxtra.com |  | see MAP.md `unit-72-never-batch-6` |
-| `EvilangelFilthykingsCom.java` | hoster | filthykings.com |  | see MAP.md `unit-72-never-batch-6` |
-| `EvilangelGangbangcreampieCom.java` | hoster | gangbangcreampie.com |  | see MAP.md `unit-72-never-batch-6` |
-| `EvilangelGenderxfilmsCom.java` | hoster | genderxfilms.com |  | see MAP.md `unit-72-never-batch-6` |
-| `EvilangelGirlfriendsfilmsCom.java` | hoster | girlfriendsfilms.com |  | see MAP.md `unit-72-never-batch-6` |
-| `EvilangelGloryholesecretsCom.java` | hoster | gloryholesecrets.com |  | see MAP.md `unit-72-never-batch-6` |
-| `EvilangelInterracialvisionCom.java` | hoster | interracialvision.com |  | see MAP.md `unit-119-wave12-records` |
-| `EvilangelLethalhardcoreCom.java` | hoster | lethalhardcore.com |  | see MAP.md `unit-119-wave12-records` |
-| `EvilangelMypervyfamilyCom.java` | hoster | mypervyfamily.com |  | see MAP.md `unit-119-wave12-records` |
-| `EvilangelTabooheatCom.java` | hoster | tabooheat.com |  | see MAP.md `unit-119-wave12-records` |
-| `EvilangelTouchmywifeCom.java` | hoster | touchmywife.com |  | see MAP.md `unit-119-wave12-records` |
-| `EvilangelWickedCom.java` | hoster | wicked.com |  | see MAP.md `unit-119-wave12-records` |
-| `EvilangelXempireCom.java` | hoster | xempire.com |  | see MAP.md `unit-119-wave12-records` |
-| `EvilangelZerotolerancefilmsCom.java` | hoster | zerotolerancefilms.com |  | see MAP.md `unit-119-wave12-records` |
-| `FapboxComCrawler.java` | decrypter | fapbox.com |  | see MAP.md `unit-73-never-batch-7` |
-| `Fastdownloader42webIo.java` | hoster | fastdownloader.42web.io |  | see MAP.md `unit-73-never-batch-7` |
-| `FasttGg.java` | hoster | fastt.gg |  | see MAP.md `unit-73-never-batch-7` |
-| `FastuploadIo.java` | hoster | fastupload.io |  | see MAP.md `unit-73-never-batch-7` |
-| `FilehdCc.java` | hoster | filehd.cc |  | see MAP.md `unit-73-never-batch-7` |
-| `FilekeeperNet.java` | hoster | filekeeper.net |  | see MAP.md `unit-73-never-batch-7` |
-| `FilesMonsterDecrypter.java` | decrypter | filesmonster.com |  | see MAP.md `unit-75-never-batch-8` |
-| `FilozNet.java` | hoster | filoz.net |  | see MAP.md `unit-75-never-batch-8` |
-| `FiveEuroUseNetCom.java` | hoster | 5eurousenet.com |  | see MAP.md `unit-75-never-batch-8` |
-| `FrancetelevisionsFr.java` | hoster | francetelevisions.fr, hdfauthftv-a.akamaihd.net, hdfauth.francetv.fr |  | see MAP.md `unit-75-never-batch-8` |
-| `FrancetelevisionsFrCrawler.java` | decrypter | france.tv, franceo.fr, francetvinfo.fr (+4) |  | see MAP.md `unit-79-never-batch-9` |
-| `FreeViewMoviesComCrawler.java` | decrypter | freeviewmovies.com |  | see MAP.md `unit-79-never-batch-9` |
-| `FrprnComCrawler.java` | decrypter | frprn.com |  | see MAP.md `unit-79-never-batch-9` |
-| `Gb7Pl.java` | hoster | gb7.pl |  | see MAP.md `unit-79-never-batch-9` |
-| `GenericImgShot.java` | hoster | imgdrive.net, imgadult.com, imgwallet.com (+2) |  | see MAP.md `unit-79-never-batch-9` |
-| `GettSu.java` | hoster | gett.su |  | see MAP.md `unit-79-never-batch-9` |
-| `GiganewsCom.java` | hoster | giganews.com |  | see MAP.md `unit-79-never-batch-9` |
-| `HentaiDudeComCrawler.java` | decrypter | hentaidude.com |  | see MAP.md `unit-82-never-batch-10` |
-| `HexuploadNet.java` | hoster | hexload.com, hexupload.net, hexupload.com |  | see MAP.md `unit-82-never-batch-10` |
-| `HighWayMeFolder.java` | decrypter | high-way.me, dwld.link |  | see MAP.md `unit-82-never-batch-10` |
-| `HighWayMeFolder3.java` | decrypter | high-way.me |  | see MAP.md `unit-82-never-batch-10` |
-| `HitFileNet.java` | hoster | hitfile.net |  | see MAP.md `unit-82-never-batch-10` |
-| `HitNewsCom.java` | hoster | hitnews.com |  | see MAP.md `unit-82-never-batch-10` |
-| `HostmyDe.java` | hoster | hostmy.de |  | see MAP.md `unit-82-never-batch-10` |
-| `ILoadUsenet.java` | hoster | iload-usenet.com |  | see MAP.md `unit-85-never-batch-11` |
-| `ImgSpiceCom.java` | hoster | imgspice.com |  | see MAP.md `unit-85-never-batch-11` |
-| `IndiShareMe.java` | hoster | indishare.org, indishare.cc, indi-share.com (+6) |  | see MAP.md `unit-85-never-batch-11` |
-| `JwpasteCom.java` | decrypter | jwpaste.com |  | see MAP.md `unit-90-never-batch-12` |
-| `KamababaComCrawler.java` | decrypter | kamababax.com, kamababa.desi, kamababa.com (+1) |  | see MAP.md `unit-90-never-batch-12` |
-| `KeepLinksMe.java` | decrypter | kprotector.com, keeplinks.org |  | see MAP.md `unit-90-never-batch-12` |
-| `LetsuploadCo.java` | hoster | letsupload.io, letsupload.org, letsupload.to (+1) |  | see MAP.md `unit-90-never-batch-12` |
-| `LinkslyCo.java` | hoster | linksly.co |  | see MAP.md `unit-90-never-batch-12` |
-| `LnkAcbIm.java` | decrypter | lnk.acb.im |  | see MAP.md `unit-90-never-batch-12` |
-| `MangahostCom.java` | decrypter | mangahost.com |  | see MAP.md `unit-90-never-batch-12` |
-| `ManHubCom.java` | hoster | manhub.com |  | see MAP.md `unit-90-never-batch-12` |
-| `MaximumUsenetCom.java` | hoster | maximumusenet.com |  | see MAP.md `unit-90-never-batch-12` |
-| `MegauptoCom.java` | hoster | megaupto.com |  | see MAP.md `unit-93-never-batch-13` |
-| `MetaraidIo.java` | hoster | metaraid.io |  | see MAP.md `unit-93-never-batch-13` |
-| `MicloudfilesCom.java` | hoster | micloudfiles.com |  | see MAP.md `unit-93-never-batch-13` |
-| `MightyScriptAdLinkFlyDefault.java` | decrypter | cut-urls.com, safelinku.com, idsly.bid (+1) |  | see MAP.md `unit-93-never-batch-13` |
-| `MixSharedCom.java` | hoster | mixshared.com |  | see MAP.md `unit-93-never-batch-13` |
-| `MoondlCom.java` | hoster | moondl.com |  | see MAP.md `unit-93-never-batch-13` |
-| `MySpassDeCrawler.java` | decrypter | myspass.de |  | see MAP.md `unit-93-never-batch-13` |
-| `NewsAstraWebCom.java` | hoster | astraweb.com |  | see MAP.md `unit-98-never-batch-14` |
-| `NewsDemonCom.java` | hoster | newsdemon.com |  | see MAP.md `unit-98-never-batch-14` |
-| `NewsGroupDirectCom.java` | hoster | newsgroupdirect.com |  | see MAP.md `unit-98-never-batch-14` |
-| `NewsHostingCom.java` | hoster | newshosting.com, news.newshosting.com, news-us.newshosting.com (+3) |  | see MAP.md `unit-98-never-batch-14` |
-| `NewsTweaknewsEu.java` | hoster | tweaknews.eu |  | see MAP.md `unit-98-never-batch-14` |
-| `NoPremiumPl.java` | hoster | nopremium.pl |  | see MAP.md `unit-98-never-batch-14` |
-| `NovaFileCom.java` | hoster | novafile.org, novafile.com |  | see MAP.md `unit-98-never-batch-14` |
-| `NudespreeCom.java` | decrypter | nudespree.com |  | see MAP.md `unit-98-never-batch-14` |
-| `NxtfiledropCom.java` | hoster | nxtfiledrop.com |  | see MAP.md `unit-98-never-batch-14` |
-| `OrgasmCom.java` | hoster | orgasm.com |  | see MAP.md `unit-101-never-batch-15` |
-| `OxyCloud.java` | hoster | oxy.cloud |  | see MAP.md `unit-101-never-batch-15` |
-| `PanBaiduComCrawler.java` | decrypter | pan.baidu.com, yun.baidu.com |  | see MAP.md `unit-101-never-batch-15` |
-| `PasteHereXyz.java` | decrypter | pastehere.xyz |  | see MAP.md `unit-101-never-batch-15` |
-| `PeerTubeCrawler.java` | decrypter | joinpeertube.org |  | see MAP.md `unit-102-never-batch-16` |
-| `PixRouteCom.java` | hoster | pixroute.com |  | see MAP.md `unit-102-never-batch-16` |
-| `PluginForCaptchaSolverAzcaptcha.java` | hoster | azcaptcha.com |  | see MAP.md `unit-102-never-batch-16` |
-| `PluginForCaptchaSolverCapmonsterCloud.java` | hoster | capmonster.cloud |  | see MAP.md `unit-102-never-batch-16` |
-| `PluginForCaptchaSolverCheapcaptchaCom.java` | hoster | cheapcaptcha.com |  | see MAP.md `unit-102-never-batch-16` |
-| `PluginForCaptchaSolverDeathByCaptcha.java` | hoster | deathbycaptcha.com |  | see MAP.md `unit-102-never-batch-16` |
-| `PluginForCaptchaSolverEndcaptcha.java` | hoster | endcaptcha.com |  | see MAP.md `unit-102-never-batch-16` |
-| `PluginForCaptchaSolverImagetyperz.java` | hoster | imagetyperz.com |  | see MAP.md `unit-102-never-batch-16` |
-| `PluginForCaptchaSolverNineKw.java` | hoster | 9kw.eu |  | see MAP.md `unit-103-never-batch-17` |
-| `PobierajNet.java` | hoster | pobieraj.net, pobieraj.to, pobieraj.io (+1) |  | see MAP.md `unit-103-never-batch-17` |
-| `PobierzBiz.java` | hoster | pobierz.biz |  | see MAP.md `unit-103-never-batch-17` |
-| `PonychanNet.java` | decrypter | ponychan.net |  | see MAP.md `unit-103-never-batch-17` |
-| `PornadoCo.java` | decrypter | pornado.co, tubesafari.com |  | see MAP.md `unit-103-never-batch-17` |
-| `PornHubCom.java` | hoster | pornhub.com, pornhub.org, pornhubpremium.com |  | see MAP.md `unit-103-never-batch-17` |
-| `PornHubComVideoCrawler.java` | decrypter | pornhub.com, pornhub.org, pornhubpremium.com (+1) |  | see MAP.md `unit-103-never-batch-17` |
-| `PornozavrNetCrawler.java` | decrypter | pornozavr.net |  | see MAP.md `unit-103-never-batch-17` |
-| `PornvideohostCom.java` | decrypter | pornvideost.com |  | see MAP.md `unit-104-never-batch-18` |
-| `PornzogCom.java` | decrypter | pornzog.com |  | see MAP.md `unit-104-never-batch-18` |
-| `PremiumNewsDe.java` | hoster | premiumnews.de |  | see MAP.md `unit-104-never-batch-18` |
-| `PrivateRecordsCom.java` | decrypter | privaterecords.life, private-records.com, webcamvau.com (+1) |  | see MAP.md `unit-104-never-batch-18` |
-| `PrzeslijCom.java` | hoster | przeslij.com |  | see MAP.md `unit-104-never-batch-18` |
-| `PureUseNetNL.java` | hoster | pureusenet.nl |  | see MAP.md `unit-104-never-batch-18` |
-| `QquploadCom.java` | hoster | qqupload.com |  | see MAP.md `unit-104-never-batch-18` |
-| `QtyFilesCom.java` | hoster | qtyfiles.com |  | see MAP.md `unit-104-never-batch-18` |
-| `RanozGg.java` | hoster | ranoz.gg |  | see MAP.md `unit-105-never-batch-19` |
-| `RapidbytezCom.java` | hoster | rapidbytez.com |  | see MAP.md `unit-105-never-batch-19` |
-| `RapideoPl.java` | hoster | rapideo.net |  | see MAP.md `unit-105-never-batch-19` |
-| `RapidtrafficPl.java` | hoster | rapidtraffic.pl |  | see MAP.md `unit-105-never-batch-19` |
-| `RapiduVip.java` | hoster | pobieraj.net, rapidu.vip |  | see MAP.md `unit-105-never-batch-19` |
-| `RashaPornoCom.java` | decrypter | rasha-porno.cc, rasha-porno.com, rasha-porno.top |  | see MAP.md `unit-105-never-batch-19` |
-| `RepackcloudCom.java` | hoster | repackcloud.com |  | see MAP.md `unit-106-never-batch-20` |
-| `RestFileCom.java` | hoster | restfilee.com, restfile.ws, restfile.ca (+5) |  | see MAP.md `unit-106-never-batch-20` |
-| `RLCsh.java` | decrypter | urlcash.net, bat5.com, urlcash.org (+5) |  | see MAP.md `unit-106-never-batch-20` |
-| `RonemoCom.java` | hoster | ronemo.com, ronemo.net |  | see MAP.md `unit-106-never-batch-20` |
-| `RosefileNet.java` | hoster | rosefile.net, rsfile.cc |  | see MAP.md `unit-106-never-batch-20` |
-| `Rule34CollectionCom.java` | decrypter | rule34collection.com |  | see MAP.md `unit-106-never-batch-20` |
-| `SflnkgNt.java` | decrypter | 3download.safelinking.net, deni1743-safelink.tk, nexushd2urlprotector.tytung.com (+7) |  | see MAP.md `unit-107-never-batch-21` |
-| `SharebitUploadCom.java` | hoster | sharebit-upload.com |  | see MAP.md `unit-107-never-batch-21` |
-| `ShrinkeMe.java` | hoster | shrinkme.click, shrinke.me, shrinkme.io (+5) |  | see MAP.md `unit-107-never-batch-21` |
-| `ShurtPw.java` | hoster | shurt.pw |  | see MAP.md `unit-107-never-batch-21` |
-| `SmoozedCom.java` | hoster | smoozed.com |  | see MAP.md `unit-107-never-batch-21` |
-| `SmutrComCrawler.java` | decrypter | smutr.com |  | see MAP.md `unit-108-never-batch-22` |
-| `SnelNLUsenet.java` | hoster | snelnl.com |  | see MAP.md `unit-108-never-batch-22` |
-| `SoliddriveCo.java` | hoster | soliddrive.co |  | see MAP.md `unit-108-never-batch-22` |
-| `SolidFilesCom.java` | hoster | solidfiles.com |  | see MAP.md `unit-108-never-batch-22` |
-| `SourceForgeNetCrawler.java` | decrypter | sourceforge.net |  | see MAP.md `unit-108-never-batch-22` |
-| `SpicyFileCom.java` | hoster | spicyfile.com |  | see MAP.md `unit-108-never-batch-22` |
-| `StileProjectComDecrypter.java` | decrypter | pornrabbit.com, stileproject.com |  | see MAP.md `unit-108-never-batch-22` |
-| `StreamhideCom.java` | hoster | streamhide.to, streamhide.com, guccihide.com (+4) |  | see MAP.md `unit-108-never-batch-22` |
-| `StreamupWs.java` | hoster | streamup.ws, streamup.cc, strmup.to |  | see MAP.md `unit-108-never-batch-22` |
-| `SubSceneCom.java` | hoster | subscene.com |  | see MAP.md `unit-108-never-batch-22` |
-| `SundryfilesCom.java` | hoster | sundryfiles.com |  | see MAP.md `unit-109-never-batch-23` |
-| `SunnyUsenetCom.java` | hoster | sunnyusenet.com |  | see MAP.md `unit-109-never-batch-23` |
-| `SwzzXyz.java` | hoster | swzz.xyz |  | see MAP.md `unit-109-never-batch-23` |
-| `Tb7Pl.java` | hoster | tb7.pl |  | see MAP.md `unit-109-never-batch-23` |
-| `TeenpornocityCom.java` | hoster | teenpornocity.com |  | see MAP.md `unit-109-never-batch-23` |
-| `TerabytezOrg.java` | hoster | terabytez.org |  | see MAP.md `unit-109-never-batch-23` |
-| `ThisAVCom.java` | hoster | thisav.com |  | see MAP.md `unit-110-never-batch-24` |
-| `ThotdriveCom.java` | hoster | thotdrive.com |  | see MAP.md `unit-110-never-batch-24` |
-| `ThunderNewsCom.java` | hoster | thundernews.com |  | see MAP.md `unit-110-never-batch-24` |
-| `TransferSh.java` | hoster | transfer.sh |  | see MAP.md `unit-110-never-batch-24` |
-| `Try2LinkCom.java` | hoster | try2link.com |  | see MAP.md `unit-110-never-batch-24` |
-| `TubousCom.java` | hoster | tubous.com |  | see MAP.md `unit-110-never-batch-24` |
-| `TurboBitNet.java` | hoster | turbobit.net, ifolder.com.ua, turo-bit.net (+47) |  | see MAP.md `unit-110-never-batch-24` |
-| `TurbovidCo.java` | hoster | turbovid.org, turbovid.co |  | see MAP.md `unit-110-never-batch-24` |
-| `TwoSharedCom.java` | hoster | 2shared.com |  | see MAP.md `unit-111-never-batch-25` |
-| `U115Com.java` | hoster | u.115.com |  | see MAP.md `unit-111-never-batch-25` |
-| `UnknownPornScript1Crawler.java` | decrypter | pornsteep.com, vidxporn.com |  | see MAP.md `unit-111-never-batch-25` |
-| `UploadAc.java` | hoster | upload.ac |  | see MAP.md `unit-111-never-batch-25` |
-| `UploadBoyCom.java` | hoster | uploadboy.com, uploadboy.me, uploadb.me |  | see MAP.md `unit-111-never-batch-25` |
-| `UploadcornerCom.java` | hoster | uploadcorner.com |  | see MAP.md `unit-112-never-batch-26` |
-| `UploadkingNet.java` | hoster | uploadking.net |  | see MAP.md `unit-112-never-batch-26` |
-| `UploadmallCom.java` | hoster | uploadmall.com |  | see MAP.md `unit-112-never-batch-26` |
-| `UploadrajaCom.java` | hoster | uploadraja.com |  | see MAP.md `unit-112-never-batch-26` |
-| `UploadTn.java` | hoster | upload.tn |  | see MAP.md `unit-112-never-batch-26` |
-| `UplodIr.java` | hoster | uplod.ir |  | see MAP.md `unit-112-never-batch-26` |
-| `UplyMe.java` | hoster | uply.me |  | see MAP.md `unit-112-never-batch-26` |
-| `UptoearnXyz.java` | hoster | uptoearn.xyz |  | see MAP.md `unit-112-never-batch-26` |
-| `UsafilesNet.java` | hoster | usafiles.net |  | see MAP.md `unit-113-never-batch-27` |
-| `UsenetBucketCom.java` | hoster | usenetbucket.com |  | see MAP.md `unit-113-never-batch-27` |
-| `UseNetEwekaNl.java` | hoster | eweka.nl |  | see MAP.md `unit-113-never-batch-27` |
-| `UseNetFarm.java` | hoster | usenet.farm |  | see MAP.md `unit-113-never-batch-27` |
-| `UsenetNow.java` | hoster | usenetnow.net |  | see MAP.md `unit-113-never-batch-27` |
-| `UsenextCom.java` | hoster | usenext.com |  | see MAP.md `unit-113-never-batch-27` |
-| `UseruploadIn.java` | hoster | userupload.in |  | see MAP.md `unit-113-never-batch-27` |
-| `UupbomCom.java` | hoster | uupbom.com, upbaam.com, upbam.org (+1) |  | see MAP.md `unit-113-never-batch-27` |
-| `VdiskCn.java` | hoster | vdisk.cn |  | see MAP.md `unit-113-never-batch-27` |
-| `VeohCom.java` | hoster | veoh.com |  | see MAP.md `unit-114-never-batch-28` |
-| `VidearnCom.java` | hoster | pornxs.com |  | see MAP.md `unit-114-never-batch-28` |
-| `VidelloNet.java` | hoster | vidello.net |  | see MAP.md `unit-114-never-batch-28` |
-| `VideoFCTwoCom.java` | hoster | video.fc2.com, xiaojiadianvideo.asia, jinniumovie.be |  | see MAP.md `unit-114-never-batch-28` |
-| `VideoLaxdCom.java` | hoster | video.laxd.com |  | see MAP.md `unit-114-never-batch-28` |
-| `VideoWoodTv.java` | hoster | videowood.tv |  | see MAP.md `unit-114-never-batch-28` |
-| `VidguardTo.java` | hoster | vidguard.to, vid-guard.com, vgfplay.com (+6) |  | see MAP.md `unit-114-never-batch-28` |
-| `VidmolyTo.java` | hoster | vidmoly.me, vidmoly.biz, vidmoly.to (+1) |  | see MAP.md `unit-114-never-batch-28` |
-| `VidozaNet.java` | hoster | vidoza.net, vidoza.org, videzz.net |  | see MAP.md `unit-114-never-batch-28` |
-| `VidsharTv.java` | hoster | vidshar.org, vedshare.com, vidshar.tv (+1) |  | see MAP.md `unit-114-never-batch-28` |
-| `VimeoComDecrypterPlay.java` | decrypter | vimeo.com |  | see MAP.md `unit-115-never-batch-29` |
-| `VivudCom.java` | hoster | vivud.com |  | see MAP.md `unit-115-never-batch-29` |
-| `VolafileIo.java` | hoster | volafile.org |  | see MAP.md `unit-115-never-batch-29` |
-| `WatchFreeCom.java` | decrypter | watchfree.com |  | see MAP.md `unit-115-never-batch-29` |
-| `WavehdCom.java` | hoster | tenstream.net, wavehd.com, bigwings.io |  | see MAP.md `unit-115-never-batch-29` |
-| `WdfilesRu.java` | hoster | wdfiles.ru |  | see MAP.md `unit-116-never-batch-30` |
-| `WdhoRu.java` | hoster | wdho.ru |  | see MAP.md `unit-116-never-batch-30` |
-| `WildPornstarsComCrawler.java` | decrypter | wild-pornstars.com |  | see MAP.md `unit-116-never-batch-30` |
-| `WolfstreamTv.java` | hoster | wolfstream.tv, aparat.cam, wolfstream.top |  | see MAP.md `unit-116-never-batch-30` |
-| `WupfileCom.java` | hoster | wupfile.com, salefiles.com |  | see MAP.md `unit-116-never-batch-30` |
-| `WyslijPlikPl.java` | hoster | uploadfile.pl, wyslij-plik.pl, wrzucplik.pl |  | see MAP.md `unit-116-never-batch-30` |
-| `XdiskSite.java` | hoster | xdisk.site |  | see MAP.md `unit-117-never-batch-31` |
-| `XHamsterCom.java` | hoster | xhamsterpremium.com, faphouse.com, gold.xhamsterpremium.com (+2) |  | see MAP.md `unit-117-never-batch-31` |
-| `XnxxCom.java` | hoster | xnxx.com, xnxx.cc |  | see MAP.md `unit-117-never-batch-31` |
-| `XnxxGold.java` | hoster | xnxx.gold |  | see MAP.md `unit-117-never-batch-31` |
-| `XsNewsNl.java` | hoster | xsnews.nl |  | see MAP.md `unit-117-never-batch-31` |
-| `XSUseNetCom.java` | hoster | xsusenet.com |  | see MAP.md `unit-117-never-batch-31` |
-| `Xt7Pl.java` | hoster | xt7.pl |  | see MAP.md `unit-117-never-batch-31` |
-| `XtapesPorn.java` | hoster | xtapes.porn |  | see MAP.md `unit-117-never-batch-31` |
-| `XueqiupanCom.java` | hoster | xueqiupan.com |  | see MAP.md `unit-117-never-batch-31` |
-| `XunniupanCom.java` | hoster | xunniuyun.com, xunniufxpan.com, xunniuwp.com (+6) |  | see MAP.md `unit-118-never-batch-32` |
-| `XvideosCom.java` | hoster | xvideos2.com, xvideos3.com, haysex.biz |  | see MAP.md `unit-118-never-batch-32` |
-| `XvideosharingCom.java` | hoster | xvideosharing.com |  | see MAP.md `unit-118-never-batch-32` |
-| `YimuheCom.java` | hoster | yimuhe.com |  | see MAP.md `unit-118-never-batch-32` |
-| `ZDFMediathekShorturlsMaithinkx.java` | decrypter | maithinkx.de |  | see MAP.md `unit-118-never-batch-32` |
-| `ZeveraCom.java` | hoster | zevera.com |  | see MAP.md `unit-118-never-batch-32` |
-| `ZofileCom.java` | hoster | zofile.com |  | see MAP.md `unit-118-never-batch-32` |
-| `AvThNet.java` | decrypter | av-th.co, av-th.net |  | see MAP.md `unit-77-adult-batch-7` |
-| `AvThXyz.java` | hoster | av-th.xyz |  | see MAP.md `unit-77-adult-batch-7` |
-| `BadoinkvrCom.java` | hoster | kinkvr.com |  | see MAP.md `unit-77-adult-batch-7` |
-| `BangbrosCom.java` | hoster | mygf.com |  | see MAP.md `unit-77-adult-batch-7` |
-| `BangbrosComCrawler.java` | decrypter | mygf.com |  | see MAP.md `unit-77-adult-batch-7` |
-| `BangCom.java` | hoster | eroticavipclub.com |  | see MAP.md `unit-77-adult-batch-7` |
-| `DatoidCz.java` | hoster | pornoid.cz, pornoid.sk |  | see MAP.md `unit-81-adult-batch-8` |
-| `EroScriptsCom.java` | decrypter | discuss.eroscripts.com |  | see MAP.md `unit-81-adult-batch-8` |
-| `EroScriptsCom.java` | hoster | discuss.eroscripts.com |  | see MAP.md `unit-81-adult-batch-8` |
-| `FantasymassageCom.java` | decrypter | fantasymassage.com |  | see MAP.md `unit-81-adult-batch-8` |
-| `FantasymassageCom.java` | hoster | fantasymassage.com |  | see MAP.md `unit-81-adult-batch-8` |
-| `Free18Net.java` | hoster | free18.net |  | see MAP.md `unit-81-adult-batch-8` |
-| `HitbdsmCom.java` | decrypter | hitbdsm.com |  | see MAP.md `unit-81-adult-batch-8` |
-| `HqwoCc.java` | hoster | hqwo.cc |  | see MAP.md `unit-81-adult-batch-8` |
-| `JulesjordanComDecrypter.java` | decrypter | auntjudysxxx.com |  | see MAP.md `unit-84-adult-batch-9` |
-| `JulesjordanComDecrypter.java` | decrypter | girlgirl.com |  | see MAP.md `unit-84-adult-batch-9` |
-| `JulesjordanComDecrypter.java` | decrypter | manuelferrara.com |  | see MAP.md `unit-84-adult-batch-9` |
-| `JulesjordanComDecrypter.java` | decrypter | spermswallowers.com |  | see MAP.md `unit-84-adult-batch-9` |
-| `JulesjordanComDecrypter.java` | decrypter | theassfactory.com |  | see MAP.md `unit-84-adult-batch-9` |
-| `LezlezlezCom.java` | decrypter | lezlezlez.com |  | see MAP.md `unit-84-adult-batch-9` |
-| `MdhTo.java` | decrypter | mdh.to |  | see MAP.md `unit-84-adult-batch-9` |
-| `MywikifeetCom.java` | decrypter | mywikifeet.com |  | see MAP.md `unit-84-adult-batch-9` |
-| `Offline.java` | hoster | fbjav.net, fbjav.com |  | see MAP.md `unit-84-adult-batch-9` |
-| `Offline.java` | hoster | freehardcore.com |  | see MAP.md `unit-86-adult-batch-10` |
-| `Offline.java` | hoster | hotshag.com |  | see MAP.md `unit-86-adult-batch-10` |
-| `PalcomixCom.java` | hoster | palcomix.com |  | see MAP.md `unit-86-adult-batch-10` |
-| `PeestreamCom.java` | hoster | peestream.com, peeplayer.com |  | see MAP.md `unit-86-adult-batch-10` |
-| `PervcityCom.java` | hoster | analoverdose.com |  | see MAP.md `unit-86-adult-batch-10` |
-| `PervcityCom.java` | hoster | bangingbeauties.com |  | see MAP.md `unit-86-adult-batch-10` |
-| `PervcityCom.java` | hoster | chocolatebjs.com |  | see MAP.md `unit-86-adult-batch-10` |
-| `PervcityCom.java` | hoster | oraloverdose.com |  | see MAP.md `unit-86-adult-batch-10` |
-| `PervcityCom.java` | hoster | upherasshole.com |  | see MAP.md `unit-86-adult-batch-10` |
-| `PornComixInfoIComixzillaCom.java` | decrypter | porncomix.online, comixzilla.com, ilikecomix.io |  | see MAP.md `unit-86-adult-batch-10` |
-| `PornComixInfoPornComixOne.java` | decrypter | porncomixone.net |  | see MAP.md `unit-88-adult-batch-11` |
-| `PornosCc.java` | hoster | omapornos.com |  | see MAP.md `unit-88-adult-batch-11` |
-| `PornosCc.java` | hoster | porno-austria.at |  | see MAP.md `unit-88-adult-batch-11` |
-| `PornosCc.java` | hoster | pornos.cc, sexmovieporn.com |  | see MAP.md `unit-88-adult-batch-11` |
-| `PornportalCom.java` | hoster | adultmobile.com |  | see MAP.md `unit-119-wave12-records` |
-| `PornportalCom.java` | hoster | biempire.com |  | see MAP.md `unit-119-wave12-records` |
-| `PornportalCom.java` | hoster | lilhumpers.com |  | see MAP.md `unit-119-wave12-records` |
-| `PornportalCom.java` | hoster | metrohd.com, familyhookups.com, kinkyspa.com |  | see MAP.md `unit-119-wave12-records` |
-| `PornportalCom.java` | hoster | pornportal.com |  | see MAP.md `unit-119-wave12-records` |
-| `PornportalCom.java` | hoster | site-ma.touchmywife.com |  | see MAP.md `unit-119-wave12-records` |
-| `PornportalCom.java` | hoster | spankwirepremium.com |  | see MAP.md `unit-119-wave12-records` |
-| `PornportalCom.java` | hoster | squirted.com |  | see MAP.md `unit-119-wave12-records` |
-| `PornportalCom.java` | hoster | whynotbi.com |  | see MAP.md `unit-119-wave12-records` |
-| `PornRoleplayOrg.java` | decrypter | pornroleplay.org |  | see MAP.md `unit-88-adult-batch-11` |
-| `PornSe.java` | hoster | porn.se, sexfilmer.nu |  | see MAP.md `unit-88-adult-batch-11` |
-| `PrettynubilesCom.java` | decrypter | prettynubiles.com |  | see MAP.md `unit-88-adult-batch-11` |
-| `SexbotCom.java` | hoster | sexbot.com |  | see MAP.md `unit-88-adult-batch-11` |
-| `SexComShortsCrawler.java` | decrypter | shorts.sex.com |  | see MAP.md `unit-91-adult-batch-12` |
-| `StreamclClick.java` | hoster | streamcl.click |  | see MAP.md `unit-91-adult-batch-12` |
-| `TwentyOneMembersCom.java` | hoster | 21members.com |  | see MAP.md `unit-91-adult-batch-12` |
-| `TwntnMmbrsCm.java` | decrypter | 21members.com |  | see MAP.md `unit-91-adult-batch-12` |
-| `UnknownPornScript2.java` | hoster | bdsmpornflix.com |  | see MAP.md `unit-91-adult-batch-12` |
-| `UnknownPornScript2.java` | hoster | chubbycut.com |  | see MAP.md `unit-96-adult-batch-13` |
-| `UnknownPornScript2.java` | hoster | freeyogaporn.com |  | see MAP.md `unit-96-adult-batch-13` |
-| `UnknownPornScript2.java` | hoster | machinefucked.me |  | see MAP.md `unit-96-adult-batch-13` |
-| `UnknownPornScript2.java` | hoster | pinaysmut.com |  | see MAP.md `unit-96-adult-batch-13` |
-| `UnknownPornScript5.java` | hoster | bigcamtube.com |  | see MAP.md `unit-96-adult-batch-13` |
-| `UnknownPornScript8.java` | hoster | xnhub.com |  | see MAP.md `unit-96-adult-batch-13` |
-| `VideoFc2ComProfileCrawler.java` | decrypter | video.laxd.com |  | see MAP.md `unit-96-adult-batch-13` |
-| `AkmfilesCom.java` | hoster | filepro.live, akmfiles.com, akmfls.xyz |  | see MAP.md `unit-56-recheck-batch-3` |
-| `AllySh.java` | decrypter | ally.sh |  | see MAP.md `unit-56-recheck-batch-3` |
-| `AniLinkzCom.java` | decrypter | anilinkz.com |  | see MAP.md `unit-56-recheck-batch-3` |
-| `AnonymfileCom.java` | hoster | filefa.st, anonymfile.com, anonfiles.me |  | see MAP.md `unit-59-recheck-batch-4` |
-| `Arabplus2Co.java` | hoster | arabplus2.co |  | see MAP.md `unit-59-recheck-batch-4` |
-| `AudionowDe.java` | decrypter | audionow.de |  | see MAP.md `unit-59-recheck-batch-4` |
-| `AusfileCom.java` | hoster | ausfile.com |  | see MAP.md `unit-59-recheck-batch-4` |
-| `AvThXyz.java` | hoster | loadx.ws |  | see MAP.md `unit-59-recheck-batch-4` |
-| `BitpornoCom.java` | hoster | bitporno.to, bitporno.sx, bitporno.com |  | see MAP.md `unit-59-recheck-batch-4` |
-| `CasthqTo.java` | hoster | casthq.to |  | see MAP.md `unit-59-recheck-batch-4` |
-| `ClassicCinemaOnline.java` | decrypter | classiccinemaonline.com |  | see MAP.md `unit-64-recheck-batch-5` |
-| `ComicOnlineFree.java` | decrypter | azcomix.me, viewcomics.org, viewcomics.co (+1) |  | see MAP.md `unit-64-recheck-batch-5` |
-| `CouchTuner.java` | decrypter | couchtuner.show, couchtuner.cloud, couchtuner.click (+21) |  | see MAP.md `unit-64-recheck-batch-5` |
-| `CrackHub.java` | decrypter | crackhub.site |  | see MAP.md `unit-64-recheck-batch-5` |
-| `CrockotubeCom.java` | hoster | crockotube.com |  | see MAP.md `unit-64-recheck-batch-5` |
-| `DlFreeFr.java` | hoster | dl.free.fr |  | see MAP.md `unit-64-recheck-batch-5` |
-| `DramaCoolVideo.java` | decrypter | asianc.sh, dramacool.pa, dramacool.cr (+10) |  | see MAP.md `unit-64-recheck-batch-5` |
-| `DriveSgpediaCom.java` | hoster | drive.sgpedia.com |  | see MAP.md `unit-64-recheck-batch-5` |
-| `Dz4upCom.java` | hoster | dz4up1.com, dz4up.com, speed4up.net (+1) |  | see MAP.md `unit-69-recheck-batch-6` |
-| `EmbedyCc.java` | decrypter | embedy.cc |  | see MAP.md `unit-69-recheck-batch-6` |
-| `EspafilesCom.java` | hoster | espafiles.com, bajafiles.com |  | see MAP.md `unit-69-recheck-batch-6` |
-| `EternalfileCom.java` | hoster | eternalfile.com |  | see MAP.md `unit-69-recheck-batch-6` |
-| `ExpfileCom.java` | hoster | expfile.com |  | see MAP.md `unit-69-recheck-batch-6` |
-| `FEmbedCom.java` | hoster | fembed.com |  | see MAP.md `unit-69-recheck-batch-6` |
-| `FEmbedDecrypter.java` | decrypter | watch-jav-english.live, dutrag.com, nekolink.site (+19) |  | see MAP.md `unit-69-recheck-batch-6` |
-| `File2btcCom.java` | hoster | file2btc.com |  | see MAP.md `unit-69-recheck-batch-6` |
-| `FileddCom.java` | hoster | filedd.com |  | see MAP.md `unit-69-recheck-batch-6` |
-| `FileKareliaRu.java` | hoster | file.karelia.ru |  | see MAP.md `unit-69-recheck-batch-6` |
-| `FileKareliaRuDecrypter.java` | decrypter | file.karelia.ru |  | see MAP.md `unit-71-recheck-batch-7` |
-| `FilelandIo.java` | hoster | fileland.io |  | see MAP.md `unit-71-recheck-batch-7` |
-| `FilelionsTo.java` | hoster | filelions.to, filelions.com, filelions.online (+3) |  | see MAP.md `unit-71-recheck-batch-7` |
-| `FilenextCom.java` | hoster | filenext.com |  | see MAP.md `unit-71-recheck-batch-7` |
-| `FilepvCom.java` | hoster | filepv.com |  | see MAP.md `unit-71-recheck-batch-7` |
-| `FilericeCom.java` | hoster | filerice.com |  | see MAP.md `unit-71-recheck-batch-7` |
-| `FivemodFileRu.java` | decrypter | 5mod-file.ru |  | see MAP.md `unit-71-recheck-batch-7` |
-| `FivemodFileRu.java` | hoster | 5mod-file.ru |  | see MAP.md `unit-71-recheck-batch-7` |
-| `FlimmitCom.java` | hoster | flimmit.com |  | see MAP.md `unit-71-recheck-batch-7` |
-| `FlimmitComCrawler.java` | decrypter | flimmit.com |  | see MAP.md `unit-74-recheck-batch-8` |
-| `FreeFuckVidzCom.java` | hoster | freefuckvidz.com |  | see MAP.md `unit-74-recheck-batch-8` |
-| `FreeLoopsCom.java` | decrypter | free-loops.com |  | see MAP.md `unit-74-recheck-batch-8` |
-| `FreemoviesfullCc.java` | decrypter | freemoviesfull.cc |  | see MAP.md `unit-74-recheck-batch-8` |
-| `GamesDatabaseCom.java` | hoster | games-database.com, gamesdatabase.net |  | see MAP.md `unit-74-recheck-batch-8` |
-| `GenericBase64Decrypter.java` | decrypter | bookgn.com |  | see MAP.md `unit-74-recheck-batch-8` |
-| `GenericBase64Decrypter.java` | decrypter | noriskdomain.com |  | see MAP.md `unit-74-recheck-batch-8` |
-| `GenericRedirectors.java` | decrypter | artofx.org |  | see MAP.md `unit-74-recheck-batch-8` |
-| `GenericRedirectors.java` | decrypter | clickthru.ca |  | see MAP.md `unit-74-recheck-batch-8` |
-| `GenericRedirectors.java` | decrypter | hbaz.co |  | see MAP.md `unit-74-recheck-batch-8` |
-| `GenericRedirectors.java` | decrypter | hungryleech.com |  | see MAP.md `unit-76-recheck-batch-9` |
-| `GenericRedirectors.java` | decrypter | moourl.com |  | see MAP.md `unit-76-recheck-batch-9` |
-| `GenericRedirectors.java` | decrypter | share-films.net |  | see MAP.md `unit-76-recheck-batch-9` |
-| `GenericRedirectors.java` | decrypter | short.redirect.am |  | see MAP.md `unit-76-recheck-batch-9` |
-| `GenericRedirectors.java` | decrypter | up.ht |  | see MAP.md `unit-76-recheck-batch-9` |
-| `GenericRedirectors.java` | decrypter | upx.nz |  | see MAP.md `unit-76-recheck-batch-9` |
-| `GenericWBoardDecrypter.java` | decrypter | ddl-mdh.org |  | see MAP.md `unit-76-recheck-batch-9` |
-| `GenericWBoardDecrypter.java` | decrypter | warez-world.org |  | see MAP.md `unit-76-recheck-batch-9` |
-| `GivemegayCom.java` | hoster | givemegay.com |  | see MAP.md `unit-76-recheck-batch-9` |
-| `GoodstreamUno.java` | hoster | goodstream.one, goodstream.uno |  | see MAP.md `unit-76-recheck-batch-9` |
-| `GounlimitedTo.java` | hoster | gounlimited.to |  | see MAP.md `unit-78-recheck-batch-10` |
-| `GulfUpCom.java` | hoster | gulf-up.com |  | see MAP.md `unit-78-recheck-batch-10` |
-| `HdvidTv.java` | hoster | hdbestvd.online, hdvid.tv, hdvid.fun (+1) |  | see MAP.md `unit-78-recheck-batch-10` |
-| `HighLivingDe.java` | decrypter | hi-living.de |  | see MAP.md `unit-78-recheck-batch-10` |
-| `HitomilaTo.java` | decrypter | hitomila.to |  | see MAP.md `unit-78-recheck-batch-10` |
-| `HomemadeVoyeurCom.java` | decrypter | homemade-voyeur.com |  | see MAP.md `unit-78-recheck-batch-10` |
-| `ImgclickNet.java` | hoster | imgclick.net |  | see MAP.md `unit-78-recheck-batch-10` |
-| `JavfreeSh.java` | decrypter | javfree.sh |  | see MAP.md `unit-78-recheck-batch-10` |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | femdomtb.com |  | see MAP.md `unit-78-recheck-batch-10` |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | pornfd.com |  | see MAP.md `unit-80-recheck-batch-11` |
-| `LeechpubCom.java` | hoster | leechpub.com |  | see MAP.md `unit-80-recheck-batch-11` |
-| `LewdWebNet.java` | decrypter | forum.lewdweb.net |  | see MAP.md `unit-80-recheck-batch-11` |
-| `LewdWebNet.java` | hoster | forum.lewdweb.net |  | see MAP.md `unit-80-recheck-batch-11` |
-| `LinkspyCc.java` | decrypter | linkspy.cc, l4s.cc |  | see MAP.md `unit-80-recheck-batch-11` |
-| `LnkTNt.java` | decrypter | linkto.net |  | see MAP.md `unit-80-recheck-batch-11` |
-| `LoadstarClub.java` | hoster | loadstar.club |  | see MAP.md `unit-80-recheck-batch-11` |
-| `LulacloudCom.java` | hoster | lulacloud.com |  | see MAP.md `unit-80-recheck-batch-11` |
-| `MangaTx.java` | decrypter | manga-tx.com |  | see MAP.md `unit-80-recheck-batch-11` |
-| `MegaDpUa.java` | hoster | mega.dp.ua, mega2.dp.ua, mega2.cc |  | see MAP.md `unit-83-recheck-batch-12` |
-| `MtLnk.java` | decrypter | metalinker.org |  | see MAP.md `unit-83-recheck-batch-12` |
-| `MulherespeladasvipCom.java` | hoster | mulherespeladasvip.com |  | see MAP.md `unit-83-recheck-batch-12` |
-| `MundofileCom.java` | hoster | mundofile.com |  | see MAP.md `unit-83-recheck-batch-12` |
-| `MundofileInfo.java` | hoster | mundofile.info |  | see MAP.md `unit-83-recheck-batch-12` |
-| `MvidooCom.java` | hoster | mvidoo.com |  | see MAP.md `unit-83-recheck-batch-12` |
-| `NifteamInfo.java` | decrypter | nifteam.info |  | see MAP.md `unit-83-recheck-batch-12` |
-| `NippyShareCom.java` | hoster | nippyspace.com |  | see MAP.md `unit-83-recheck-batch-12` |
-| `NnmT.java` | decrypter | redirect.am |  | see MAP.md `unit-83-recheck-batch-12` |
-| `Offline.java` | hoster | azcomix.me, viewcomics.org, viewcomics.co (+1) |  | see MAP.md `unit-55-recheck-batch-2` |
-| `Offline.java` | hoster | bigfile.cc |  | see MAP.md `unit-55-recheck-batch-2` |
-| `Offline.java` | hoster | embedy.cc |  | see MAP.md `unit-55-recheck-batch-2` |
-| `Offline.java` | hoster | fas.li, likn.xyz, sloomp.space |  | see MAP.md `unit-55-recheck-batch-2` |
-| `Offline.java` | hoster | femdomrip.com |  | see MAP.md `unit-55-recheck-batch-2` |
-| `Offline.java` | hoster | hellshare.com, hellshare.sk, hellshare.hu (+3) |  | see MAP.md `unit-55-recheck-batch-2` |
-| `Offline.java` | hoster | imgdew.com, dewimg.com |  | see MAP.md `unit-55-recheck-batch-2` |
-| `Offline.java` | hoster | kufile.net, onstclouds.com |  | see MAP.md `unit-55-recheck-batch-2` |
-| `Offline.java` | hoster | linkto.net |  | see MAP.md `unit-55-recheck-batch-2` |
-| `Offline.java` | hoster | rockfile.co, rockfile.eu, rockfileserver.eu (+1) |  | see MAP.md `unit-55-recheck-batch-2` |
-| `Offline.java` | hoster | streamlare.com, slmaxed.com, slwatch.co (+1) |  | see MAP.md `unit-55-recheck-batch-2` |
-| `Offline.java` | hoster | swiftload.io |  | see MAP.md `unit-55-recheck-batch-2` |
-| `Offline.java` | hoster | tubous.com |  | see MAP.md `unit-55-recheck-batch-2` |
-| `Offline.java` | hoster | vdisk.cn |  | see MAP.md `unit-55-recheck-batch-2` |
-| `Offline.java` | hoster | watch-jav-english.live, dutrag.com, nekolink.site (+19) |  | see MAP.md `unit-55-recheck-batch-2` |
-| `Offline.java` | hoster | xueqiupan.com |  | see MAP.md `unit-55-recheck-batch-2` |
-| `Offline.java` | hoster | xunniuyun.com, xunniufxpan.com, xunniuwp.com (+6) |  | see MAP.md `unit-55-recheck-batch-2` |
-| `OncamMe.java` | hoster | oncam.me |  | see MAP.md `unit-87-recheck-batch-13` |
-| `OneInkCc.java` | decrypter | cuturl.cc |  | see MAP.md `unit-87-recheck-batch-13` |
-| `OnuploadsCom.java` | hoster | onuploads.com |  | see MAP.md `unit-87-recheck-batch-13` |
-| `OuoIo.java` | decrypter | ouo.today |  | see MAP.md `unit-87-recheck-batch-13` |
-| `PandafilesCom.java` | hoster | pandafiles.com |  | see MAP.md `unit-87-recheck-batch-13` |
-| `PicbaronCom.java` | hoster | picbaron.com |  | see MAP.md `unit-87-recheck-batch-13` |
-| `PornhitsCom.java` | hoster | pornhits.com |  | see MAP.md `unit-87-recheck-batch-13` |
-| `ProtectMylinksCom.java` | decrypter | protect-mylinks.com |  | see MAP.md `unit-87-recheck-batch-13` |
-| `PublicfeetCom.java` | decrypter | publicfeet.com |  | see MAP.md `unit-87-recheck-batch-13` |
-| `RacatyNet.java` | hoster | racaty.io, racaty.net, racaty.com |  | see MAP.md `unit-87-recheck-batch-13` |
-| `RapidFileShareNet.java` | hoster | rapidfileshare.net |  | see MAP.md `unit-89-recheck-batch-14` |
-| `RarcloudsCom.java` | hoster | rarwp.com, rarclouds.com |  | see MAP.md `unit-89-recheck-batch-14` |
-| `RareFileNet.java` | hoster | rarefile.net |  | see MAP.md `unit-89-recheck-batch-14` |
-| `SafestreamCc.java` | hoster | safestream.cc |  | see MAP.md `unit-89-recheck-batch-14` |
-| `SamaupCo.java` | hoster | sama-share.com, samaup.co, samaup.com (+1) |  | see MAP.md `unit-89-recheck-batch-14` |
-| `SeedgrabberCom.java` | hoster | seedgrabber.com |  | see MAP.md `unit-89-recheck-batch-14` |
-| `SegavidCom.java` | hoster | segavid.com |  | see MAP.md `unit-89-recheck-batch-14` |
-| `SendFileSu.java` | hoster | sendfile.su |  | see MAP.md `unit-89-recheck-batch-14` |
-| `SharewithClick.java` | hoster | sharewith.click |  | see MAP.md `unit-89-recheck-batch-14` |
-| `SkyveIo.java` | hoster | skyve.io |  | see MAP.md `unit-92-recheck-batch-15` |
-| `SolarMovieCr.java` | decrypter | solarmovie.cx, solarmovie.cr, solarmovie.one |  | see MAP.md `unit-92-recheck-batch-15` |
-| `StoragelyCom.java` | hoster | storagely.com |  | see MAP.md `unit-92-recheck-batch-15` |
-| `Streama2zCom.java` | hoster | streama2z.com, streama2z.xyz, streama2z.pro |  | see MAP.md `unit-92-recheck-batch-15` |
-| `StreamboltTv.java` | hoster | streambolt.tv |  | see MAP.md `unit-92-recheck-batch-15` |
-| `StreamCryptNet.java` | decrypter | streamcrypt.net |  | see MAP.md `unit-92-recheck-batch-15` |
-| `StreamdavCom.java` | hoster | streamdav.com |  | see MAP.md `unit-92-recheck-batch-15` |
-| `StreamhubTo.java` | hoster | streamhub.to, streamhub.gg |  | see MAP.md `unit-92-recheck-batch-15` |
-| `StreamsbNet.java` | hoster | streamsb.com, sblanh.com, streamsb.net (+21) |  | see MAP.md `unit-92-recheck-batch-15` |
-| `StreamvidNet.java` | hoster | streamvid.net |  | see MAP.md `unit-92-recheck-batch-15` |
-| `Sxrcm.java` | decrypter | sexuria.com |  | see MAP.md `unit-94-recheck-batch-16` |
-| `TenFilesCom.java` | hoster | tenfiles.com |  | see MAP.md `unit-94-recheck-batch-16` |
-| `TheTube.java` | hoster | the.tube, they.tube |  | see MAP.md `unit-94-recheck-batch-16` |
-| `TrLink.java` | decrypter | ay.link |  | see MAP.md `unit-94-recheck-batch-16` |
-| `TwoRe.java` | decrypter | two.re |  | see MAP.md `unit-94-recheck-batch-16` |
-| `UnknownPornScript2.java` | hoster | acuptube.com |  | see MAP.md `unit-94-recheck-batch-16` |
-| `UnknownPornScript2.java` | hoster | domsubtube.com |  | see MAP.md `unit-94-recheck-batch-16` |
-| `UnknownPornScript2.java` | hoster | freedptube.com |  | see MAP.md `unit-94-recheck-batch-16` |
-| `UnknownPornScript2.java` | hoster | gropingtube.com |  | see MAP.md `unit-95-recheck-batch-17` |
-| `UnknownPornScript2.java` | hoster | habibiporn.com |  | see MAP.md `unit-95-recheck-batch-17` |
-| `Up4loadCom.java` | hoster | up4load.to, up4load.com |  | see MAP.md `unit-95-recheck-batch-17` |
-| `UpcloudsTo.java` | hoster | upclouds.to |  | see MAP.md `unit-95-recheck-batch-17` |
-| `UploadbankCom.java` | hoster | uploadbank.com |  | see MAP.md `unit-95-recheck-batch-17` |
-| `UploadDo.java` | hoster | upload.do |  | see MAP.md `unit-95-recheck-batch-17` |
-| `UploadeverCom.java` | hoster | uploadever.in, uploadever.com |  | see MAP.md `unit-95-recheck-batch-17` |
-| `UploadfoxNet.java` | hoster | uploadfox.net |  | see MAP.md `unit-95-recheck-batch-17` |
-| `UploadhubTo.java` | hoster | uploadhub.to |  | see MAP.md `unit-95-recheck-batch-17` |
-| `UploadscloudCom.java` | hoster | uploadscloud.com |  | see MAP.md `unit-95-recheck-batch-17` |
-| `UppItCom.java` | hoster | uppit.com, uppcdn.com |  | see MAP.md `unit-97-recheck-batch-18` |
-| `UppomLive.java` | hoster | upbaam.com, upbam.org, uppom.live (+1) |  | see MAP.md `unit-97-recheck-batch-18` |
-| `UpvidBiz.java` | hoster | opvid.org, opvid.online, opvid.co (+4) |  | see MAP.md `unit-97-recheck-batch-18` |
-| `VDiskCn.java` | decrypter | vdisk.cn |  | see MAP.md `unit-97-recheck-batch-18` |
-| `VeeosyncCom.java` | hoster | veeosync.com |  | see MAP.md `unit-97-recheck-batch-18` |
-| `VeryfilesCom.java` | hoster | veryfiles.com |  | see MAP.md `unit-97-recheck-batch-18` |
-| `VidbmCom.java` | hoster | vedbam.xyz, vidbam.org, vidbm.com (+3) |  | see MAP.md `unit-97-recheck-batch-18` |
-| `VidhideCom.java` | hoster | vidhide.com, vidhidepro.com, vidhidehub.com (+26) |  | see MAP.md `unit-97-recheck-batch-18` |
-| `VidproNet.java` | hoster | vidpro.net |  | see MAP.md `unit-97-recheck-batch-18` |
-| `VipfileCc.java` | hoster | vipfile.cc |  | see MAP.md `unit-97-recheck-batch-18` |
-| `VizeyCo.java` | hoster | vizey.co |  | see MAP.md `unit-99-recheck-batch-19` |
-| `WnacgOrg.java` | decrypter | wnacg.org |  | see MAP.md `unit-99-recheck-batch-19` |
-| `WorldClipsRu.java` | hoster | worldclips.ru |  | see MAP.md `unit-99-recheck-batch-19` |
-| `WplikCom.java` | hoster | wplik.com |  | see MAP.md `unit-99-recheck-batch-19` |
-| `WuShareCom.java` | hoster | wushare.com |  | see MAP.md `unit-99-recheck-batch-19` |
-| `WyslijNet.java` | hoster | wyslij.net |  | see MAP.md `unit-99-recheck-batch-19` |
-| `XingyaodiskCom.java` | hoster | xingyaodisk.com, xingyaopan.com |  | see MAP.md `unit-99-recheck-batch-19` |
-| `XporniumNet.java` | hoster | xpornium.net |  | see MAP.md `unit-99-recheck-batch-19` |
-| `XxxsexzooCom.java` | hoster | xxxsexzoo.com |  | see MAP.md `unit-99-recheck-batch-19` |
-| `XyouCom.java` | hoster | xyou.com |  | see MAP.md `unit-99-recheck-batch-19` |
-| `YoudboxCom.java` | hoster | youdbox.site, youdboox.com, youdbox.net (+1) |  | see MAP.md `unit-100-recheck-batch-20` |
-| `ZovoInk.java` | decrypter | go.zovo.ink, zovo2.top |  | see MAP.md `unit-100-recheck-batch-20` |
-| `PixivNet.java` | hoster | pixiv.net | 1002 | see MAP.md `unit-121-w13-a-00` |
-| `Rule34Xxx.java` | decrypter | rule34.xxx | 1177 | see MAP.md `unit-121-w13-a-00` |
-| `F95zoneTo.java` | hoster | f95zone.to | 2135 | see MAP.md `unit-121-w13-a-00` |
-| `LiveStreamCom.java` | decrypter | livestream.com | 5389 | see MAP.md `unit-121-w13-a-00` |
-| `LiveStreamCom.java` | hoster | livestream.com | 5389 | see MAP.md `unit-121-w13-a-00` |
-| `VidyardCom.java` | hoster | vidyard.com | 7455 | see MAP.md `unit-121-w13-a-00` |
-| `DbreeOrg.java` | hoster | dbree.org, dbree.me |  | see MAP.md `unit-122-w13-b-00` |
-| `HogTv.java` | hoster | hog.tv, hog.mobi | 18786 | see MAP.md `unit-123-w13-a-01` |
-| `PicdropCom.java` | hoster | picdrop.com | 24333 | see MAP.md `unit-123-w13-a-01` |
-| `GrooveSharingCom.java` | hoster | groovesharing.com, groovestreams.com, 01files.me |  | see MAP.md `unit-124-w13-b-01` |
-| `HerouploadCom.java` | hoster | heroupload.com, heroupload.us |  | see MAP.md `unit-124-w13-b-01` |
-| `HexloadCom.java` | hoster | hexload.com, hexupload.net, hexupload.com |  | see MAP.md `unit-124-w13-b-01` |
-| `HighpornNet.java` | decrypter | tanix.net |  | see MAP.md `unit-124-w13-b-01` |
-| `ImgcubbyCom.java` | hoster | imgcubby.com |  | see MAP.md `unit-125-w13-b-02` |
-| `JiouploadXyz.java` | hoster | jioupload.com, jioupload.xyz, zoroly.lol (+2) |  | see MAP.md `unit-125-w13-b-02` |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | fapbox.com |  | see MAP.md `unit-125-w13-b-02` |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | nakedtube.com |  | see MAP.md `unit-125-w13-b-02` |
-| `FreetpOrg.java` | hoster | freetp.org | 76175 | see MAP.md `unit-126-w13-a-02` |
-| `BestcamTv.java` | hoster | bestcam.tv | 121560 | see MAP.md `unit-126-w13-a-02` |
-| `MylinkLi.java` | decrypter | mylink.vc, mylink.li, mylink.how (+2) |  | see MAP.md `unit-127-w13-b-03` |
-| `NippyShareCom.java` | hoster | nippyfile.com |  | see MAP.md `unit-127-w13-b-03` |
-| `PietsmietDe.java` | decrypter | pietsmiet.de |  | see MAP.md `unit-128-w13-b-04` |
-| `ReadAllComics.java` | decrypter | readallcomics.com |  | see MAP.md `unit-128-w13-b-04` |
-| `Sextube6Com.java` | hoster | sextube-6.com |  | see MAP.md `unit-128-w13-b-04` |
-| `StreamcashTo.java` | hoster | streamcash.to | 143436 | see MAP.md `unit-129-w13-a-03` |
-| `PsaWf.java` | decrypter | psa.wf | 173861 | see MAP.md `unit-129-w13-a-03` |
-| `SexyAndFunnyCom.java` | hoster | sexyandfunny.com | 233636 | see MAP.md `unit-129-w13-a-03` |
-| `IvPasteCom.java` | decrypter | ivpaste.com | 294401 | see MAP.md `unit-129-w13-a-03` |
-| `UnknownPornScript2.java` | hoster | chickswithdicks.video |  | see MAP.md `unit-130-w13-b-05` |
-| `UnknownPornScript2.java` | hoster | tubechica.com |  | see MAP.md `unit-130-w13-b-05` |
-| `CnetCom.java` | hoster | cnet.com | 770 | see MAP.md `unit-131-w13-c-00` |
-| `OrfAt.java` | decrypter | orf.at | 3375 | see MAP.md `unit-131-w13-c-00` |
-| `FivehundretPxCom.java` | hoster | 500px.com | 4178 | see MAP.md `unit-131-w13-c-00` |
-| `FivehundretPxComCrawler.java` | decrypter | 500px.com | 4178 | see MAP.md `unit-131-w13-c-00` |
-| `LiteroticaCom.java` | hoster | literotica.com | 5929 | see MAP.md `unit-131-w13-c-00` |
-| `GirlswithmuscleCom.java` | decrypter | girlswithmuscle.com | 21169 | see MAP.md `unit-131-w13-c-00` |
-| `JoyReactor.java` | decrypter | reactor.cc, joyreactor.cc, joyreactor.com | 26386 | see MAP.md `unit-131-w13-c-00` |
-| `VidaraTo.java` | hoster | vidara.to, vidara.so, vidaraa.cc (+2) | 36278 | see MAP.md `unit-131-w13-c-00` |
-| `MetArtCom.java` | hoster | metartnetwork.com | 94812 | see MAP.md `unit-131-w13-c-00` |
-| `MetArtCom.java` | hoster | metart.com | 110676 | see MAP.md `unit-131-w13-c-00` |
-| `ReactorCC.java` | decrypter | reactor.cc, joyreactor.cc |  | see MAP.md `unit-131-w13-c-00` |
-| `WickedsickTv.java` | hoster | wickedsick.tv |  | see MAP.md `unit-132-w13-b-06` |
-| `PutIO.java` | hoster | put.io | 121537 | see MAP.md `unit-133-w13-c-01` |
-| `WunschgutscheinCouponCrawler.java` | decrypter | wunschgutschein.de | 142126 | see MAP.md `unit-133-w13-c-01` |
-| `OnlineTvRecorderCom.java` | hoster | onlinetvrecorder.com | 150144 | see MAP.md `unit-133-w13-c-01` |
-| `FreeDiscPl.java` | hoster | freedisc.pl | 173486 | see MAP.md `unit-133-w13-c-01` |
-| `FreeDiscPlFolder.java` | decrypter | freedisc.pl | 173486 | see MAP.md `unit-133-w13-c-01` |
-| `MetArtCom.java` | hoster | sexart.com | 205904 | see MAP.md `unit-133-w13-c-01` |
-| `MetArtCom.java` | hoster | alsscan.com | 268223 | see MAP.md `unit-133-w13-c-01` |
-| `Puls4Com.java` | hoster | puls4.com | 289425 | see MAP.md `unit-133-w13-c-01` |
-| `MetArtCom.java` | hoster | metartx.com | 329713 | see MAP.md `unit-133-w13-c-01` |
-| `BoysfoodCom.java` | hoster | boysfood.com | 381007 | see MAP.md `unit-134-w13-a-04` |
-| `CnnT.java` | decrypter | canna-power.to, canna.to | 424508 | see MAP.md `unit-134-w13-a-04` |
-| `BcVc.java` | decrypter | bc.vc, bcvc.live, bcvc.ink (+4) | 589018 | see MAP.md `unit-134-w13-a-04` |
-| `BesargajiCom.java` | decrypter | ponselharian.com, besargaji.com, bahasteknologi.com | 698976 | see MAP.md `unit-134-w13-a-04` |
-| `FcLc.java` | decrypter | fc.lc, fcc.lc, short.fc-lc.com (+3) | 720310 | see MAP.md `unit-134-w13-a-04` |
-| `MetArtCom.java` | hoster | vivthomas.com | 359051 | see MAP.md `unit-135-w13-c-02` |
-| `ZbigzCom.java` | hoster | zbigz.com | 386155 | see MAP.md `unit-135-w13-c-02` |
-| `HqMatureTubeCom.java` | decrypter | hqmaturetube.com | 400579 | see MAP.md `unit-135-w13-c-02` |
-| `MetArtCom.java` | hoster | thelifeerotic.com | 462664 | see MAP.md `unit-135-w13-c-02` |
-| `MetArtCom.java` | hoster | errotica-archives.com | 519554 | see MAP.md `unit-135-w13-c-02` |
-| `MetArtCom.java` | hoster | eroticbeauty.com | 529958 | see MAP.md `unit-135-w13-c-02` |
-| `MetArtCom.java` | hoster | stunning18.com | 546821 | see MAP.md `unit-135-w13-c-02` |
-| `MetArtCom.java` | hoster | eternaldesire.com | 582910 | see MAP.md `unit-135-w13-c-02` |
-| `MetArtCom.java` | hoster | straplez.com | 586541 | see MAP.md `unit-135-w13-c-02` |
-| `MetArtCom.java` | hoster | rylskyart.com | 671977 | see MAP.md `unit-135-w13-c-02` |
-| `MetArtCom.java` | hoster | domai.com | 728171 | see MAP.md `unit-135-w13-c-02` |
-| `AppFrameIo.java` | decrypter | app.frame.io |  | see MAP.md `unit-136-w13-c-03` |
-| `AudioMackComHoster.java` | hoster | audiomack.com |  | see MAP.md `unit-136-w13-c-03` |
-| `BaixarPremiumNet.java` | hoster | baixarpremium.net |  | see MAP.md `unit-136-w13-c-03` |
-| `BigfileCc.java` | decrypter | bigfile.cc |  | see MAP.md `unit-136-w13-c-03` |
-| `CboxeraCom.java` | hoster | cboxera.com |  | see MAP.md `unit-136-w13-c-03` |
-| `ChThnhInfo.java` | hoster | chauthanh.info |  | see MAP.md `unit-136-w13-c-03` |
-| `ChThnhInfoCrawler.java` | decrypter | chauthanh.info |  | see MAP.md `unit-136-w13-c-03` |
-| `CloudMailRu.java` | hoster | cloud.mail.ru |  | see MAP.md `unit-136-w13-c-03` |
-| `DailyleechCom.java` | hoster | dailyleech.com |  | see MAP.md `unit-136-w13-c-03` |
-| `DoubleJNetAu.java` | hoster | doublej.net.au |  | see MAP.md `unit-136-w13-c-03` |
-| `FbjavNet.java` | decrypter | fbjav.net |  | see MAP.md `unit-136-w13-c-03` |
-| `FileBitPl.java` | hoster | filebit.pl |  | see MAP.md `unit-136-w13-c-03` |
-| `Up4streamCom.java` | hoster | up4stream.com, ups2up.fun |  | see MAP.md `unit-137-w13-c-06` |
-| `UploaderJp.java` | hoster | uploader.jp |  | see MAP.md `unit-137-w13-c-06` |
-| `UploaderJpFolder.java` | decrypter | uploader.jp |  | see MAP.md `unit-137-w13-c-06` |
-| `VineCo.java` | hoster | vine.co |  | see MAP.md `unit-137-w13-c-06` |
-| `WunschgutscheinCouponCrawler.java` | decrypter | wunschgutschein.at |  | see MAP.md `unit-137-w13-c-06` |
-| `MetArtCom.java` | hoster | lovehairy.com |  | see MAP.md `unit-138-w13-c-05` |
-| `OboomIo.java` | hoster | oboom.io |  | see MAP.md `unit-138-w13-c-05` |
-| `OffCloudCom.java` | hoster | offcloud.com |  | see MAP.md `unit-138-w13-c-05` |
-| `PanBaiduCom.java` | hoster | pan.baidu.com |  | see MAP.md `unit-138-w13-c-05` |
-| `PluginForCaptchaSolverAntiCaptchaCom.java` | hoster | anti-captcha.com |  | see MAP.md `unit-138-w13-c-05` |
-| `PluginForCaptchaSolverCaptchasIo.java` | hoster | captchas.io |  | see MAP.md `unit-138-w13-c-05` |
-| `PluginForCaptchaSolverTwoCaptcha.java` | hoster | 2captcha.com |  | see MAP.md `unit-138-w13-c-05` |
-| `PreFilesCom.java` | hoster | prefiles.com |  | see MAP.md `unit-138-w13-c-05` |
-| `SexCom.java` | decrypter | sex.com |  | see MAP.md `unit-138-w13-c-05` |
-| `SimplyDebridCom.java` | hoster | simply-debrid.com |  | see MAP.md `unit-138-w13-c-05` |
-| `SimplyPremiumCom2.java` | hoster | simply-premium.com |  | see MAP.md `unit-138-w13-c-05` |
-| `SwiftloadIo.java` | hoster | swiftload.io |  | see MAP.md `unit-138-w13-c-05` |
-| `PlayhydraxCom.java` | hoster | playhydrax.com, abyss.to, abysscdn.com | 736284 | see MAP.md `unit-139-w13-a-05-c04` |
-| `FourShareVn.java` | hoster | 4share.vn |  | see MAP.md `unit-139-w13-a-05-c04` |
-| `FreediscussionsCom.java` | hoster | freediscussions.com |  | see MAP.md `unit-139-w13-a-05-c04` |
-| `ImcontentMe.java` | decrypter | player.imcontent.me |  | see MAP.md `unit-139-w13-a-05-c04` |
-| `ImdbComCrawler.java` | decrypter | imdb.com |  | see MAP.md `unit-139-w13-a-05-c04` |
-| `JoinPeerTubeOrg.java` | hoster | joinpeertube.org |  | see MAP.md `unit-139-w13-a-05-c04` |
-| `LeechallIo.java` | hoster | leechall.io |  | see MAP.md `unit-139-w13-a-05-c04` |
-| `MaisUolComBr.java` | hoster | mais.uol.com.br |  | see MAP.md `unit-139-w13-a-05-c04` |
-| `MetArtCom.java` | hoster | goddessnudes.com |  | see MAP.md `unit-139-w13-a-05-c04` |
+| `AmazonCloud.java` | hoster | amazon.com | 27 | discontinued |
+| `AmazonCloudDecrypter.java` | decrypter | amazon.com | 27 | discontinued |
+| `GoogleDriveDirectoryIndex.java` | hoster | workers.dev, workers.cloudflare.com | 91 | no fixed pattern |
+| `OracleCom.java` | hoster | oracle.com | 221 | account required |
+| `OracleComCrawler.java` | decrypter | oracle.com | 221 | account required |
+| `Etsy.java` | decrypter | etsy.com | 341 | bot wall |
+| `ScribdCom.java` | hoster | scribd.com | 505 | account required |
+| `ScribdComCrawler.java` | decrypter | scribd.com | 505 | account required |
+| `DeviantArtCom.java` | hoster | deviantart.com | 579 | bot wall |
+| `DeviantArtComCrawler.java` | decrypter | deviantart.com | 579 | bot wall |
+| `PbsOrg.java` | hoster | pbs.org | 934 | yt-dlp |
+| `HitomiLa.java` | decrypter | hitomi.la | 1455 | needs JS eval |
+| `ShutterStockCom.java` | hoster | shutterstock.com | 1930 | bot wall |
+| `IgnCom.java` | decrypter | ign.com | 2080 | yt-dlp |
+| `MathworksCom.java` | hoster | mathworks.com | 2975 | bot wall |
+| `ORFMediathek.java` | hoster | orf.at | 3375 | yt-dlp |
+| `SternDe.java` | hoster | stern.de | 3832 | site changed |
+| `ArdmediathekEmbed.java` | decrypter | swrfernsehen.de, swr.de | 4097 | yt-dlp |
+| `FourSharedCom.java` | hoster | 4shared.com | 4192 | account required |
+| `FourSharedComFolder.java` | decrypter | 4shared.com | 4192 | account required |
+| `TeraboxComFolder.java` | decrypter | terabox.com, teraearn.com, 1024tera.com (+8) | 4507 | account required |
+| `PscpTv.java` | hoster | pscp.tv | 6730 | discontinued |
+| `MyPikpakCom.java` | hoster | mypikpak.com, mypikpak.net, pickpackapp.com | 7208 | signed flows |
+| `HanimeTv.java` | hoster | hanime.tv | 7594 | signed flows |
+| `Mangafox.java` | decrypter | fanfox.net | 7855 | needs JS eval |
+| `Mangafox.java` | hoster | fanfox.net, mangahome.com | 7855 | needs JS eval |
+| `SerienStreamTo.java` | decrypter | aniworld.to, aniworld.info | 8422 | CAPTCHA wall |
+| `Offline.java` | hoster | serveporn.com, seansporno.com, einfachporno.com (+19) | 10125 | discontinued |
+| `Offline.java` | hoster | vine.co | 10972 | discontinued |
+| `VineCoDecrypter.java` | decrypter | vine.co | 10972 | discontinued |
+| `ComicWalkerCom.java` | decrypter | comic-walker.com | 11329 | site changed / HLS only |
+| `AlphatvGr.java` | decrypter | alphatv.gr | 11995 | site changed / HLS only |
+| `AlphatvGr.java` | hoster | alphatv.gr | 11995 | site changed / HLS only |
+| `ChoMikujPl.java` | hoster | chomikuj.pl | 13401 | bot wall + account required |
+| `ChoMikujPlFolder.java` | decrypter | chomikuj.pl | 13401 | bot wall + account required |
+| `ArdMediathekRedirector.java` | decrypter | ard.de | 14956 | yt-dlp |
+| `RtlBe.java` | decrypter | rtl.be | 15016 | site changed / HLS only |
+| `StreamrecorderIo.java` | hoster | streamrecorder.io | 19517 | account required |
+| `AkiHCom.java` | hoster | aki-h.com | 21403 | HLS only |
+| `CutyIo.java` | decrypter | cuttty.com, cuty.io, cutty.app (+2) | 22318 | ad wall |
+| `Offline.java` | hoster | rarbg.to, rarbg.com, rarbgproxied.org (+15) | 22335 | discontinued |
+| `Offline.java` | hoster | veoh.com | 22575 | discontinued |
+| `VeohComDecrypter.java` | decrypter | veoh.com | 22575 | discontinued |
+| `VideosectionCom.java` | hoster | videosection.com | 24214 | HLS only |
+| `ProSevenDeDecrypter.java` | decrypter | prosieben.de | 24359 | DRM |
+| `VizCom.java` | hoster | viz.com | 24548 | DRM |
+| `VizComCrawler.java` | decrypter | viz.com | 24548 | DRM |
+| `DegooCom.java` | decrypter | degoo.com | 24606 | bot wall |
+| `DegooCom.java` | hoster | degoo.com | 24606 | bot wall |
+| `SoundClickCom.java` | hoster | soundclick.com | 25939 | bot wall |
+| `VidsrcCrawler.java` | decrypter | vidsrc.sh, vidsrc.net, vidsrcme.ru (+5) | 28244 | aggregator |
+| `UpfilesIo.java` | hoster | upfiles.com, upfiles.app, upfiles.io (+5) | 28872 | POST-only downloads, which the engine cannot do |
+| `FacecastNet.java` | hoster | facecast.net | 29571 | HLS only |
+| `FlshGt.java` | decrypter | flashget.com | 30109 | legacy |
+| `HdsexOrg.java` | hoster | hdsex.org | 30414 | HLS only |
+| `ZMagsCom.java` | hoster | zmags.com | 30520 | POST-only downloads, which the engine cannot do |
+| `HentaiFoundryComGallery.java` | decrypter | hentai-foundry.com | 32686 | bot wall |
+| `SproutVideoCom.java` | hoster | sproutvideo.com | 32781 | yt-dlp |
+| `OneTwoThreePanComFolder.java` | decrypter | 123pan.com | 33759 | signed API |
+| `KatholischDe.java` | decrypter | katholisch.de | 34087 | HLS only |
+| `TvnowDe.java` | decrypter | tvnow.de | 34820 | paid, account or DRM |
+| `TvnowDe.java` | hoster | tvnow.de | 34820 | paid, account or DRM |
+| `PornportalCom.java` | hoster | brazzers.com, brazzer.com | 35420 | paid, account or DRM |
+| `FourPlayersDe.java` | hoster | 4players.de | 35537 | site changed |
+| `FourPlayersDeCrawler.java` | decrypter | 4players.de | 35537 | site changed |
+| `AdultempireComCrawler.java` | decrypter | adultempire.com | 35626 | paid, account or DRM |
+| `KinkCom.java` | hoster | kink.com | 36219 | paid, account or DRM |
+| `FrancetelevisionsCom.java` | hoster | francetelevisions.fr | 37918 | yt-dlp |
+| `BrighteonCom.java` | hoster | brighteon.com | 37977 | HLS only |
+| `PornportalCom.java` | hoster | bangbros.com, bangbrothers.com, bangbrothers.net | 41113 | paid, account or DRM |
+| `ExposureCo.java` | decrypter | exposure.co | 42144 | bot wall |
+| `NaughtyamericaCom.java` | hoster | naughtyamerica.com | 43295 | paid, account or DRM |
+| `NaughtyamericaComCrawler.java` | decrypter | naughtyamerica.com | 43295 | paid, account or DRM |
+| `MobilismOrg.java` | hoster | mobilism.org | 48305 | not a multihost: forum, video hosts, manga site, link mirror |
+| `ProSevenDeDecrypter.java` | decrypter | sat1.de | 48676 | Joyn DRM |
+| `MixdropCo.java` | hoster | mixdrop.ag, mixdrop.co, mixdrop.to (+34) | 50237 | not a multihost: forum, video hosts, manga site, link mirror |
+| `SuicidegirlsCom.java` | hoster | suicidegirls.com | 50768 | paid |
+| `SuicidegirlsComCrawler.java` | decrypter | suicidegirls.com | 50768 | paid |
+| `MydirtyhobbyCom.java` | hoster | mydirtyhobby.com, mydirtyhobby.de | 52050 | paid |
+| `CumcamsCc.java` | hoster | cumcams.cc | 52415 | bot wall |
+| `VoeSxCrawler.java` | decrypter | voe.sx, voe-unblock.com, voe-unblock.net (+138) | 54986 | not a multihost: forum, video hosts, manga site, link mirror |
+| `SerienStreamTo.java` | decrypter | serienstream.to, serienstream.sx, s.to (+6) | 59484 | aggregators |
+| `VivaTvDecrypt.java` | decrypter | spike.com | 60549 | discontinued |
+| `MangahomeComCrawler.java` | decrypter | mangahome.com | 61254 | needs JS eval |
+| `FypttTo.java` | hoster | fyptt.to | 62882 | bot wall |
+| `ArchivebateComCrawler.java` | decrypter | archivebate.com, archivebate.cc | 63156 | HLS only |
+| `SoundSnapCom.java` | hoster | soundsnap.com | 64381 | paid |
+| `SoundSnapComCrawler.java` | decrypter | soundsnap.com | 64381 | paid |
+| `AventertainmentsCom.java` | hoster | aventertainments.com | 65699 | paid |
+| `AventertainmentsComCrawler.java` | decrypter | aventertainments.com | 65699 | paid |
+| `JavynowCom.java` | hoster | javynow.com | 67711 | HLS only |
+| `SxrNt.java` | decrypter | sexuria.net, sexuria.org | 70017 | aggregators |
+| `AvxHmeW.java` | hoster | avxhm.se | 72063 | aggregators/ad wall |
+| `LiveDriveComFolder.java` | decrypter | livedrive.com | 72954 | bot wall |
+| `PoopeegirlsCom.java` | hoster | poopeegirls.com | 73275 | bot wall |
+| `FastShareCz.java` | hoster | fastshare.cloud, fastshare.live, fastshare.cz (+3) | 78857 | image CAPTCHA, which needs binary fetch |
+| `ShortxlinksCom.java` | decrypter | shortxlinks.com, shortxlinks.in | 81534 | aggregators/ad wall |
+| `BsTo.java` | decrypter | burningseries.ac, bs.to, burningseries.co (+10) | 87418 | aggregators/ad wall |
+| `SnipboardIo.java` | hoster | snipboard.io | 91372 | bot wall |
+| `VivaTvDecrypt.java` | decrypter | mtv.co.uk | 97215 | yt-dlp |
+| `BatoTo.java` | hoster | bato.to, battwo.com, batotoo.com (+54) | 97628 | not a multihost: forum, video hosts, manga site, link mirror |
+| `DatPiffCom.java` | hoster | datpiff.com | 98207 | time out |
+| `DatpiffComCrawler.java` | decrypter | datpiff.com | 98207 | time out |
+| `FotografDe.java` | decrypter | fotograf.de | 100362 | password galleries |
+| `YoutvDe.java` | hoster | youtv.de | 100501 | account, premium or multihost |
+| `CadoozVoucherCrawler.java` | decrypter | cadooz.com | 106046 | time out |
+| `MirroredTo.java` | decrypter | mirrored.to, mirrorcreator.com, mir.cr | 106941 | time out |
+| `UploadsRu.java` | hoster | uploads.ru | 110346 | bot wall |
+| `DownmagazNet.java` | decrypter | downmagaz.net | 120172 | parked, same parklogic lander |
+| `PropStoreAuction.java` | decrypter | propstoreauction.com | 121299 | time out |
+| `PicstateCom.java` | hoster | picstate.com | 124084 | shape unverifiable |
+| `SeedrCc.java` | hoster | seedr.cc | 124184 | account, premium or multihost |
+| `SeedrCcCrawler.java` | decrypter | seedr.cc | 124184 | account, premium or multihost |
+| `AdfocUs.java` | decrypter | adfoc.us | 124384 | aggregator/ad wall |
+| `UlozTo.java` | hoster | uloz.to, ulozto.sk, ulozto.cz (+2) | 125782 | image CAPTCHA |
+| `UlozToFolder.java` | decrypter | uloz.to, ulozto.sk, ulozto.cz (+2) | 125782 | image CAPTCHA |
+| `AdriveCom.java` | hoster | adrive.com | 128286 | discontinued or feature gone |
+| `AdriveComDecrypter.java` | decrypter | adrive.com | 128286 | discontinued or feature gone |
+| `Filmpalast.java` | decrypter | filmpalast.to | 129991 | aggregator/ad wall |
+| `WunschgutscheinCouponDownload.java` | hoster | wunschgutschein.de | 142126 | mutating voucher/SPA |
+| `ProSevenDeDecrypter.java` | decrypter | kabeleins.de | 147894 | DRM |
+| `FondsfinanzDe.java` | hoster | fondsfinanz.de | 149586 | discontinued or feature gone |
+| `ProtectedTo.java` | decrypter | protected.to | 167975 | dead |
+| `RomHustlerCrawler.java` | decrypter | romhustler.org, romhustler.net | 168410 | account |
+| `RomulationOrg.java` | hoster | romulation.org | 175132 | guest limit, paid for large files |
+| `PandoraTV.java` | hoster | pandora.tv | 176854 | JS-signed |
+| `MultCloudCom.java` | hoster | multcloud.com | 178174 | account |
+| `SledujtetoCz.java` | hoster | sledujteto.cz | 178590 | POST-only link |
+| `SdilejCz.java` | hoster | sdilej.cz | 192017 | account |
+| `OdriveCom.java` | hoster | odrive.com | 204529 | account |
+| `OdriveComCrawler.java` | decrypter | odrive.com | 204529 | account |
+| `SnotrCom.java` | hoster | snotr.com | 206722 | HLS only |
+| `VivaTvDecrypt.java` | decrypter | tvland.com | 228520 | HLS only |
+| `StaSh.java` | hoster | sta.sh | 242918 | moved to DeviantArt |
+| `StaShDecrypter.java` | decrypter | sta.sh | 242918 | moved to DeviantArt |
+| `LoadvidCom.java` | hoster | loadvid.com | 244994 | HLS/DRM |
+| `FilesMonsterCom.java` | hoster | filesmonster.com | 248963 | premium only |
+| `FilesMonsterComFolder.java` | decrypter | filesmonster.com | 248963 | premium only |
+| `EasyuploadIo.java` | hoster | easyupload.io | 256345 | JS-eval |
+| `GigaPetaCom.java` | hoster | gigapeta.com | 274756 | no file-page reference |
+| `GigapetaComFolder.java` | decrypter | gigapeta.com | 274756 | no file-page reference |
+| `TitulkyCom.java` | hoster | titulky.com | 279628 | image CAPTCHA |
+| `MtlAreRg.java` | decrypter | metalarea.org | 304072 | account |
+| `UploadgigCom.java` | hoster | uploadgig.com | 328692 | JS-eval |
+| `Wrdprss.java` | decrypter | cgpersia.com | 359342 | aggregator |
+| `LinkSnappyCom.java` | hoster | linksnappy.com | 369629 | multihoster; discontinued: domain resolves to 0.0.0.0, no NS |
+| `EdiskCz.java` | hoster | edisk.cz, edisk.sk, edisk.eu | 372334 | image CAPTCHA |
+| `AxfcNet.java` | hoster | axfc.net | 386586 | image CAPTCHA |
+| `AnimeggOrg.java` | hoster | animegg.org | 390663 | YouTube embeds only |
+| `VixeoIo.java` | hoster | vixeo.io | 401246 | HLS only |
+| `VidsonicNet.java` | hoster | vidsonic.net | 410238 | HLS only |
+| `Offline.java` | hoster | vidguard.to, vid-guard.com, vgfplay.com (+6) | 412081 | reference plugin already marked offline |
+| `VivaTvDecrypt.java` | decrypter | mtv.com.au | 469942 | yt-dlp |
+| `AnimeUltimeNet.java` | hoster | anime-ultime.net | 474974 | 403 / Cloudflare block |
+| `Offline.java` | hoster | burningcamel.com, camelstyle.net | 485601 | reference plugin already marked offline |
+| `NzbKingCom.java` | decrypter | nzbking.com | 491971 | Usenet |
+| `EpubbooksCom.java` | hoster | epubbooks.com | 503582 | download API dead |
+| `EpubbooksComCrawler.java` | decrypter | epubbooks.com | 503582 | download API dead |
+| `WindfilesCom.java` | hoster | windfiles.com | 505074 | POST-only jump form |
+| `ThinfiCom.java` | decrypter | thinfi.com | 508038 | link protector/aggregator |
+| `BiqleRuCrawler.java` | decrypter | novids.com | 530893 | HLS only |
+| `Nima4k.java` | decrypter | nima4k.org | 530985 | link protector/aggregator |
+| `HostUjeNet.java` | hoster | hostuje.net | 539203 | packed JS + image CAPTCHA |
+| `AtvAt.java` | decrypter | atv.at | 543513 | HLS only |
+| `NzbindexCom.java` | decrypter | nzbindex.com | 548531 | Usenet |
+| `GxplayerXyz.java` | hoster | gxplayer.xyz | 558113 | HLS only |
+| `VivaTvDecrypt.java` | decrypter | mtvu.com | 558580 | HLS only |
+| `Offline.java` | hoster | avgle.com, avgle.io | 602804 | reference plugin already marked offline |
+| `CopyCaseCom.java` | hoster | copycase.com | 615146 | 403 / Cloudflare block |
+| `Offline.java` | hoster | myvi.ru | 641174 | reference plugin already marked offline |
+| `VideaCesky.java` | decrypter | videacesky.cz | 652243 | YouTube embeds only |
+| `EmulatorgamesNet.java` | decrypter | emulatorgames.net | 705494 | bot wall |
+| `Offline.java` | hoster | emulatorgames.net | 705494 | bot wall |
+| `FeemooCom.java` | hoster | feemoo.com, feimaoyun.com | 711898 | paid only |
+| `Ez4shortCom.java` | decrypter | ez4short.com | 736543 | ad wall |
+| `MegawrzutaPl.java` | hoster | megawrzuta.pl | 743705 | POST file body |
+| `SatdlCom.java` | decrypter | satdl.com | 826081 | session-dependent or HLS video |
+| `ZincdriveCom.java` | hoster | zincdrive.com, zdrive.to | 848650 | CSRF + session gate |
+| `ProSevenDeDecrypter.java` | decrypter | sixx.de | 878388 | DRM |
+| `OrangedoxCom.java` | decrypter | orangedox.com | 883707 | session-dependent or HLS video |
+| `GigabazaRu.java` | hoster | gigabaza.ru | 884516 | POST file body |
+| `MegaDebridEu.java` | hoster | mega-debrid.eu | 926327 | multihoster; discontinued: NXDOMAIN |
+| `ProSevenDeDecrypter.java` | decrypter | prosiebenmaxx.de | 949929 | DRM |
+| `Hamburg1De.java` | decrypter | hamburg1.de | 974932 | session-dependent or HLS video |
+| `AccioDebridCom.java` | hoster | accio-debrid.com |  | multihoster; discontinued: NXDOMAIN |
+| `AnimeFrenzy.java` | decrypter | animefrenzy.cc, animefrenzy.vip, animefrenzy.net (+1) |  | aggregator |
+| `AppFrameIo.java` | hoster | app.frame.io |  | v2 retired |
+| `BaseShareCom.java` | hoster | baseshare.com |  | discontinued |
+| `BiqleRu.java` | hoster | biqle.ru |  | discontinued |
+| `BoxCaCom.java` | hoster | boxca.com |  | 403 / Cloudflare |
+| `ClictuneCom.java` | decrypter | clictune.com, mylinks.xyz, dlink4.com (+1) |  | ad-wall/paid shortener |
+| `Cloud1und1De.java` | decrypter | cloud.1und1.de |  | challenge gate |
+| `CloudgenicNet.java` | hoster | cloudgenic.net |  | account/login |
+| `CloudMailRuDecrypter.java` | decrypter | cloud.mail.ru |  | challenge gate |
+| `ConexaomegaCom.java` | hoster | conexaomega.com |  | account/login |
+| `ConexaomegaComBr.java` | hoster | conexaomega.com.br |  | account/login |
+| `ContainerCool.java` | decrypter | container.cool |  | changed beyond reference / redirects away |
+| `CopyCaseCom.java` | hoster | uxlo.com |  | Cloudflare 403 |
+| `DaddyScriptsDaddysLinkProtector.java` | decrypter | lnk.snahp.eu |  | image/click CAPTCHA |
+| `DdebridCom.java` | hoster | ddebrid.com |  | multihoster; discontinued: TCP timeout |
+| `DebridFileCom.java` | hoster | debrid-file.com |  | multihoster; discontinued: parked domains |
+| `DebridplanetCom.java` | hoster | debridplanet.com |  | multihoster; discontinued: parked domains |
+| `DeluxemusicTvPlaylist.java` | decrypter | deluxemusic.de, deluxemusic.tv |  | JS-only config, HLS or multi-step JS flow |
+| `DoodriveCom.java` | hoster | doodrive.com |  | JS-only config, HLS or multi-step JS flow |
+| `DownloadGg.java` | hoster | download.gg |  | parked, parklogic lander |
+| `DropdenCom.java` | decrypter | dropden.com |  | merged into dropmb |
+| `DuFileCom.java` | hoster | dufile.com |  | discontinued |
+| `FEmbedDecrypter.java` | decrypter | fembed.com, fembed.net, there.to (+32) |  | not a multihost: video embed host |
+| `FileImCom.java` | hoster | fileim.com |  | changed beyond reference / HLS radio |
+| `FilesonicMe.java` | hoster | filesonic.me |  | discontinued |
+| `FiveSingCom.java` | hoster | 5sing.kugou.com |  | signed API |
+| `ForumXDADevelopersCom.java` | hoster | forum.xda-developers.com |  | PoW bot wall |
+| `FourShareVnFolder.java` | decrypter | 4share.vn |  | broken API/reCAPTCHA |
+| `FstoreBiz.java` | hoster | fstore.biz, uploadfree.info, 2speed.net |  | discontinued |
+| `GamesReveurDe.java` | hoster | games.reveur.de |  | discontinued |
+| `GeneralMultiuploadDecrypter.java` | decrypter | uploadonall.com |  | aggregator |
+| `GirlShareRo.java` | hoster | girlshare.ro |  | coordinate-click ad form |
+| `GlobalFilesNet.java` | hoster | global-files.net |  | changed beyond reference / HLS radio |
+| `GoogleDriveDirectoryIndex.java` | hoster | cdn.web-dl.eu.org |  | image CAPTCHA on every page |
+| `Grab8Com.java` | hoster | grab8.com |  | multihoster; discontinued: TCP timeout; prem.link in mh-05 is the same dead backend |
+| `Grab8Com.java` | hoster | prem.link |  | multihoster; discontinued: same dead backend as grab8.com |
+| `GrabItShareCom.java` | hoster | grabitshare.com |  | image CAPTCHA |
+| `HatfileCom.java` | hoster | hatfile.com |  | premium only |
+| `IcerboxBiz.java` | hoster | icerbox.biz |  | .biz/.com |
+| `ImageHosterDecrypter.java` | decrypter | imagecurl.com |  | discontinued |
+| `In91vipWin.java` | decrypter | in91vip.win |  | shortener + CAPTCHA/ad wall |
+| `In91vipWin.java` | decrypter | lnk2.cc |  | shortener + CAPTCHA/ad wall |
+| `JubaGetCom.java` | hoster | jubaget.com, juba-get.com |  | multihoster; login flow not supported: reCAPTCHA / hCaptcha / Turnstile on login |
+| `LinkboxToCrawlerShorturls.java` | decrypter | lbx.to, lbx.so |  | shortener + CAPTCHA/ad wall |
+| `LinkgenVip.java` | hoster | linkgen.vip |  | multihoster; login flow not supported: reCAPTCHA / hCaptcha / Turnstile on login |
+| `LinkifierCom.java` | hoster | linkifier.com |  | multihoster; discontinued: resolves to 0.0.0.0 |
+| `LinkTl.java` | decrypter | link.tl, lnkload.com, lnk.parts (+2) |  | time out |
+| `LiveMixtapesComDecrypter.java` | decrypter | livemixtap.es |  | anti-DDoS + account |
+| `LixstreamCom.java` | hoster | lixstream.com, boxlinkqrr.com, boxlinksgc.com (+63) |  | not a multihost: video host |
+| `LocknexCom.java` | decrypter | locknex.com |  | image/click CAPTCHA |
+| `Me2lineCom.java` | decrypter | me2line.com |  | discontinued |
+| `MegaCrypter.java` | hoster | megacrypter.noestasinvitado.com |  | discontinued |
+| `MegaloadOrg.java` | hoster | megaload.org |  | premium/account |
+| `MFS_ShortUrlScript.java` | decrypter | gourl.us |  | ad wall |
+| `MooncloudSite.java` | hoster | mooncloud.site |  | premium/account |
+| `MooncloudSiteCrawler.java` | decrypter | mooncloud.site |  | premium/account |
+| `MultiShareCz.java` | hoster | multishare.cz |  | multihoster; discontinued: NXDOMAIN |
+| `MultiVipNet.java` | hoster | multivip.net |  | multihoster; discontinued: TCP timeout |
+| `MvpdjCom.java` | hoster | dj1234.com, mvpdj.com, mvpdj.cn |  | discontinued |
+| `MyrientEristaMeFolder.java` | decrypter | myrient.erista.me |  | shut down 2026-03-31 |
+| `NnmT.java` | decrypter | relinker.org |  | parked |
+| `Offline.java` | hoster | dansmovies.com |  | time out |
+| `Offline.java` | hoster | filerio.in, filerio.com, filekeen.com |  | marked offline in reference, nothing to port |
+| `Offline.java` | hoster | fileupup.com |  | marked offline in reference, nothing to port |
+| `Offline.java` | hoster | hotfile.io |  | marked offline in reference, nothing to port |
+| `Offline.java` | hoster | imgmaze.com, imgmaze.pw, imgmaze.co (+1) |  | time out |
+| `Offline.java` | hoster | imgview.net, imgview.pw, imgview.co |  | parked, same parklogic lander |
+| `Offline.java` | hoster | isra.click |  | marked offline in reference, nothing to port |
+| `Offline.java` | hoster | letsupload.cc |  | for sale / unrelated blog / JS bot gate |
+| `Offline.java` | hoster | longfiles.com |  | time out |
+| `Offline.java` | hoster | megaupload.nz |  | marked offline in reference, nothing to port |
+| `Offline.java` | hoster | myrient.erista.me |  | shut down 2026-03-31 |
+| `Offline.java` | hoster | openload.cc |  | marked offline in reference, nothing to port |
+| `Offline.java` | hoster | otrkeyfinder.com |  | time out |
+| `Offline.java` | hoster | outletpic.com, imgoutlet.com, imgoutlet.pw (+1) |  | time out |
+| `Offline.java` | hoster | pornfile.ulozto.net, pinkfile.cz, pornfile.cz |  | parked, same parklogic lander |
+| `Offline.java` | hoster | saikoanimes.net |  | parked, same parklogic lander |
+| `Offline.java` | hoster | streamup.ws, streamup.cc, strmup.to |  | signed JS redirect |
+| `Offline.java` | hoster | upload.st |  | JS challenge → Forbidden |
+| `Offline.java` | hoster | xfpan.cc, upfilex.com |  | time out |
+| `Offline.java` | hoster | yourvoyeurvideos.com, homemade-voyeur.com |  | time out |
+| `OiiIo.java` | decrypter | oii.io |  | ad wall + CAPTCHA |
+| `OneTwoThreeEnjoy.java` | decrypter | upmovies.to, 123enjoy.net |  | aggregator |
+| `ORFMediathekDecrypter.java` | decrypter | tvthek.orf.at |  | yt-dlp |
+| `OtrDatenkellerNet.java` | hoster | otr.datenkeller.net, otr.datenkeller.at |  | ticket queue of up to 600 min |
+| `OtrkeyfinderCom.java` | decrypter | otrkeyfinder.com |  | time out |
+| `OuoIo.java` | decrypter | uskip.me |  | ad wall |
+| `PanBaiduCom.java` | decrypter | pan.baidu.com |  | broken login |
+| `ParteeeyDe.java` | hoster | parteeey.de |  | account/multihoster |
+| `ParteeeyDeGallery.java` | decrypter | parteeey.de |  | account/multihoster |
+| `PremiumizeMeZeveraFolder.java` | decrypter | zevera.com |  | multihoster service |
+| `ProSevenDeDecrypter.java` | decrypter | kabeleinsdoku.de |  | DRM |
+| `ProSevenDeDecrypter.java` | decrypter | sat1gold.de |  | yt-dlp/DRM |
+| `ProSevenDeDecrypter.java` | decrypter | the-voice-of-germany.de |  | DRM |
+| `Q32Pw.java` | decrypter | q32.pw, q32.link, q32.ru |  | image-click CAPTCHA |
+| `RapidoxPl.java` | hoster | rapidox.pl |  | multihoster; login flow not supported: reCAPTCHA v2 on the login form, no API |
+| `RapidsPl.java` | hoster | rapids.pl |  | account/multihoster |
+| `ReadMng.java` | decrypter | readmng.com |  | domain taken over |
+| `RinkuMe.java` | decrypter | rinku.me |  | ad wall + CAPTCHA |
+| `RlCtCm.java` | decrypter | urlcut.com |  | discontinued/parked |
+| `SaikoanimesNetFolder.java` | decrypter | saikoanimes.net |  | parked, same parklogic lander |
+| `ShaHidMbcNetDecrypter.java` | decrypter | bluefishtv.com |  | changed beyond reference / redirects away |
+| `ShortxlinksCom.java` | decrypter | arlinks.in |  | ad-wall/paid shortener |
+| `SuperdownComBr.java` | hoster | superdown.com.br |  | multihoster; login flow not supported: reCAPTCHA v2 on the login form, no API |
+| `SzrtPl.java` | decrypter | szort.pl |  | JS bot challenge |
+| `TaiwebsComBr0wsersCom.java` | decrypter | br0wsers.com |  | discontinued |
+| `TeraboxUrlShortener.java` | decrypter | terabox.fun, terastream.fun |  | account required |
+| `ThirteenDlNet.java` | decrypter | 13dl.net, 13dl.link, 13dl.to |  | changed beyond reference |
+| `ToplikPl.java` | hoster | toplik.pl |  | Cloudflare 403 |
+| `TrainbitCom.java` | hoster | trainbit.com |  | changed beyond reference |
+| `TransferChomikujPl.java` | hoster | transfer-chomikuj.pl |  | multihoster; discontinued: NXDOMAIN |
+| `TransloadMe.java` | hoster | transload.me |  | multihoster; no usable API: `api.` and `sandbox.api.` hosts are NXDOMAIN |
+| `TrinimixzoneCom.java` | hoster | trinimixzone.com |  | account/premium only |
+| `TrLink.java` | decrypter | tr.link |  | ad wall |
+| `TrnmxznCm.java` | decrypter | trinimixzone.com |  | account/premium only |
+| `TrnTblMe.java` | decrypter | trntbl.me |  | yt-dlp |
+| `TropicShareCom.java` | hoster | tropicshare.com |  | image CAPTCHA |
+| `TvShowsClub.java` | decrypter | tvshows.club, tvshows.show, tvshows.me (+1) |  | aggregator, origin down |
+| `TwojLimitPl.java` | hoster | twojlimit.pl |  | account/premium only |
+| `UbUniKoelnDe.java` | decrypter | ub.uni-koeln.de |  | changed beyond reference / unverifiable |
+| `UnionmangasCom.java` | decrypter | unionmangas.com, unionmangas.net, unionmangas.top (+1) |  | discontinued/parked |
+| `Up2shaRe.java` | hoster | up2sha.re |  | JS-rendered SPA |
+| `UpFileVn.java` | hoster | upfile.vn |  | changed beyond reference / unverifiable |
+| `UplodashCom.java` | hoster | uplodash.com, uploda.sh |  | discontinued/parked |
+| `VdiskWeiboCom.java` | hoster | vdisk.weibo.com |  | discontinued/parked |
+| `VidbleCom.java` | hoster | vidble.com |  | changed beyond reference / unverifiable |
+| `VidcloudStreameeeeee.java` | decrypter | streameeeeee.site |  | HLS only |
+| `VidsSt.java` | hoster | vids.st |  | HLS only |
+| `VivaTvDecrypt.java` | decrypter | funnyclips.cc |  | changed beyond reference / HLS radio |
+| `VivaTvDecrypt.java` | decrypter | mtviggy.com |  | yt-dlp/HLS |
+| `WikiFortioCom.java` | hoster | wikifortio.com |  | discontinued/parked |
+| `WorldDebridCom.java` | hoster | world-debrid.com |  | multihoster; no usable API: token exchange needs a vendor client credential, no public docs |
+| `WrzutaNet.java` | hoster | wrzuta.net |  | account |
+| `WunschgutscheinCouponDownload.java` | hoster | wunschgutschein.at |  | mutating voucher/SPA |
+| `GenericRedirectors.java` | decrypter | ixxx.com | 1462 | `/out/?l=` only 302s to the home page, unverifiable |
+| `HulkShareCom.java` | hoster | hulkshare.com | 33910 | down on recheck: 502/timeouts |
+| `HulkShareComFolder.java` | decrypter | hulkshare.com | 33910 | down on recheck: 502/timeouts |
+| `AncensoredCom.java` | hoster | ancensored.com | 49090 | down on recheck: 502/timeouts |
+| `GotpornCom.java` | hoster | gotporn.com | 52572 | now aggregators, no video pages |
+| `PornhdCom.java` | hoster | pornhd.com | 52927 | now aggregators, no video pages |
+| `FuqerCom.java` | hoster | fuqer.com | 61989 | signed media URL built in JS, changed beyond reference |
+| `LiveMeCom.java` | decrypter | liveme.com | 62716 | unreachable on 2026-12-01: no DNS / timeouts |
+| `PrimewireTf.java` | decrypter | primewire.tf, primewire.zip, primewire.si (+2) | 64418 | .tf bad TLS, .si no DNS, .zip landing page only |
+| `AvxHmeWCrawler.java` | decrypter | avxhome.st, xsava.xyz, avxhm.in (+15) | 72063 | every `/go/` link needs hCaptcha + CSRF; crawler output would be unresolvable |
+| `MuchohentaiCom.java` | hoster | muchohentai.com | 96091 | files behind reCAPTCHA, reference has downloads disabled |
+| `Open3dlabCom.java` | hoster | smutba.se | 96673 | Anubis proof-of-work on every page |
+| `JulesjordanComDecrypter.java` | decrypter | julesjordan.com | 106566 | Pornportal |
+| `AbbyWintersCom.java` | hoster | abbywinters.com | 110385 | Pornportal |
+| `BadoinkvrCom.java` | hoster | povr.com | 113810 | Pornportal |
+| `PornportalCom.java` | hoster | realitykings.com, gfleaks.com, inthevip.com (+15) | 117163 | Pornportal |
+| `HdsexOrg.java` | hoster | hdsex2.com | 122162 | HLS only |
+| `DeviantartShortlinks.java` | decrypter | fav.me | 139219 | unreachable on 2026-12-01: no DNS / timeouts |
+| `XtremestreamCo.java` | hoster | xtremestream.co, xtremestream.xyz | 150805 | AES HLS only |
+| `PornportalCom.java` | hoster | letsdoeit.com | 161237 | Pornportal, account only |
+| `Open3dlabCom.java` | hoster | open3dlab.com | 164483 | Anubis proof-of-work |
+| `PornportalCom.java` | hoster | mofos.com, publicpickups.com, iknowthatgirl.com (+1) | 185697 | Pornportal, account only |
+| `PornportalCom.java` | hoster | digitalplayground.com | 207183 | account/premium only |
+| `Offline.java` | hoster | uptobox.com, uptobox.fr, uptobox.eu (+4) | 210876 | time out |
+| `NnmT.java` | decrypter | 2ch.io | 210971 | unreachable on 2026-12-01: no DNS / timeouts |
+| `PornportalCom.java` | hoster | twistys.com, teenpinkvideos.com | 225839 | account/premium only |
+| `SwrMediathekDeDecrypter.java` | decrypter | swrmediathek.de | 231041 | unreachable on 2026-12-01: no DNS / timeouts |
+| `PornportalCom.java` | hoster | fakehub.com, femalefaketaxi.com, fakedrivingschool.com (+1) | 236321 | account/premium only |
+| `BentBoxCo.java` | hoster | bentbox.co | 245442 | account/premium only |
+| `BentBoxCoCrawler.java` | decrypter | bentbox.co | 245442 | account/premium only |
+| `PornportalCom.java` | hoster | spicevids.com, babes.com, blackisbetter.com | 254561 | account/premium only |
+| `XArt.java` | decrypter | x-art.com | 254575 | account/premium only |
+| `XArtCom.java` | hoster | x-art.com | 254575 | hoster + crawler |
+| `HotscopeTv.java` | hoster | hotscope.tv | 255357 | HLS only |
+| `PornportalCom.java` | hoster | seancody.com | 305010 | account/members-only adult network (no free path) |
+| `GayTubeCom.java` | hoster | gaytube.com | 306584 | moved to a YouPorn-network layout, changed beyond reference |
+| `ClipHunterCom.java` | hoster | cliphunter.com | 308370 | unreachable |
+| `Open3dlabCom.java` | hoster | sfmlab.com | 319545 | Anubis proof-of-work |
+| `CzechavCom.java` | hoster | czechav.com | 327199 | hoster + crawler |
+| `CzechavComCrawler.java` | decrypter | czechav.com | 327199 | hoster + crawler |
+| `Offline.java` | hoster | sockshare.ws, putlocker.ws, vodu.ch (+1) | 337715 | marked offline in reference, nothing to port |
+| `DefineBabeCom.java` | hoster | definefetish.com | 345186 | now picture galleries only |
+| `ProSevenDe.java` | hoster | 7tv.de | 352334 | unreachable on 2026-12-01: no DNS / timeouts |
+| `UflashTv.java` | hoster | uflash.tv | 354147 | video pages redirect home |
+| `PornportalCom.java` | hoster | sexyhub.com, fitnessrooms.com | 422134 | account/members-only adult network (no free path) |
+| `PornportalCom.java` | hoster | transangels.com | 433652 | account/members-only adult network (no free path) |
+| `VipissyCom.java` | hoster | vipissy.com | 447947 | account only |
+| `FuskatorCom.java` | decrypter | fuskator.com | 465992 | unreachable on 2026-12-01: no DNS / timeouts |
+| `UnknownPornScript2.java` | hoster | tinydicktube.com | 486351 | unreachable |
+| `OneTwoThreeVideoNl.java` | hoster | 123video.nl | 509866 | now a cam site |
+| `DosyaTc.java` | hoster | dosya.tc | 521509 | unreachable |
+| `MangareaderTo.java` | decrypter | mangareader.to | 522252 | Cloudflare 522, origin down |
+| `PornportalCom.java` | hoster | transsensual.com | 557626 | account/members-only adult network (no free path) |
+| `RealGfPornCom.java` | hoster | realgfporn.com | 560739 | pornhub embeds only |
+| `OnlySpankingOrg.java` | decrypter | onlyspanking.video, onlyspanking.org | 590907 | image CAPTCHA on every page |
+| `KndGrlsCom.java` | decrypter | kindgirls.com | 616396 | closed |
+| `PornportalCom.java` | hoster | propertysex.com | 617592 | account/members-only adult network (no free path) |
+| `OnlySpankingOrgSpankingPhotos.java` | decrypter | spanking.photos | 635877 | image CAPTCHA on every page |
+| `PornportalCom.java` | hoster | hentaipros.com | 658749 | account/members-only adult network (no free path) |
+| `HqqTv.java` | hoster | hqq.tv | 668704 | taken over, redirects to 56.com |
+| `FikperCom.java` | hoster | fikper.com | 683998 | Cloudflare 522, origin down |
+| `Offline.java` | hoster | tezzpic.com, imgrock.net, imgrock.info (+4) | 706910 | time out |
+| `UnknownPornScript2.java` | hoster | chopsticktube.com | 893128 | parked |
+| `PornportalCom.java` | hoster | trueamateurs.com | 896772 | account/members-only adult network (no free path) |
+| `PornportalCom.java` | hoster | milehighmedia.com, sweetheartvideo.com, realityjunkies.com | 903413 | account/members-only adult network (no free path) |
+| `PornportalCom.java` | hoster | dancingbear.com | 921220 | account/members-only adult network (no free path) |
+| `PornportalCom.java` | hoster | erito.com, eritos.com | 927554 | account/members-only adult network (no free path) |
+| `ZeroscansCom.java` | decrypter | zscans.com, zeroscans.com | 973861 | parked |
+| `AdfLy.java` | decrypter | adf.ly |  | unreachable |
+| `AdshortCo.java` | hoster | adshort.co, adsrt.com, adsrt.me (+2) |  | reCAPTCHA ad wall, adsrt.com unreachable |
+| `AndroidhostRu.java` | hoster | androidhost.ru |  | taken over, now a blog |
+| `AniStreamCom.java` | hoster | ani-stream.com |  | now a Laravel app, not XFS |
+| `AnonfileDe.java` | hoster | anonfile.de |  | client-rendered XFS UI, no sample link |
+| `BoobinspectorComDecrypter.java` | decrypter | boobinspector.com |  | unreachable |
+| `BoysfoodComCrawler.java` | decrypter | boysfood.com |  | cam aggregator |
+| `BurningCamelCom.java` | decrypter | burningcamel.com, camelstyle.net |  | redirects elsewhere; camelstyle.net unreachable |
+| `BurningCamelComCrawler.java` | decrypter | burningcamel.com, camelstyle.net |  | redirects elsewhere; camelstyle.net unreachable |
+| `CamseekTv.java` | decrypter | camseek.tv |  | unreachable |
+| `CentfileCom.java` | hoster | centfile.com |  | taken over |
+| `ClicksflyCom.java` | hoster | clicksfly.com, clkfly.pw, clk.asia (+1) |  | shortener ad wall |
+| `ClipHunterComDecrypt.java` | decrypter | cliphunter.com |  | now a live-cam site |
+| `CloudcapcityCom.java` | hoster | cloudcapcity.com |  | taken over |
+| `CovynNet.java` | hoster | covyn.net |  | taken over |
+| `CrazypornXxxCrawler.java` | decrypter | crazyporn.xxx |  | Cloudflare on listings |
+| `DashfileNet.java` | hoster | dashfile.net |  | custom app, no longer XFS |
+| `DociPlCrawler.java` | decrypter | doci.pl |  | unreachable |
+| `DonkPartyComCrawler.java` | decrypter | donkparty.com |  | redirects to other sites |
+| `DroploadIo.java` | hoster | dropload.io, dropload.tv, dropload.pro (+2) |  | bot wall / no connection |
+| `EightChanMoe.java` | decrypter | 8chan.moe, 8chan.se, 8chan.ce |  | proof-of-work page |
+| `EmbedriseCom.java` | hoster | embedrise.com |  | JS player with a custom CAPTCHA, off-template |
+| `EroScriptsComCrawler.java` | decrypter | discuss.eroscripts.com |  | account only |
+| `EroVideoNet.java` | decrypter | ero-video.net |  | flowplayer HLS only, yt-dlp |
+| `EvilangelAdulttimeCom.java` | hoster | adulttime.com |  | Evilangel family: account only; the reference's only free path, the evilangel.com trailer markup, is gone with the JS app |
+| `EvilangelBlowpassCom.java` | hoster | blowpass.com |  | Evilangel family: account only; the reference's only free path, the evilangel.com trailer markup, is gone with the JS app |
+| `EvilAngelCom.java` | hoster | evilangel.com |  | Evilangel family: account only; the reference's only free path, the evilangel.com trailer markup, is gone with the JS app |
+| `EvilangelDfxtraCom.java` | hoster | dfxtra.com |  | Evilangel family: account only; the reference's only free path, the evilangel.com trailer markup, is gone with the JS app |
+| `EvilangelFilthykingsCom.java` | hoster | filthykings.com |  | Evilangel family: account only; the reference's only free path, the evilangel.com trailer markup, is gone with the JS app |
+| `EvilangelGangbangcreampieCom.java` | hoster | gangbangcreampie.com |  | Evilangel family: account only; the reference's only free path, the evilangel.com trailer markup, is gone with the JS app |
+| `EvilangelGenderxfilmsCom.java` | hoster | genderxfilms.com |  | Evilangel family: account only; the reference's only free path, the evilangel.com trailer markup, is gone with the JS app |
+| `EvilangelGirlfriendsfilmsCom.java` | hoster | girlfriendsfilms.com |  | Evilangel family: account only; the reference's only free path, the evilangel.com trailer markup, is gone with the JS app |
+| `EvilangelGloryholesecretsCom.java` | hoster | gloryholesecrets.com |  | Evilangel family: account only; the reference's only free path, the evilangel.com trailer markup, is gone with the JS app |
+| `EvilangelInterracialvisionCom.java` | hoster | interracialvision.com |  | account/members-only adult network (no free path) |
+| `EvilangelLethalhardcoreCom.java` | hoster | lethalhardcore.com |  | account/members-only adult network (no free path) |
+| `EvilangelMypervyfamilyCom.java` | hoster | mypervyfamily.com |  | account/members-only adult network (no free path) |
+| `EvilangelTabooheatCom.java` | hoster | tabooheat.com |  | account/members-only adult network (no free path) |
+| `EvilangelTouchmywifeCom.java` | hoster | touchmywife.com |  | account/members-only adult network (no free path) |
+| `EvilangelWickedCom.java` | hoster | wicked.com |  | account/members-only adult network (no free path) |
+| `EvilangelXempireCom.java` | hoster | xempire.com |  | account/members-only adult network (no free path) |
+| `EvilangelZerotolerancefilmsCom.java` | hoster | zerotolerancefilms.com |  | account/members-only adult network (no free path) |
+| `FapboxComCrawler.java` | decrypter | fapbox.com |  | cam affiliate |
+| `Fastdownloader42webIo.java` | hoster | fastdownloader.42web.io |  | empty index |
+| `FasttGg.java` | hoster | fastt.gg |  | JS SPA, no longer XFS |
+| `FastuploadIo.java` | hoster | fastupload.io |  | for sale |
+| `FilehdCc.java` | hoster | filehd.cc |  | taken over |
+| `FilekeeperNet.java` | hoster | filekeeper.net |  | download built in JS with no form, the family cannot follow it |
+| `FilesMonsterDecrypter.java` | decrypter | filesmonster.com |  | reCAPTCHA + mostly premium, no hoster for the crawler |
+| `FilozNet.java` | hoster | filoz.net |  | every file redirects to a login |
+| `FiveEuroUseNetCom.java` | hoster | 5eurousenet.com |  | paid Usenet, not a file host |
+| `FrancetelevisionsFr.java` | hoster | francetelevisions.fr, hdfauthftv-a.akamaihd.net, hdfauth.francetv.fr |  | HLS / DRM, yt-dlp |
+| `FrancetelevisionsFrCrawler.java` | decrypter | france.tv, franceo.fr, francetvinfo.fr (+4) |  | HLS / DRM, yt-dlp |
+| `FreeViewMoviesComCrawler.java` | decrypter | freeviewmovies.com |  | now a cam aggregator |
+| `FrprnComCrawler.java` | decrypter | frprn.com |  | redirects to youporn |
+| `Gb7Pl.java` | hoster | gb7.pl |  | multihoster, account only |
+| `GenericImgShot.java` | hoster | imgdrive.net, imgadult.com, imgwallet.com (+2) |  | imgdrive, imgadult timeouts; imgwallet ad redirect; imgtaxi empty behind Cloudflare; acidimg parked |
+| `GettSu.java` | hoster | gett.su |  | taken over |
+| `GiganewsCom.java` | hoster | giganews.com |  | Usenet providers |
+| `HentaiDudeComCrawler.java` | decrypter | hentaidude.com |  | unreachable |
+| `HexuploadNet.java` | hoster | hexload.com, hexupload.net, hexupload.com |  | reCAPTCHA v3 + fake 200 |
+| `HitFileNet.java` | hoster | hitfile.net |  | Turbobit family, CAPTCHA |
+| `HitNewsCom.java` | hoster | hitnews.com |  | account / Usenet only |
+| `HostmyDe.java` | hoster | hostmy.de |  | parked |
+| `ILoadUsenet.java` | hoster | iload-usenet.com |  | Usenet, account only |
+| `ImgSpiceCom.java` | hoster | imgspice.com |  | gambling takeover |
+| `IndiShareMe.java` | hoster | indishare.org, indishare.cc, indi-share.com (+6) |  | changed, new non-XFS site |
+| `JwpasteCom.java` | decrypter | jwpaste.com |  | parked |
+| `KamababaComCrawler.java` | decrypter | kamababax.com, kamababa.desi, kamababa.com (+1) |  | Cloudflare challenge |
+| `KeepLinksMe.java` | decrypter | kprotector.com, keeplinks.org |  | CAPTCHA every time |
+| `LetsuploadCo.java` | hoster | letsupload.io, letsupload.org, letsupload.to (+1) |  | for sale / unrelated blog / JS bot gate |
+| `LinkslyCo.java` | hoster | linksly.co |  | parked |
+| `LnkAcbIm.java` | decrypter | lnk.acb.im |  | paste index 500, no live paste found |
+| `MangahostCom.java` | decrypter | mangahost.com |  | unreachable |
+| `ManHubCom.java` | hoster | manhub.com |  | taken over |
+| `MaximumUsenetCom.java` | hoster | maximumusenet.com |  | Cloudflare, account only |
+| `MegauptoCom.java` | hoster | megaupto.com |  | for sale |
+| `MetaraidIo.java` | hoster | metaraid.io |  | for sale |
+| `MicloudfilesCom.java` | hoster | micloudfiles.com |  | JS challenge |
+| `MightyScriptAdLinkFlyDefault.java` | decrypter | cut-urls.com, safelinku.com, idsly.bid (+1) |  | AdLinkFly default (cut-urls.com dead, safelinku Cloudflare, idsly.bid JS loader; no family lib) |
+| `MixSharedCom.java` | hoster | mixshared.com |  | HTTP 404 |
+| `MoondlCom.java` | hoster | moondl.com |  | new Turnstile script, not XFS |
+| `NewsAstraWebCom.java` | hoster | astraweb.com |  | time out |
+| `NewsDemonCom.java` | hoster | newsdemon.com |  | time out |
+| `NewsGroupDirectCom.java` | hoster | newsgroupdirect.com |  | time out |
+| `NewsHostingCom.java` | hoster | newshosting.com, news.newshosting.com, news-us.newshosting.com (+3) |  | time out |
+| `NewsTweaknewsEu.java` | hoster | tweaknews.eu |  | paid Usenet |
+| `NoPremiumPl.java` | hoster | nopremium.pl |  | paid multihoster, no account |
+| `NovaFileCom.java` | hoster | novafile.org, novafile.com |  | time out |
+| `NudespreeCom.java` | decrypter | nudespree.com |  | time out |
+| `NxtfiledropCom.java` | hoster | nxtfiledrop.com |  | time out |
+| `OrgasmCom.java` | hoster | orgasm.com |  | CF 522 |
+| `OxyCloud.java` | hoster | oxy.cloud |  | no DNS |
+| `PanBaiduComCrawler.java` | decrypter | pan.baidu.com, yun.baidu.com |  | broken login |
+| `PasteHereXyz.java` | decrypter | pastehere.xyz |  | parked |
+| `PeerTubeCrawler.java` | decrypter | joinpeertube.org |  | yt-dlp |
+| `PixRouteCom.java` | hoster | pixroute.com |  | JS redirect, then Forbidden |
+| `PluginForCaptchaSolverAzcaptcha.java` | hoster | azcaptcha.com |  | CAPTCHA solver service, not a hoster (potential core solver) |
+| `PluginForCaptchaSolverCapmonsterCloud.java` | hoster | capmonster.cloud |  | CAPTCHA solver service (handled by core CAPTCHA solvers, not a hoster) |
+| `PluginForCaptchaSolverCheapcaptchaCom.java` | hoster | cheapcaptcha.com |  | CAPTCHA solver service, not a hoster (potential core solver) |
+| `PluginForCaptchaSolverDeathByCaptcha.java` | hoster | deathbycaptcha.com |  | CAPTCHA solver service (handled by core CAPTCHA solvers, not a hoster) |
+| `PluginForCaptchaSolverEndcaptcha.java` | hoster | endcaptcha.com |  | CAPTCHA solver service (handled by core CAPTCHA solvers, not a hoster) |
+| `PluginForCaptchaSolverImagetyperz.java` | hoster | imagetyperz.com |  | CAPTCHA solver service (handled by core CAPTCHA solvers, not a hoster) |
+| `PluginForCaptchaSolverNineKw.java` | hoster | 9kw.eu |  | CAPTCHA solver service, not a hoster (potential core solver) |
+| `PobierajNet.java` | hoster | pobieraj.net, pobieraj.to, pobieraj.io (+1) |  | own front end, census `no-fingerprint` |
+| `PobierzBiz.java` | hoster | pobierz.biz |  | unreachable |
+| `PonychanNet.java` | decrypter | ponychan.net |  | boards gone, spam |
+| `PornadoCo.java` | decrypter | pornado.co, tubesafari.com |  | embed aggregator |
+| `PornozavrNetCrawler.java` | decrypter | pornozavr.net |  | Cloudflare challenge |
+| `PornvideohostCom.java` | decrypter | pornvideost.com |  | TLS fails |
+| `PornzogCom.java` | decrypter | pornzog.com |  | vxxx.com embeds only |
+| `PremiumNewsDe.java` | hoster | premiumnews.de |  | Usenet |
+| `PrzeslijCom.java` | hoster | przeslij.com |  | parked |
+| `PureUseNetNL.java` | hoster | pureusenet.nl |  | Usenet |
+| `QquploadCom.java` | hoster | qqupload.com |  | parked |
+| `QtyFilesCom.java` | hoster | qtyfiles.com |  | every file premium only |
+| `RanozGg.java` | hoster | ranoz.gg |  | no DNS |
+| `RapidbytezCom.java` | hoster | rapidbytez.com |  | parked |
+| `RapideoPl.java` | hoster | rapideo.net |  | multihosters, account only |
+| `RapidtrafficPl.java` | hoster | rapidtraffic.pl |  | multihosters, account only |
+| `RapiduVip.java` | hoster | pobieraj.net, rapidu.vip |  | dead / changed |
+| `RashaPornoCom.java` | decrypter | rasha-porno.cc, rasha-porno.com, rasha-porno.top |  | betting redirects, vidosikov embeds |
+| `RepackcloudCom.java` | hoster | repackcloud.com |  | parked / taken over |
+| `RestFileCom.java` | hoster | restfilee.com, restfile.ws, restfile.ca (+5) |  | parked / taken over |
+| `RLCsh.java` | decrypter | urlcash.net, bat5.com, urlcash.org (+5) |  | unreachable |
+| `RonemoCom.java` | hoster | ronemo.com, ronemo.net |  | unreachable |
+| `RosefileNet.java` | hoster | rosefile.net, rsfile.cc |  | unreachable |
+| `Rule34CollectionCom.java` | decrypter | rule34collection.com |  | parked / taken over |
+| `SflnkgNt.java` | decrypter | 3download.safelinking.net, deni1743-safelink.tk, nexushd2urlprotector.tytung.com (+7) |  | unreachable |
+| `SharebitUploadCom.java` | hoster | sharebit-upload.com |  | for sale |
+| `ShrinkeMe.java` | hoster | shrinkme.click, shrinke.me, shrinkme.io (+5) |  | AdLinkFly, no family lib |
+| `ShurtPw.java` | hoster | shurt.pw |  | betting redirect |
+| `SmoozedCom.java` | hoster | smoozed.com |  | unreachable |
+| `SmutrComCrawler.java` | decrypter | smutr.com |  | unreachable |
+| `SnelNLUsenet.java` | hoster | snelnl.com |  | Usenet |
+| `SoliddriveCo.java` | hoster | soliddrive.co |  | parked / ad redirect |
+| `SolidFilesCom.java` | hoster | solidfiles.com |  | unreachable |
+| `SourceForgeNetCrawler.java` | decrypter | sourceforge.net |  | Cloudflare on every page |
+| `SpicyFileCom.java` | hoster | spicyfile.com |  | parked / ad redirect |
+| `StileProjectComDecrypter.java` | decrypter | pornrabbit.com, stileproject.com |  | now cam-room lists |
+| `StreamhideCom.java` | hoster | streamhide.to, streamhide.com, guccihide.com (+4) |  | expired / JS redirect / 429; 4 aliases not checked |
+| `StreamupWs.java` | hoster | streamup.ws, streamup.cc, strmup.to |  | signed JS redirect |
+| `SubSceneCom.java` | hoster | subscene.com |  | closed |
+| `SundryfilesCom.java` | hoster | sundryfiles.com |  | parked |
+| `SunnyUsenetCom.java` | hoster | sunnyusenet.com |  | Usenet |
+| `SwzzXyz.java` | hoster | swzz.xyz |  | AdLinkFly |
+| `Tb7Pl.java` | hoster | tb7.pl |  | multihoster |
+| `TeenpornocityCom.java` | hoster | teenpornocity.com |  | Cloudflare |
+| `TerabytezOrg.java` | hoster | terabytez.org |  | login required |
+| `ThisAVCom.java` | hoster | thisav.com |  | DASH, left to yt-dlp |
+| `ThotdriveCom.java` | hoster | thotdrive.com |  | parked / taken over |
+| `ThunderNewsCom.java` | hoster | thundernews.com |  | Usenet |
+| `TransferSh.java` | hoster | transfer.sh |  | no DNS |
+| `Try2LinkCom.java` | hoster | try2link.com |  | parked / taken over |
+| `TubousCom.java` | hoster | tubous.com |  | parked / taken over |
+| `TurboBitNet.java` | hoster | turbobit.net, ifolder.com.ua, turo-bit.net (+47) |  | hCaptcha / reCAPTCHA v2 + wait: broker-solvable like `flyfiles`, so a follow-up candidate together with hitfile.net from unit-82 |
+| `TurbovidCo.java` | hoster | turbovid.org, turbovid.co |  | parked / taken over |
+| `TwoSharedCom.java` | hoster | 2shared.com |  | casino |
+| `U115Com.java` | hoster | u.115.com |  | unreachable |
+| `UnknownPornScript1Crawler.java` | decrypter | pornsteep.com, vidxporn.com |  | Cloudflare |
+| `UploadAc.java` | hoster | upload.ac |  | JS challenge → Forbidden |
+| `UploadBoyCom.java` | hoster | uploadboy.com, uploadboy.me, uploadb.me |  | for sale |
+| `UploadcornerCom.java` | hoster | uploadcorner.com |  | parked |
+| `UploadkingNet.java` | hoster | uploadking.net |  | now an R2 file manager |
+| `UploadmallCom.java` | hoster | uploadmall.com |  | JWT JS redirect on the home page; file pages not checked |
+| `UploadrajaCom.java` | hoster | uploadraja.com |  | JWT JS redirect on the home page; file pages not checked |
+| `UploadTn.java` | hoster | upload.tn |  | XFS, but a bogus id shows a maintenance page, so dead links would read online: add with an offline marker once a real link is seen |
+| `UplodIr.java` | hoster | uplod.ir |  | invisible reCAPTCHA bot page |
+| `UplyMe.java` | hoster | uply.me |  | parked |
+| `UptoearnXyz.java` | hoster | uptoearn.xyz |  | unreachable |
+| `UsafilesNet.java` | hoster | usafiles.net |  | for sale |
+| `UsenetBucketCom.java` | hoster | usenetbucket.com |  | Usenet |
+| `UseNetEwekaNl.java` | hoster | eweka.nl |  | Usenet |
+| `UseNetFarm.java` | hoster | usenet.farm |  | Usenet |
+| `UsenetNow.java` | hoster | usenetnow.net |  | Usenet |
+| `UsenextCom.java` | hoster | usenext.com |  | Usenet |
+| `UseruploadIn.java` | hoster | userupload.in |  | now a blog |
+| `UupbomCom.java` | hoster | uupbom.com, upbaam.com, upbam.org (+1) |  | anti-piracy redirect |
+| `VdiskCn.java` | hoster | vdisk.cn |  | unreachable |
+| `VeohCom.java` | hoster | veoh.com |  | now an unrelated portal |
+| `VidearnCom.java` | hoster | pornxs.com |  | no DNS |
+| `VidelloNet.java` | hoster | vidello.net |  | 301 to a nowplay.to embed, already in XFS |
+| `VideoWoodTv.java` | hoster | videowood.tv |  | no DNS |
+| `VidguardTo.java` | hoster | vidguard.to, vid-guard.com, vgfplay.com (+6) |  | parked / taken over |
+| `VidmolyTo.java` | hoster | vidmoly.me, vidmoly.biz, vidmoly.to (+1) |  | now a storage SPA, no live sample |
+| `VidozaNet.java` | hoster | vidoza.net, vidoza.org, videzz.net |  | every known link 404, no sample |
+| `VidsharTv.java` | hoster | vidshar.org, vedshare.com, vidshar.tv (+1) |  | parked / casino |
+| `VivudCom.java` | hoster | vivud.com |  | HTTP 520 |
+| `VolafileIo.java` | hoster | volafile.org |  | unreachable / for sale |
+| `WatchFreeCom.java` | decrypter | watchfree.com |  | redirect to a cam site |
+| `WavehdCom.java` | hoster | tenstream.net, wavehd.com, bigwings.io |  | unreachable / for sale |
+| `WdfilesRu.java` | hoster | wdfiles.ru |  | click-the-button bot check |
+| `WdhoRu.java` | hoster | wdho.ru |  | click-the-button bot check |
+| `WildPornstarsComCrawler.java` | decrypter | wild-pornstars.com |  | eporner embeds |
+| `WolfstreamTv.java` | hoster | wolfstream.tv, aparat.cam, wolfstream.top |  | parked |
+| `WupfileCom.java` | hoster | wupfile.com, salefiles.com |  | JS redirect to a dead host |
+| `WyslijPlikPl.java` | hoster | uploadfile.pl, wyslij-plik.pl, wrzucplik.pl |  | taken over |
+| `XdiskSite.java` | hoster | xdisk.site |  | XFS, but a bogus id shows a blog filler page, so dead links would read online: add with an offline marker once a real link is seen |
+| `XnxxGold.java` | hoster | xnxx.gold |  | account only |
+| `XsNewsNl.java` | hoster | xsnews.nl |  | account only |
+| `XSUseNetCom.java` | hoster | xsusenet.com |  | unreachable |
+| `Xt7Pl.java` | hoster | xt7.pl |  | account only |
+| `XtapesPorn.java` | hoster | xtapes.porn |  | parked |
+| `XueqiupanCom.java` | hoster | xueqiupan.com |  | parked |
+| `XunniupanCom.java` | hoster | xunniuyun.com, xunniufxpan.com, xunniuwp.com (+6) |  | image CAPTCHA |
+| `XvideosharingCom.java` | hoster | xvideosharing.com |  | new apps, not XFS |
+| `YimuheCom.java` | hoster | yimuhe.com |  | no DNS |
+| `ZDFMediathekShorturlsMaithinkx.java` | decrypter | maithinkx.de |  | ZDF, HLS |
+| `ZeveraCom.java` | hoster | zevera.com |  | multihoster |
+| `ZofileCom.java` | hoster | zofile.com |  | new apps, not XFS |
+| `AvThNet.java` | decrypter | av-th.co, av-th.net |  | HLS only, hoster + crawler |
+| `AvThXyz.java` | hoster | av-th.xyz |  | HLS only, hoster + crawler |
+| `BadoinkvrCom.java` | hoster | kinkvr.com |  | now a kink.com channel |
+| `BangbrosCom.java` | hoster | mygf.com |  | Bangbros hoster + crawler |
+| `BangbrosComCrawler.java` | decrypter | mygf.com |  | Bangbros hoster + crawler |
+| `BangCom.java` | hoster | eroticavipclub.com |  | Bang |
+| `DatoidCz.java` | hoster | pornoid.cz, pornoid.sk |  | Datoid adult mirror, maintenance page |
+| `EroScriptsCom.java` | decrypter | discuss.eroscripts.com |  | hoster + crawler |
+| `EroScriptsCom.java` | hoster | discuss.eroscripts.com |  | hoster + crawler |
+| `FantasymassageCom.java` | decrypter | fantasymassage.com |  | hoster + crawler |
+| `FantasymassageCom.java` | hoster | fantasymassage.com |  | hoster + crawler |
+| `Free18Net.java` | hoster | free18.net |  | ceased publication |
+| `HitbdsmCom.java` | decrypter | hitbdsm.com |  | now a live-cam page |
+| `HqwoCc.java` | hoster | hqwo.cc |  | nginx 403; hqporner now embeds mydaddy.cc |
+| `JulesjordanComDecrypter.java` | decrypter | auntjudysxxx.com |  | Julesjordan family, account only; trailers only for free visitors |
+| `JulesjordanComDecrypter.java` | decrypter | girlgirl.com |  | Julesjordan family, account only; trailers only for free visitors |
+| `JulesjordanComDecrypter.java` | decrypter | manuelferrara.com |  | Julesjordan family, account only; trailers only for free visitors |
+| `JulesjordanComDecrypter.java` | decrypter | spermswallowers.com |  | Julesjordan family, account only; trailers only for free visitors |
+| `JulesjordanComDecrypter.java` | decrypter | theassfactory.com |  | Julesjordan family, account only; trailers only for free visitors |
+| `LezlezlezCom.java` | decrypter | lezlezlez.com |  | now a WordPress blog with ad iframes |
+| `MdhTo.java` | decrypter | mdh.to |  | invisible reCAPTCHA, root redirects to mydirtyhobby.com |
+| `MywikifeetCom.java` | decrypter | mywikifeet.com |  | taken over by a gambling site |
+| `Offline.java` | hoster | fbjav.net, fbjav.com |  | parked |
+| `Offline.java` | hoster | freehardcore.com |  | reference only marks them offline; the domains now run other sites |
+| `Offline.java` | hoster | hotshag.com |  | reference only marks them offline; the domains now run other sites |
+| `PalcomixCom.java` | hoster | palcomix.com |  | now a social comic site, old gallery pages 404 |
+| `PeestreamCom.java` | hoster | peestream.com, peeplayer.com |  | HLS only, left to yt-dlp |
+| `PornComixInfoIComixzillaCom.java` | decrypter | porncomix.online, comixzilla.com, ilikecomix.io |  | parked |
+| `PornComixInfoPornComixOne.java` | decrypter | porncomixone.net |  | redirect to other sites |
+| `PornosCc.java` | hoster | omapornos.com |  | redirect to other sites |
+| `PornosCc.java` | hoster | porno-austria.at |  | redirect to other sites |
+| `PornosCc.java` | hoster | pornos.cc, sexmovieporn.com |  | redirect to other sites |
+| `PornportalCom.java` | hoster | adultmobile.com |  | account/members-only adult network (no free path) |
+| `PornportalCom.java` | hoster | biempire.com |  | account/members-only adult network (no free path) |
+| `PornportalCom.java` | hoster | lilhumpers.com |  | account/members-only adult network (no free path) |
+| `PornportalCom.java` | hoster | metrohd.com, familyhookups.com, kinkyspa.com |  | account/members-only adult network (no free path) |
+| `PornportalCom.java` | hoster | pornportal.com |  | account/members-only adult network (no free path) |
+| `PornportalCom.java` | hoster | site-ma.touchmywife.com |  | account/members-only adult network (no free path) |
+| `PornportalCom.java` | hoster | spankwirepremium.com |  | account/members-only adult network (no free path) |
+| `PornportalCom.java` | hoster | squirted.com |  | account/members-only adult network (no free path) |
+| `PornportalCom.java` | hoster | whynotbi.com |  | account/members-only adult network (no free path) |
+| `PornRoleplayOrg.java` | decrypter | pornroleplay.org |  | image CAPTCHA |
+| `PornSe.java` | hoster | porn.se, sexfilmer.nu |  | only xvideos embeds |
+| `PrettynubilesCom.java` | decrypter | prettynubiles.com |  | now a link directory |
+| `SexbotCom.java` | hoster | sexbot.com |  | unreachable |
+| `SexComShortsCrawler.java` | decrypter | shorts.sex.com |  | redirects to sex.com home, no sex.com plugin |
+| `StreamclClick.java` | hoster | streamcl.click |  | encrypted HLS |
+| `TwentyOneMembersCom.java` | hoster | 21members.com |  | account only |
+| `TwntnMmbrsCm.java` | decrypter | 21members.com |  | account only |
+| `UnknownPornScript2.java` | hoster | bdsmpornflix.com |  | taken over |
+| `UnknownPornScript2.java` | hoster | chubbycut.com |  | taken over |
+| `UnknownPornScript2.java` | hoster | freeyogaporn.com |  | taken over |
+| `UnknownPornScript2.java` | hoster | machinefucked.me |  | taken over |
+| `UnknownPornScript2.java` | hoster | pinaysmut.com |  | for sale |
+| `UnknownPornScript5.java` | hoster | bigcamtube.com |  | HLS only |
+| `AkmfilesCom.java` | hoster | filepro.live, akmfiles.com, akmfls.xyz |  | JS challenge on every page; filepro.live, akmfls.xyz parked |
+| `AllySh.java` | decrypter | ally.sh |  | JS ad wall |
+| `AniLinkzCom.java` | decrypter | anilinkz.com |  | unreachable |
+| `AnonymfileCom.java` | hoster | filefa.st, anonymfile.com, anonfiles.me |  | JS cookie challenge; anonymfile.com now WordPress, anonfiles.me no DNS |
+| `Arabplus2Co.java` | hoster | arabplus2.co |  | JS challenge on every page |
+| `AudionowDe.java` | decrypter | audionow.de |  | unreachable |
+| `AusfileCom.java` | hoster | ausfile.com |  | JS challenge on every page |
+| `AvThXyz.java` | hoster | loadx.ws |  | unreachable |
+| `BitpornoCom.java` | hoster | bitporno.to, bitporno.sx, bitporno.com |  | JS challenge on every page |
+| `CasthqTo.java` | hoster | casthq.to |  | parked |
+| `ClassicCinemaOnline.java` | decrypter | classiccinemaonline.com |  | unreachable |
+| `ComicOnlineFree.java` | decrypter | azcomix.me, viewcomics.org, viewcomics.co (+1) |  | 24 domains |
+| `CouchTuner.java` | decrypter | couchtuner.show, couchtuner.cloud, couchtuner.click (+21) |  | 24 domains |
+| `CrackHub.java` | decrypter | crackhub.site |  | parked / taken over |
+| `CrockotubeCom.java` | hoster | crockotube.com |  | parked / taken over |
+| `DlFreeFr.java` | hoster | dl.free.fr |  | now Free Transfert, covered by `transfert-free`; legacy pages behind an image CAPTCHA |
+| `DramaCoolVideo.java` | decrypter | asianc.sh, dramacool.pa, dramacool.cr (+10) |  | aggregators/ad wall |
+| `DriveSgpediaCom.java` | hoster | drive.sgpedia.com |  | unreachable |
+| `Dz4upCom.java` | hoster | dz4up1.com, dz4up.com, speed4up.net (+1) |  | every file path redirects to an error / ad domain; dz4up1.com ad redirect, speed4up.net no DNS |
+| `EmbedyCc.java` | decrypter | embedy.cc |  | parked "Redirecting..." page or timeouts |
+| `EspafilesCom.java` | hoster | espafiles.com, bajafiles.com |  | template placeholders, every known file 404 |
+| `EternalfileCom.java` | hoster | eternalfile.com |  | parked "Redirecting..." page or timeouts |
+| `ExpfileCom.java` | hoster | expfile.com |  | unreachable |
+| `FEmbedCom.java` | hoster | fembed.com |  | parked "Redirecting..." page or timeouts |
+| `FEmbedDecrypter.java` | decrypter | watch-jav-english.live, dutrag.com, nekolink.site (+19) |  | parked "Redirecting..." page or timeouts |
+| `File2btcCom.java` | hoster | file2btc.com |  | JS token redirect |
+| `FileddCom.java` | hoster | filedd.com |  | XFS but http-only, the family fetches https: possible family option |
+| `FileKareliaRu.java` | hoster | file.karelia.ru |  | alive, no public file link to verify |
+| `FileKareliaRuDecrypter.java` | decrypter | file.karelia.ru |  | hoster + crawler |
+| `FilelandIo.java` | hoster | fileland.io |  | hoster + crawler |
+| `FilelionsTo.java` | hoster | filelions.to, filelions.com, filelions.online (+3) |  | .to / .online now redirect to an empty vidhidefast.com; .com unreachable |
+| `FilenextCom.java` | hoster | filenext.com |  | Cloudflare 522 |
+| `FilepvCom.java` | hoster | filepv.com |  | hoster + crawler |
+| `FilericeCom.java` | hoster | filerice.com |  | parked |
+| `FivemodFileRu.java` | decrypter | 5mod-file.ru |  | hoster + crawler |
+| `FivemodFileRu.java` | hoster | 5mod-file.ru |  | hoster + crawler |
+| `FlimmitCom.java` | hoster | flimmit.com |  | unreachable |
+| `FlimmitComCrawler.java` | decrypter | flimmit.com |  | timeouts |
+| `FreeFuckVidzCom.java` | hoster | freefuckvidz.com |  | TLS handshake fails |
+| `FreeLoopsCom.java` | decrypter | free-loops.com |  | TLS handshake fails |
+| `FreemoviesfullCc.java` | decrypter | freemoviesfull.cc |  | Cloudflare 522 |
+| `GamesDatabaseCom.java` | hoster | games-database.com, gamesdatabase.net |  | timeouts |
+| `GenericRedirectors.java` | decrypter | artofx.org |  | parked "Redirecting..." page |
+| `GenericRedirectors.java` | decrypter | clickthru.ca |  | timeouts |
+| `GenericRedirectors.java` | decrypter | hbaz.co |  | timeouts |
+| `GenericRedirectors.java` | decrypter | hungryleech.com |  | parked / redirect landers |
+| `GenericRedirectors.java` | decrypter | moourl.com |  | unreachable |
+| `GenericRedirectors.java` | decrypter | share-films.net |  | parked / redirect landers |
+| `GenericRedirectors.java` | decrypter | short.redirect.am |  | unreachable |
+| `GenericRedirectors.java` | decrypter | up.ht |  | parked / redirect landers |
+| `GenericRedirectors.java` | decrypter | upx.nz |  | parked / redirect landers |
+| `GenericWBoardDecrypter.java` | decrypter | ddl-mdh.org |  | parked / redirect landers |
+| `GenericWBoardDecrypter.java` | decrypter | warez-world.org |  | parked / redirect landers |
+| `GivemegayCom.java` | hoster | givemegay.com |  | redirects to another site |
+| `GoodstreamUno.java` | hoster | goodstream.one, goodstream.uno |  | Cloudflare 522 |
+| `GounlimitedTo.java` | hoster | gounlimited.to |  | parked "Redirecting..." page |
+| `GulfUpCom.java` | hoster | gulf-up.com |  | HTTP 522 |
+| `HdvidTv.java` | hoster | hdbestvd.online, hdvid.tv, hdvid.fun (+1) |  | parked / 522 / TLS failure |
+| `HighLivingDe.java` | decrypter | hi-living.de |  | expired certificate |
+| `HitomilaTo.java` | decrypter | hitomila.to |  | parked "Redirecting..." page |
+| `HomemadeVoyeurCom.java` | decrypter | homemade-voyeur.com |  | timeouts |
+| `ImgclickNet.java` | hoster | imgclick.net |  | parked "Redirecting..." page |
+| `JavfreeSh.java` | decrypter | javfree.sh |  | timeouts |
+| `KernelVideoSharingComV2HostsDefault.java` | hoster | femdomtb.com |  | connection refused |
+| `KernelVideoSharingComV2HostsDefault.java` | hoster | pornfd.com |  | timeouts |
+| `LeechpubCom.java` | hoster | leechpub.com |  | hoster + crawler |
+| `LewdWebNet.java` | decrypter | forum.lewdweb.net |  | hoster + crawler |
+| `LewdWebNet.java` | hoster | forum.lewdweb.net |  | hoster + crawler |
+| `LinkspyCc.java` | decrypter | linkspy.cc, l4s.cc |  | parked |
+| `LnkTNt.java` | decrypter | linkto.net |  | timeouts |
+| `LoadstarClub.java` | hoster | loadstar.club |  | XFS, but expired TLS and only works over http, like filedd.com in unit-69: an http option for the family would unblock both |
+| `LulacloudCom.java` | hoster | lulacloud.com |  | parked |
+| `MangaTx.java` | decrypter | manga-tx.com |  | parked |
+| `MegaDpUa.java` | hoster | mega.dp.ua, mega2.dp.ua, mega2.cc |  | unreachable |
+| `MtLnk.java` | decrypter | metalinker.org |  | unreachable |
+| `MulherespeladasvipCom.java` | hoster | mulherespeladasvip.com |  | unreachable |
+| `MundofileCom.java` | hoster | mundofile.com |  | unreachable |
+| `MundofileInfo.java` | hoster | mundofile.info |  | unreachable |
+| `MvidooCom.java` | hoster | mvidoo.com |  | parked |
+| `NifteamInfo.java` | decrypter | nifteam.info |  | parked |
+| `NippyShareCom.java` | hoster | nippyspace.com |  | parked |
+| `NnmT.java` | decrypter | redirect.am |  | unreachable |
+| `Offline.java` | hoster | azcomix.me, viewcomics.org, viewcomics.co (+1) |  | image CAPTCHA on every page |
+| `Offline.java` | hoster | bigfile.cc |  | parked |
+| `Offline.java` | hoster | embedy.cc |  | parked "Redirecting..." page or timeouts |
+| `Offline.java` | hoster | fas.li, likn.xyz, sloomp.space |  | HLS only, hoster + crawler |
+| `Offline.java` | hoster | femdomrip.com |  | time out |
+| `Offline.java` | hoster | hellshare.com, hellshare.sk, hellshare.hu (+3) |  | time out |
+| `Offline.java` | hoster | imgdew.com, dewimg.com |  | time out |
+| `Offline.java` | hoster | kufile.net, onstclouds.com |  | time out |
+| `Offline.java` | hoster | linkto.net |  | parked, same parklogic lander |
+| `Offline.java` | hoster | rockfile.co, rockfile.eu, rockfileserver.eu (+1) |  | marked offline in reference, nothing to port |
+| `Offline.java` | hoster | streamlare.com, slmaxed.com, slwatch.co (+1) |  | time out |
+| `Offline.java` | hoster | swiftload.io |  | parked/HLS |
+| `Offline.java` | hoster | tubous.com |  | parked / taken over |
+| `Offline.java` | hoster | vdisk.cn |  | unreachable |
+| `Offline.java` | hoster | watch-jav-english.live, dutrag.com, nekolink.site (+19) |  | time out |
+| `Offline.java` | hoster | xueqiupan.com |  | parked |
+| `Offline.java` | hoster | xunniuyun.com, xunniufxpan.com, xunniuwp.com (+6) |  | image CAPTCHA |
+| `OncamMe.java` | hoster | oncam.me |  | parked, same parklogic lander |
+| `OneInkCc.java` | decrypter | cuturl.cc |  | parked, same parklogic lander |
+| `OnuploadsCom.java` | hoster | onuploads.com |  | parked, same parklogic lander |
+| `OuoIo.java` | decrypter | ouo.today |  | unreachable |
+| `PandafilesCom.java` | hoster | pandafiles.com |  | parked, same parklogic lander |
+| `PicbaronCom.java` | hoster | picbaron.com |  | parked, same parklogic lander |
+| `PornhitsCom.java` | hoster | pornhits.com |  | parked, same parklogic lander |
+| `ProtectMylinksCom.java` | decrypter | protect-mylinks.com |  | parked, same parklogic lander |
+| `PublicfeetCom.java` | decrypter | publicfeet.com |  | parked, same parklogic lander |
+| `RacatyNet.java` | hoster | racaty.io, racaty.net, racaty.com |  | parked, same parklogic lander |
+| `RapidFileShareNet.java` | hoster | rapidfileshare.net |  | CF 522 |
+| `RarcloudsCom.java` | hoster | rarwp.com, rarclouds.com |  | parked |
+| `RareFileNet.java` | hoster | rarefile.net |  | CF 522 |
+| `SafestreamCc.java` | hoster | safestream.cc |  | parked |
+| `SamaupCo.java` | hoster | sama-share.com, samaup.co, samaup.com (+1) |  | parked |
+| `SeedgrabberCom.java` | hoster | seedgrabber.com |  | CF 522 |
+| `SegavidCom.java` | hoster | segavid.com |  | parked |
+| `SendFileSu.java` | hoster | sendfile.su |  | unreachable |
+| `SharewithClick.java` | hoster | sharewith.click |  | parked |
+| `SkyveIo.java` | hoster | skyve.io |  | parked, parklogic lander |
+| `SolarMovieCr.java` | decrypter | solarmovie.cx, solarmovie.cr, solarmovie.one |  | for sale / parked / link aggregator |
+| `StoragelyCom.java` | hoster | storagely.com |  | unreachable |
+| `Streama2zCom.java` | hoster | streama2z.com, streama2z.xyz, streama2z.pro |  | unreachable |
+| `StreamboltTv.java` | hoster | streambolt.tv |  | parked, parklogic lander |
+| `StreamCryptNet.java` | decrypter | streamcrypt.net |  | parked, parklogic lander |
+| `StreamdavCom.java` | hoster | streamdav.com |  | parked, parklogic lander |
+| `StreamhubTo.java` | hoster | streamhub.to, streamhub.gg |  | parked, parklogic lander |
+| `StreamsbNet.java` | hoster | streamsb.com, sblanh.com, streamsb.net (+21) |  | StreamSB domains parked / JS-redirect / dead |
+| `StreamvidNet.java` | hoster | streamvid.net |  | parked, parklogic lander |
+| `Sxrcm.java` | decrypter | sexuria.com |  | parked |
+| `TenFilesCom.java` | hoster | tenfiles.com |  | TLS error |
+| `TheTube.java` | hoster | the.tube, they.tube |  | unreachable |
+| `TrLink.java` | decrypter | ay.link |  | unreachable |
+| `TwoRe.java` | decrypter | two.re |  | unreachable |
+| `UnknownPornScript2.java` | hoster | acuptube.com |  | "coming soon" parked |
+| `UnknownPornScript2.java` | hoster | domsubtube.com |  | "coming soon" parked |
+| `UnknownPornScript2.java` | hoster | freedptube.com |  | "coming soon" parked |
+| `UnknownPornScript2.java` | hoster | gropingtube.com |  | unreachable / CF 522 |
+| `UnknownPornScript2.java` | hoster | habibiporn.com |  | unreachable / CF 522 |
+| `Up4loadCom.java` | hoster | up4load.to, up4load.com |  | parked |
+| `UpcloudsTo.java` | hoster | upclouds.to |  | unreachable / CF 522 |
+| `UploadbankCom.java` | hoster | uploadbank.com |  | parked |
+| `UploadDo.java` | hoster | upload.do |  | parked |
+| `UploadeverCom.java` | hoster | uploadever.in, uploadever.com |  | parked |
+| `UploadfoxNet.java` | hoster | uploadfox.net |  | parked |
+| `UploadhubTo.java` | hoster | uploadhub.to |  | parked |
+| `UploadscloudCom.java` | hoster | uploadscloud.com |  | parked |
+| `UppItCom.java` | hoster | uppit.com, uppcdn.com |  | unreachable |
+| `UppomLive.java` | hoster | upbaam.com, upbam.org, uppom.live (+1) |  | parked / landers |
+| `UpvidBiz.java` | hoster | opvid.org, opvid.online, opvid.co (+4) |  | parked / landers |
+| `VDiskCn.java` | decrypter | vdisk.cn |  | unreachable |
+| `VeeosyncCom.java` | hoster | veeosync.com |  | JS challenge |
+| `VeryfilesCom.java` | hoster | veryfiles.com |  | parked / landers |
+| `VidbmCom.java` | hoster | vedbam.xyz, vidbam.org, vidbm.com (+3) |  | parked / landers |
+| `VidhideCom.java` | hoster | vidhide.com, vidhidepro.com, vidhidehub.com (+26) |  | now EarnVids, HLS; the reference's official download path likely CAPTCHA, no sample file seen |
+| `VidproNet.java` | hoster | vidpro.net |  | parked / landers |
+| `VipfileCc.java` | hoster | vipfile.cc |  | premium only since 2022 |
+| `VizeyCo.java` | hoster | vizey.co |  | parked / ad redirects |
+| `WnacgOrg.java` | decrypter | wnacg.org |  | parked / ad redirects |
+| `WorldClipsRu.java` | hoster | worldclips.ru |  | account only per the reference |
+| `WplikCom.java` | hoster | wplik.com |  | parked / ad redirects |
+| `WuShareCom.java` | hoster | wushare.com |  | refused |
+| `WyslijNet.java` | hoster | wyslij.net |  | parked / ad redirects |
+| `XingyaodiskCom.java` | hoster | xingyaodisk.com, xingyaopan.com |  | parked / ad redirects |
+| `XporniumNet.java` | hoster | xpornium.net |  | parked / ad redirects |
+| `XxxsexzooCom.java` | hoster | xxxsexzoo.com |  | bestiality content: not ported, by policy |
+| `XyouCom.java` | hoster | xyou.com |  | parked / ad redirects |
+| `YoudboxCom.java` | hoster | youdbox.site, youdboox.com, youdbox.net (+1) |  | parked, parklogic |
+| `ZovoInk.java` | decrypter | go.zovo.ink, zovo2.top |  | parked / registration expired |
+| `Rule34Xxx.java` | decrypter | rule34.xxx | 1177 | API key + 403 wall |
+| `F95zoneTo.java` | hoster | f95zone.to | 2135 | login-only dummy |
+| `LiveStreamCom.java` | decrypter | livestream.com | 5389 | hoster+decrypter, discontinued → vimeo |
+| `LiveStreamCom.java` | hoster | livestream.com | 5389 | hoster+decrypter, discontinued → vimeo |
+| `VidyardCom.java` | hoster | vidyard.com | 7455 | yt-dlp |
+| `DbreeOrg.java` | hoster | dbree.org, dbree.me |  | redirected/changed + JS bot challenge |
+| `HogTv.java` | hoster | hog.tv, hog.mobi | 18786 | 403 Cloudflare on video pages |
+| `PicdropCom.java` | hoster | picdrop.com | 24333 | requires HTTP PUT |
+| `GrooveSharingCom.java` | hoster | groovesharing.com, groovestreams.com, 01files.me |  | maintenance/CF403 |
+| `HerouploadCom.java` | hoster | heroupload.com, heroupload.us |  | hijacked/NXDOMAIN |
+| `HexloadCom.java` | hoster | hexload.com, hexupload.net, hexupload.com |  | reCAPTCHA v3 + fake 200 |
+| `HighpornNet.java` | decrypter | tanix.net |  | CF403 redirect |
+| `ImgcubbyCom.java` | hoster | imgcubby.com |  | changed/redirect |
+| `JiouploadXyz.java` | hoster | jioupload.com, jioupload.xyz, zoroly.lol (+2) |  | migration/dead |
+| `KernelVideoSharingComV2HostsDefault.java` | hoster | fapbox.com |  | cam affiliate |
+| `KernelVideoSharingComV2HostsDefault.java` | hoster | nakedtube.com |  | cam affiliate |
+| `FreetpOrg.java` | hoster | freetp.org | 76175 | Turnstile gate/403 |
+| `BestcamTv.java` | hoster | bestcam.tv | 121560 | HLS-only |
+| `MylinkLi.java` | decrypter | mylink.vc, mylink.li, mylink.how (+2) |  | dead/changed |
+| `NippyShareCom.java` | hoster | nippyfile.com |  | redirected/changed |
+| `PietsmietDe.java` | decrypter | pietsmiet.de |  | HLS-only/404 API |
+| `ReadAllComics.java` | decrypter | readallcomics.com |  | changed beyond ref |
+| `Sextube6Com.java` | hoster | sextube-6.com |  | HLS + Anubis PoW |
+| `StreamcashTo.java` | hoster | streamcash.to | 143436 | HLS-only |
+| `PsaWf.java` | decrypter | psa.wf | 173861 | unimplemented btcut step |
+| `SexyAndFunnyCom.java` | hoster | sexyandfunny.com | 233636 | changed to WP |
+| `IvPasteCom.java` | decrypter | ivpaste.com | 294401 | truncated HTML |
+| `UnknownPornScript2.java` | hoster | chickswithdicks.video |  | expired/parked |
+| `UnknownPornScript2.java` | hoster | tubechica.com |  | cam affiliate |
+| `CnetCom.java` | hoster | cnet.com | 770 | 412 Fastly bot wall |
+| `OrfAt.java` | decrypter | orf.at | 3375 | yt-dlp |
+| `FivehundretPxCom.java` | hoster | 500px.com | 4178 | hoster+crawler, v1 API retired |
+| `FivehundretPxComCrawler.java` | decrypter | 500px.com | 4178 | hoster+crawler, v1 API retired |
+| `LiteroticaCom.java` | hoster | literotica.com | 5929 | TextDownloader-only |
+| `GirlswithmuscleCom.java` | decrypter | girlswithmuscle.com | 21169 | Anubis PoW |
+| `JoyReactor.java` | decrypter | reactor.cc, joyreactor.cc, joyreactor.com | 26386 | Anubis PoW |
+| `VidaraTo.java` | hoster | vidara.to, vidara.so, vidaraa.cc (+2) | 36278 | HLS-only |
+| `MetArtCom.java` | hoster | metartnetwork.com | 94812 | reCAPTCHA v2 account-only |
+| `MetArtCom.java` | hoster | metart.com | 110676 | reCAPTCHA v2 account-only |
+| `ReactorCC.java` | decrypter | reactor.cc, joyreactor.cc |  | Anubis PoW |
+| `WickedsickTv.java` | hoster | wickedsick.tv |  | HTTP 503 |
+| `PutIO.java` | hoster | put.io | 121537 | requires HTTP PUT |
+| `WunschgutscheinCouponCrawler.java` | decrypter | wunschgutschein.de | 142126 | mutating voucher/SPA |
+| `OnlineTvRecorderCom.java` | hoster | onlinetvrecorder.com | 150144 | raw IP only |
+| `FreeDiscPl.java` | hoster | freedisc.pl | 173486 | hoster+folder, geo-blocked 404 |
+| `FreeDiscPlFolder.java` | decrypter | freedisc.pl | 173486 | hoster+folder, geo-blocked 404 |
+| `MetArtCom.java` | hoster | sexart.com | 205904 | MetArt reCAPTCHA v2 account-only |
+| `MetArtCom.java` | hoster | alsscan.com | 268223 | MetArt reCAPTCHA v2 account-only |
+| `Puls4Com.java` | hoster | puls4.com | 289425 | migrated to joyn.at |
+| `MetArtCom.java` | hoster | metartx.com | 329713 | MetArt reCAPTCHA v2 account-only |
+| `BoysfoodCom.java` | hoster | boysfood.com | 381007 | cam aggregator |
+| `CnnT.java` | decrypter | canna-power.to, canna.to | 424508 | binary PNG CAPTCHA |
+| `BcVc.java` | decrypter | bc.vc, bcvc.live, bcvc.ink (+4) | 589018 | dead/NXDOMAIN |
+| `BesargajiCom.java` | decrypter | ponselharian.com, besargaji.com, bahasteknologi.com | 698976 | WP/anti-bot |
+| `FcLc.java` | decrypter | fc.lc, fcc.lc, short.fc-lc.com (+3) | 720310 | multi-step ad wall/dead |
+| `MetArtCom.java` | hoster | vivthomas.com | 359051 | reCAPTCHA v2 account-only |
+| `ZbigzCom.java` | hoster | zbigz.com | 386155 | reCAPTCHA v2 login |
+| `HqMatureTubeCom.java` | decrypter | hqmaturetube.com | 400579 | Cloudflare 403 |
+| `MetArtCom.java` | hoster | thelifeerotic.com | 462664 | reCAPTCHA v2 account-only |
+| `MetArtCom.java` | hoster | errotica-archives.com | 519554 | reCAPTCHA v2 account-only |
+| `MetArtCom.java` | hoster | eroticbeauty.com | 529958 | reCAPTCHA v2 account-only |
+| `MetArtCom.java` | hoster | stunning18.com | 546821 | reCAPTCHA v2 account-only |
+| `MetArtCom.java` | hoster | eternaldesire.com | 582910 | reCAPTCHA v2 account-only |
+| `MetArtCom.java` | hoster | straplez.com | 586541 | reCAPTCHA v2 account-only |
+| `MetArtCom.java` | hoster | rylskyart.com | 671977 | reCAPTCHA v2 account-only |
+| `MetArtCom.java` | hoster | domai.com | 728171 | reCAPTCHA v2 account-only |
+| `AppFrameIo.java` | decrypter | app.frame.io |  | v2 retired |
+| `BaixarPremiumNet.java` | hoster | baixarpremium.net |  | login image CAPTCHA |
+| `BigfileCc.java` | decrypter | bigfile.cc |  | parked |
+| `CboxeraCom.java` | hoster | cboxera.com |  | login reCAPTCHA |
+| `ChThnhInfo.java` | hoster | chauthanh.info |  | hoster+crawler, CF403 |
+| `ChThnhInfoCrawler.java` | decrypter | chauthanh.info |  | hoster+crawler, CF403 |
+| `CloudMailRu.java` | hoster | cloud.mail.ru |  | challenge gate |
+| `DailyleechCom.java` | hoster | dailyleech.com |  | async polling contract |
+| `DoubleJNetAu.java` | hoster | doublej.net.au |  | redesigned/HLS |
+| `FbjavNet.java` | decrypter | fbjav.net |  | parked |
+| `FileBitPl.java` | hoster | filebit.pl |  | async polling contract |
+| `Up4streamCom.java` | hoster | up4stream.com, ups2up.fun |  | parked |
+| `UploaderJp.java` | hoster | uploader.jp |  | hoster+folder, CF403 |
+| `UploaderJpFolder.java` | decrypter | uploader.jp |  | hoster+folder, CF403 |
+| `VineCo.java` | hoster | vine.co |  | discontinued |
+| `WunschgutscheinCouponCrawler.java` | decrypter | wunschgutschein.at |  | mutating voucher/SPA |
+| `MetArtCom.java` | hoster | lovehairy.com |  | MetArt |
+| `OboomIo.java` | hoster | oboom.io |  | repurposed |
+| `OffCloudCom.java` | hoster | offcloud.com |  | unimplemented |
+| `PanBaiduCom.java` | hoster | pan.baidu.com |  | broken login |
+| `PluginForCaptchaSolverAntiCaptchaCom.java` | hoster | anti-captcha.com |  | CAPTCHA solver service (handled by core CAPTCHA solvers, not a hoster) |
+| `PluginForCaptchaSolverCaptchasIo.java` | hoster | captchas.io |  | CAPTCHA solver service, not a hoster (potential core solver) |
+| `PluginForCaptchaSolverTwoCaptcha.java` | hoster | 2captcha.com |  | CAPTCHA solver service (handled by core CAPTCHA solvers, not a hoster) |
+| `PreFilesCom.java` | hoster | prefiles.com |  | CF403 |
+| `SimplyDebridCom.java` | hoster | simply-debrid.com |  | SPA |
+| `SimplyPremiumCom2.java` | hoster | simply-premium.com |  | HighWayCore |
+| `SwiftloadIo.java` | hoster | swiftload.io |  | parked/HLS |
+| `PlayhydraxCom.java` | hoster | playhydrax.com, abyss.to, abysscdn.com | 736284 | AES-CTR segments/CF403 |
+| `FourShareVn.java` | hoster | 4share.vn |  | broken API/reCAPTCHA |
+| `FreediscussionsCom.java` | hoster | freediscussions.com |  | Usenet |
+| `ImcontentMe.java` | decrypter | player.imcontent.me |  | HLS-only |
+| `JoinPeerTubeOrg.java` | hoster | joinpeertube.org |  | yt-dlp |
+| `LeechallIo.java` | hoster | leechall.io |  | hCaptcha login |
+| `MaisUolComBr.java` | hoster | mais.uol.com.br |  | HLS-only |
+| `MetArtCom.java` | hoster | goddessnudes.com |  | MetArt |
 
 ## Adult, deferred (0)
 
@@ -1016,13 +950,12 @@ Alive domains from positions 251–757 of the census, listed as `Deferred (adult
 
 None left: Wave 12 (`unit-54`..`unit-119` in `MAP.md`) ported or triaged every row.
 
-## Multihosters (1)
+## Multihosters (0)
 
 Census multihoster services with no FetchDeck plugin that `MAP.md` does not mention.
 
 | Java plugin | Kind | Domains | Tranco | Note |
 |---|---|---|---|---|
-| `DebridLinkFr2.java` | hoster | debrid-link.fr | 423502 |  |
 
 ## Dead in the census, alive on recheck (0)
 
@@ -1030,7 +963,7 @@ Failed the 2026-11-30 census but got a 2xx/3xx answer with no challenge marker o
 
 None left: Wave 12 (`unit-54`..`unit-119` in `MAP.md`) ported or triaged every row.
 
-## Dead in the census, still dead on recheck (537)
+## Dead in the census, still dead on recheck (525)
 
 Failed both the 2026-11-30 census and the 2026-12-01 recheck: unreachable (DNS, connection or timeout), an HTTP error, or a challenge page (bot wall).
 
@@ -1067,7 +1000,6 @@ Failed both the 2026-11-30 census and the 2026-12-01 recheck: unreachable (DNS, 
 | `ModDbComDecrypter.java` | decrypter | moddb.com | 10294 | census: challenge → recheck: challenge |
 | `MediadeliveryNet.java` | hoster | mediadelivery.net | 10544 | census: dns → recheck: unreachable |
 | `HeavyRCom.java` | hoster | heavy-r.com | 10848 | census: challenge → recheck: challenge |
-| `YoukuCom.java` | decrypter | tudou.com | 12357 | census: dns → recheck: unreachable |
 | `OpenSubtitlesOrg.java` | hoster | opensubtitles.org | 13662 | census: challenge → recheck: challenge |
 | `InboxLv.java` | hoster | inbox.lv | 13917 | census: challenge → recheck: challenge |
 | `GfyCatCom.java` | hoster | gfycat.com | 15407 | census: dns → recheck: unreachable |
@@ -1193,7 +1125,6 @@ Failed both the 2026-11-30 census and the 2026-12-01 recheck: unreachable (DNS, 
 | `DociPl.java` | decrypter | doci.pl | 566326 | census: http-404 → recheck: http-404 |
 | `DociPl.java` | hoster | doci.pl | 566326 | census: http-404 → recheck: http-404 |
 | `ZpasteNet.java` | decrypter | zpaste.net | 594034 | census: challenge → recheck: challenge |
-| `GenericBase64Decrypter.java` | decrypter | vip-files.net | 600947 | census: challenge → recheck: challenge |
 | `TaiwebsCom.java` | decrypter | taiwebs.com | 603620 | census: dns → recheck: unreachable |
 | `Offline.java` | hoster | smutr.com | 611399 | census: timeout → recheck: unreachable |
 | `OneHundretSixteenPanXyz.java` | hoster | 116pan.xyz, 116pan.com | 628296 | census: dns → recheck: unreachable |
@@ -1219,7 +1150,6 @@ Failed both the 2026-11-30 census and the 2026-12-01 recheck: unreachable (DNS, 
 | `AnonfilesMe.java` | hoster | anonfiles.me |  | census: dns → recheck: unreachable |
 | `AnonsharingCom.java` | hoster | anonsharing.com |  | census: timeout → recheck: unreachable |
 | `AnonVCom.java` | hoster | anon-v.com, private-shows.net |  | census: dns → recheck: unreachable |
-| `ArchiveOrgCrawler.java` | decrypter | subdomain.archive.org |  | census: dns → recheck: unreachable |
 | `ArchivosMe.java` | hoster | 95.215.205.103, archivos.club |  | census: timeout → recheck: unreachable |
 | `AsmfileCom.java` | hoster | asmfile.com, filetut.com |  | census: dns → recheck: unreachable |
 | `AventertainmentsCom.java` | hoster | imgs.aventertainments.com |  | census: http-500 → recheck: http-500 |
@@ -1300,9 +1230,6 @@ Failed both the 2026-11-30 census and the 2026-12-01 recheck: unreachable (DNS, 
 | `GamovideoCom.java` | hoster | gamovideo.com |  | census: timeout → recheck: unreachable |
 | `GayfilesmonsterCom.java` | decrypter | gayfilesmonster.com |  | census: challenge → recheck: challenge |
 | `GdflixCoCrawler.java` | decrypter | gdflix.co, gdflix.cc |  | census: dns → recheck: unreachable |
-| `GenericBase64Decrypter.java` | decrypter | ctvout.buzz |  | census: dns → recheck: unreachable |
-| `GenericBase64Decrypter.java` | decrypter | hbrowse.com |  | census: timeout → recheck: unreachable |
-| `GenericBase64Decrypter.java` | decrypter | psdkeys.com |  | census: timeout → recheck: unreachable |
 | `GenericRedirectors.java` | decrypter | 2li.ru |  | census: http-503 → recheck: http-503 |
 | `GenericRedirectors.java` | decrypter | 8trx.com |  | census: dns → recheck: unreachable |
 | `GenericRedirectors.java` | decrypter | atu.ca |  | census: dns → recheck: unreachable |
@@ -1405,7 +1332,6 @@ Failed both the 2026-11-30 census and the 2026-12-01 recheck: unreachable (DNS, 
 | `ModsbaseCom.java` | hoster | modsbase.com, uploadfiles.eu, modsbasedl.com |  | census: challenge → recheck: challenge |
 | `Mp4playerSite.java` | hoster | mp4player.site, streamembed.com |  | census: dns → recheck: unreachable |
 | `MrdeepfakesCom.java` | hoster | mrdeepfakes.com |  | census: dns → recheck: unreachable |
-| `MwdyOrg.java` | hoster | mwdy.org |  | census: challenge → recheck: challenge |
 | `MysharingCc.java` | hoster | mysharing.cc |  | census: dns → recheck: unreachable |
 | `MysiteripCom.java` | decrypter | mysiterip.com |  | census: challenge → recheck: challenge |
 | `MyzukaClubCrawler.java` | decrypter | myzuka.club, myzuka.ru, myzuka.org (+2) |  | census: dns → recheck: unreachable |
@@ -1503,7 +1429,6 @@ Failed both the 2026-11-30 census and the 2026-12-01 recheck: unreachable (DNS, 
 | `TakefileLink.java` | hoster | .takefile.link |  | census: dns → recheck: unreachable |
 | `TengbDownload.java` | hoster | 10gb.com |  | census: timeout → recheck: unreachable |
 | `TheyTube.java` | hoster | they.tube |  | census: dns → recheck: unreachable |
-| `ThisvidCom.java` | hoster | thisvid.com |  | census: http-403 → recheck: http-403 |
 | `ThreeADiskCom.java` | hoster | 3adisk.com |  | census: dns → recheck: unreachable |
 | `TktubeCom.java` | hoster | tktube.com |  | census: dns → recheck: unreachable |
 | `TortugacloudCom.java` | decrypter | tortugacloud.com |  | census: http-0 → recheck: unreachable |
@@ -1547,13 +1472,10 @@ Failed both the 2026-11-30 census and the 2026-12-01 recheck: unreachable (DNS, 
 | `VidkerCom.java` | hoster | vidker.com |  | census: timeout → recheck: unreachable |
 | `VidpirateCom.java` | hoster | vidpirate.com |  | census: dns → recheck: unreachable |
 | `VitaminoGretmenCom.java` | hoster | vitaminogretmen.com |  | census: timeout → recheck: http-504 |
-| `VivaTvDecrypt.java` | decrypter | tosh.cc.com |  | census: http-404 → recheck: http-404 |
 | `VolaFileOrg.java` | decrypter | volafile.org |  | census: http-0 → recheck: unreachable |
 | `VudeoWs.java` | hoster | vudeo.ws |  | census: http-0 → recheck: unreachable |
 | `VvvvidIt.java` | decrypter | vvvvid.it |  | census: dns → recheck: unreachable |
 | `VvvvidIt.java` | hoster | vvvvid.it |  | census: dns → recheck: unreachable |
-| `WatchMdhTo.java` | hoster | mdhporn.co, fyxporn.co |  | census: dns → recheck: unreachable |
-| `WatchMdhTo.java` | hoster | mdhstream.cc, fyxstream.cc |  | census: dns → recheck: unreachable |
 | `WayshareCc.java` | hoster | wayshare.cc |  | census: challenge → recheck: challenge |
 | `WieMangaCom.java` | decrypter | wiemanga.com |  | census: dns → recheck: unreachable |
 | `WorldBytezCom.java` | hoster | worldbytez.xyz, worldbytez.info, worldbytez.net (+2) |  | census: dns → recheck: unreachable |
@@ -1564,7 +1486,6 @@ Failed both the 2026-11-30 census and the 2026-12-01 recheck: unreachable (DNS, 
 | `YetifileCom.java` | hoster | yetifile.com, ninefile.com |  | census: timeout → recheck: unreachable |
 | `YourfilestoreCom.java` | hoster | yourfilestore.com |  | census: dns → recheck: unreachable |
 | `YourporntubeCom.java` | hoster | yourporntube.com |  | census: challenge → recheck: challenge |
-| `YourUploadCom.java` | hoster | yucache.net |  | census: timeout → recheck: unreachable |
 | `YouWatchOrg.java` | hoster | youwatch.org, sikafika.info, voodaith7e.com (+1) |  | census: dns → recheck: unreachable |
 | `ZapiszTo.java` | hoster | zapisz.to |  | census: timeout → recheck: unreachable |
 | `ZapuploadTop.java` | hoster | zapupload.top |  | census: dns → recheck: unreachable |
@@ -1574,387 +1495,33 @@ Failed both the 2026-11-30 census and the 2026-12-01 recheck: unreachable (DNS, 
 | `ZzupCom.java` | hoster | zzup.com |  | census: dns → recheck: unreachable |
 | `ZzupComCrawler.java` | decrypter | zzup.com |  | census: dns → recheck: unreachable |
 
-## Left to yt-dlp (375)
+## Left to yt-dlp (21)
 
 Domains that a yt-dlp extractor handles (`plugins/census/ytdlp-domains.txt`), plus KVS sites, which yt-dlp's generic extractor handles (unit-29).
 
 | Java plugin | Kind | Domains | Tranco | Note |
 |---|---|---|---|---|
-| `DzenRu.java` | hoster | dzen.ru, zen.yandex.ru | 36 |  |
-| `GenericRedirectors.java` | decrypter | youtu.be | 51 |  |
-| `ZoomUs.java` | hoster | zoom.us, zoom.com | 59 |  |
-| `TiktokCom.java` | hoster | tiktok.com | 63 |  |
-| `VimeoCom.java` | hoster | vimeo.com | 84 |  |
-| `VimeoComDecrypter.java` | decrypter | vimeo.com | 84 |  |
-| `DiskYandexNetFolder.java` | decrypter | disk.yandex.net, yandex.net, yandex.com (+6) | 106 |  |
-| `DropboxCom.java` | hoster | dropbox.com | 130 |  |
-| `DropBoxComCrawler.java` | decrypter | dropbox.com | 130 |  |
-| `ArchiveOrg.java` | hoster | archive.org | 143 |  |
-| `ArchiveOrgCrawler.java` | decrypter | archive.org | 143 |  |
-| `TumblrCom.java` | hoster | tumblr.com | 151 |  |
-| `TumblrComDecrypter.java` | decrypter | tumblr.com | 151 |  |
-| `VKontakteRu.java` | decrypter | vk.ru, vk.com, vkontakte.com (+2) | 167 |  |
-| `FlickrCom.java` | hoster | flickr.com | 180 |  |
-| `FlickrComCrawler.java` | decrypter | flickr.com | 180 |  |
-| `SoundcloudCom.java` | hoster | soundcloud.com | 193 |  |
-| `SoundCloudComDecrypter.java` | decrypter | soundcloud.com | 193 |  |
-| `Ebay.java` | decrypter | ebay.com | 197 |  |
-| `BbcCom.java` | hoster | bbc.com, bbc.co.uk | 217 |  |
-| `BbcComDecrypter.java` | decrypter | bbc.com | 217 |  |
-| `TwitchTv.java` | hoster | twitch.tv | 234 |  |
-| `TwitchTvDecrypt.java` | decrypter | twitch.tv | 234 |  |
-| `TwitterComShorturls.java` | decrypter | t.co | 256 |  |
-| `ImdbCom.java` | decrypter | imdb.com | 269 |  |
-| `ImDbCom.java` | hoster | imdb.com | 269 |  |
-| `WsjCom.java` | hoster | wsj.com | 329 |  |
-| `BilibiliCom.java` | hoster | bilibili.com | 354 |  |
-| `BilibiliComDecrypter.java` | decrypter | bilibili.com | 354 |  |
-| `OkRu.java` | hoster | ok.ru | 355 |  |
-| `OkRuDecrypter.java` | decrypter | ok.ru | 355 |  |
-| `DailyMotionCom.java` | hoster | dailymotion.com | 449 |  |
-| `DailyMotionComDecrypter.java` | decrypter | dailymotion.com | 449 |  |
-| `BloggerCom.java` | decrypter | blogger.com | 521 |  |
-| `SlideShareNet.java` | hoster | slideshare.net | 584 |  |
-| `SlideShareNetDecrypter.java` | decrypter | slideshare.net | 584 |  |
-| `XHamsterGallery.java` | decrypter | xhamster.com, xhamster.xxx, xhamster.desi (+20) | 680 |  |
-| `SpiegelDe.java` | decrypter | spiegel.de | 689 |  |
-| `BandCampCom.java` | hoster | bandcamp.com | 705 |  |
-| `ImgurComGallery.java` | decrypter | imgur.com | 806 |  |
-| `ImgurComHoster.java` | hoster | imgur.com | 806 |  |
-| `TedCom.java` | decrypter | ted.com | 848 |  |
-| `TedCom.java` | hoster | ted.com | 848 |  |
-| `XvideosComProfile.java` | decrypter | xvideos.com, xvideos.es, xvideos2.com (+8) | 851 |  |
-| `MyspaceCom.java` | decrypter | myspace.com | 874 |  |
-| `PornHubComGallery.java` | decrypter | pornhub.com | 899 |  |
-| `YoukuCom.java` | decrypter | youku.com | 949 |  |
-| `YoukuCom.java` | hoster | youku.com | 949 |  |
-| `NtvDe.java` | hoster | n-tv.de | 980 |  |
-| `TnaFlixCom.java` | hoster | tnaflix.com | 1043 |  |
-| `EPornerCom.java` | hoster | eporner.com | 1054 |  |
-| `DouyinCom.java` | hoster | douyin.com, iesdouyin.com | 1063 |  |
-| `SpankBangComCrawler.java` | decrypter | spankbang.com, spankbang.party | 1220 |  |
-| `RuTubeRu.java` | hoster | rutube.ru | 1228 |  |
-| `RuTubeRuDecrypter.java` | decrypter | rutube.ru | 1228 |  |
-| `AbcNtAu.java` | decrypter | abc.net.au | 1259 |  |
-| `YouPornCom.java` | hoster | youporn.com, youpornru.com, youporngay.com (+1) | 1280 |  |
-| `RedTubeCom.java` | hoster | redtube.com | 1324 |  |
-| `ThisvidComAlbums.java` | decrypter | thisvid.com | 1328 |  |
-| `YouJizzCom.java` | hoster | youjizz.com | 1333 |  |
-| `DwCom.java` | decrypter | dw.com | 1377 |  |
-| `SxyprnCom.java` | hoster | sxyprn.com | 1474 |  |
-| `SxyprnComCrawler.java` | decrypter | sxyprn.com | 1474 |  |
-| `Tube8Com.java` | hoster | tube8.com, tube8.es, tube8.fr | 1619 |  |
 | `UdemyCom.java` | hoster | udemy.com | 1969 |  |
 | `UdemyComDecrypter.java` | decrypter | udemy.com | 1969 |  |
-| `Ardmediathek.java` | decrypter | tagesschau.de | 2049 |  |
-| `ARDMediathek.java` | hoster | tagesschau.de | 2049 |  |
-| `PhotobucketComAlbum.java` | decrypter | photobucket.com | 2159 |  |
-| `MixCloudCom.java` | hoster | mixcloud.com | 2391 |  |
-| `MixCloudComCrawler.java` | decrypter | mixcloud.com | 2391 |  |
-| `RedditComCrawlerRedditMedia.java` | decrypter | redditmedia.com | 2475 |  |
-| `RumbleCom.java` | decrypter | rumble.com | 2654 |  |
-| `SunoCom.java` | hoster | suno.com, suno.ai | 3021 |  |
-| `BrightcoveDecrypter.java` | decrypter | brightcove.com | 3107 |  |
-| `NicoVideoJp.java` | hoster | nicovideo.jp | 3114 |  |
-| `NicoVideoJpPlaylist.java` | decrypter | nicovideo.jp | 3114 |  |
-| `TmzCom.java` | hoster | tmz.com | 3128 |  |
 | `RtveEs.java` | hoster | rtve.es | 3216 |  |
-| `Ardmediathek.java` | decrypter | ndr.de | 3453 |  |
-| `ARDMediathek.java` | hoster | ndr.de | 3453 |  |
-| `Ardmediathek.java` | decrypter | ardmediathek.de | 3467 |  |
-| `ARDMediathek.java` | hoster | ardmediathek.de | 3467 |  |
-| `WistiaCom.java` | hoster | wistia.com | 3663 |  |
-| `BrDeMediathekCrawler.java` | decrypter | br.de | 3716 |  |
-| `ArtstationCom.java` | hoster | artstation.com | 3739 |  |
-| `ArtstationComCrawler.java` | decrypter | artstation.com | 3739 |  |
-| `RedbullTv.java` | decrypter | redbull.com | 3757 |  |
-| `GenericKalturaVideoPlatformCrawler.java` | decrypter | kaltura.com | 3934 |  |
-| `Ardmediathek.java` | decrypter | mdr.de | 4308 |  |
-| `ARDMediathek.java` | hoster | mdr.de | 4308 |  |
-| `SrfChCrawler.java` | decrypter | srf.ch | 4376 |  |
-| `AudioMa.java` | hoster | audiomack.com | 4720 |  |
-| `AudioMackComDecrypter.java` | decrypter | audiomack.com | 4720 |  |
-| `NewgroundsCom.java` | hoster | newgrounds.com | 4733 |  |
-| `NewgroundsComDecrypter.java` | decrypter | newgrounds.com | 4733 |  |
-| `ArteMediathekV3.java` | decrypter | arte.tv, arte.fr | 4836 |  |
-| `ArteTv.java` | hoster | arte.tv | 4836 |  |
-| `BeegCom.java` | hoster | beeg.com | 4847 |  |
-| `Tf1Fr.java` | hoster | tf1.fr | 5075 |  |
-| `GofileIo.java` | hoster | gofile.io | 5097 |  |
-| `GoFileIoCrawler.java` | decrypter | gofile.io | 5097 |  |
-| `RaiplayItCrawler.java` | decrypter | raiplay.it, raiplay.tv, rai.it (+3) | 5167 |  |
-| `StreamableCom.java` | hoster | streamable.com | 5173 |  |
-| `ReverBnationCom.java` | decrypter | reverbnation.com | 5332 |  |
-| `ReverBnationComHoster.java` | hoster | reverbnation.com | 5332 |  |
-| `BundestagDe.java` | hoster | bundestag.de | 5392 |  |
-| `SvtSe.java` | hoster | svt.se | 5488 |  |
-| `NinegagCom.java` | hoster | 9gag.com | 5754 |  |
-| `RtbfBe.java` | hoster | rtbf.be | 5816 |  |
-| `RtbfBeDecrypter.java` | decrypter | rtbf.be | 5816 |  |
-| `SrfChCrawler.java` | decrypter | swissinfo.ch | 5900 |  |
-| `VivaTv.java` | hoster | mtv.com | 5961 |  |
-| `VivaTvDecrypt.java` | decrypter | mtv.com | 5961 |  |
-| `ZDFMediathekDecrypter.java` | decrypter | zdfheute.de | 6322 |  |
-| `IvooxCom.java` | hoster | ivoox.com | 6411 |  |
-| `OnefootballCom.java` | decrypter | onefootball.com, onefootball.tv | 6795 |  |
-| `UnknownPornScript5.java` | hoster | pornoxo.com | 6837 |  |
-| `LikeeVideo.java` | hoster | likee.video | 6869 |  |
-| `Rule34Us.java` | hoster | rule34.us | 7347 |  |
-| `GoProCloud.java` | hoster | gopro.com | 7373 |  |
-| `GoProCloudDecrypter.java` | decrypter | gopro.com | 7373 |  |
-| `BitchuteCom.java` | hoster | bitchute.com | 7483 |  |
-| `BitchuteComChannel.java` | decrypter | bitchute.com | 7483 |  |
-| `YandexAlbum.java` | hoster | yadi.sk | 7549 |  |
-| `EroProfileCom.java` | hoster | eroprofile.com | 7658 |  |
-| `EroProfileComGallery.java` | decrypter | eroprofile.com | 7658 |  |
-| `GamestarDeCrawler.java` | decrypter | gamestar.de | 8979 |  |
-| `CspanOrg.java` | hoster | c-span.org | 9325 |  |
-| `OdyseeCom.java` | hoster | odysee.com, lbry.tv | 9612 |  |
-| `CoubCom.java` | hoster | coub.com | 10228 |  |
-| `CoubComDecrypter.java` | decrypter | coub.com | 10228 |  |
-| `ThreeCatCat.java` | decrypter | 3cat.cat | 11725 |  |
-| `VivaTvDecrypt.java` | decrypter | cc.com | 11919 |  |
-| `IwaraTvCrawler.java` | decrypter | iwara.tv, trollvids.com, iwara.ai | 12508 |  |
-| `PornflipCom.java` | hoster | playvids.com | 12792 |  |
-| `PornflipComCrawler.java` | decrypter | playvids.com | 12792 |  |
-| `PluralsightCom.java` | hoster | pluralsight.com | 13006 |  |
-| `PluralsightComDecrypter.java` | decrypter | pluralsight.com | 13006 |  |
-| `ManyvidsCom.java` | hoster | manyvids.com | 14000 |  |
-| `ManyvidsComCrawler.java` | decrypter | manyvids.com | 14000 |  |
-| `SrfChCrawler.java` | decrypter | rts.ch | 14345 |  |
-| `VimeoProComDecrypter.java` | decrypter | vimeopro.com | 15226 |  |
-| `VivaTvDecrypt.java` | decrypter | southparkstudios.com | 15851 |  |
-| `CrackedCom.java` | decrypter | cracked.com | 16356 |  |
-| `CrackedCom.java` | hoster | cracked.com | 16356 |  |
-| `GettrCom.java` | hoster | gettr.com | 16378 |  |
-| `JamendoCom.java` | hoster | jamendo.com, jamen.do | 17730 |  |
-| `DrTuberCom.java` | hoster | drtuber.com | 18397 |  |
-| `SoundGasmNet.java` | hoster | soundgasm.net | 18958 |  |
-| `RozhlasCz.java` | decrypter | rozhlas.cz | 23159 |  |
-| `ZDFMediathekDecrypter.java` | decrypter | 3sat.de | 24352 |  |
-| `VideopressCom.java` | hoster | videopress.com | 25013 |  |
-| `HearthisAt.java` | hoster | hearthis.at | 26627 |  |
-| `OnfCa.java` | hoster | nfb.ca | 27007 |  |
-| `VocarooCom.java` | hoster | vocaroo.com | 27125 |  |
-| `ArdaudiothekDe.java` | decrypter | ardaudiothek.de, ardsounds.de | 28207 |  |
-| `RedbullTv.java` | hoster | redbull.tv | 28765 |  |
-| `WorldStarHipHopComDecrypter.java` | decrypter | worldstarhiphop.com, worldstar.com | 28949 |  |
-| `SrfChCrawler.java` | decrypter | rsi.ch | 29453 |  |
-| `NnmT.java` | decrypter | href.li | 29521 |  |
-| `GenericRedirectors.java` | decrypter | dai.ly | 29749 |  |
-| `PeekVidsCom.java` | hoster | peekvids.com | 36366 |  |
-| `MixlrCom.java` | decrypter | mixlr.com | 36928 |  |
-| `EmpflixCom.java` | hoster | empflix.com | 37111 |  |
-| `YapfilesRu.java` | hoster | yapfiles.ru, yapfiles.com | 37980 |  |
 | `ServusCom.java` | hoster | servustv.com, servus.com | 42215 |  |
 | `PornboxCom.java` | hoster | pornbox.com | 42313 |  |
-| `FuxCom.java` | hoster | 4tube.com | 42703 |  |
-| `SexuCom.java` | hoster | sexu.com, sexu.site | 46063 |  |
-| `YounowCom.java` | hoster | younow.com | 46531 |  |
-| `YounowComChannel.java` | decrypter | younow.com | 46531 |  |
-| `ThumbzillaCom.java` | decrypter | thumbzilla.com | 50309 |  |
-| `PornflipCom.java` | hoster | pornflip.com | 52583 |  |
-| `PornflipComCrawler.java` | decrypter | pornflip.com | 52583 |  |
-| `EltrecetvComAr.java` | hoster | eltrecetv.com.ar | 60505 |  |
-| `Ardmediathek.java` | decrypter | wdrmaus.de | 62589 |  |
-| `ARDMediathek.java` | hoster | wdrmaus.de | 62589 |  |
-| `FuxCom.java` | hoster | fux.com | 62994 |  |
-| `SlidesliveCom.java` | decrypter | slideslive.com | 64358 |  |
-| `BibeltvDe.java` | hoster | bibeltv.de | 78110 |  |
-| `KikaDeCrawler.java` | decrypter | kika.de | 80836 |  |
-| `ClypIt.java` | hoster | clyp.it | 83541 |  |
-| `MojeVideoSk.java` | hoster | mojevideo.sk | 95232 |  |
-| `TvigleRu.java` | hoster | tvigle.ru | 95287 |  |
-| `HypemCom.java` | decrypter | hypem.com | 95775 |  |
-| `DliveTv.java` | hoster | dlive.tv | 102627 |  |
-| `ZDFMediathekDecrypter.java` | decrypter | phoenix.de | 102897 |  |
-| `Invidious.java` | decrypter | invidious.snopyta.org, invidious.kavin.rocks, invidious.zapashcanon.fr (+9) | 107088 |  |
-| `VivaTvDecrypt.java` | decrypter | southpark.de | 124291 |  |
-| `OnfCa.java` | hoster | onf.ca | 124974 |  |
-| `MovieFapCom.java` | hoster | moviefap.com | 149055 |  |
-| `YourUploadCom.java` | hoster | yourupload.com | 160367 |  |
-| `ZDFMediathekDecrypter.java` | decrypter | logo.de | 182798 |  |
-| `GronkhTv.java` | decrypter | gronkh.tv | 184342 |  |
-| `GermanTVChannelMediathek.java` | decrypter | muenchen.tv | 238823 |  |
-| `FilemoonSxCrawler.java` | decrypter | filemoon.sx, bysejikuar.com, bysedikamoum.com (+14) | 242277 |  |
-| `MochaMy.java` | hoster | mocha.my | 256802 |  |
 | `ServusCom.java` | hoster | pm-wissen.com | 260931 |  |
-| `RokfinCom.java` | decrypter | rokfin.com | 291516 |  |
-| `MagentamusikDe.java` | decrypter | magentamusik.de | 329423 |  |
-| `SrfChCrawler.java` | decrypter | rtr.ch | 332141 |  |
-| `NonktubeCom.java` | hoster | nonktube.com | 391565 |  |
-| `MySpassDe.java` | decrypter | myspass.de | 396169 |  |
-| `MySpassDe.java` | hoster | myspass.de | 396169 |  |
-| `VivaTvDecrypt.java` | decrypter | nick.de | 460449 |  |
-| `MassengeschmackTv.java` | hoster | massengeschmack.tv | 505977 |  |
-| `MassengeschmackTvCrawler.java` | decrypter | massengeschmack.tv | 505977 |  |
-| `Gaskrank.java` | decrypter | gaskrank.tv | 511466 |  |
-| `GaskrankTv.java` | hoster | gaskrank.tv | 511466 |  |
-| `HooktubeCom.java` | decrypter | hooktube.com, cinemaphile.com | 521496 |  |
 | `Offline.java` | hoster | pornerbros.com, givemegay.com | 530025 |  |
 | `Offline.java` | hoster | thisav.com | 566304 |  |
-| `DctpTv.java` | hoster | dctp.tv | 731875 |  |
 | `Offline.java` | hoster | gounlimited.to | 903764 |  |
-| `AdultdeepfakesCom.java` | hoster | adultdeepfakes.com |  | KVS: yt-dlp generic (unit-29) |
-| `AnypornCom.java` | hoster | anyporn.com |  | KVS: yt-dlp generic (unit-29) |
-| `AnysexCom.java` | hoster | anysex.com |  | KVS: yt-dlp generic (unit-29) |
-| `AppleTrailer.java` | decrypter | trailers.apple.com |  |  |
-| `AreenaYleFi.java` | decrypter | areena.yle.fi |  |  |
-| `BravopornCom.java` | hoster | bravoporn.com |  | KVS: yt-dlp generic (unit-29) |
-| `CamwhoresbayCom.java` | hoster | camwhoresbay.com |  | KVS: yt-dlp generic (unit-29) |
-| `CamwhoreshdCom.java` | hoster | camwhoreshd.com, cwtvembeds.com |  | KVS: yt-dlp generic (unit-29) |
-| `CartoontubeXxx.java` | hoster | cartoontube.xxx |  | KVS: yt-dlp generic (unit-29) |
-| `CommonsWikimediaOrg.java` | decrypter | commons.wikimedia.org |  |  |
-| `CommonsWikimediaOrg.java` | hoster | commons.wikimedia.org |  |  |
-| `DiskYandexNet.java` | hoster | disk.yandex.net, disk.yandex.com, disk.yandex.ru |  |  |
 | `FilmBildDe.java` | hoster | film.bild.de |  |  |
 | `FrprnCom.java` | hoster | frprn.com |  | KVS: yt-dlp generic (unit-29) |
-| `GoogleDrive.java` | hoster | drive.google.com, docs.google.com, drive.usercontent.google.com |  |  |
-| `HdtubePorn.java` | hoster | hdtube.porn |  | KVS: yt-dlp generic (unit-29) |
-| `JapanWhoresCom.java` | hoster | japan-whores.com |  | KVS: yt-dlp generic (unit-29) |
-| `JavbangersCom.java` | hoster | javbangers.com, javwhores.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComCamhubCc.java` | hoster | camhub.cc, camhub.world, camhub.one (+2) |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComCamstreamsTv.java` | hoster | camstreams.tv |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComHomoXxx.java` | hoster | homo.xxx |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComThepornbangCom.java` | hoster | porngrey.net |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComThepornbangCom.java` | hoster | thepornbang.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2AbxxxCom.java` | hoster | abxxx.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2FapnadoXxx.java` | hoster | fapnado.xxx, fapnado.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HclipsCom.java` | hoster | hclips.com, videohclips.com, privatehomeclips.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | 3movs.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | ah-me.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | alphaporno.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | bdsmx.tube |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | bigwank.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | bootyexpo.net |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | bravoteens.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | bravotube.net |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | cloudbate.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | cluset.com |  | KVS: yt-dlp generic (unit-29) |
 | `KernelVideoSharingComV2HostsDefault.java` | hoster | donkparty.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | extreme.adult |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | femefun.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | fetishshrine.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | footstockings.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | fpo.xxx |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | free4kporn.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | fullhd.xxx |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | fullpornxxx.net |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | gayboystube.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | gayporntube.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | havefunporn.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | hellporno.com |  | KVS: yt-dlp generic (unit-29) |
 | `KernelVideoSharingComV2HostsDefault.java` | hoster | homemade.xxx |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | hotmovs.com, hotmovs.tube |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | justporn.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | lesbian8.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | maturetubehere.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | megatube.xxx |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | mrgay.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | mylust.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | needgayporn.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | neporn.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | nudez.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | onlygayvideo.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | ooxxx.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | pervertium.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | porndd.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | pornditt.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | porndos.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | porndr.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | pornicom.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | pornwex.tv |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | pornwhite.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | punishbang.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | severeporn.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | shameless.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | shemale6.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | sheshaft.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | sleazyneasy.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | thegay.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | tubepornclassic.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | upornia.com, upornia.tube |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | urgayporn.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | vikiporn.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | vr.pornhat.com |  | KVS: yt-dlp generic (unit-29) |
 | `KernelVideoSharingComV2HostsDefault.java` | hoster | w4nkr.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | wankoz.com |  | KVS: yt-dlp generic (unit-29) |
 | `KernelVideoSharingComV2HostsDefault.java` | hoster | wild-pornstars.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | wowxxx.to, wow.xxx |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | x-fetish.tube |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | x-tg.tube |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | xhand.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | xhand.net |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | xxxshake.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | xxxymovies.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | yeswegays.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault.java` | hoster | zbporn.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2HostsDefault4.java` | hoster | watcherotic.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2NudeyogaNet.java` | hoster | nudeyoga.net |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2TabootubeXxx.java` | hoster | tabootube.xxx |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComV2TheclassicpornCom.java` | hoster | theclassicporn.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingComWatchpornTo.java` | hoster | watchporn.to |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingFapnowXxx.java` | hoster | fapnow.xxx |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingHdzogCom.java` | hoster | hdzog.com, videohdzog.com, hdzog.tube |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingMypornhereCom.java` | hoster | mypornhere.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingNudogramCom.java` | hoster | nudogram.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingPorntnCom.java` | hoster | porntn.com |  | KVS: yt-dlp generic (unit-29) |
-| `KernelVideoSharingShooshtimeCom.java` | hoster | shooshtime.com |  | KVS: yt-dlp generic (unit-29) |
-| `KvsDemoCom.java` | hoster | kvs-demo.com |  | KVS: yt-dlp generic (unit-29) |
-| `MediaCCCde.java` | decrypter | media.ccc.de |  |  |
-| `MediasetplayMediasetIt.java` | hoster | mediasetplay.mediaset.it, mediasetinfinity.mediaset.it |  |  |
-| `MilffoxCom.java` | hoster | milffox.com |  | KVS: yt-dlp generic (unit-29) |
-| `Music163Com.java` | decrypter | music.163.com |  |  |
-| `Music163Com.java` | hoster | music.163.com |  |  |
-| `MyMailRu.java` | decrypter | my.mail.ru |  |  |
-| `MyMailRu.java` | hoster | my.mail.ru |  |  |
 | `Offline.java` | hoster | highstream.tv, clipwatching.com |  |  |
-| `OkXxx.java` | hoster | ok.xxx |  | KVS: yt-dlp generic (unit-29) |
-| `PerfectgirlsXxx.java` | hoster | perfectgirls.xxx, perfectgirls.net, perfektdamen.co |  | KVS: yt-dlp generic (unit-29) |
-| `PlayerBfiOrgUk.java` | hoster | player.bfi.org.uk |  |  |
-| `PornbimboCom.java` | hoster | pornbimbo.com |  | KVS: yt-dlp generic (unit-29) |
-| `PorngemCom.java` | hoster | porngem.com |  | KVS: yt-dlp generic (unit-29) |
-| `PorngoCom.java` | hoster | porngo.com |  | KVS: yt-dlp generic (unit-29) |
-| `PornhatCom.java` | hoster | pornhat.com |  | KVS: yt-dlp generic (unit-29) |
-| `PorntrexCom.java` | hoster | porntrex.com |  | KVS: yt-dlp generic (unit-29) |
-| `Rule34videoCom.java` | hoster | rule34gen.com |  | KVS: yt-dlp generic (unit-29) |
-| `Rule34videoCom.java` | hoster | rule34video.com, rule34video.party |  | KVS: yt-dlp generic (unit-29) |
-| `Sex3Com.java` | hoster | sex3.com |  | KVS: yt-dlp generic (unit-29) |
-| `SexvidXxx.java` | hoster | pornid.xxx |  | KVS: yt-dlp generic (unit-29) |
-| `SexvidXxx.java` | hoster | sexvid.xxx |  | KVS: yt-dlp generic (unit-29) |
 | `ShaHidMbcNet.java` | hoster | shahid.mbc.net |  |  |
 | `ShaHidMbcNetDecrypter.java` | decrypter | shahid.mbc.net |  |  |
-| `SunPornoCom.java` | hoster | sunporno.com |  | KVS: yt-dlp generic (unit-29) |
-| `TheyarehugeCom.java` | hoster | theyarehuge.com, tryboobs.com |  | KVS: yt-dlp generic (unit-29) |
-| `ThothubOrg.java` | hoster | thothub.org, thothub.to |  | KVS: yt-dlp generic (unit-29) |
-| `ThreeQVideo.java` | decrypter | playout.3qsdn.com |  |  |
-| `TrailersAppleCom.java` | hoster | trailers.apple.com |  |  |
-| `TubewolfCom.java` | hoster | tubewolf.com |  | KVS: yt-dlp generic (unit-29) |
-| `TvNrkNo.java` | hoster | tv.nrk.no |  |  |
-| `TxxxCom.java` | hoster | txxx.com, txxx.me, tubecup.com (+3) |  | KVS: yt-dlp generic (unit-29) |
-| `UipornCom.java` | hoster | uiporn.com |  | KVS: yt-dlp generic (unit-29) |
-| `VeryfreepornCom.java` | hoster | veryfreeporn.com |  | KVS: yt-dlp generic (unit-29) |
-| `VideocelebsNet.java` | hoster | videocelebs.net |  | KVS: yt-dlp generic (unit-29) |
-| `VideoFc2ComProfileCrawler.java` | decrypter | video.fc2.com |  |  |
 | `VideoGoogle.java` | hoster | video.google.com |  |  |
-| `VideoMediasetIt.java` | hoster | video.mediaset.it |  |  |
 | `VideosSapo.java` | hoster | videos.sapo.pt |  |  |
 | `VidsMySpaceCom.java` | hoster | vids.myspace.com |  |  |
-| `VivaTvDecrypt.java` | decrypter | comedycentral.tv |  |  |
-| `VivaTvDecrypt.java` | decrypter | southpark.cc.com |  |  |
-| `VjavCom.java` | hoster | vjav.com |  | KVS: yt-dlp generic (unit-29) |
-| `VxxxCom.java` | hoster | vxxx.com |  | KVS: yt-dlp generic (unit-29) |
-| `WatchMdhTo.java` | hoster | fyxxr.to, watchdirty.org, watchdirty.is (+2) |  | KVS: yt-dlp generic (unit-29) |
-| `WebcamsbabeCom.java` | hoster | privaterecords.life, private-records.com, webcamvau.com (+1) |  | KVS: yt-dlp generic (unit-29) |
-| `WhoreshubCom.java` | hoster | whoreshub.com |  | KVS: yt-dlp generic (unit-29) |
-| `XbabeCom.java` | hoster | xbabe.com |  | KVS: yt-dlp generic (unit-29) |
-| `XcafeCom.java` | hoster | xcafe.com |  | KVS: yt-dlp generic (unit-29) |
-| `XcumCom.java` | hoster | xcum.com |  | KVS: yt-dlp generic (unit-29) |
-| `XfreehdCom.java` | hoster | xfreehd.com |  | KVS: yt-dlp generic (unit-29) |
-| `XtitsCom.java` | hoster | xtits.com, xtits.xxx |  | KVS: yt-dlp generic (unit-29) |
-| `YogapornNet.java` | hoster | yogaporn.net |  | KVS: yt-dlp generic (unit-29) |
-| `YoukuCom.java` | decrypter | video.tudou.com |  |  |
-| `YourlustCom.java` | hoster | yourlust.com |  | KVS: yt-dlp generic (unit-29) |
 
 ## Excluded on purpose (198)
 
