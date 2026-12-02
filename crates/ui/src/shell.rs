@@ -345,12 +345,16 @@ impl Shell {
         match self.state.apply(event) {
             Update::Redraw => cx.notify(),
             Update::Rows => {
+                let mut changed = false;
                 self.downloads.update(cx, |table, cx| {
                     if table.delegate_mut().tree.apply(event) {
+                        changed = true;
                         cx.notify();
                     }
                 });
-                if matches!(event, CoreEvent::ItemState { error: Some(_), .. }) {
+                if (changed && self.ui_prefs.show_overview && self.state.tab == 0)
+                    || matches!(event, CoreEvent::ItemState { error: Some(_), .. })
+                {
                     cx.notify();
                 }
             }
@@ -1496,8 +1500,7 @@ impl Shell {
         );
     }
 
-    fn persist_ui_prefs(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        apply_theme(&self.ui_prefs, Some(window), cx);
+    fn save_ui_prefs(&self) {
         if let Err(err) = self.ui_prefs.save(&self.ui_prefs_path) {
             tracing::warn!(
                 path = %self.ui_prefs_path.display(),
@@ -1505,6 +1508,17 @@ impl Shell {
                 "failed to save ui.json"
             );
         }
+    }
+
+    fn persist_ui_prefs(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        apply_theme(&self.ui_prefs, Some(window), cx);
+        self.save_ui_prefs();
+        cx.notify();
+    }
+
+    fn set_show_overview(&mut self, show: bool, cx: &mut Context<Self>) {
+        self.ui_prefs.show_overview = show;
+        self.save_ui_prefs();
         cx.notify();
     }
 
@@ -2027,25 +2041,139 @@ impl Shell {
         host_section
     }
 
+    fn overview_panel(
+        &self,
+        for_downloads: bool,
+        cx: &mut Context<Self>,
+    ) -> Option<impl IntoElement> {
+        if !self.ui_prefs.show_overview {
+            return None;
+        }
+        let table = if for_downloads {
+            &self.downloads
+        } else {
+            &self.grabber
+        };
+        let stats = table.read(cx).delegate().tree.overview();
+        let muted = cx.theme().muted_foreground;
+        let cell = |id: &'static str, label: &'static str, value: String| {
+            h_flex()
+                .gap_2()
+                .w(px(190.))
+                .justify_between()
+                .child(
+                    div()
+                        .text_color(muted)
+                        .child(Label::new(label).id((id, 0usize))),
+                )
+                .child(Label::new(value).id((id, 1usize)))
+        };
+        let (row1, row2) = if for_downloads {
+            (
+                h_flex()
+                    .gap_6()
+                    .child(cell("ov-pkg", "Package(s):", stats.packages.to_string()))
+                    .child(cell("ov-bytes", "Total Bytes:", stats.total_bytes_label()))
+                    .child(cell("ov-loaded", "Loaded:", stats.loaded_bytes_label()))
+                    .child(cell("ov-speed", "Speed:", stats.speed_label())),
+                h_flex()
+                    .gap_6()
+                    .child(cell("ov-links", "Link(s):", stats.links.to_string()))
+                    .child(cell("ov-rem", "Remaining:", stats.remaining_bytes_label()))
+                    .child(cell("ov-eta", "ETA:", stats.eta_label()))
+                    .child(cell("ov-host", "Hoster(s):", stats.hosters.to_string())),
+            )
+        } else {
+            (
+                h_flex()
+                    .gap_6()
+                    .child(cell("ov-pkg", "Package(s):", stats.packages.to_string()))
+                    .child(cell("ov-bytes", "Total Bytes:", stats.total_bytes_label()))
+                    .child(cell("ov-host", "Hoster(s):", stats.hosters.to_string()))
+                    .child(cell(
+                        "ov-unk",
+                        "Unknown Status:",
+                        stats.unknown_status.to_string(),
+                    )),
+                h_flex()
+                    .gap_6()
+                    .child(cell("ov-links", "Link(s):", stats.links.to_string()))
+                    .child(cell("ov-on", "Online:", stats.online.to_string()))
+                    .child(cell("ov-off", "Offline:", stats.offline.to_string())),
+            )
+        };
+        let scope = if stats.selected { "Selected" } else { "All" };
+        Some(
+            v_flex()
+                .gap_1()
+                .pt_2()
+                .border_t_1()
+                .border_color(cx.theme().border)
+                .child(
+                    h_flex()
+                        .justify_between()
+                        .items_center()
+                        .child(
+                            h_flex()
+                                .gap_2()
+                                .items_center()
+                                .child(Label::new("Overview").id("overview-title"))
+                                .child(
+                                    div()
+                                        .text_color(muted)
+                                        .child(Label::new(scope).id("overview-scope")),
+                                ),
+                        )
+                        .child(
+                            Button::new("close-overview")
+                                .ghost()
+                                .xsmall()
+                                .label("×")
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    this.set_show_overview(false, cx);
+                                })),
+                        ),
+                )
+                .child(row1)
+                .child(row2),
+        )
+    }
+
     fn downloads_view(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let mut view = v_flex()
             .size_full()
             .gap_2()
             .child(
-                h_flex().justify_end().child(
-                    Button::new("toggle-dl-props")
-                        .ghost()
-                        .small()
-                        .label(if self.show_properties {
-                            "Hide Properties"
-                        } else {
-                            "Show Properties"
-                        })
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.show_properties = !this.show_properties;
-                            cx.notify();
-                        })),
-                ),
+                h_flex()
+                    .gap_2()
+                    .justify_end()
+                    .child(
+                        Button::new("toggle-dl-overview")
+                            .ghost()
+                            .small()
+                            .label(if self.ui_prefs.show_overview {
+                                "Hide Overview"
+                            } else {
+                                "Show Overview"
+                            })
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.set_show_overview(!this.ui_prefs.show_overview, cx);
+                            })),
+                    )
+                    .child(
+                        Button::new("toggle-dl-props")
+                            .ghost()
+                            .small()
+                            .label(if self.show_properties {
+                                "Hide Properties"
+                            } else {
+                                "Show Properties"
+                            })
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.show_properties = !this.show_properties;
+                                cx.notify();
+                            })),
+                    ),
             )
             .child(
                 div()
@@ -2054,6 +2182,9 @@ impl Shell {
                     .child(DataTable::new(&self.downloads)),
             );
         if let Some(panel) = self.properties_panel(true, cx) {
+            view = view.child(panel);
+        }
+        if let Some(panel) = self.overview_panel(true, cx) {
             view = view.child(panel);
         }
         view
@@ -2086,7 +2217,7 @@ impl Shell {
         if self.show_views {
             content = content.child(self.views_sidebar(cx));
         }
-        v_flex()
+        let mut view = v_flex()
             .size_full()
             .gap_2()
             .child(
@@ -2105,6 +2236,19 @@ impl Shell {
                             .on_click(cx.listener(|this, _, _, cx| this.confirm_visible(cx))),
                     )
                     .child(div().flex_1())
+                    .child(
+                        Button::new("toggle-lg-overview")
+                            .ghost()
+                            .small()
+                            .label(if self.ui_prefs.show_overview {
+                                "Hide Overview"
+                            } else {
+                                "Show Overview"
+                            })
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.set_show_overview(!this.ui_prefs.show_overview, cx);
+                            })),
+                    )
                     .child(
                         Button::new("toggle-lg-props")
                             .ghost()
@@ -2134,7 +2278,11 @@ impl Shell {
                             })),
                     ),
             )
-            .child(content)
+            .child(content);
+        if let Some(panel) = self.overview_panel(false, cx) {
+            view = view.child(panel);
+        }
+        view
     }
 
     fn plugin_section(&self, cx: &mut Context<Self>) -> impl IntoElement {

@@ -336,6 +336,63 @@ pub enum Reorder {
     Bottom,
 }
 
+/// Aggregated summary shown in the bottom Overview panel (for the active selection or all rows).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct OverviewStats {
+    pub selected: bool,
+    pub packages: usize,
+    pub links: usize,
+    pub hosters: usize,
+    pub total_bytes: u64,
+    pub unknown_size_links: usize,
+    pub loaded_bytes: u64,
+    pub remaining_bytes: u64,
+    pub speed: u64,
+    pub eta: Option<u64>,
+    pub online: usize,
+    pub offline: usize,
+    pub unknown_status: usize,
+}
+
+impl OverviewStats {
+    #[must_use]
+    pub fn total_bytes_label(&self) -> String {
+        format_overview_bytes(self.total_bytes, self.links, self.unknown_size_links)
+    }
+
+    #[must_use]
+    pub fn loaded_bytes_label(&self) -> String {
+        format_bytes(self.loaded_bytes)
+    }
+
+    #[must_use]
+    pub fn remaining_bytes_label(&self) -> String {
+        format_overview_bytes(self.remaining_bytes, self.links, self.unknown_size_links)
+    }
+
+    #[must_use]
+    pub fn speed_label(&self) -> String {
+        format_rate(self.speed)
+    }
+
+    #[must_use]
+    pub fn eta_label(&self) -> String {
+        self.eta.map_or_else(|| "—".to_owned(), format_eta)
+    }
+}
+
+fn format_overview_bytes(bytes: u64, links: usize, unknown_size_links: usize) -> String {
+    if links == 0 {
+        format_bytes(0)
+    } else if unknown_size_links == links {
+        "—".to_owned()
+    } else if unknown_size_links > 0 {
+        format!("~{}", format_bytes(bytes))
+    } else {
+        format_bytes(bytes)
+    }
+}
+
 /// Packages flattened into table rows; a collapsed package hides its files.
 #[derive(Debug)]
 pub struct Tree {
@@ -790,6 +847,83 @@ impl Tree {
 
     pub fn urls_at(&self, row: usize) -> Vec<String> {
         self.items_at(row).iter().map(|i| i.url.clone()).collect()
+    }
+
+    /// Aggregates overview stats for the current selection, or all visible rows when nothing is selected.
+    #[must_use]
+    pub fn overview(&self) -> OverviewStats {
+        let selected_rows = self.selected_rows();
+        let selected = !selected_rows.is_empty();
+        let mut pkgs: HashSet<usize> = HashSet::new();
+        let mut items: HashSet<(usize, usize)> = HashSet::new();
+        if selected {
+            for row in selected_rows {
+                match self.rows.get(row) {
+                    Some(Row::Package(g)) => {
+                        pkgs.insert(*g);
+                        for i in 0..self.groups[*g].items.len() {
+                            items.insert((*g, i));
+                        }
+                    }
+                    Some(Row::Item(g, i)) => {
+                        pkgs.insert(*g);
+                        items.insert((*g, *i));
+                    }
+                    None => {}
+                }
+            }
+        } else {
+            for (g, group) in self.groups.iter().enumerate() {
+                pkgs.insert(g);
+                for i in 0..group.items.len() {
+                    items.insert((g, i));
+                }
+            }
+        }
+
+        let mut stats = OverviewStats {
+            selected,
+            packages: pkgs.len(),
+            links: items.len(),
+            ..OverviewStats::default()
+        };
+        let mut hosts: HashSet<&str> = HashSet::new();
+        let mut all_completed = true;
+        for (g, i) in items {
+            let item = &self.groups[g].items[i];
+            if !item.host.is_empty() {
+                hosts.insert(item.host.as_str());
+            }
+            let loaded = item.loaded();
+            stats.loaded_bytes = stats.loaded_bytes.saturating_add(loaded);
+            if let Some(size) = item.size {
+                stats.total_bytes = stats.total_bytes.saturating_add(size);
+                if !item.completed() {
+                    stats.remaining_bytes = stats
+                        .remaining_bytes
+                        .saturating_add(size.saturating_sub(loaded));
+                }
+            } else {
+                stats.unknown_size_links += 1;
+            }
+            if !item.completed() {
+                all_completed = false;
+            }
+            stats.speed = stats.speed.saturating_add(item.speed);
+            match item.online {
+                Availability::Online => stats.online += 1,
+                Availability::Offline { .. } => stats.offline += 1,
+                Availability::Unknown => stats.unknown_status += 1,
+            }
+        }
+        stats.hosters = hosts.len();
+        stats.eta = if all_completed || stats.links == 0 || stats.unknown_size_links == stats.links
+        {
+            None
+        } else {
+            eta_secs(stats.remaining_bytes, stats.speed)
+        };
+        stats
     }
 
     /// Patches one file from a live event; false when nothing changed (unknown id).
@@ -2850,5 +2984,171 @@ mod tests {
             crawler_label(&decoding).as_deref(),
             Some("Crawling: decoding container…")
         );
+    }
+
+    #[test]
+    fn overview_aggregates_all_rows_and_multi_package_selection() {
+        let mut tree = Tree::new(false);
+        let groups = vec![
+            Group {
+                key: "pkg-a".into(),
+                name: "Pkg A".into(),
+                items: vec![
+                    ItemRow {
+                        id: "a1".into(),
+                        host: "host1.example".into(),
+                        size: Some(1_024),
+                        online: Availability::Online,
+                        ..ItemRow::default()
+                    },
+                    ItemRow {
+                        id: "a2".into(),
+                        host: "host1.example".into(),
+                        size: Some(2_048),
+                        online: Availability::Offline { status: Some(404) },
+                        ..ItemRow::default()
+                    },
+                ],
+                ..Group::default()
+            },
+            Group {
+                key: "pkg-b".into(),
+                name: "Pkg B".into(),
+                items: vec![ItemRow {
+                    id: "b1".into(),
+                    host: "host2.example".into(),
+                    size: None,
+                    online: Availability::Unknown,
+                    ..ItemRow::default()
+                }],
+                ..Group::default()
+            },
+            Group {
+                key: "pkg-c".into(),
+                name: "Pkg C".into(),
+                items: vec![ItemRow {
+                    id: "c1".into(),
+                    host: "host3.example".into(),
+                    size: Some(4_096),
+                    online: Availability::Online,
+                    ..ItemRow::default()
+                }],
+                ..Group::default()
+            },
+        ];
+        tree.set_groups(groups, None);
+
+        // Nothing selected -> summarizes all visible packages.
+        let all = tree.overview();
+        assert!(!all.selected);
+        assert_eq!(all.packages, 3);
+        assert_eq!(all.links, 4);
+        assert_eq!(all.hosters, 3);
+        assert_eq!(all.total_bytes, 7_168);
+        assert_eq!(all.unknown_size_links, 1);
+        assert_eq!(all.total_bytes_label(), "~7.0 KiB");
+        assert_eq!(all.online, 2);
+        assert_eq!(all.offline, 1);
+        assert_eq!(all.unknown_status, 1);
+
+        // Collapse all packages and Shift+Down across Pkg A and Pkg B.
+        tree.toggle(0, None);
+        tree.toggle(1, None);
+        tree.toggle(2, None);
+        tree.select_only(0);
+        tree.step_range(MoveTarget::Down);
+        let range = tree.overview();
+        assert!(range.selected);
+        assert_eq!(range.packages, 2);
+        assert_eq!(range.links, 3);
+        assert_eq!(range.hosters, 2);
+        assert_eq!(range.total_bytes, 3_072);
+        assert_eq!(range.unknown_size_links, 1);
+        assert_eq!(range.online, 1);
+        assert_eq!(range.offline, 1);
+        assert_eq!(range.unknown_status, 1);
+
+        // Expand Pkg A, select both Pkg A and its child a1 -> deduplicated.
+        tree.toggle(0, None);
+        tree.select_only(0);
+        tree.toggle_row(1);
+        let dedup = tree.overview();
+        assert!(dedup.selected);
+        assert_eq!(dedup.packages, 1);
+        assert_eq!(dedup.links, 2);
+        assert_eq!(dedup.total_bytes, 3_072);
+        assert_eq!(dedup.unknown_size_links, 0);
+        assert_eq!(dedup.total_bytes_label(), "3.0 KiB");
+
+        // Select only a single child item -> 1 package, 1 link.
+        tree.select_only(1);
+        let single = tree.overview();
+        assert!(single.selected);
+        assert_eq!(single.packages, 1);
+        assert_eq!(single.links, 1);
+        assert_eq!(single.total_bytes, 1_024);
+    }
+
+    #[test]
+    fn overview_computes_downloads_progress_speed_and_eta() {
+        let mut tree = Tree::new(true);
+        let groups = vec![Group {
+            key: "dl-1".into(),
+            name: "DL 1".into(),
+            items: vec![
+                ItemRow {
+                    id: "f1".into(),
+                    host: "cdn.example".into(),
+                    size: Some(1_000),
+                    done: 1_000,
+                    speed: 0,
+                    status: Some(DownloadStatus::Completed),
+                    ..ItemRow::default()
+                },
+                ItemRow {
+                    id: "f2".into(),
+                    host: "cdn.example".into(),
+                    size: Some(1_000),
+                    done: 400,
+                    speed: 100,
+                    status: Some(DownloadStatus::Running),
+                    ..ItemRow::default()
+                },
+            ],
+            ..Group::default()
+        }];
+        tree.set_groups(groups, None);
+
+        let stats = tree.overview();
+        assert_eq!(stats.total_bytes, 2_000);
+        assert_eq!(stats.loaded_bytes, 1_400);
+        assert_eq!(stats.remaining_bytes, 600);
+        assert_eq!(stats.speed, 100);
+        assert_eq!(stats.eta, Some(6));
+        assert_eq!(stats.eta_label(), "6s");
+
+        // All-unknown sizes show em-dash and no ETA.
+        let mut unknown_tree = Tree::new(true);
+        unknown_tree.set_groups(
+            vec![Group {
+                key: "u".into(),
+                name: "Unknown".into(),
+                items: vec![ItemRow {
+                    id: "u1".into(),
+                    size: None,
+                    done: 500,
+                    speed: 50,
+                    status: Some(DownloadStatus::Running),
+                    ..ItemRow::default()
+                }],
+                ..Group::default()
+            }],
+            None,
+        );
+        let u = unknown_tree.overview();
+        assert_eq!(u.total_bytes_label(), "—");
+        assert_eq!(u.remaining_bytes_label(), "—");
+        assert_eq!(u.eta, None);
+        assert_eq!(u.eta_label(), "—");
     }
 }

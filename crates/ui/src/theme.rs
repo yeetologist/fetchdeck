@@ -46,6 +46,7 @@ pub struct UiPrefs {
     pub theme_mode: ThemePreference,
     pub dark_theme: String,
     pub light_theme: String,
+    pub show_overview: bool,
 }
 
 impl Default for UiPrefs {
@@ -54,6 +55,7 @@ impl Default for UiPrefs {
             theme_mode: ThemePreference::System,
             dark_theme: DEFAULT_DARK_THEME.to_owned(),
             light_theme: DEFAULT_LIGHT_THEME.to_owned(),
+            show_overview: true,
         }
     }
 }
@@ -223,6 +225,7 @@ mod tests {
             theme_mode: ThemePreference::Dark,
             dark_theme: "Nord".to_owned(),
             light_theme: "Custom Light".to_owned(),
+            show_overview: false,
         };
         saved.save(&path).expect("save ui.json");
         assert_eq!(UiPrefs::load(&path), saved);
