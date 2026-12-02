@@ -11,7 +11,6 @@ use aes::{Aes128, Aes192};
 use fetchdeck_core::container::{dlc, rsdf};
 use fetchdeck_core::crypto::base64_encode;
 
-/// Serves `files` over plain HTTP (no Range support) on a background thread.
 fn serve_files(files: HashMap<String, Vec<u8>>) -> String {
     let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
     let base = format!("http://{}", listener.local_addr().expect("addr"));
@@ -146,7 +145,6 @@ fn get_container_extracts_multipart_archive_and_failed_archive_exits_cleanly() {
         "bravo-cli"
     );
 
-    // Regression: a failed archive download must exit cleanly instead of waiting for extraction.
     let failed = Command::new(env!("CARGO_BIN_EXE_fetchdeck-cli"))
         .args(["get", "--dir"])
         .arg(&out_dir)

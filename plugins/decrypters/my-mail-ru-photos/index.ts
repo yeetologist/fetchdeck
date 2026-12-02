@@ -81,7 +81,6 @@ export default defineDecrypterPlugin({
     const html = resp.text;
     const album = ALBUM_RE.exec(url);
     if (!album) {
-      // Profile page: every album id it lists continues as an album link.
       const profile = /^https?:\/\/(?:www\.)?my\.mail\.ru\/([^/]+)\/([^/]+)\/photo/i.exec(url);
       const albumsAll = /"albumsAll"\s*:\s*\[([\s\S]*?)\]/.exec(html)?.[1];
       const ids = albumsAll

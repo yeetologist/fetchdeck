@@ -29,11 +29,9 @@ export default defineDecrypterPlugin({
   },
 
   async decryptLinks(ctx: HostContext, url: string) {
-    // Extract courseId from various URL patterns.
     const courseIdFromQuery = url.match(/[?&]courseId=([a-f0-9-]+)/i)?.[1];
     const courseIdFromPath = url.match(/\/([a-f0-9]{24,})\b/i)?.[1];
 
-    // Direct clipId URL.
     const clipId = url.match(/[?&]clipId=([a-f0-9-]+)/i)?.[1];
     if (clipId) {
       return {
@@ -45,7 +43,6 @@ export default defineDecrypterPlugin({
     const courseId = courseIdFromQuery || courseIdFromPath;
     if (!courseId) throw new Error("could not extract course id from url");
 
-    // Try the course TOC API.
     const tocUrl = `https://app.pluralsight.com/course-player/api/v1/table-of-contents/course/${courseId}`;
     const resp = await ctx.http.fetch(tocUrl);
     if (isChallenge(resp)) throw blockedError();

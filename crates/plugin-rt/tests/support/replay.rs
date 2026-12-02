@@ -1,4 +1,3 @@
-//! Replay helpers shared by the wave-14 catalog test files (`#[path]`-included).
 #![allow(dead_code)]
 
 use std::path::{Path, PathBuf};

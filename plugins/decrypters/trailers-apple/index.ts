@@ -67,7 +67,6 @@ function collectFeedQualities(feed: Feed): Quality[] {
       if (src) {
         out.push({ url: src, height: typeof entry.height === "number" ? entry.height : 0 });
       }
-      // The fallback source is only an alternative encoding for non-.mov files.
       if (src && !src.split(/[?#]/)[0].toLowerCase().endsWith(".mov") && entry.srcAlt) {
         out.push({
           url: entry.srcAlt,
@@ -125,7 +124,6 @@ export default defineDecrypterPlugin({
       throw new Error(`apple trailers returned HTTP ${resp.status}`);
     }
     const html = resp.text;
-    // Some pages ask to be loaded through a second URL first.
     const manual =
       /Click\s*<a href="(https:\/\/[^"]+)">\s*here\s*<\/a>\s*to load the page manually/i.exec(
         html,
@@ -157,7 +155,6 @@ export default defineDecrypterPlugin({
       }
     }
     if (qualities.length === 0) {
-      // shortcut: the pre-2015 poster/dropdown layouts are not ported; those pages are gone from the live site.
       throw new Error("no trailer streams found");
     }
 

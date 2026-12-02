@@ -12,7 +12,6 @@ const EPISODE_RE =
   /^https?:\/\/(?:www\.)?br\.de\/mediathek\/podcast\/([\w-]+)\/([\w-]+)\/(\d+)(?:[/?#].*)?$/i;
 const API_BASE = "https://www.br.de/mediathek/podcast/api/podcasts";
 const ITEMS_PER_PAGE = 24;
-/** Guard against a broken paging API turning the crawl into an endless loop. */
 const MAX_PAGES = 50;
 
 type JsonObject = Record<string, unknown>;

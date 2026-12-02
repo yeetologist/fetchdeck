@@ -54,7 +54,7 @@ async function getAccessToken(ctx: HostContext) {
     throw new Error("primeplus auth missing access_token");
   }
   cachedToken = data.access_token as string;
-  tokenExpires = now + 55 * 60 * 1000; // reasonable lifetime before refresh
+  tokenExpires = now + 55 * 60 * 1000;
   return cachedToken;
 }
 
@@ -132,7 +132,6 @@ export default defineHosterPlugin({
       throw new Error("primeplus file requires premium account");
     }
 
-    // Attempt download with captcha first
     const token2 = await ctx.captcha.solve({
       kind: "token",
       provider: "recaptcha",
@@ -153,7 +152,6 @@ export default defineHosterPlugin({
     if (isChallenge(capResp)) {
       throw blockedError();
     }
-    // 403 with timeRemain → IP blocked, need to wait
     if (capResp.status === 403 || capResp.status < 200 || capResp.status >= 300) {
       const download = parseJsonObject<DownloadResponse>(capResp.text, "primeplus download");
       if (download.timeRemain && download.timeRemain >= 180) {
@@ -171,7 +169,6 @@ export default defineHosterPlugin({
       return { url: download.downloadUrl, filename: info.name };
     }
 
-    // Fallback: try without captcha params
     const fallbackUrl = `${API_BASE}/files/${encodeURIComponent(fid)}/download?days=90`;
     const fallResp = await ctx.http.fetch(fallbackUrl, {
       headers: { Authorization: `Bearer ${token}` },

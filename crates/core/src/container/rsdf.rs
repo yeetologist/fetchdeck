@@ -7,24 +7,18 @@ use crate::container::{
 };
 use crate::crypto::{aes192_cfb8_decrypt, base16_decode_strict, base64_decode_lenient};
 
-/// 24-byte AES-192 key for RSDF stream decryption.
 pub const RSDF_KEY: [u8; 24] = [
     0x8C, 0x35, 0x19, 0x2D, 0x96, 0x4D, 0xC3, 0x18, 0x2C, 0x6F, 0x84, 0xF3, 0x25, 0x22, 0x39, 0xEB,
     0x4A, 0x32, 0x0D, 0x25, 0x00, 0x00, 0x00, 0x00,
 ];
 
-/// Initial 16-byte IV for RSDF AES-192-CFB8 decryption.
 pub const RSDF_IV: [u8; 16] = [
     0xA3, 0xD5, 0xA3, 0x3C, 0xB9, 0x5A, 0xC1, 0xF5, 0xCB, 0xDB, 0x1A, 0xD2, 0x5C, 0xB0, 0xA7, 0xAA,
 ];
 
-static HTTP_URL_RE: LazyLock<Regex> = LazyLock::new(|| {
-    // INFALLIBLE: static regex literal verified at compile/test time.
-    Regex::new(r#"https?://[^\s<>"']+"#).unwrap_or_else(|_| unreachable!())
-});
+static HTTP_URL_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r#"https?://[^\s<>"']+"#).unwrap_or_else(|_| unreachable!()));
 
-/// Normalizes an RSDF payload by trimming, uppercasing, and keeping the leading hex prefix.
-/// Trims, uppercases, and returns the leading hex prefix up to the first non-hex character (if `i > 0`).
 #[must_use]
 pub fn filter_rsdf(raw: &str) -> String {
     let rsdf = raw.trim().to_ascii_uppercase();
@@ -39,7 +33,6 @@ pub fn filter_rsdf(raw: &str) -> String {
     rsdf
 }
 
-/// Decodes an RSDF container string (hex → Base64 lines → AES-192-CFB8 with cross-line IV carry).
 pub fn decode_rsdf(raw: &str) -> Result<ContainerDocument, ContainerError> {
     let filtered = filter_rsdf(raw);
     if filtered.is_empty() {

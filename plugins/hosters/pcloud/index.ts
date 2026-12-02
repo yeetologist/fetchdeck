@@ -85,7 +85,6 @@ async function resolvePCloudFile(
 
   const data = parseJsonObject<PCloudDownloadResponse>(resp.text, "pcloud getpublinkdownload");
   if (auth !== undefined && data.result === API_RESULT_LOGIN_FAILED) {
-    // The stored auth token is gone; the core drops it and logs in once more (ADR-033).
     throw accountError("invalid", "pcloud session rejected");
   }
   if (data.result === 2258 || data.result === 1125) {
@@ -114,14 +113,12 @@ async function loginPCloud(
 ): Promise<PCloudLoginResponse> {
   let data = await fetchLogin(ctx, "api.pcloud.com", username, password);
   if (data.result === API_RESULT_WRONG_LOCATION) {
-    // Accounts registered in the EU authenticate against the EU API host.
     data = await fetchLogin(ctx, "eapi.pcloud.com", username, password);
   }
   if (data.result === API_RESULT_LOGIN_FAILED) {
     throw accountError("invalid", data.error || "pcloud rejected the login");
   }
   if (data.result === API_RESULT_TOTP_INVALID) {
-    // shortcut: 2FA / e-mail TOTP logins are out of scope; ask for a code-less login.
     throw new Error("pcloud account needs a 2FA code (not supported)");
   }
   if (data.result !== API_RESULT_OK || !data.auth) {
@@ -143,7 +140,6 @@ export default defineHosterPlugin({
     return URL_RE.test(url);
   },
 
-  // Username + password trade for an auth token, kept as the session only while the plan is paid.
   login(ctx, account) {
     return loginOrInvalid(async () => {
       const data = await loginPCloud(ctx, account.username, account.password);

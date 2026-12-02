@@ -94,7 +94,6 @@ export default defineHosterPlugin({
     }
     const master = options.video_balancer?.m3u8 ?? "";
     if (master.length === 0) {
-      // The desktop plugin falls back to Adobe HDS (`.f4m`), which the core does not download.
       throw new Error("rutube only offers an HDS/DASH stream for this video: needs DASH");
     }
     const title = (options.title ?? "").trim();

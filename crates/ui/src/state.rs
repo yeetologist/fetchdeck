@@ -1,5 +1,3 @@
-//! UI-free view-model for the shell, so it can be unit-tested without a window.
-
 use std::collections::{HashMap, HashSet};
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
@@ -55,11 +53,9 @@ pub const COLLISION_POLICIES: [CollisionPolicy; 3] = [
 ];
 pub const AUTO_EXTRACT_CHOICES: [Option<bool>; 3] = [None, Some(true), Some(false)];
 
-/// What the shell must do after an event.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Update {
     Redraw,
-    /// Patch the Downloads rows in place ([`Tree::apply`]).
     Rows,
     Refresh,
 }
@@ -75,9 +71,7 @@ pub struct ShellState {
     pub speed_limit: Option<u64>,
     pub remote: bool,
     pub captchas: Vec<CaptchaRequest>,
-    /// Live `LinkGrabber` crawl activity (active phase, progress, queued count).
     pub crawler: CrawlerStatus,
-    /// Newer app release found at startup (ADR-029).
     pub release: Option<AppRelease>,
     pub views: GrabberViews,
 }
@@ -128,7 +122,6 @@ impl ShellState {
     }
 }
 
-/// Human-readable status bar text for an active or queued crawl; `None` when idle.
 #[must_use]
 pub fn crawler_label(status: &CrawlerStatus) -> Option<String> {
     if !status.is_busy() {
@@ -153,7 +146,6 @@ pub fn crawler_label(status: &CrawlerStatus) -> Option<String> {
     Some(text)
 }
 
-/// Top-level tab labels, adding a crawling indicator to `LinkGrabber` while busy.
 #[must_use]
 pub fn tab_labels(status: &CrawlerStatus) -> [&'static str; 4] {
     let mut tabs = TABS;
@@ -163,7 +155,6 @@ pub fn tab_labels(status: &CrawlerStatus) -> [&'static str; 4] {
     tabs
 }
 
-/// One file row (Downloads or `LinkGrabber`).
 #[derive(Debug, Clone, Default)]
 pub struct ItemRow {
     pub id: String,
@@ -178,7 +169,6 @@ pub struct ItemRow {
     pub url: String,
     pub auto_extract: Option<bool>,
     pub priority: i8,
-    /// Unix milliseconds.
     pub created_at: i64,
 }
 
@@ -194,7 +184,6 @@ impl ItemRow {
         self.size.map(|size| ratio(self.done, size))
     }
 
-    /// Bytes on disk; a finished file counts as its full size.
     fn loaded(&self) -> u64 {
         if self.completed() {
             self.size.unwrap_or(self.done)
@@ -203,7 +192,6 @@ impl ItemRow {
         }
     }
 
-    /// Seconds left at the current speed; none when idle, finished or of unknown size.
     fn eta(&self) -> Option<u64> {
         if self.completed() {
             return None;
@@ -212,7 +200,6 @@ impl ItemRow {
     }
 }
 
-/// A package: id for Downloads, `package_name` for `LinkGrabber`.
 #[derive(Debug, Clone, Default)]
 pub struct Group {
     pub key: String,
@@ -220,7 +207,6 @@ pub struct Group {
     pub folder: String,
     pub passwords: Vec<String>,
     pub items: Vec<ItemRow>,
-    /// Unix milliseconds: the package's own time, or its earliest link.
     pub created_at: i64,
 }
 
@@ -245,7 +231,6 @@ impl Group {
         out
     }
 
-    /// `(online, offline, total)` availability counts across this package's items.
     #[must_use]
     pub fn availability_counts(&self) -> (usize, usize, usize) {
         let mut online = 0usize;
@@ -336,7 +321,6 @@ pub enum Reorder {
     Bottom,
 }
 
-/// Aggregated summary shown in the bottom Overview panel (for the active selection or all rows).
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct OverviewStats {
     pub selected: bool,
@@ -393,7 +377,6 @@ fn format_overview_bytes(bytes: u64, links: usize, unknown_size_links: usize) ->
     }
 }
 
-/// Packages flattened into table rows; a collapsed package hides its files.
 #[derive(Debug)]
 pub struct Tree {
     pub groups: Vec<Group>,
@@ -436,7 +419,6 @@ impl Tree {
         self.sort
     }
 
-    /// Replaces the data, keeps collapse/sort/selection state by stable key, and returns lead row.
     pub fn set_groups(&mut self, groups: Vec<Group>, selected: Option<usize>) -> Option<usize> {
         self.base_groups = groups;
         self.apply_sort_and_rebuild();
@@ -640,7 +622,6 @@ impl Tree {
         self.select_range_to(next)
     }
 
-    /// `Left` arrow: collapses an expanded package, or jumps from an item to its parent package.
     pub fn collapse_or_parent(&mut self) -> Option<usize> {
         let row = self.lead_row()?;
         match self.rows.get(row).copied()? {
@@ -664,7 +645,6 @@ impl Tree {
         }
     }
 
-    /// `Right` arrow: expands a collapsed package.
     pub fn expand_selected(&mut self) -> Option<usize> {
         let row = self.lead_row()?;
         if let Some(Row::Package(g)) = self.rows.get(row).copied()
@@ -717,7 +697,6 @@ impl Tree {
         out
     }
 
-    /// Splits selected rows into `(full_package_keys, individual_item_ids)` for removal.
     #[must_use]
     pub fn selected_remove_split(&self) -> (Vec<String>, Vec<String>) {
         let mut full_packages = Vec::new();
@@ -742,7 +721,6 @@ impl Tree {
         (full_packages, item_ids)
     }
 
-    /// Computes a new `base_groups` package-key order moving selected packages in `dir`.
     #[must_use]
     pub fn reordered_package_keys(&self, dir: Reorder) -> Option<Vec<String>> {
         let keys: Vec<String> = self.base_groups.iter().map(|g| g.key.clone()).collect();
@@ -756,9 +734,6 @@ impl Tree {
         move_picked(keys, &picked, dir)
     }
 
-    /// When only files are selected (or the lead is a file): every file id of each package
-    /// whose order changed, in the new order (empty when none can move further).
-    /// `None` when a package row is selected or nothing is.
     #[must_use]
     pub fn reordered_item_ids(&self, dir: Reorder) -> Option<Vec<String>> {
         let mut rows = self.selected_rows();
@@ -792,7 +767,6 @@ impl Tree {
             .is_some_and(|g| !self.collapsed.contains(&g.key))
     }
 
-    /// Toggles a package; returns where the selected row moved (its package if it was hidden).
     pub fn toggle(&mut self, group: usize, selected: Option<usize>) -> Option<usize> {
         let key = self.groups.get(group)?.key.clone();
         let before = selected.and_then(|s| self.rows.get(s).copied());
@@ -832,7 +806,6 @@ impl Tree {
         }
     }
 
-    /// The row's files: all of a package, or the one item.
     fn items_at(&self, row: usize) -> &[ItemRow] {
         match self.rows.get(row) {
             Some(Row::Package(g)) => &self.groups[*g].items,
@@ -849,7 +822,6 @@ impl Tree {
         self.items_at(row).iter().map(|i| i.url.clone()).collect()
     }
 
-    /// Aggregates overview stats for the current selection, or all visible rows when nothing is selected.
     #[must_use]
     pub fn overview(&self) -> OverviewStats {
         let selected_rows = self.selected_rows();
@@ -926,7 +898,6 @@ impl Tree {
         stats
     }
 
-    /// Patches one file from a live event; false when nothing changed (unknown id).
     pub fn apply(&mut self, event: &CoreEvent) -> bool {
         let (id, update): (&str, &dyn Fn(&mut ItemRow)) = match event {
             CoreEvent::ItemProgress {
@@ -1104,7 +1075,6 @@ impl Tree {
         }
     }
 
-    /// All visible item ids across every group in display order.
     #[must_use]
     pub fn all_item_ids(&self) -> Vec<String> {
         self.groups
@@ -1274,7 +1244,6 @@ fn cmp_group(a: &Group, b: &Group, col: usize, is_downloads: bool) -> std::cmp::
     }
 }
 
-/// Identifies the selected package or file row for the File Properties panel.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PropertiesTarget {
     DownloadPackage {
@@ -1303,7 +1272,6 @@ impl PropertiesTarget {
     }
 }
 
-/// Editable fields shown in the File Properties bottom panel.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PropertiesForm {
     pub title: String,
@@ -1347,7 +1315,6 @@ impl PropertiesForm {
         }
     }
 
-    /// Validates form inputs and builds a [`PropertiesUpdate`] payload.
     pub fn to_update(&self) -> Result<PropertiesUpdate, String> {
         let package_name = self.package_name.trim();
         if package_name.is_empty() {
@@ -1413,7 +1380,6 @@ pub const fn file_type_label(ft: FileType) -> &'static str {
     }
 }
 
-/// Filter state for the `LinkGrabber` Views sidebar.
 #[derive(Debug, Clone)]
 pub struct GrabberViews {
     pub file_types_enabled: bool,
@@ -1498,7 +1464,6 @@ impl GrabberViews {
         }
     }
 
-    /// Drops hidden entries that no longer exist in `staged` so later batches are not silently hidden.
     pub fn prune(&mut self, staged: &[StagedLinkRecord]) {
         self.hidden_types
             .retain(|ft| staged.iter().any(|r| r.link.file_type == *ft));
@@ -1507,7 +1472,6 @@ impl GrabberViews {
     }
 }
 
-/// Moves the `picked` keys one step or to an end, keeping their relative order.
 fn move_picked(
     mut keys: Vec<String>,
     picked: &HashSet<String>,
@@ -1578,7 +1542,6 @@ pub fn download_groups(packages: &[PackageSnapshot]) -> Vec<Group> {
         .collect()
 }
 
-/// `LinkGrabber` rows grouped by package name, in first-seen order.
 pub fn grabber_groups(staged: &[StagedLinkRecord]) -> Vec<Group> {
     let mut groups: Vec<Group> = Vec::new();
     for record in staged {
@@ -1622,7 +1585,6 @@ fn marked_bytes(snapshot: &ByteRangeSnapshot) -> u64 {
     snapshot.marked_areas.iter().map(|(_, len)| len).sum()
 }
 
-/// `done / total` clamped to 0..=1 in 0.1% steps; an empty total counts as nothing to do.
 fn ratio(done: u64, total: u64) -> f32 {
     if total == 0 {
         return 0.0;
@@ -1635,7 +1597,6 @@ fn progress_label(progress: Option<f32>, done: u64) -> String {
     progress.map_or_else(|| format_bytes(done), |p| format!("{:.0}%", p * 100.0))
 }
 
-/// Compact duration: `45s`, `3m 05s`, `1h 02m`, `2d 03h`.
 fn format_eta(secs: u64) -> String {
     let (d, h, m, s) = (secs / 86_400, secs / 3600 % 24, secs / 60 % 60, secs % 60);
     match (d, h, m) {
@@ -1646,7 +1607,6 @@ fn format_eta(secs: u64) -> String {
     }
 }
 
-/// Logical indexes of the shown columns; Name (column 0) is always shown.
 #[must_use]
 pub fn visible_columns(columns: &[&str], hidden: &[String]) -> Vec<usize> {
     (0..columns.len())
@@ -1654,7 +1614,6 @@ pub fn visible_columns(columns: &[&str], hidden: &[String]) -> Vec<usize> {
         .collect()
 }
 
-/// Flips one column's hidden state; Name cannot be hidden.
 pub fn toggle_column(hidden: &mut Vec<String>, name: &str) {
     if name == "Name" {
         return;
@@ -1680,7 +1639,6 @@ enum ConnectionMode {
     Remote,
 }
 
-/// Settings fields as typed; only [`SettingsForm::merge`] turns them into config.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[allow(clippy::struct_excessive_bools)]
 pub struct SettingsForm {
@@ -1758,7 +1716,6 @@ impl SettingsForm {
         matches!(self.mode, ConnectionMode::Local)
     }
 
-    /// Validates and writes the form fields onto `fresh`, leaving every other field as the core has it.
     pub fn merge(&self, mut fresh: AppConfig) -> Result<AppConfig, String> {
         let dir = self.download_dir.trim();
         if dir.is_empty() {
@@ -1888,18 +1845,15 @@ pub fn limit_label(limit: Option<u64>) -> String {
     limit.map_or_else(|| "Unlimited".to_owned(), format_rate)
 }
 
-/// The saved limit when no preset matches it (shown as-is, never rewritten).
 pub fn custom_limit(limit: Option<u64>) -> Option<String> {
     (!SPEED_PRESETS.contains(&limit)).then(|| format!("{} (custom)", limit_label(limit)))
 }
 
-/// First run = the core's relative default folder is still saved.
 pub fn first_run_download_dir(saved: &str, data_dir: &Path) -> Option<PathBuf> {
     (saved == AppConfig::default().default_download_dir)
         .then(|| dirs::download_dir().unwrap_or_else(|| data_dir.join("downloads")))
 }
 
-/// Formats one cell of the Accounts table from a password-free [`AccountView`].
 #[must_use]
 pub fn account_cell(account: &AccountView, col: usize) -> String {
     match col {
@@ -1921,7 +1875,6 @@ pub fn account_cell(account: &AccountView, col: usize) -> String {
     }
 }
 
-/// Formats a Unix timestamp in milliseconds as `YYYY-MM-DD` (UTC).
 #[must_use]
 pub fn format_epoch_ms(ms: i64) -> String {
     let days = ms.div_euclid(86_400_000);
@@ -1938,7 +1891,6 @@ pub fn format_epoch_ms(ms: i64) -> String {
     format!("{year:04}-{m:02}-{d:02}")
 }
 
-/// Validates inputs for the Add Account dialog before sending to the core.
 pub fn validate_add_account<'a>(
     hoster: Option<&'a str>,
     username: &'a str,
@@ -1958,7 +1910,6 @@ pub fn validate_add_account<'a>(
     Ok((hoster, username, password))
 }
 
-/// Returns the oldest pending `Image` CAPTCHA request (ties broken by `id`).
 #[must_use]
 pub fn next_image_captcha(captchas: &[CaptchaRequest]) -> Option<&CaptchaRequest> {
     captchas
@@ -1971,7 +1922,6 @@ pub fn next_image_captcha(captchas: &[CaptchaRequest]) -> Option<&CaptchaRequest
         })
 }
 
-/// Counts pending `Token` CAPTCHA requests and returns the oldest one (ties broken by `id`).
 #[must_use]
 pub fn pending_token_captchas(captchas: &[CaptchaRequest]) -> (usize, Option<&CaptchaRequest>) {
     let mut count = 0usize;
@@ -2176,16 +2126,13 @@ mod tests {
     fn rows_flatten_and_collapse_moves_selection() {
         let mut tree = sample();
         assert_eq!(tree.rows.len(), 5);
-        // Selected file "b" (row 2) is hidden by collapsing p1: selection moves to p1.
         assert_eq!(tree.toggle(0, Some(2)), Some(0));
         assert_eq!(
             tree.rows,
             vec![Row::Package(0), Row::Package(1), Row::Item(1, 0)]
         );
-        // A selection outside the collapsed package follows its row.
         assert_eq!(tree.toggle(0, Some(2)), Some(4));
         assert_eq!(tree.toggle(1, None), None);
-        // Collapse state survives a refresh; selection is clamped.
         assert_eq!(tree.set_groups(sample().groups, Some(9)), Some(3));
         assert!(!tree.is_expanded(1));
         assert_eq!(tree.set_groups(Vec::new(), Some(0)), None);
@@ -2251,7 +2198,6 @@ mod tests {
         );
         assert_eq!(tree.progress(0), Some(1.0));
         assert_eq!(tree.progress(1), Some(1.0));
-        // An unknown size leaves the package bar empty and shows bytes instead.
         assert_eq!(tree.progress(2), None);
         assert_eq!(tree.download_cell(2, PROGRESS_COL), "3.0 MiB");
         assert_eq!(tree.download_cell(4, PROGRESS_COL), "100%");
@@ -2428,7 +2374,6 @@ mod tests {
         assert!(!remote_form.can_browse_download_dir());
         assert!(!remote_form.show_api_settings());
 
-        // Checked + valid SocketAddr -> Some(addr).
         let mut enabled = local_form.clone();
         enabled.api_enabled = true;
         enabled.api_bind = " 127.0.0.1:7313 ".into();
@@ -2436,7 +2381,6 @@ mod tests {
         let expected: SocketAddr = "127.0.0.1:7313".parse().expect("addr");
         assert_eq!(merged.api_bind, Some(expected));
 
-        // Unchecked -> None, even if api_bind text is non-empty or invalid.
         let mut disabled = SettingsForm::from_config(&merged);
         assert!(disabled.api_enabled);
         assert_eq!(disabled.api_bind, "127.0.0.1:7313");
@@ -2445,13 +2389,11 @@ mod tests {
         let cleared = disabled.merge(merged.clone()).expect("unchecked clears");
         assert_eq!(cleared.api_bind, None);
 
-        // Checked + invalid SocketAddr -> Err.
         let mut bad = local_form;
         bad.api_enabled = true;
         bad.api_bind = "not-a-socket".into();
         assert!(bad.merge(AppConfig::default()).is_err());
 
-        // Remote mode preserves fresh.api_bind without validating hidden fields.
         let mut remote_bad = SettingsForm::from_config(&merged).with_remote(true);
         remote_bad.api_enabled = true;
         remote_bad.api_bind = "not-a-socket".into();
@@ -2507,7 +2449,7 @@ mod tests {
             enabled: true,
             status: AccountStatus::Valid,
             premium: Some(true),
-            expires_at: Some(1_735_689_600_000), // 2025-01-01T00:00:00Z
+            expires_at: Some(1_735_689_600_000),
             traffic_left_bytes: Some(2 * 1024 * 1024),
             last_error: None,
             hosts: Vec::new(),
@@ -2658,7 +2600,6 @@ mod tests {
         tree.set_groups(groups.clone(), None);
         assert_eq!(tree.groups[0].key, "zeta");
 
-        // Sort by Name ascending: Alpha before Zeta, and inside Zeta a.mp4 before b.mp4.
         tree.set_sort(Some(SortSpec {
             col: 0,
             dir: SortDir::Asc,
@@ -2667,7 +2608,6 @@ mod tests {
         assert_eq!(tree.groups[1].key, "zeta");
         assert_eq!(tree.groups[1].items[0].name, "a.mp4");
 
-        // Sort by Size descending: Alpha (100) before Zeta (60), inside Zeta a.mp4 (50) before b.mp4 (10).
         tree.set_sort(Some(SortSpec {
             col: 2,
             dir: SortDir::Desc,
@@ -2675,11 +2615,9 @@ mod tests {
         assert_eq!(tree.groups[0].key, "alpha");
         assert_eq!(tree.groups[1].items[0].size, Some(50));
 
-        // Sort persists across refreshes.
         tree.set_groups(groups, None);
         assert_eq!(tree.groups[0].key, "alpha");
 
-        // Clearing sort restores original order.
         tree.clear_sort();
         assert_eq!(tree.groups[0].key, "zeta");
         assert_eq!(tree.groups[0].items[0].name, "b.mp4");
@@ -2688,17 +2626,14 @@ mod tests {
     #[test]
     fn tree_multi_selection_arrows_and_package_reorder() {
         let mut tree = sample();
-        // Rows: 0=Pkg(p1), 1=Item(a), 2=Item(b), 3=Pkg(p2), 4=Item(c)
         tree.select_only(1);
         assert_eq!(tree.selected_rows(), [1]);
         assert_eq!(tree.selected_ids(), ["a"]);
 
-        // Shift+Down extends contiguous selection to row 2.
         assert_eq!(tree.step_range(MoveTarget::Down), Some(2));
         assert_eq!(tree.selected_rows(), [1, 2]);
         assert_eq!(tree.selected_ids(), ["a", "b"]);
 
-        // Ctrl+Down moves lead to row 4 without clearing [1, 2]; Space adds row 4.
         assert_eq!(tree.move_lead(2), Some(4));
         assert_eq!(tree.lead_row(), Some(4));
         assert_eq!(tree.selected_rows(), [1, 2]);
@@ -2712,7 +2647,6 @@ mod tests {
             )
         );
 
-        // Left arrow on item c jumps to parent package p2; Left again collapses p2; Right expands it.
         assert_eq!(tree.collapse_or_parent(), Some(3));
         assert_eq!(tree.selected_rows(), [3]);
         assert_eq!(tree.collapse_or_parent(), Some(3));
@@ -2720,7 +2654,6 @@ mod tests {
         assert_eq!(tree.expand_selected(), Some(3));
         assert!(tree.is_expanded(1));
 
-        // Alt+Up on p2 moves p2 ahead of p1; Alt+Up again is None (already at top).
         assert_eq!(
             tree.reordered_package_keys(Reorder::Up),
             Some(vec!["p2".into(), "p1".into()])
@@ -2732,7 +2665,6 @@ mod tests {
             Some(vec!["p2".into(), "p1".into()])
         );
 
-        // Ctrl+A selects every visible row.
         tree.select_all();
         assert_eq!(tree.selected_rows(), [0, 1, 2, 3, 4]);
     }
@@ -2740,17 +2672,14 @@ mod tests {
     #[test]
     fn alt_arrows_move_files_inside_their_package() {
         let mut tree = sample();
-        // Rows: 0=Pkg(p1), 1=Item(a), 2=Item(b), 3=Pkg(p2), 4=Item(c)
         tree.select_only(2);
         assert_eq!(
             tree.reordered_item_ids(Reorder::Up),
             Some(vec!["b".into(), "a".into()])
         );
-        // A file already at its package's edge, or alone in it, does not move (nor its package).
         assert_eq!(tree.reordered_item_ids(Reorder::Down), Some(Vec::new()));
         tree.select_only(4);
         assert_eq!(tree.reordered_item_ids(Reorder::Top), Some(Vec::new()));
-        // Any selected package row means a package move instead.
         tree.select_only(3);
         assert_eq!(tree.reordered_item_ids(Reorder::Up), None);
     }
@@ -2856,12 +2785,10 @@ mod tests {
         views.set_type_visible(FileType::Archive, false);
         let vis = views.visible_links(&staged);
         assert_eq!(vis.iter().map(|r| r.id.as_str()).collect::<Vec<_>>(), ["1"]);
-        // Empty package P2 disappears from grabber_groups.
         let groups = grabber_groups(&vis);
         assert_eq!(groups.len(), 1);
         assert_eq!(groups[0].key, "P1");
 
-        // Disabling section master toggle restores that section's links.
         views.file_types_enabled = false;
         let vis = views.visible_links(&staged);
         assert_eq!(
@@ -2869,7 +2796,6 @@ mod tests {
             ["1", "3"]
         );
 
-        // Pruning drops hidden hosters/types no longer present.
         let subset = vec![staged[0].clone()];
         views.prune(&subset);
         assert!(views.is_hoster_visible("gofile.io"));
@@ -3038,7 +2964,6 @@ mod tests {
         ];
         tree.set_groups(groups, None);
 
-        // Nothing selected -> summarizes all visible packages.
         let all = tree.overview();
         assert!(!all.selected);
         assert_eq!(all.packages, 3);
@@ -3051,7 +2976,6 @@ mod tests {
         assert_eq!(all.offline, 1);
         assert_eq!(all.unknown_status, 1);
 
-        // Collapse all packages and Shift+Down across Pkg A and Pkg B.
         tree.toggle(0, None);
         tree.toggle(1, None);
         tree.toggle(2, None);
@@ -3068,7 +2992,6 @@ mod tests {
         assert_eq!(range.offline, 1);
         assert_eq!(range.unknown_status, 1);
 
-        // Expand Pkg A, select both Pkg A and its child a1 -> deduplicated.
         tree.toggle(0, None);
         tree.select_only(0);
         tree.toggle_row(1);
@@ -3080,7 +3003,6 @@ mod tests {
         assert_eq!(dedup.unknown_size_links, 0);
         assert_eq!(dedup.total_bytes_label(), "3.0 KiB");
 
-        // Select only a single child item -> 1 package, 1 link.
         tree.select_only(1);
         let single = tree.overview();
         assert!(single.selected);
@@ -3127,7 +3049,6 @@ mod tests {
         assert_eq!(stats.eta, Some(6));
         assert_eq!(stats.eta_label(), "6s");
 
-        // All-unknown sizes show em-dash and no ETA.
         let mut unknown_tree = Tree::new(true);
         unknown_tree.set_groups(
             vec![Group {

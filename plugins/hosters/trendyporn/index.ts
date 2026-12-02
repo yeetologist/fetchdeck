@@ -53,9 +53,7 @@ function pickBestSource(html: string): string | null {
           return bestUrl;
         }
       }
-    } catch {
-      // Fallback below.
-    }
+    } catch {}
   }
   const sourceTag = /<source[^>]+src=["'](https?:\/\/[^"']+)["']/i.exec(html)?.[1];
   if (sourceTag && !sourceTag.includes(".m3u8")) {

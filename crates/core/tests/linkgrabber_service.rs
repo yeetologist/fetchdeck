@@ -149,7 +149,6 @@ async fn ingest_text_probes_online_offline_filters_groups_and_deduplicates() {
         Availability::Offline { status: Some(404) }
     );
 
-    // Re-ingesting the same URLs skips all as duplicates.
     let second = svc
         .ingest_text(&format!("{base_url}/ok-video"), false)
         .await;
@@ -246,21 +245,18 @@ async fn clipboard_watcher_emits_changes_deduplicates_and_respects_toggle() {
             async move { Some(text) }
         });
 
-    // First poll emits initial clipboard content.
     let first = tokio::time::timeout(Duration::from_secs(1), clip_rx.recv())
         .await
         .expect("timeout")
         .expect("first item");
     assert_eq!(first, "https://example.com/a.zip");
 
-    // Unchanged clipboard does not re-emit.
     assert!(
         tokio::time::timeout(Duration::from_millis(60), clip_rx.recv())
             .await
             .is_err()
     );
 
-    // Pause watcher, mutate clipboard, confirm nothing emitted while disabled.
     enabled_tx.send(false).expect("disable");
     tokio::time::sleep(Duration::from_millis(25)).await;
     *state
@@ -273,7 +269,6 @@ async fn clipboard_watcher_emits_changes_deduplicates_and_respects_toggle() {
             .is_err()
     );
 
-    // Re-enable watcher -> immediately picks up new clipboard text.
     enabled_tx.send(true).expect("enable");
     let second = tokio::time::timeout(Duration::from_secs(1), clip_rx.recv())
         .await
@@ -281,7 +276,6 @@ async fn clipboard_watcher_emits_changes_deduplicates_and_respects_toggle() {
         .expect("second item");
     assert_eq!(second, "https://example.com/b.zip");
 
-    // Dropping receiver terminates watcher cleanly.
     drop(clip_rx);
     tokio::time::timeout(Duration::from_secs(1), handle)
         .await
@@ -667,11 +661,9 @@ async fn deep_analyze_auto_fallback_scans_unknown_html_only_when_enabled() {
     let engine = HttpDownloadEngine::new(BandwidthLimiter::new(None)).expect("engine");
     let page_url = format!("http://{addr}/post");
 
-    // Enabled by default: automatically deep-scans the unrecognized HTML page and drops /about.
     let mut svc_on = LinkGrabberService::new(engine.clone(), "/downloads");
     let report_on = svc_on.ingest_text(&page_url, false).await;
 
-    // Explicitly disabled: keeps original URL without deep scanning.
     let mut svc_off = LinkGrabberService::new(engine, "/downloads");
     svc_off.set_deep_analyze_unknown_html(false);
     let report_off = svc_off.ingest_text(&page_url, false).await;

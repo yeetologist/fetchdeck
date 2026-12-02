@@ -23,7 +23,6 @@ async function getPage(
   if (isChallenge(resp)) {
     throw blockedError();
   }
-  // Missing videos answer 404/500 or redirect away from the video path.
   if (resp.status === 404 || resp.status === 500) {
     return undefined;
   }
@@ -33,7 +32,6 @@ async function getPage(
   return { html: resp.text, url: resp.finalUrl ?? url };
 }
 
-/** The page AES-256-CBC encrypts each source; key/iv are hex SHA-256 prefixes of the two "vitem" halves. */
 function decryptSource(ctx: HostContext, src: string, vitem: string): string | undefined {
   const [keySeed, ivSeed] = vitem.split(".");
   if (!keySeed || !ivSeed) {
@@ -44,7 +42,6 @@ function decryptSource(ctx: HostContext, src: string, vitem: string): string | u
       mode: "cbc",
       key: bytesToBase64(utf8Bytes(sha256Hex(keySeed).slice(0, 32))),
       iv: bytesToBase64(utf8Bytes(sha256Hex(ivSeed).slice(0, 16))),
-      // src is base64 of the base64 ciphertext
       data: decodeUtf8(base64ToBytes(src)),
     }),
   );
@@ -73,7 +70,6 @@ function findMediaUrl(ctx: HostContext, html: string): string | undefined {
 async function fetchMedia(ctx: HostContext, url: string): Promise<Media> {
   let page = await getPage(ctx, url);
   if (page && !VIDEO_RE.test(page.url)) {
-    // Embed pages link to the real video page.
     const real = /\/embed\//i.test(page.url) ? VIDEO_RE.exec(page.html)?.[0] : undefined;
     page = real ? await getPage(ctx, real) : undefined;
   }

@@ -10,7 +10,6 @@ import { defineMultihostPlugin, type HttpResponse } from "../../sdk/index.ts";
 
 const API = "https://debrid-link.com/api/v2";
 
-// Error strings from debrid-link.com/api_doc/v2/errors. `*Host` variants are per host; maxLink/maxData are account-wide.
 const CODES: ErrorCodes<string> = {
   invalid: ["badToken", "accountLocked"],
   hostDown: [
@@ -26,7 +25,6 @@ const CODES: ErrorCodes<string> = {
     "disabledServerHost",
     "freeServerOverload",
   ],
-  // Quota sticks until a manual recheck: daily caps and flood limits stay plain errors (5 min park).
   quota: ["serverNotAllowed"],
 };
 
@@ -60,8 +58,6 @@ export default defineMultihostPlugin({
     urlPatterns: [],
   },
 
-  // The password field holds an API key from debrid-link.com/webapp/apikey.
-  // shortcut: API key only; add the OAuth device-code flow if users ask for password login.
   login(ctx, account) {
     return loginOrInvalid(async () => {
       const info = check<{ accountType?: number; premiumLeft?: number }>(
@@ -74,14 +70,12 @@ export default defineMultihostPlugin({
           account.password,
         ),
       );
-      // 0 free, 1 premium (premiumLeft seconds), 2 lifetime.
       const left = info.premiumLeft ?? 0;
       const premium = info.accountType === 2 || (info.accountType === 1 && left > 0);
       return {
         valid: true,
         premium,
         expiresAt: info.accountType === 1 && left > 0 ? Date.now() + left * 1000 : undefined,
-        // Status 0 / -1 is down or disabled; free accounts only get free hosts.
         hosts: hosts
           .filter((h) => (h.status ?? 0) > 0 && (premium || h.isFree === true))
           .flatMap((h) => h.domains ?? []),

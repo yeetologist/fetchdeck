@@ -9,7 +9,6 @@ import {
 
 const URL_PATTERN = "^https?://(?:www\\.)?sexalarab\\.com/(?:embed/\\d+|[^/?#]+)/?(?:[?#]|$)";
 const URL_RE = new RegExp(URL_PATTERN, "i");
-// Site sections, not videos (kept out of URL_PATTERN: the host regex has no lookahead).
 const SECTION_RE =
   /^https?:\/\/[^/]+\/(?:categories|category|latest-updates|models|most-popular|search|tags?|top-rated|get_file|rss|login-required|signup|login|feedback|terms|dmca|2257)(?:[/?#]|$)/i;
 
@@ -26,7 +25,6 @@ async function fetchMedia(
     throw blockedError();
   }
   const license = /license_code:\s*'([^']+)'/.exec(resp.text)?.[1];
-  // Best quality first: video_alt_url2 carries 720p, video_alt_url 480p, video_url 360p.
   const raw =
     /video_alt_url2:\s*'([^']+)'/.exec(resp.text)?.[1] ??
     /video_alt_url:\s*'([^']+)'/.exec(resp.text)?.[1] ??

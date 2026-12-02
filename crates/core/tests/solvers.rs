@@ -1,5 +1,3 @@
-//! Solver accounts answer CAPTCHAs through the broker (ADR-032), offline.
-
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -27,8 +25,6 @@ fn temp_dir(tag: &str) -> PathBuf {
     dir
 }
 
-/// 2captcha-shaped mock: `in.php`/`res.php`, `/files/...`, and a record of each request.
-/// The key `TESTKEY` succeeds, anything else fails like a revoked key.
 async fn solver_server() -> (String, Arc<Mutex<Vec<String>>>) {
     let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
     let base = format!("http://{}", listener.local_addr().expect("addr"));

@@ -5,7 +5,6 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 use url::Url;
 
-/// Answers every request with `status` and `body`, recording the raw request text.
 async fn server(status: &'static str, body: String, seen: Arc<Mutex<Vec<String>>>) -> Url {
     let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
     let base = format!(

@@ -1,5 +1,3 @@
-//! 2captcha API v1: `in.php` to submit a task, `res.php` to poll it and to read the balance.
-
 use std::time::{Duration, Instant};
 
 use reqwest::Client;
@@ -10,7 +8,6 @@ use super::{SolverError, Task, TokenKind, poll_wait, transport};
 const KEY: &str = "key";
 const JSON: &str = "1";
 
-/// `res.php` answer, or the task is still in the worker queue.
 enum Reply {
     Ready(String),
     Pending,
@@ -49,7 +46,6 @@ pub(super) async fn solve(
     }
 }
 
-/// Submits the task and returns the service-side task id.
 async fn create(
     client: &Client,
     base: &str,
@@ -67,7 +63,6 @@ async fn create(
             site_key,
             page_url,
         } => {
-            // reCAPTCHA v1 names the site key parameter `googlekey`, the others `sitekey`.
             let (method, key_param) = match kind {
                 TokenKind::Recaptcha => ("userrecaptcha", "googlekey"),
                 TokenKind::Hcaptcha => ("hcaptcha", "sitekey"),
@@ -118,7 +113,6 @@ fn reply(body: &str) -> Result<Reply, SolverError> {
     Err(classify(request))
 }
 
-/// The legacy API reports every failure as a string code.
 fn classify(error: &str) -> SolverError {
     if error.contains("KEY") {
         SolverError::InvalidKey

@@ -5,7 +5,6 @@ import { accountError, blockedError, defineHosterPlugin, isChallenge } from "../
 const URL_PATTERN = "^https?://(?:www\\.)?old-games\\.com/(?:getfile|getfree)/(\\d+)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const GETFILE = "https://www.old-games.com/getfile";
-/** The site shows the access-code input (`name="acc"`) when the cookie is absent or unknown. */
 const LOGIN_FIELD_RE = /name="acc"/i;
 const MAX_WAIT_SECS = 600;
 
@@ -41,7 +40,6 @@ export default defineHosterPlugin({
     return URL_RE.test(url);
   },
 
-  // The premium access code lives in the password field and is sent as the `acc` cookie.
   login(ctx, account) {
     return loginOrInvalid(async () => {
       const resp = await ctx.http.fetch(`${GETFILE}/10`, {
@@ -85,7 +83,6 @@ export default defineHosterPlugin({
       throw new Error("invalid old-games.com url");
     }
     if (account?.session !== undefined) {
-      // Premium: the file page itself carries the link; no countdown and no captcha.
       const resp = await ctx.http.fetch(`https://www.old-games.com/getfile/${fid}`, {
         headers: { Cookie: `acc=${account.session}` },
       });
@@ -93,7 +90,6 @@ export default defineHosterPlugin({
         throw blockedError();
       }
       if (LOGIN_FIELD_RE.test(resp.text)) {
-        // A stored code the site no longer honours: log in once more instead of looping.
         throw accountError("invalid", "old-games.com session is stale");
       }
       if (resp.status === 404 || resp.status === 410) {

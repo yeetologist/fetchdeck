@@ -62,9 +62,7 @@ function parseLink(url: string): { fid: string; contentUrl: string; fallbackName
   let fallbackName = rawName;
   try {
     fallbackName = decodeURIComponent(rawName);
-  } catch {
-    // Keep raw segment if percent-encoding is malformed.
-  }
+  } catch {}
   return {
     fid,
     contentUrl: `https://data.hu/get/${fid}/${rawName}`,

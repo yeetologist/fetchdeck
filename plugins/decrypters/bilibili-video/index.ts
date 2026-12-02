@@ -68,7 +68,6 @@ function initialState(page: string): JsonObject | null {
     return null;
   }
   try {
-    // The blob is a plain JS object literal; undefined values make it invalid JSON.
     return parseJsonObject<JsonObject>(
       raw.replace(/([:,[{]\s*)undefined(\s*[,}\]])/g, "$1null$2"),
       "bilibili",
@@ -101,7 +100,6 @@ function partPages(data: JsonObject): Page[] {
 function extension(url: string): string {
   const path = splitOriginAndPath(url)?.path ?? "";
   const match = /\.([a-z0-9]{2,4})$/i.exec(path);
-  // Progressive pieces are mostly mp4; the historical container was flv.
   return match ? `.${match[1].toLowerCase()}` : ".flv";
 }
 
@@ -214,7 +212,6 @@ export default defineDecrypterPlugin({
       }
     }
 
-    // shortcut: bangumi (/bangumi/play, /bangumi/media) is not ported; it needs the paid-season API.
     return { packageName: title, links };
   },
 });

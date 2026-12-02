@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Launch smoke test: start the desktop UI with a throwaway data dir and pass if it is
-# still running after SMOKE_SECS seconds (startup panics exit early with a non-zero code).
-# Usage: scripts/smoke-ui.sh [binary]   (default: target/debug/fetchdeck)
 set -u
 bin="${1:-target/debug/fetchdeck}"
 [ -f "$bin.exe" ] && bin="$bin.exe"

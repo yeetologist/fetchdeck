@@ -13,7 +13,6 @@ const EMBED_PATTERNS: readonly RegExp[] = [
   /<iframe src="(https?:\/\/(?:www\.)?bet\.com\/[^<>"]*)" /,
 ];
 
-// Direct self-hosted media, most specific pattern first.
 const MEDIA_PATTERNS: readonly RegExp[] = [
   /v=playFLV\.php\?loc=(https?:\/\/.*?\.(?:mp4|flv))&amp;/,
   /(https?:\/\/hwcdn\.net\/[a-z0-9]+\/cds\/\d+\/\d+\/\d+\/.*?\.(?:mp4|flv))/,
@@ -49,7 +48,6 @@ export default defineDecrypterPlugin({
   },
 
   async decryptLinks(ctx, url) {
-    // The player page is only reachable over https.
     const pageUrl = url.replace(/^http:\/\//i, "https://");
     const resp = await ctx.http.fetch(pageUrl);
     if (isChallenge(resp)) {
@@ -69,7 +67,6 @@ export default defineDecrypterPlugin({
       throw new Error("video temporarily unavailable");
     }
 
-    // Embedded players win: they are handed to the matching plugin.
     for (const pattern of EMBED_PATTERNS) {
       const embed = pattern.exec(html)?.[1] ?? pattern.exec(html)?.[0];
       if (embed) {
@@ -100,7 +97,6 @@ export default defineDecrypterPlugin({
         };
       }
     }
-    // shortcut: the self-hosted player needs the flash-player Referer; the download core cannot set one per link.
     throw new Error("no worldstar video found");
   },
 });

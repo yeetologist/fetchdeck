@@ -118,7 +118,6 @@ export default defineHosterPlugin({
       throw new Error("video not found");
     }
 
-    // Strip watermark: replace `_4.mp4` suffix with `.mp4`.
     const mediaUrl = video.videoUrl.replace(/_4\.mp4$/, ".mp4");
     const title = video.title || video.postId || postId;
     const nickname = video.nickname ? `@${video.nickname}` : "";

@@ -76,7 +76,6 @@ async function query(
   return ((parsed as { readonly data?: Data }).data ?? {}) as Data;
 }
 
-/** Download source first, then highest bitrate. */
 function pickBestAudio(sources: readonly AudioSource[] | undefined): AudioSource | null {
   let best: AudioSource | null = null;
   let bestScore = -1;

@@ -17,10 +17,6 @@ const HOSTS = "(?:akirabox\\.(?:com|to)|filearn\\.top|uploadzap\\.com|upload\\.c
 const URL_PATTERN = `^https?://(?:www\\.)?${HOSTS}/([A-Za-z0-9]+)/(?:file|preview)(?:[/?#].*)?$`;
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
-/**
- * These run the same software without the akirabox.com file API, so their link check reads the
- * page instead.
- */
 function isWebsiteOnly(rawUrl: string): boolean {
   return /^https?:\/\/(?:www\.)?(?:filearn\.top|uploadzap\.com|upload\.city)\//i.test(rawUrl);
 }
@@ -33,7 +29,6 @@ function originOf(rawUrl: string): string {
   return `https://www.${host}`;
 }
 
-/** upload.city shares links as `/preview`; the file page is `/file`. */
 function filePageUrl(rawUrl: string): string {
   return rawUrl.replace(/\/preview(?=$|[?#])/i, "/file");
 }

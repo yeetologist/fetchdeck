@@ -168,9 +168,7 @@ export function decryptAttributes(
     if (parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)) {
       return parsed as { readonly n?: string };
     }
-  } catch {
-    // Handled below.
-  }
+  } catch {}
   throw new Error("mega: invalid attribute JSON");
 }
 

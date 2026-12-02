@@ -6,9 +6,7 @@ export interface PluginManifest {
   readonly version: string;
   readonly kind: PluginKind;
   readonly urlPatterns: readonly string[];
-  /** Lowest host API level this plugin needs (default 1); older hosts refuse to load it. */
   readonly minHostApi?: number;
-  /** Media site: the host tries yt-dlp first when installed and falls back to this plugin. */
   readonly preferYtdlp?: boolean;
 }
 
@@ -77,7 +75,6 @@ export interface HostContext {
   readonly captcha: {
     solve(challenge: CaptchaChallenge): Promise<string>;
   };
-  /** Pause for up to 600 seconds without counting against the call timeout. */
   wait(seconds: number): Promise<void>;
 }
 
@@ -94,14 +91,12 @@ export interface ResolvedDownload {
   readonly filename?: string;
   readonly headers?: Readonly<Record<string, string>>;
   readonly cipher?: ContentCipher;
-  /** `url` is an HLS (`.m3u8`) playlist: the host downloads and decrypts the stream itself. */
   readonly hls?: boolean;
 }
 
 export interface AccountCredentials {
   readonly username: string;
   readonly password: string;
-  /** Session from the last successful `login`, if any (sealed at rest by the host). */
   readonly session?: string;
 }
 
@@ -110,12 +105,7 @@ export interface AccountInfo {
   readonly premium?: boolean;
   readonly expiresAt?: number;
   readonly trafficLeftBytes?: number;
-  /**
-   * Opaque session (cookies, token; at most 64 KiB, longer ones are dropped) passed back as
-   * `account.session`. A valid login replaces the stored one; omitting it clears it.
-   */
   readonly session?: string;
-  /** Multihost plugins only: bare domains (`example.com`) this account can download from now. */
   readonly hosts?: readonly string[];
 }
 
@@ -125,7 +115,6 @@ export function accountError(kind: AccountErrorKind, message: string): Error {
   return new Error(`[fetchdeck-account:${kind}] ${message}`);
 }
 
-/** Multihost plugins: this service can't fetch this URL's host right now; parked for a while. */
 export function hostUnavailableError(message: string): Error {
   return new Error(`[fetchdeck-account:host-unavailable] ${message}`);
 }
@@ -186,7 +175,6 @@ export interface DecrypterPlugin {
   decryptLinks(ctx: HostContext, url: string): Promise<DecryptResult>;
 }
 
-/** Premium-link service: resolves other hosters' URLs with its own account (`urlPatterns: []`). */
 export interface MultihostPlugin {
   readonly manifest: PluginManifest & { readonly kind: "multihost" };
   login(ctx: HostContext, account: AccountCredentials): Promise<AccountInfo>;

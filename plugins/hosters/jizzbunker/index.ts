@@ -42,9 +42,7 @@ function extractBestMp4(html: string): string | undefined {
           return bestUrl;
         }
       }
-    } catch {
-      // Fallback to regex extraction below.
-    }
+    } catch {}
   }
 
   return (

@@ -6,8 +6,6 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-// `urlPatterns` is matched by the Rust `regex` crate, which has no lookahead, so the
-// `/d/` direct-download guard lives in `canHandle` only.
 const PATTERN = "^https?://(?:www\\.)?mountfile\\.net/[A-Za-z0-9]+(?:[/?#].*)?$";
 const URL_PATTERN = "^https?://(?:www\\.)?mountfile\\.net/(?!d/)([A-Za-z0-9]+)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");

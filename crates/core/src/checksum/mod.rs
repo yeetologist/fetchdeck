@@ -30,7 +30,6 @@ pub enum ChecksumError {
     InvalidImportFormat(String),
 }
 
-/// Supported checksum algorithms in descending strength order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "UPPERCASE")]
 pub enum ChecksumKind {
@@ -57,7 +56,6 @@ const ALL_AUTO_KINDS: [ChecksumKind; 7] = [
 ];
 
 impl ChecksumKind {
-    /// Expected hex character length for this digest algorithm.
     #[must_use]
     pub const fn hex_len(self) -> usize {
         match self {
@@ -72,7 +70,6 @@ impl ChecksumKind {
         }
     }
 
-    /// Whether this algorithm participates in length-based auto-detection.
     #[must_use]
     pub const fn is_auto_mode(self) -> bool {
         !matches!(self, Self::Whirlpool | Self::Crc32c | Self::None)
@@ -94,7 +91,6 @@ impl ChecksumKind {
         }
     }
 
-    /// Parses algorithm labels case-insensitively, ignoring hyphens (e.g. `"SHA-256"` → `Sha256`).
     #[must_use]
     pub fn from_label(label: &str) -> Option<Self> {
         let normalized: String = label
@@ -120,12 +116,10 @@ impl ChecksumKind {
 }
 
 static PREFIX_RE: LazyLock<Regex> = LazyLock::new(|| {
-    // INFALLIBLE: static regex literal verified at compile/test time.
     Regex::new(r"^\s*(?:\[\s*(.*?)\s*]|(.*?)\s*:)\s*([a-fA-F0-9]+)\s*$")
         .unwrap_or_else(|_| unreachable!())
 });
 
-/// Normalized checksum specification with strength ordering and serialization.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ChecksumSpec {
     kind: ChecksumKind,
@@ -135,7 +129,6 @@ pub struct ChecksumSpec {
 }
 
 impl ChecksumSpec {
-    /// Constructs and normalizes a `ChecksumSpec` (hex with left-zero-padding or Base64 decoding).
     pub fn new(
         raw_hash: &str,
         kind: ChecksumKind,
@@ -208,8 +201,6 @@ impl ChecksumSpec {
         })
     }
 
-    /// Parses a checksum string with optional `[ALGO] <hex>` / `ALGO: <hex>` prefix or auto-mode
-    /// length detection.
     pub fn parse(
         input: &str,
         requested_kind: Option<ChecksumKind>,
@@ -278,8 +269,6 @@ impl ChecksumSpec {
         self.forced
     }
 
-    /// Returns `true` if `self` uses a strictly stronger digest algorithm than `other`.
-    /// Any spec is stronger than `None`.
     #[must_use]
     pub fn is_stronger_than(&self, other: Option<&Self>) -> bool {
         match other {
@@ -288,7 +277,6 @@ impl ChecksumSpec {
         }
     }
 
-    /// Serializes into pipe-delimited format (`TYPE|trustworthy|forced|hash`).
     #[must_use]
     pub fn export_string(&self) -> String {
         let trust = u8::from(self.trustworthy);
@@ -296,7 +284,6 @@ impl ChecksumSpec {
         format!("{}|{trust}|{forced}|{}", self.kind.as_str(), self.hash)
     }
 
-    /// Parses 3-part (`TYPE|trustworthy|hash`) or 4-part (`TYPE|trustworthy|forced|hash`) format.
     pub fn import_string(raw: &str) -> Result<Self, ChecksumError> {
         let parts: Vec<&str> = raw.split('|').collect();
         match parts.as_slice() {
@@ -315,7 +302,6 @@ impl ChecksumSpec {
     }
 }
 
-/// Streaming hasher supporting all 9 algorithms in `ChecksumKind`.
 pub enum ChecksumHasher {
     Sha512(Box<Sha512>),
     Whirlpool(Box<Whirlpool>),
@@ -378,7 +364,6 @@ impl ChecksumHasher {
     }
 }
 
-/// Checksum verification result pairing expected spec with computed hex digest.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ChecksumResult {
     pub spec: ChecksumSpec,
@@ -392,7 +377,6 @@ impl ChecksumResult {
     }
 }
 
-/// Computes and verifies a checksum over an in-memory byte slice.
 #[must_use]
 pub fn verify_bytes(spec: ChecksumSpec, data: &[u8]) -> ChecksumResult {
     let mut hasher = ChecksumHasher::new(spec.kind());
@@ -403,7 +387,6 @@ pub fn verify_bytes(spec: ChecksumSpec, data: &[u8]) -> ChecksumResult {
     }
 }
 
-/// Computes and verifies a checksum over any streaming `Read` source.
 pub fn verify_reader<R: Read>(spec: ChecksumSpec, reader: &mut R) -> io::Result<ChecksumResult> {
     let mut hasher = ChecksumHasher::new(spec.kind());
     let mut buf = vec![0u8; 64 * 1024];

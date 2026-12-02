@@ -71,7 +71,6 @@ export default defineDecrypterPlugin({
     const title = (config.title ?? contentId).trim();
     const prefix = date ? `${date}_${title}` : title;
 
-    // shortcut: no "best quality only" setting; every progressive source is returned.
     const links: { url: string; filename: string }[] = [];
     for (const source of config.sources?.progressive ?? []) {
       const src = source.src;

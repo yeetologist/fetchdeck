@@ -68,7 +68,6 @@ export default defineDecrypterPlugin({
         if (!x || !cual) {
           continue;
         }
-        // `sec` is only a cache-buster in the original flow; a fixed value keeps requests stable.
         const step = await fetch(ctx, `${page.origin}/descargar.php?x=${x}&cual=${cual}&sec=0`);
         const direct = DESCARGA_RE.exec(step.text)?.[1];
         if (direct) {

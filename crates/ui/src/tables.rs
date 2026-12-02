@@ -1,5 +1,3 @@
-//! Table delegates over the [`Tree`] view-model: chevron toggle, progress bars, row menu.
-
 use std::path::{Path, PathBuf};
 
 use fetchdeck_core::linkgrabber::Availability;
@@ -33,7 +31,6 @@ pub enum Kind {
 pub enum RowAction {
     Start,
     Pause,
-    /// Downloads: the package, or the one item.
     Remove,
     RemoveFinished,
     OpenFolder,
@@ -44,39 +41,29 @@ pub enum RowAction {
     ClearGrabber,
 }
 
-/// What a row action works on, captured when the menu opens so a refresh cannot shift it.
 #[derive(Debug, Clone)]
 pub struct Target {
-    /// Package ids (Downloads) or package names (`LinkGrabber`) across affected rows.
     pub packages: Vec<String>,
-    /// Full packages to remove (Downloads).
     pub remove_packages: Vec<String>,
-    /// Individual items to remove (Downloads, excluding items in `remove_packages`).
     pub remove_items: Vec<String>,
     pub ids: Vec<String>,
     pub urls: Vec<String>,
-    /// Item row: the file; package row: its folder.
     pub path: Option<PathBuf>,
     pub item: bool,
 }
 
 pub struct TreeTable {
     pub tree: Tree,
-    /// Selection events `sync_table_lead` emitted that the shell must not echo back;
-    /// gpui delivers them after the update, so a plain flag would already be reset.
     pub own_select_events: usize,
     kind: Kind,
     remote: bool,
     favicons: FaviconMap,
     shell: WeakEntity<Shell>,
-    /// Hidden column names, as saved in the config.
     hidden: Vec<String>,
-    /// Shown column index -> logical column index.
     visible: Vec<usize>,
 }
 
 impl TreeTable {
-    /// True when this selection event came from `sync_table_lead` (and consumes it).
     pub fn take_own_select_event(&mut self) -> bool {
         let own = self.own_select_events > 0;
         self.own_select_events = self.own_select_events.saturating_sub(1);
@@ -102,7 +89,6 @@ impl TreeTable {
         }
     }
 
-    /// Shows or hides one column and returns the new hidden list to save.
     fn toggle_column(&mut self, name: &str) -> Vec<String> {
         toggle_column(&mut self.hidden, name);
         self.visible = visible_columns(self.columns(), &self.hidden);
@@ -140,7 +126,6 @@ impl TreeTable {
         })
     }
 
-    /// Multi-row target covering all selected rows (falling back to lead row).
     pub fn target_for_selection(&self) -> Option<Target> {
         let rows = self.tree.selected_rows();
         if rows.len() <= 1 {
@@ -177,7 +162,6 @@ impl TreeTable {
                     ("Pause", RowAction::Pause),
                     ("Copy URL(s)", RowAction::CopyUrls),
                 ];
-                // The folder lives on the server's disk when connected remotely.
                 if !self.remote {
                     actions.push(("Open download folder", RowAction::OpenFolder));
                 }
@@ -351,7 +335,6 @@ impl TableDelegate for TreeTable {
                             .xsmall()
                             .label(chevron)
                             .on_click(cx.listener(move |table, _, _, cx| {
-                                // The row's own click would select it; only collapse here.
                                 cx.stop_propagation();
                                 let selected = table.selected_row();
                                 let lead = table.delegate_mut().tree.toggle(group, selected);
@@ -449,7 +432,6 @@ const fn columns_of(kind: Kind) -> &'static [&'static str] {
     }
 }
 
-/// Header right-click menu: one checked entry per shown column; Name stays on.
 fn column_menu(
     kind: Kind,
     table: WeakEntity<TableState<TreeTable>>,
@@ -501,14 +483,11 @@ fn next_sort(current: Option<SortSpec>, col_ix: usize) -> Option<SortSpec> {
     }
 }
 
-/// Syncs `TableState`'s single-row highlight and scroll position with `Tree`'s lead row without
-/// clobbering multi-row selection via `TableEvent::SelectRow`.
 pub fn sync_table_lead(
     table: &mut TableState<TreeTable>,
     lead: Option<usize>,
     cx: &mut Context<TableState<TreeTable>>,
 ) {
-    // Every branch below emits exactly one SelectRow or ClearSelection.
     table.delegate_mut().own_select_events += 1;
     match lead {
         Some(ix) if table.delegate().tree.is_row_selected(ix) => {

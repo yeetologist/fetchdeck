@@ -20,7 +20,6 @@ const HOSTS = [
 const URL_PATTERN = `^https?://(?:www\\.)?(?:${HOSTS.map((h) => h.replace(/\./g, "\\.")).join("|")})/(\\d+)/([a-z0-9\\-]+)/?$`;
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
-// shortcut: only the "Source" outbound link is followed; the network has no own media files.
 export default defineDecrypterPlugin({
   manifest: {
     id: "badjojo",

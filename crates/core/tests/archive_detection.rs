@@ -25,7 +25,7 @@ fn java25_oracle_content_view_manifest_parity() {
 
     let mut manifest = ArchiveManifest::new();
     manifest.add_entry("release", true, None);
-    manifest.add_entry("release", true, None); // duplicate dir ignored
+    manifest.add_entry("release", true, None);
     manifest.add_entry("release/docs/readme.txt", false, Some(1024));
     manifest.add_entry("release/docs/changelog.md", false, Some(2048));
     manifest.add_entry("release/bin/app.exe", false, Some(50_000));
@@ -34,21 +34,17 @@ fn java25_oracle_content_view_manifest_parity() {
     assert_eq!(manifest.total_file_count(), oracle.file_count);
     assert_eq!(manifest.total_folder_count(), oracle.folder_count);
     assert_eq!(manifest.total_size(), oracle.size);
-    // Single top-level directory (`release/`) -> no extra smart subfolder needed
     assert!(!manifest.needs_smart_subfolder());
 
-    // Multiple top-level files -> smart subfolder needed
     let mut flat = ArchiveManifest::new();
     flat.add_entry("a.txt", false, Some(10));
     flat.add_entry("b.txt", false, Some(20));
     assert!(flat.needs_smart_subfolder());
 
-    // Single top-level file -> smart subfolder needed
     let mut single_file = ArchiveManifest::new();
     single_file.add_entry("solo.bin", false, Some(100));
     assert!(single_file.needs_smart_subfolder());
 
-    // Empty manifest -> false
     assert!(!ArchiveManifest::new().needs_smart_subfolder());
 }
 
@@ -153,19 +149,14 @@ fn archive_and_split_detection_precedence() {
 #[test]
 fn multipart_archive_grouping_and_missing_part_calculation() {
     let files = [
-        // Incomplete RAR multi (missing part02)
         "Alpha.part01.rar",
         "Alpha.part03.rar",
-        // Incomplete old-style RAR (missing Beta.rar and Beta.r01)
         "Beta.r00",
         "Beta.r02",
-        // Complete 7z multi
         "Gamma.7z.001",
         "Gamma.7z.002",
-        // Incomplete ZipMulti2 (missing Delta.zip)
         "Delta.z01",
         "Delta.z02",
-        // Non-archive ignored
         "readme.txt",
     ];
 

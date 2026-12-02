@@ -1,10 +1,8 @@
 import { defineHosterPlugin } from "../../sdk/index.ts";
 
-// 1x1 valid PNG image, base64-encoded.
 const TINY_PNG_BASE64 =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 
-// Test-only hoster exercising ctx.captcha.solve and post-CAPTCHA deadline re-arming.
 export default defineHosterPlugin({
   manifest: {
     id: "test.captcha-hoster",

@@ -95,7 +95,6 @@ export default defineDecrypterPlugin({
       }
       return { packageName: `${service} - ${creator} - ${contentId}`, links };
     }
-    // shortcut: profiles crawl posts only (no DMs / filters); the list endpoint already carries attachments.
     for (let offset = 0; ; offset += PAGE_SIZE) {
       const page = await getJson<{ posts?: Content[] }>(
         ctx,
@@ -106,7 +105,6 @@ export default defineDecrypterPlugin({
       for (const post of posts) {
         collect(post, seen, links);
       }
-      // A page with nothing new means the API ignored the offset: stop instead of looping forever.
       if (posts.length < PAGE_SIZE || links.length === before) {
         break;
       }

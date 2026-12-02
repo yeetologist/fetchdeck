@@ -1,6 +1,5 @@
 import { blockedError, defineDecrypterPlugin, isChallenge } from "../../sdk/index.ts";
 
-// Both sites only embed videos from the camwhores mirror network.
 const URL_PATTERN =
   "^https?://(?:www\\.)?(?:caminspector\\.net|camvideos\\.org)/videos/\\d+/[^/?#]+";
 const URL_RE = new RegExp(URL_PATTERN, "i");

@@ -1,7 +1,6 @@
 import { decodeHtmlEntities } from "../../lib/common.ts";
 import { blockedError, defineDecrypterPlugin, isChallenge } from "../../sdk/index.ts";
 
-// shortcut: post images only; the full video/archive sits behind an image CAPTCHA + reCAPTCHA, not crawled.
 const URL_PATTERN = "^https?://(?:[a-z0-9-]+\\.)?ffetish\\.(?:photos|video)/\\d+[a-z0-9-]+\\.html$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
@@ -30,7 +29,6 @@ export default defineDecrypterPlugin({
       throw new Error(`ffetish returned HTTP ${resp.status}`);
     }
     const origin = /^https?:\/\/[^/]+/.exec(resp.finalUrl || url)?.[0] ?? "";
-    // The post body runs from the first lazy image to the comment form; related posts follow it.
     const body = /class="lazy"([\s\S]*?)class="ui-form"/.exec(resp.text)?.[1] ?? resp.text;
     const links = [
       ...new Set(

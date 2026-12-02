@@ -9,7 +9,6 @@ import {
 const STREAM_RE = /^https?:\/\/(?:stream\d+|thumbnailer)\.mixcloud\.com\/.+/i;
 const DEFAULT_EXT = ".m4a";
 
-/** Last path segment of a direct stream URL, used as the file name. */
 function nameFromUrl(url: string): string {
   const path = url.split(/[?#]/)[0].replace(/\/+$/, "");
   const segment = path.slice(path.lastIndexOf("/") + 1);

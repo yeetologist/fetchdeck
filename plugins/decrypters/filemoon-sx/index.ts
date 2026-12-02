@@ -1,7 +1,6 @@
 import { buildSiteMap, escapeRegexHost } from "../../lib/common.ts";
 import { defineDecrypterPlugin } from "../../sdk/index.ts";
 
-/** Domains the video hoster answers on (the crawler only normalises the link). */
 const SITES = [
   "filemoon.sx",
   "bysejikuar.com",
@@ -23,7 +22,6 @@ const SITES = [
 ].map((host) => ({ host }));
 
 const SITE_MAP = buildSiteMap(SITES);
-/** Domains that only serve an error page; links are moved to the main domain. */
 const DEAD_DOMAINS = new Set([
   "filemoon.eu",
   "morgan0928-6v7c14vs.fun",
@@ -41,7 +39,6 @@ function canonicalUrl(url: string): string | null {
   }
   const [, scheme, host, path] = match;
   const segment = path.split("/")[1];
-  // Old style links use a four letter route instead of `/e/`; the hoster only knows the latter.
   const normalizedPath =
     segment === "d" || segment === "e" ? path : path.replace(`/${segment}/`, "/e/");
   const normalizedHost = DEAD_DOMAINS.has(host.toLowerCase()) ? MAIN_DOMAIN : host;

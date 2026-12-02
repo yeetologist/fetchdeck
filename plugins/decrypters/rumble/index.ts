@@ -108,7 +108,6 @@ export default defineDecrypterPlugin({
     if (!best) {
       throw new Error("rumble video has no downloadable stream");
     }
-    // shortcut: only the best progressive rendition is returned.
     return {
       packageName: base,
       links: [

@@ -6,11 +6,9 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-// Single broadcasts (`/<user>/<id>`) belong to the younow hoster.
 const URL_PATTERN = "^https?://(?:www\\.)?younow\\.com/([^/?#]+)/?(?:[?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const PAGE_SIZE = 20;
-// shortcut: stops after 50 pages (1000 items), raise if channels get larger.
 const MAX_PAGES = 50;
 
 interface Moment {

@@ -6,7 +6,6 @@ const URL_PATTERN =
   "^https?://(?:www\\.)?(sweetporn\\.org|sitesrip\\.org|pornrips\\.org|hdpornclub\\.biz)/(?:\\d{4}/\\d{2}/)?([a-z0-9-]+)/?(?:[?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
-// Links point through anonymurl.biz?rdrct=<base64 target>; unwrap to the real file host link.
 function unwrap(href: string): string {
   const b64 = /[?&]rdrct=([A-Za-z0-9+/=_-]+)/.exec(href)?.[1];
   if (!b64) {
@@ -47,7 +46,6 @@ export default defineDecrypterPlugin({
     if (resp.status < 200 || resp.status >= 300) {
       throw new Error(`${match[1]} returned HTTP ${resp.status}`);
     }
-    // shortcut: the /goto? thumbnail links (image hosts) are not emitted, only the file links; add them if wanted.
     const ids = [
       ...new Set([...resp.text.matchAll(/get_download_link\('([^<>"']+)/g)].map((m) => m[1])),
     ];
@@ -62,7 +60,6 @@ export default defineDecrypterPlugin({
         body: `id=${encodeURIComponent(id)}`,
       });
       const { htmlcode } = parseJsonObject<{ htmlcode?: string }>(file.text, "sweetporn get_file");
-      // Some items say "This File not Available for Downloading!" and carry no link.
       const href = htmlcode && /<a href="([^"]+)"/.exec(htmlcode)?.[1];
       if (href) {
         links.push(unwrap(decodeHtmlEntities(href)));

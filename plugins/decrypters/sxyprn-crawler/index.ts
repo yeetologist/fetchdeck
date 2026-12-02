@@ -3,7 +3,6 @@ import { cleanTitle } from "../../lib/sxyprn.ts";
 import { fetchPage, safeName } from "../../lib/tube.ts";
 import { defineDecrypterPlugin } from "../../sdk/index.ts";
 
-// Single posts go straight to the sxyprn hoster.
 const URL_RE = /^https?:\/\/(?:www\.)?sxyprn\.(?:com|net)\/(?!post\/)(.+)/i;
 const URL_PATTERN = "^https?://(?:www\\.)?sxyprn\\.(?:com|net)/.+";
 const BASE = "https://sxyprn.com";
@@ -56,7 +55,6 @@ export default defineDecrypterPlugin({
         for (const ext of extractLinks(raw)) add(ext);
       }
     }
-    // shortcut: like the site crawler, emits the other listing pages as links instead of walking them.
     if (!blog && !/[?&]page=\d+/.test(path) && links.length > 0) {
       for (const [, p = ""] of page.text.matchAll(/<a href=["'](\/[^/]*?\.html\?page=\d+)/g)) {
         if (`${BASE}${p}` !== url) add(`${BASE}${p}`);

@@ -41,7 +41,6 @@ function nested(value: unknown, ...keys: readonly (string | number)[]): unknown 
   return current;
 }
 
-/** The HLS master carries every rendition; the player metadata always lists it under `auto`. */
 function hlsMaster(metadata: JsonObject): string | undefined {
   const auto = nested(metadata, "qualities", "auto");
   for (const entry of Array.isArray(auto) ? auto : []) {
@@ -79,7 +78,6 @@ async function video(ctx: HostContext, id: string, embedder: string): Promise<Vi
   const metadata = parseJsonObject<JsonObject>(resp.text, "dailymotion");
   const error = errorOf(metadata);
   if (error.code || error.title) {
-    // DM007 is the geo-restriction code; both cases leave no playable stream behind.
     throw new Error(error.code === "DM007" ? "video geo-restricted" : "video not found");
   }
   const title = decodeHtmlEntities(str(metadata.title) ?? id).trim();
@@ -113,7 +111,6 @@ async function playlist(
   const title = decodeHtmlEntities(
     /<title[^>]*>([^<"]*?)<\/title>/i.exec(resp.text)?.[1] ?? "",
   ).trim();
-  // shortcut: only the first playlist page is crawled; later pages need the signed GraphQL API.
   return { title: title || url, links: ids };
 }
 
@@ -150,12 +147,10 @@ export default defineDecrypterPlugin({
     let videoId = VIDEO_URL_RE.exec(url)?.[1];
     let embedder = url;
     if (shortMatch) {
-      // dai.ly redirects to the canonical player page.
       const resp = await ctx.http.fetch(url);
       if (isChallenge(resp)) {
         throw blockedError();
       }
-      // The client follows redirects; a replay keeps the 3xx plus the resolved `finalUrl`.
       if (resp.status >= 400) {
         throw new Error("video not found");
       }

@@ -1,7 +1,6 @@
 import { decodeHtmlEntities } from "../../lib/common.ts";
 import { blockedError, defineDecrypterPlugin, isChallenge } from "../../sdk/index.ts";
 
-// shortcut: hqpornerpro.com answers every page with a JS redirect token, only hqporner.com is handled; add it if the gate goes away.
 const URL_PATTERN = "^https?://(?:\\w+\\.)?hqporner\\.com/hdporn/\\d+-[^/?#]+\\.html";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
@@ -22,7 +21,6 @@ export default defineDecrypterPlugin({
     if (!URL_RE.test(url)) {
       throw new Error("invalid hqporner url");
     }
-    // Some pages answer 404 without a referer.
     const resp = await ctx.http.fetch(url, {
       headers: { referer: "https://hqporner.com/" },
     });

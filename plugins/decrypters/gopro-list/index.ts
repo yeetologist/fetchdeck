@@ -56,7 +56,6 @@ export default defineDecrypterPlugin({
       throw new Error(`gopro returned HTTP ${resp.status}`);
     }
 
-    // Extract `window.__reflectData = {...}` JSON.
     const reflectMatch = resp.text.match(/window\.__reflectData\s*=\s*(\{[\s\S]*?\});/);
     if (!reflectMatch) throw new Error("no collection data found");
 
@@ -74,7 +73,6 @@ export default defineDecrypterPlugin({
     const media = data.collectionMedia;
     if (!media || media.length === 0) throw new Error("collection is empty");
 
-    // If a specific media ID was requested, filter to it.
     const filtered = parsed.mediaId ? media.filter((m) => m.id === parsed.mediaId) : media;
 
     if (filtered.length === 0) throw new Error("media not found in collection");
@@ -84,7 +82,6 @@ export default defineDecrypterPlugin({
     const links = filtered
       .filter((m) => typeof m.id === "string" && m.id.length > 0)
       .map((m) => {
-        // shortcut: emit downloadfree link; premium variant detection would need API auth.
         const variantId = "source";
         return {
           url: `https://gopro.com/downloadfree/${m.id}/${variantId}`,

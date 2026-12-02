@@ -1,5 +1,3 @@
-//! Theme presets, custom theme loading, and local UI appearance persistence.
-
 use std::path::{Path, PathBuf};
 
 use gpui_kit::component::theme::{Theme, ThemeMode, ThemeRegistry};
@@ -9,7 +7,6 @@ use serde::{Deserialize, Serialize};
 pub const DEFAULT_LIGHT_THEME: &str = "Default Light";
 pub const DEFAULT_DARK_THEME: &str = "Default Dark";
 
-/// Built-in dark presets beyond `gpui-component`'s `Default Dark`.
 const EXTRA_BUILTIN_DARK_NAMES: [&str; 3] = ["Nord", "Dracula", "OLED Black"];
 const BUILTIN_THEMES_JSON: &str = include_str!("themes.json");
 
@@ -39,7 +36,6 @@ impl ThemePreference {
     }
 }
 
-/// Per-machine UI preferences stored in `<data_dir>/ui.json`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct UiPrefs {
@@ -71,7 +67,6 @@ impl UiPrefs {
         data_dir.join("themes")
     }
 
-    /// Loads preferences from disk, falling back to defaults when missing or invalid.
     #[must_use]
     pub fn load(path: &Path) -> Self {
         let Ok(raw) = std::fs::read_to_string(path) else {
@@ -86,7 +81,6 @@ impl UiPrefs {
         }
     }
 
-    /// Persists preferences to `<data_dir>/ui.json`.
     pub fn save(&self, path: &Path) -> std::io::Result<()> {
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent)?;
@@ -96,8 +90,6 @@ impl UiPrefs {
     }
 }
 
-/// Ensures built-in dark presets are registered in `ThemeRegistry` without overwriting
-/// user-supplied themes of the same name.
 pub fn register_builtin_themes(cx: &mut App) {
     let missing = EXTRA_BUILTIN_DARK_NAMES
         .iter()
@@ -110,8 +102,6 @@ pub fn register_builtin_themes(cx: &mut App) {
     }
 }
 
-/// Returns available theme names for the requested mode in display order:
-/// default first, then built-in presets, then custom themes alphabetically.
 #[must_use]
 pub fn available_themes(cx: &App, dark: bool) -> Vec<SharedString> {
     let registry = ThemeRegistry::global(cx);
@@ -147,7 +137,6 @@ fn theme_rank(name: &str, dark: bool) -> usize {
     }
 }
 
-/// Resolves `preferred` to an existing theme of the matching mode, or falls back to the default.
 #[must_use]
 pub fn resolve_theme_name(cx: &App, preferred: &str, dark: bool) -> SharedString {
     let registry = ThemeRegistry::global(cx);
@@ -163,7 +152,6 @@ pub fn resolve_theme_name(cx: &App, preferred: &str, dark: bool) -> SharedString
     }
 }
 
-/// Applies `prefs` to the global `Theme` and refreshes all windows.
 pub fn apply_theme(prefs: &UiPrefs, window: Option<&mut Window>, cx: &mut App) {
     register_builtin_themes(cx);
     let light_name = resolve_theme_name(cx, &prefs.light_theme, false);

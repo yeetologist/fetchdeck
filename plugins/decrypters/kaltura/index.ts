@@ -24,7 +24,6 @@ interface PlayerData {
   };
 }
 
-/** Extracts the balanced JSON object that starts after `marker` in a script block. */
 function jsonAfter(text: string, marker: string): string | null {
   const markerAt = text.indexOf(marker);
   if (markerAt < 0) {
@@ -136,7 +135,6 @@ export default defineDecrypterPlugin({
       throw new Error("kaltura entry has no downloadable flavor");
     }
     const downloadUrl = `${origin}/p/${partnerId}/sp/${sp}/playManifest/entryId/${entryId}/flavorId/${best.id}/format/url/protocol/http/a.mp4`;
-    // shortcut: only the highest-bitrate flavor is returned.
     return {
       packageName: title,
       links: [

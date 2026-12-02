@@ -15,7 +15,6 @@ export default defineDecrypterPlugin({
     urlPatterns: [URL_PATTERN],
   },
   canHandle: (url) => URL_RE.test(url),
-  // shortcut: free (non-premium) domain only, no account login; add one when a pornhub hoster with accounts exists.
   async decryptLinks(ctx, url) {
     const id = URL_RE.exec(url)?.[1] ?? "";
     let page = await fetchPage(ctx, `https://www.pornhub.com/album/${id}`, "pornhub");

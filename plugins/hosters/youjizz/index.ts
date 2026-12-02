@@ -15,7 +15,6 @@ function normalize(url: string): string {
   return embed ? `https://www.youjizz.com/videos/x-${embed}.html` : url;
 }
 
-/** Best numeric progressive quality; the HLS entry only when nothing else exists. */
 function pickEncoding(list: readonly Encoding[]): string | undefined {
   let best: string | undefined;
   let bestQ = -1;
@@ -47,7 +46,6 @@ async function fetchVideo(ctx: HostContext, url: string) {
   const embed = /src=(['"]|&#x22;)(https?:\/\/(?:www\.)?youjizz\.com\/videos\/embed\/\d+)\1/.exec(
     page.text,
   )?.[2];
-  // The player data now sits on the watch page; older pages only carry it in the embed frame.
   let player: { text: string; finalUrl: string } | null = page;
   if (!page.text.includes("dataEncodings")) {
     if (!embed) return null;

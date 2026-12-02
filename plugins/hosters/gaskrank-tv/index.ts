@@ -109,7 +109,6 @@ export default defineHosterPlugin({
     if (!source) {
       throw new Error("gaskrank clip has no mp4 source");
     }
-    // shortcut: no HEAD size check; the core measures the file while downloading.
     return { url: source, filename: safeName(clipTitle(url), "clip", ".mp4") };
   },
 });

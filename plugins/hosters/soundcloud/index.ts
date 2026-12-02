@@ -29,7 +29,6 @@ const RESERVED_PATHS = new Set([
   "premium",
   "charts",
 ]);
-/** Second path segment of a playlist/user listing, which the set crawler owns. */
 const RESERVED_SECTIONS = new Set([
   "sets",
   "albums",
@@ -116,7 +115,6 @@ async function fetchTrackPage(ctx: HostContext, url: string): Promise<TrackPage>
   return parseHydration(resp.text);
 }
 
-/** Page hydration carries no transcoding protocol, so the full track comes from the API. */
 async function fetchTrack(ctx: HostContext, trackId: number, clientId: string): Promise<Sound> {
   const resp = await ctx.http.fetch(`${API_BASE}/tracks/${trackId}?client_id=${clientId}`);
   if (isChallenge(resp)) {
@@ -148,7 +146,6 @@ function chooseTranscoding(transcodings: readonly Transcoding[]): Transcoding | 
   if (progressive.length > 0) {
     return progressive[0];
   }
-  // Only HLS left: adaptive ("abr") first, then the highest named bitrate.
   const hls = usable.filter((transcoding) =>
     (transcoding.protocol ?? "").toLowerCase().includes("hls"),
   );

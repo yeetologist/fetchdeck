@@ -64,9 +64,7 @@ function findPlayerSource(ctx: HostContext, html: string, baseUrl: string): stri
           return bestUrl;
         }
       }
-    } catch {
-      // Fall through to <source> tags.
-    }
+    } catch {}
   }
 
   let bestUrl: string | null = null;

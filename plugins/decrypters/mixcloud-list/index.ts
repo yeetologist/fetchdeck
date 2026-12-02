@@ -16,7 +16,6 @@ const RESERVED = new Set([
   "upload",
 ]);
 
-/** Stream URLs are XOR-encrypted with a fixed key and base64 encoded. */
 const STREAM_KEY = "IFYOUWANTTHEARTISTSTOGETPAIDDONOTDOWNLOADFROMMIXCLOUD";
 const DEFAULT_EXT = ".mp3";
 
@@ -77,9 +76,7 @@ function parseFeedParam(url: string): string | null {
   let feed = match[1];
   try {
     feed = decodeURIComponent(feed);
-  } catch {
-    // Keep the raw value.
-  }
+  } catch {}
   if (feed.startsWith("/")) {
     return `https://www.mixcloud.com${feed}`;
   }
@@ -123,7 +120,6 @@ async function graphql(
   return parseJsonObject<CloudcastResponse>(resp.text, "mixcloud graphql");
 }
 
-/** Filename, size and URL of one cloudcast, or `null` when it has no usable stream. */
 function linkFor(node: Cloudcast | undefined, prefix = ""): DecryptedLink | null {
   if (!node) {
     return null;
@@ -157,7 +153,6 @@ function linkFor(node: Cloudcast | undefined, prefix = ""): DecryptedLink | null
   return {
     url,
     filename: `${prefix}${decodeHtmlEntities(uploader)} - ${decodeHtmlEntities(title)}${ext}`,
-    // Rough MP3 estimate: a 64 kiB/s stream.
     sizeBytes: seconds > 0 ? Math.round((seconds * 64 * 1024) / 8) : undefined,
   };
 }
@@ -208,7 +203,6 @@ async function crawlChannel(ctx: HostContext, username: string) {
   if (links.length === 0) {
     throw new Error("mixcloud user has no downloadable uploads on the first page");
   }
-  // shortcut: only the first (newest) uploads page is crawled, pagination needs a cursor loop.
   return { packageName: username, links };
 }
 

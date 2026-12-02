@@ -80,8 +80,6 @@ export default defineHosterPlugin({
     const tokens = extractTokens(url);
     if (!tokens) throw new Error("invalid mocha.my url");
 
-    // shortcut: download requires Cloudflare Turnstile captcha + ticket system.
-    // Build the download URL and let the core attempt it; yt-dlp may handle it.
     const fileId = tokens.fileId;
     const base = `https://api.mocha.my/api/shares/${tokens.shareToken}`;
     const dlUrl = fileId ? `${base}/folder/download?fileId=${fileId}` : `${base}/download`;

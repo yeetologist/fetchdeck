@@ -6,8 +6,6 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-// pro.sh is a plain redirecting shortener: a valid link answers with a 3xx straight
-// to the target. The `pro.sh` landing page itself is a parked page.
 const URL_PATTERN = "^https?://(?:www\\.)?pro\\.sh/([A-Za-z0-9]+)(?:[?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const CANDIDATE_RE = /<a[^>]+href="(https?:\/\/[^"]+)"/gi;
@@ -46,12 +44,10 @@ export default defineDecrypterPlugin({
     if (resp.status === 404 || resp.status === 410) {
       throw new Error("link not found on pro.sh");
     }
-    // 3xx is normal: the shortener answers with a redirect (replay exposes it as finalUrl).
     if (resp.status < 200 || resp.status >= 400) {
       throw new Error(`pro.sh returned HTTP ${resp.status}`);
     }
 
-    // Shortener answers with a redirect: the resolved URL is the download.
     if (
       resp.finalUrl &&
       !/^https?:\/\/(?:www\.)?pro\.sh\/?$/i.test(resp.finalUrl) &&
@@ -61,7 +57,6 @@ export default defineDecrypterPlugin({
       return { links };
     }
 
-    // Fallback: scrape the first outbound anchor from the landing page.
     const urls = collectLinks(resp.text);
     if (urls.length === 0) {
       throw new Error("pro.sh link target not found");

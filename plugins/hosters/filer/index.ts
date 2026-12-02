@@ -49,7 +49,6 @@ type FileInfo =
   | { readonly found: false }
   | { readonly found: true; name: string; sizeBytes?: number; premiumOnly: boolean };
 
-/** HTTP Basic value for the API; the sandbox has no `btoa`. */
 function basicAuth(username: string, password: string): string {
   return `Basic ${bytesToBase64(utf8Bytes(`${username}:${password}`))}`;
 }
@@ -108,7 +107,6 @@ export default defineHosterPlugin({
     return URL_RE.test(url);
   },
 
-  // HTTP Basic login against the API; the header itself is kept as the session while paid.
   login(ctx, account) {
     return loginOrInvalid(async () => {
       const auth = basicAuth(account.username, account.password);
@@ -124,7 +122,6 @@ export default defineHosterPlugin({
             : undefined,
         trafficLeftBytes:
           premium && typeof data.traffic_left === "number" ? data.traffic_left : undefined,
-        // Free accounts only mirror anonymous downloads, so they keep the free web path.
         session: premium ? auth : undefined,
       };
     });
@@ -148,7 +145,6 @@ export default defineHosterPlugin({
       throw new Error("invalid filer url");
     }
     if (account?.session !== undefined) {
-      // Premium: `/api/dl` redirects to the file; the host follows it, so `finalUrl` is the link.
       const apiUrl = `${API}/dl/${fid}.json`;
       const resp = await ctx.http.fetch(apiUrl, {
         headers: { Authorization: account.session, Accept: "application/json" },

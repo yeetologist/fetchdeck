@@ -43,7 +43,6 @@ export default defineDecrypterPlugin({
     if (youtube) {
       return [`http://www.${youtube}`];
     }
-    // No embedded video: hand the page back so the cracked hoster resolves the direct media file.
     return [url];
   },
 });

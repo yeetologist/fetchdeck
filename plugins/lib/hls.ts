@@ -6,7 +6,6 @@ export interface HlsVariant {
   readonly height: number;
 }
 
-/** Variant streams of an HLS master playlist, best (highest bandwidth) first. */
 export function hlsVariants(masterUrl: string, playlist: string): HlsVariant[] {
   const lines = playlist.split(/\r?\n/);
   const out: HlsVariant[] = [];
@@ -29,7 +28,6 @@ export function hlsVariants(masterUrl: string, playlist: string): HlsVariant[] {
   return out.sort((a, b) => b.bandwidth - a.bandwidth);
 }
 
-/** Best variant URL of a master playlist, or the master itself when it is a media playlist. */
 export function bestHlsUrl(masterUrl: string, playlist: string): string {
   return hlsVariants(masterUrl, playlist)[0]?.url ?? masterUrl;
 }

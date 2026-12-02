@@ -5,7 +5,6 @@ const EMBED_URL_RE = /^https?:\/\/(?:www\.)?rutube\.ru\/(?:play\/|video\/)?embed
 const TRACKS_URL_RE = /^https?:\/\/(?:www\.)?rutube\.ru\/tracks\/(\d+)\.html/i;
 const MOBILE_URL_RE = /^https?:\/\/video\.rutube\.ru\/([a-f0-9]{32}|\d{3,})/i;
 
-/** Canonical `/video/<id>` form of any public rutube player/track/embed link. */
 function videoId(url: string): string | null {
   for (const pattern of [VIDEO_URL_RE, EMBED_URL_RE, TRACKS_URL_RE, MOBILE_URL_RE]) {
     const match = pattern.exec(url);

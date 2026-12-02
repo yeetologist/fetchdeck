@@ -37,7 +37,6 @@ export default defineHosterPlugin({
     if (isChallenge(resp)) {
       throw blockedError();
     }
-    // 405 means the node refuses HEAD; the file is still there.
     if (resp.status === 404 || resp.status === 403) {
       return { state: "offline" };
     }
@@ -56,7 +55,6 @@ export default defineHosterPlugin({
     if (!ITEM_FILE_URL_RE.test(url)) {
       throw new Error("invalid archive.org file url");
     }
-    // The item file URL redirects to the storage node that currently holds the file.
     return { url, filename: filenameFromUrl(url) };
   },
 });

@@ -18,7 +18,6 @@ const TITLE_UUID_RE =
   /^https?:\/\/(?:www\.)?mangadex\.(?:org|cc)\/title\/([a-f0-9-]+)(?:[/?#].*)?$/i;
 
 const API_BASE = "https://api.mangadex.org";
-// MangaDex edge redirects requests with browser UAs to a challenge page.
 const API_HEADERS = {
   "User-Agent": "FetchDeck/1.0",
   Accept: "application/json",

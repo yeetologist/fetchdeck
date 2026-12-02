@@ -1,8 +1,6 @@
 import { decodeHtmlEntities } from "../../lib/common.ts";
 import { blockedError, defineHosterPlugin, isChallenge } from "../../sdk/index.ts";
 
-// Direct photo page: `photos.google.com/share/<id>/photo/<photoId>?key=<key>`.
-// Replay-only: the live page shape requires a public share link.
 const URL_PATTERN =
   "^https?://photos\\.google\\.com/share/[A-Za-z0-9\\-_]+/photo/[A-Za-z0-9\\-_]+\\?key=[A-Za-z0-9\\-_]+$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
@@ -24,14 +22,12 @@ function extractDirectLink(html: string, isVideo: boolean): string | undefined {
   if (isVideo) {
     return VIDEO_URL_RE.exec(html)?.[1] ?? VIDEO_DL_RE.exec(html)?.[1];
   }
-  // Photos: try the structured JSON-like string first, then /pw/ links, then data-url
   const image2 = IMAGE_URL_RE.exec(html)?.[1];
   if (image2) {
     return image2;
   }
   let pw = IMAGE_PW_RE.exec(html)?.[1];
   if (pw) {
-    // Append dimensions for highest resolution
     const w = WIDTH_RE.exec(html)?.[1];
     const h = HEIGHT_RE.exec(html)?.[1];
     if (w && h) {

@@ -3,7 +3,6 @@ import { defineHosterPlugin } from "../../sdk/index.ts";
 const SAMPLE_HTML =
   '<div class="card"><span class="title">Alpha <b>Beta</b></span><a data-dl="yes" href="https://cdn.invalid/item.zip">Download</a></div>';
 
-// Test-only hoster exercising ctx.html.select with class, attribute, and invalid selectors.
 export default defineHosterPlugin({
   manifest: {
     id: "test.html-hoster",

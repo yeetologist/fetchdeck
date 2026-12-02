@@ -32,9 +32,7 @@ function filenameFromDownloadUrl(rawUrl: string): string | undefined {
   let name = clean.slice(idx + 1);
   try {
     name = decodeURIComponent(name);
-  } catch {
-    // Keep raw segment.
-  }
+  } catch {}
   return name.replace(" - MajorGeeks", "").trim() || undefined;
 }
 

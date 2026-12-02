@@ -12,7 +12,6 @@ const URL_PATTERN =
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const NEXT_DATA_RE = /<script[^>]*id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/;
 const OG_TITLE_RE = /<meta[^>]+(?:property|name)=["']og:title["'][^>]*content=["']([^"']+)["']/i;
-// shortcut: pinned to the current Next.js action id; refresh when bibeltv.de redeploys.
 const NEXT_ACTION = "c54a3b3c4f2e8c51ff2fa76e05af1af5338d7f9e";
 const ACTION_RESPONSE_RE = /[\r\n]\s*1:(\{[\s\S]+)/;
 
@@ -96,7 +95,6 @@ async function inspect(ctx: HostContext, url: string): Promise<VideoInfo> {
   const ogTitle = OG_TITLE_RE.exec(resp.text)?.[1]?.replace(/\s*\|\s*Bibel TV$/i, "");
   const filename = safeName(decodeHtmlEntities(title ?? ogTitle ?? ""), fid, ".mp4");
 
-  // The page's Next.js server action returns the stream list for [videoId, fid].
   const action = await ctx.http.fetch(url, {
     method: "POST",
     headers: {

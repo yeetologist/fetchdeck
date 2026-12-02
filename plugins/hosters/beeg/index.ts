@@ -22,7 +22,6 @@ interface FileInfo {
   };
 }
 
-/** Best `fl_cdn_<h>` entry as [quality rank, absolute url]. */
 function pick(res: Resources | undefined): [number, string] | undefined {
   const i = QUALITIES.findIndex((q) => res?.[`fl_cdn_${q}`]);
   const u = i >= 0 ? res?.[`fl_cdn_${QUALITIES[i]}`] : undefined;
@@ -47,7 +46,6 @@ async function fetchInfo(ctx: HostContext, url: string) {
       ? fact.hls_resources
       : file.hls_resources,
   );
-  // HLS wins only when it offers a strictly better quality than the progressive file.
   const media = mp4 && (!hls || mp4[0] <= hls[0]) ? mp4[1] : hls?.[1];
   return { id, media, filename: safeName(title, id, ".mp4") };
 }
@@ -71,7 +69,6 @@ export default defineHosterPlugin({
     if (!v) throw new Error("video not found");
     let media = v.media;
     if (!media) {
-      // No file links: the play_url answer is the path of an HLS master.
       const resp = await ctx.http.fetch(`${API}/video/play_url/${v.id}`);
       const path = resp.status === 200 ? resp.text.trim() : "";
       if (path) media = CDN + path;

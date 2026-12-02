@@ -27,7 +27,6 @@ pub enum CryptoError {
     DecryptFailed,
 }
 
-/// Decodes hex string, padding odd lengths with a trailing `'0'`.
 pub fn base16_decode(input: &str) -> Result<Vec<u8>, CryptoError> {
     let mut padded = input.to_owned();
     if !padded.len().is_multiple_of(2) {
@@ -36,7 +35,6 @@ pub fn base16_decode(input: &str) -> Result<Vec<u8>, CryptoError> {
     hex::decode(&padded).map_err(|err| CryptoError::InvalidHex(err.to_string()))
 }
 
-/// Strict uppercase Base16 decoder.
 pub fn base16_decode_strict(input: &str) -> Result<Vec<u8>, CryptoError> {
     if !input
         .bytes()
@@ -52,7 +50,6 @@ pub fn base16_decode_strict(input: &str) -> Result<Vec<u8>, CryptoError> {
     hex::decode(input).map_err(|err| CryptoError::InvalidHex(err.to_string()))
 }
 
-/// Lenient Base64 decoder stripping ASCII whitespace and tolerating missing `=` padding.
 pub fn base64_decode_lenient(input: &str) -> Result<Vec<u8>, CryptoError> {
     let cleaned: String = input
         .chars()
@@ -70,19 +67,16 @@ pub fn base64_decode_lenient(input: &str) -> Result<Vec<u8>, CryptoError> {
         .map_err(|err| CryptoError::InvalidBase64(err.to_string()))
 }
 
-/// Standard Base64 encoding without line breaks.
 #[must_use]
 pub fn base64_encode(bytes: &[u8]) -> String {
     STANDARD.encode(bytes)
 }
 
-/// AES-128-CBC encryption with PKCS7 padding.
 #[must_use]
 pub fn jd_aes_cbc_encrypt(plaintext: &str, key: &[u8; 16], iv: &[u8; 16]) -> Vec<u8> {
     Aes128CbcEnc::new(key.into(), iv.into()).encrypt_padded_vec_mut::<Pkcs7>(plaintext.as_bytes())
 }
 
-/// AES-128-CBC decryption: tries PKCS7 padding first, then falls back to `NoPadding` if block-aligned.
 pub fn jd_aes_cbc_decrypt(
     ciphertext: &[u8],
     key: &[u8; 16],
@@ -101,7 +95,6 @@ pub fn jd_aes_cbc_decrypt(
         .map_err(|_| CryptoError::DecryptFailed)
 }
 
-/// AES-128-CBC encryption with `NoPadding` (caller must provide a 16-byte multiple).
 pub fn aes128_cbc_encrypt_nopad(
     plaintext: &[u8],
     key: &[u8; 16],
@@ -113,7 +106,6 @@ pub fn aes128_cbc_encrypt_nopad(
     Ok(Aes128CbcEnc::new(key.into(), iv.into()).encrypt_padded_vec_mut::<NoPadding>(plaintext))
 }
 
-/// AES-128-ECB decryption with `NoPadding`.
 pub fn aes128_ecb_decrypt_nopad(ciphertext: &[u8], key: &[u8; 16]) -> Result<Vec<u8>, CryptoError> {
     if ciphertext.is_empty() || !ciphertext.len().is_multiple_of(16) {
         return Err(CryptoError::InvalidBlockLength(ciphertext.len()));
@@ -123,7 +115,6 @@ pub fn aes128_ecb_decrypt_nopad(ciphertext: &[u8], key: &[u8; 16]) -> Result<Vec
         .map_err(|_| CryptoError::DecryptFailed)
 }
 
-/// AES-128-ECB decryption with PKCS7 padding falling back to `NoPadding`.
 pub fn aes128_ecb_decrypt_pkcs7_or_nopad(
     ciphertext: &[u8],
     key: &[u8; 16],
@@ -137,8 +128,6 @@ pub fn aes128_ecb_decrypt_pkcs7_or_nopad(
     aes128_ecb_decrypt_nopad(ciphertext, key)
 }
 
-/// AES-256-CBC decryption with `NoPadding`, dropping any trailing partial block to match
-/// streaming block-cipher behavior.
 #[must_use]
 pub fn aes256_cbc_decrypt_stream_nopad(
     ciphertext: &[u8],
@@ -154,8 +143,6 @@ pub fn aes256_cbc_decrypt_stream_nopad(
     buf
 }
 
-/// AES-192-CFB8 decryption, mutating `iv` in-place so multi-line RSDF streams carry state
-/// across lines.
 #[must_use]
 pub fn aes192_cfb8_decrypt(ciphertext: &[u8], key: &[u8; 24], iv: &mut [u8; 16]) -> Vec<u8> {
     let cipher = Aes192::new(key.into());
@@ -170,7 +157,6 @@ pub fn aes192_cfb8_decrypt(ciphertext: &[u8], key: &[u8; 24], iv: &mut [u8; 16])
     out
 }
 
-/// Standard RC4 / ARCFOUR stream cipher.
 pub fn rc4_apply(key: &[u8], data: &[u8]) -> Result<Vec<u8>, CryptoError> {
     if key.is_empty() {
         return Err(CryptoError::EmptyKey);

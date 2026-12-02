@@ -22,7 +22,6 @@ function isObject(value: unknown): value is JsonObject {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-/** Depth-first search for the first object whose `id` equals `id`. */
 function findById(value: unknown, id: string): JsonObject | null {
   if (Array.isArray(value)) {
     for (const entry of value) {
@@ -78,7 +77,6 @@ function nextData(page: string): JsonObject | null {
   }
 }
 
-/** Both media kinds render the credited person in the same spot; used as filename prefix. */
 function pageOwner(page: string): string | undefined {
   return textOf(/itemprop='url'>([^<>"]*?)<\/a>/i.exec(page)?.[1]);
 }
@@ -110,7 +108,6 @@ function videoFile(page: string, fid: string, data: JsonObject | null): Media | 
       mp4 ??= url;
     }
   }
-  // HLS master first: the core downloads HLS playlists itself and picks the best variant.
   const url = hls ?? mp4;
   if (!url) {
     return null;
@@ -119,14 +116,12 @@ function videoFile(page: string, fid: string, data: JsonObject | null): Media | 
   return { url, filename: `${fid}_${title}.mp4` };
 }
 
-/** Reads the media page; `null` means the item is gone or carries no downloadable media. */
 async function probe(ctx: HostContext, url: string): Promise<Media | null> {
   const videoId = VIDEO_URL_RE.exec(url)?.[1];
   const photoId = PHOTO_URL_RE.exec(url)?.[1];
   if (!videoId && !photoId) {
     throw new Error("invalid imdb url");
   }
-  // Video links canonicalise to the screenplay player; photo links stay on their media index page.
   const pageUrl = videoId ? `https://www.imdb.com/video/screenplay/vi${videoId}` : url;
 
   const resp = await ctx.http.fetch(pageUrl);

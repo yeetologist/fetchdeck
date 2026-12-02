@@ -9,22 +9,17 @@ use url::Url;
 use crate::linkgrabber::extract::extract_urls;
 use crate::linkgrabber::naming::{FileType, ParsedFilename};
 
-/// Maximum HTML/text response size read during deep link analysis (5 MiB).
 const MAX_DEEP_PAGE_BYTES: usize = 5 * 1024 * 1024;
 
-/// Browser-like User-Agent used for fetching web pages during deep analysis.
 const DEEP_USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
-/// Static page asset extensions skipped during deep analysis.
 const IGNORED_ASSET_EXTENSIONS: &[&str] = &[
     "css", "js", "mjs", "cjs", "ico", "svg", "map", "woff", "woff2", "ttf", "eot", "otf",
 ];
 
-/// Web markup / data extensions classified as `FileType::Document` that are not direct downloads.
 const NON_DOWNLOAD_DOC_EXTENSIONS: &[&str] =
     &["html", "htm", "xhtml", "xml", "json", "yaml", "yml"];
 
-/// `<link rel="...">` relations that represent page metadata or assets rather than downloads.
 const IGNORED_LINK_RELS: &[&str] = &[
     "stylesheet",
     "icon",
@@ -46,7 +41,6 @@ const IGNORED_LINK_RELS: &[&str] = &[
     "help",
 ];
 
-/// `<meta property/name="...">` keys whose `content` attribute holds a media URL.
 const MEDIA_META_KEYS: &[&str] = &[
     "og:video",
     "og:video:url",
@@ -111,26 +105,19 @@ static NUMERIC_ENTITY_RE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"&#(?:x([0-9a-fA-F]{1,6})|([0-9]{1,7}));").unwrap_or_else(|_| unreachable!())
 });
 
-/// Result of deep-analyzing a fetched HTML or text page.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DeepAnalysisResult {
     pub title: Option<String>,
     pub urls: Vec<String>,
 }
 
-/// Outcome of fetching and scanning a page during deep link analysis.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DeepFetchOutcome {
-    /// Page was HTML/text and yielded one or more extracted URLs.
     Analyzed(DeepAnalysisResult),
-    /// Target was binary/non-HTML or yielded no extractable links (not an error).
     NotAnalyzable,
-    /// Network or non-2xx HTTP error prevented reading the page.
     Failed(String),
 }
 
-/// Fetches `url` with browser-like headers and extracts embedded links if the response is an
-/// HTML or text document.
 pub async fn fetch_and_extract_page(client: &reqwest::Client, url: &str) -> DeepFetchOutcome {
     let response = match client
         .get(url)
@@ -184,9 +171,6 @@ pub async fn fetch_and_extract_page(client: &reqwest::Client, url: &str) -> Deep
     }
 }
 
-/// Returns `true` when `raw_url`'s path ends in a recognized downloadable file extension
-/// (video, audio, image, archive, document, executable, subtitle, or hash — excluding web
-/// markup/data files and static page assets).
 #[must_use]
 pub fn is_direct_downloadable_url(raw_url: &str) -> bool {
     let Ok(parsed) = Url::parse(raw_url) else {
@@ -214,7 +198,6 @@ pub fn is_direct_downloadable_url(raw_url: &str) -> bool {
     true
 }
 
-/// Extracts the document `<title>` and all non-asset links from an HTML or text document.
 #[must_use]
 pub fn extract_deep_links(html: &str, page_url: &Url) -> DeepAnalysisResult {
     let title = extract_title(html);
@@ -268,7 +251,6 @@ pub fn extract_deep_links(html: &str, page_url: &Url) -> DeepAnalysisResult {
         }
     }
 
-    // Also harvest plain-text and JSON-escaped URLs (e.g. `https:\/\/example.com\/file.zip`).
     let unescaped = cleaned_html.replace(r"\/", "/").replace("&amp;", "&");
     for item in extract_urls(&unescaped) {
         push_raw(&item.url);
@@ -499,7 +481,6 @@ mod tests {
                 .contains(&"https://host.example.org/file/abc.7z".to_owned())
         );
 
-        // Filtered noise & self-links:
         assert!(!res.urls.iter().any(|u| u.contains("/app.css")));
         assert!(!res.urls.iter().any(|u| u.contains("/bundle.js")));
         assert!(!res.urls.iter().any(|u| u.contains("/favicon.ico")));

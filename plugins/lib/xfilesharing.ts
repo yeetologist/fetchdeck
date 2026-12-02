@@ -29,10 +29,8 @@ export interface XfsSiteOverride {
   readonly methodFree?: string;
 }
 
-/** Per-domain overrides for XFileSharingPro hosts that deviate from defaults. */
 export const XFS_SITE_OVERRIDES: Readonly<Record<string, XfsSiteOverride>> = {};
 
-/** 98 census-ok XFileSharingPro domains (with movedTo domains promoted and old hosts kept as aliases). */
 export const XFS_SITES: readonly XfsSite[] = [
   { host: "10gb.download", aliases: ["10gb.vn"] },
   { host: "1vid.xyz" },
@@ -93,7 +91,6 @@ export const XFS_SITES: readonly XfsSite[] = [
   { host: "dosya.co" },
   { host: "downloadani.me" },
   { host: "downloadwella.com" },
-  // shortcut: Cloudflare Turnstile on the free form is not solved, upgrade when the family handles .cf-turnstile
   { host: "downup.me", aliases: ["downup.space", "dwp.la"] },
   { host: "dupload.net", aliases: ["dupload.org", "dupload.com"] },
   { host: "easybytez.org" },
@@ -483,11 +480,6 @@ function extractSize(html: string): number | undefined {
   return undefined;
 }
 
-/**
- * Decode XFileSharingPro's CSS-positioned digit CAPTCHA:
- * `<span style="position:absolute;padding-left:Npx;...">&#DD;</span>`
- * sorted by `padding-left` ascending and HTML-entity decoded (ADR-028).
- */
 export function decodeCodeCaptcha(html: string): string | null {
   const re =
     /<span[^>]+style=["'][^"']*position\s*:\s*absolute[^"']*padding-left\s*:\s*(\d+)px[^"']*["'][^>]*>([^<]+)<\/span>/gi;

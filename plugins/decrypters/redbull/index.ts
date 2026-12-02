@@ -121,7 +121,6 @@ export default defineDecrypterPlugin({
     }
     const variants = hlsVariants(masterUrl, master.text);
     if (variants.length === 0) {
-      // A media playlist is already a single quality.
       return { packageName: title, links: [{ url: masterUrl, filename: `${title}.mp4` }] };
     }
     return {

@@ -2,14 +2,12 @@ import { parseJsonObject } from "../../lib/common.ts";
 import { fetchPage, safeName } from "../../lib/tube.ts";
 import { defineHosterPlugin, type HostContext } from "../../sdk/index.ts";
 
-// tnaflix.com and empflix.com share one player and the /ajax/video-player API.
 const URL_RE =
   /^https?:\/\/(?:[a-z0-9]+\.)?(tnaflix|empflix)\.com\/(?:view_video\.php\?viewkey=[a-z0-9]+|video\/\d+|embedding_player\/embedding_feed\.php\?viewkey=[a-z0-9]+|.*?video\d+)/i;
 const OFFLINE_RE = /class="errorPage page404"|> This video is set to private/;
 const COOKIE =
   "content_filter2=type%3Dstraight%26filter%3Dcams; content_filter3=type%3Dstraight%2Ctranny%2Cgay%26filter%3Dcams";
 
-/** Highest `<height>`-tagged mp4 in `list` (pairs of url + height). */
 function best(list: [string, number][]): string | undefined {
   return list.sort((a, b) => b[1] - a[1])[0]?.[0];
 }
@@ -51,7 +49,6 @@ export default defineHosterPlugin({
   async resolveDownload(ctx, url) {
     const v = await fetchVideo(ctx, url);
     if (!v) throw new Error("video not found");
-    // shortcut: skips the login-only "Download in N" links, which mostly 403 for guests.
     const inPage = [
       ...v.text.matchAll(
         /<source src="(https?:\/\/[^"]+)"[^>]*type="video\/mp4"[^>]*size="(\d+)"/g,

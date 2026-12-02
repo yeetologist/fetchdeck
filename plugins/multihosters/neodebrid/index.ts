@@ -9,15 +9,12 @@ import { accountError, defineMultihostPlugin, type HttpResponse } from "../../sd
 
 const API = "https://neodebrid.com/api/v2";
 
-// `reason` strings: rejected login → invalid, a host the account cannot use right now (unsupported,
-// or premium-only host on a free plan) → host-unavailable. IP blocks and daily caps stay plain errors.
 const CODES: ErrorCodes<string> = {
   invalid: ["Wrong credentials"],
   hostDown: ["Filehost not supported", "User not premium"],
   quota: [],
 };
 
-/** A session that needs a fresh login, not a credential problem. */
 const SESSION_REJECTED = ["Token not found.", "Session expired. Please log-in again."];
 
 interface Reply {
@@ -84,7 +81,6 @@ export default defineMultihostPlugin({
     urlPatterns: [],
   },
 
-  // The username is the e-mail; login returns a token kept sealed and reused while the API accepts it.
   login(ctx, account) {
     return loginOrInvalid(async () => {
       let token = account.session;

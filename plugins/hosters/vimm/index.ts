@@ -135,9 +135,7 @@ function parseMediaEntry(
           return { mediaId, filename, sizeBytes };
         }
       }
-    } catch {
-      // Fall back to form input below.
-    }
+    } catch {}
   }
   const inputId = /name=["']mediaId["'][^>]*value=["'](\d+)["']/i.exec(html)?.[1];
   return { mediaId: requestedMediaId ?? inputId };

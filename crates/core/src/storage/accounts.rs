@@ -1,5 +1,3 @@
-//! Encrypted hoster account storage at rest (ADR-020).
-
 use std::fs::OpenOptions;
 use std::io::{self, Write};
 use std::path::Path;
@@ -18,7 +16,6 @@ const SECRET_KEY_FILE: &str = "secret.key";
 const KEY_LEN: usize = 32;
 const NONCE_LEN: usize = 12;
 
-/// Health state of a stored hoster account.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum AccountStatus {
@@ -55,7 +52,6 @@ impl AccountStatus {
     }
 }
 
-/// Public, password-free view of a stored hoster account.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AccountView {
     pub id: String,
@@ -67,7 +63,6 @@ pub struct AccountView {
     pub expires_at: Option<i64>,
     pub traffic_left_bytes: Option<u64>,
     pub last_error: Option<String>,
-    /// Domains a multihost account covers (from its last login); empty for hoster accounts.
     #[serde(default)]
     pub hosts: Vec<String>,
 }
@@ -78,8 +73,6 @@ pub(super) fn random_key() -> Result<[u8; KEY_LEN], StorageError> {
     Ok(key)
 }
 
-/// Loads `<dir>/secret.key` (32 hex-encoded bytes), or creates it with owner-only permissions.
-/// Rejects malformed files instead of regenerating them (which would orphan stored passwords).
 pub(super) fn load_or_create_key(dir: &Path) -> Result<[u8; KEY_LEN], StorageError> {
     let path = dir.join(SECRET_KEY_FILE);
     match std::fs::read_to_string(&path) {
@@ -105,7 +98,6 @@ pub(super) fn load_or_create_key(dir: &Path) -> Result<[u8; KEY_LEN], StorageErr
                 use std::os::unix::fs::OpenOptionsExt;
                 opts.mode(0o600);
             }
-            // On Windows, rely on the per-user data directory ACL.
             let mut file = opts.open(&path)?;
             file.write_all(encoded.as_bytes())?;
             file.write_all(b"\n")?;
@@ -251,7 +243,6 @@ impl QueueStore {
         let sealed = col_blob(&row, 2)?;
         let password = open_password(&self.secret_key, id, &nonce, &sealed)?;
         let session = match (row.get_value(3)?, row.get_value(4)?) {
-            // An unreadable session only costs a fresh login; the password still works.
             (Value::Blob(nonce), Value::Blob(sealed)) => open_password(
                 &self.secret_key,
                 &session_aad(id),
@@ -271,7 +262,6 @@ impl QueueStore {
         }))
     }
 
-    /// Seals and stores the account's login session (fresh nonce), or clears it with `None`.
     pub async fn set_account_session(
         &self,
         id: &str,
@@ -324,7 +314,6 @@ impl QueueStore {
         self.get_account(id).await
     }
 
-    /// Replaces the multihost account's covered domains (refreshed on each login).
     pub async fn set_account_hosts(&self, id: &str, hosts: &[String]) -> Result<(), StorageError> {
         self.conn
             .execute(
@@ -426,7 +415,6 @@ mod tests {
         let opened = open_password(&key, "acc-1", &nonce, &ciphertext).expect("open");
         assert_eq!(opened, "correct-horse-battery");
 
-        // Tampered ciphertext fails.
         let mut bad_ct = ciphertext.clone();
         bad_ct[0] ^= 0xff;
         assert!(matches!(
@@ -434,7 +422,6 @@ mod tests {
             Err(StorageError::Crypto(_))
         ));
 
-        // Tampered nonce fails.
         let mut bad_nonce = nonce;
         bad_nonce[0] ^= 0x01;
         assert!(matches!(
@@ -442,7 +429,6 @@ mod tests {
             Err(StorageError::Crypto(_))
         ));
 
-        // Different AAD (other account id) fails.
         assert!(matches!(
             open_password(&key, "acc-2", &nonce, &ciphertext),
             Err(StorageError::Crypto(_))
@@ -470,7 +456,6 @@ mod tests {
             assert_eq!(creds.password, secret);
         }
 
-        // Scan raw bytes of every file in the directory (DB, WAL/journal, secret.key).
         let needle = secret.as_bytes();
         let mut scanned = 0;
         for entry in std::fs::read_dir(&dir).expect("read dir") {
@@ -490,7 +475,6 @@ mod tests {
             "expected db and secret.key, scanned {scanned}"
         );
 
-        // Reopening with the same secret.key still decrypts the password.
         {
             let reopened = QueueStore::open_local(&db_path).await.expect("reopen");
             let creds = reopened
@@ -501,7 +485,6 @@ mod tests {
             assert_eq!(creds.password, secret);
         }
 
-        // Malformed secret.key is rejected rather than silently regenerated.
         std::fs::write(dir.join("secret.key"), "not-valid-hex\n").expect("corrupt key");
         assert!(QueueStore::open_local(&db_path).await.is_err());
 

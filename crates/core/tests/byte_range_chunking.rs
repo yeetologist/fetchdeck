@@ -126,7 +126,6 @@ fn java25_oracle_digests_and_pure_java_crc32c_parity() {
         }
     }
 
-    // Standard ISO/IEC 10118-3 Whirlpool test vector for empty string
     let whirlpool_empty = "19fa61d75522a4669b44e39c1d2e1726c530232130d407f89afee0964997f7a73e83be698b288febcf88e3e03c4f0757ea8964e59b63d93708b138cc42a66eb3";
     let spec = ChecksumSpec::new(whirlpool_empty, ChecksumKind::Whirlpool, true, false)
         .expect("whirlpool spec");
@@ -144,7 +143,6 @@ fn byte_range_map_merge_skip_unmarked_and_snapshot() {
         vec![ChunkRange::new(0, Some(99)).expect("range")]
     );
 
-    // Mark middle chunk first (verifies leading gap [0, 49] is emitted!)
     let m1 = map.mark(50, 20).expect("mark middle");
     assert_eq!(m1.newly_marked, 20);
     assert!(!m1.is_overlapping());
@@ -156,16 +154,14 @@ fn byte_range_map_merge_skip_unmarked_and_snapshot() {
         ]
     );
 
-    // Mark [0, 10) and verify skippable (matching FileBytesMap.main example)
     map.mark(0, 10).expect("mark start");
     assert_eq!(map.skippable(4, 10), 6);
     assert_eq!(map.skippable(0, 5), 5);
     assert_eq!(map.skippable(10, 5), 0);
 
-    // Overlap & bridge across [0, 10) and [50, 70) via [4, 55)
     let bridge = map.mark(4, 55).expect("bridge merge");
-    assert_eq!(bridge.overlapped, 6 + 9); // [4..10) + [50..59)
-    assert_eq!(bridge.newly_marked, 40); // [10..50)
+    assert_eq!(bridge.overlapped, 6 + 9);
+    assert_eq!(bridge.newly_marked, 40);
     assert_eq!(
         map.spans(),
         &[ByteSpan {
@@ -175,7 +171,6 @@ fn byte_range_map_merge_skip_unmarked_and_snapshot() {
     );
     assert_eq!(map.marked_bytes(), 70);
 
-    // Prefix overlap before an existing span (fixes Java FileBytesMap bug!)
     let mut prefix_map = ByteRangeMap::with_final_size(100);
     prefix_map.mark(20, 10).expect("mark 20..30");
     let pre = prefix_map.mark(10, 15).expect("mark 10..25");
@@ -189,19 +184,16 @@ fn byte_range_map_merge_skip_unmarked_and_snapshot() {
         }]
     );
 
-    // Snapshot serde roundtrip for turso persistence
     let snap = map.snapshot();
     let json = serde_json::to_string(&snap).expect("serialize snapshot");
     let decoded: ByteRangeSnapshot = serde_json::from_str(&json).expect("deserialize snapshot");
     let restored = ByteRangeMap::from_snapshot(&decoded).expect("restore");
     assert_eq!(restored, map);
 
-    // Finish remaining [70, 100)
     map.mark(70, 30).expect("mark tail");
     assert!(map.is_complete());
     assert_eq!(map.unmarked_areas(), Vec::<ChunkRange>::new());
 
-    // Error bounds checks
     assert_eq!(map.mark(0, 0), Err(ByteMapError::ZeroLength));
     assert_eq!(
         map.mark(95, 10),
@@ -212,7 +204,6 @@ fn byte_range_map_merge_skip_unmarked_and_snapshot() {
     );
     assert_eq!(map.mark(u64::MAX, 1), Err(ByteMapError::RangeOverflow));
 
-    // Zero-length file is immediately complete with no unmarked areas
     let empty_file = ByteRangeMap::with_final_size(0);
     assert!(empty_file.is_complete());
     assert_eq!(empty_file.unmarked_areas(), Vec::<ChunkRange>::new());
@@ -222,20 +213,17 @@ fn byte_range_map_merge_skip_unmarked_and_snapshot() {
 fn chunk_scheduler_planning_splitting_and_backoff() {
     let mut scheduler = ChunkScheduler::new(4);
 
-    // Non-range server -> single unbounded chunk
     let map_40m = ByteRangeMap::with_final_size(40 * 1024 * 1024);
     let non_range = scheduler.plan_batch(&map_40m, false);
     assert_eq!(non_range.len(), 1);
     assert!(!non_range[0].is_range_requested());
 
-    // Unknown final size -> single open-ended chunk
     let map_unknown = ByteRangeMap::new();
     let unknown = scheduler.plan_batch(&map_unknown, true);
     assert_eq!(unknown.len(), 1);
     assert_eq!(unknown[0].from(), 0);
     assert_eq!(unknown[0].to(), None);
 
-    // Known 40 MiB file -> 4 disjoint chunks covering [0, 40MiB) with zero gaps or overlap
     let batch = scheduler.plan_batch(&map_40m, true);
     assert_eq!(batch.len(), 4);
     let mut cursor = 0u64;
@@ -245,7 +233,6 @@ fn chunk_scheduler_planning_splitting_and_backoff() {
     }
     assert_eq!(cursor, 40 * 1024 * 1024);
 
-    // Partial resume -> splits remaining unmarked gaps
     let mut resumed = ByteRangeMap::with_final_size(1024 * 1024);
     resumed.mark(0, 256 * 1024).expect("mark");
     let resume_batch = scheduler.plan_batch(&resumed, true);
@@ -253,7 +240,6 @@ fn chunk_scheduler_planning_splitting_and_backoff() {
     assert_eq!(resume_batch[0].from(), 256 * 1024);
     assert_eq!(resume_batch[3].to(), Some(1024 * 1024 - 1));
 
-    // Error backoff lowers max_chunks on Range error, leaves unchanged on Abort
     assert_eq!(
         scheduler.reduce_max_chunks_on_error(ChunkErrorKind::Abort, 1),
         4
@@ -270,18 +256,15 @@ fn checksum_spec_parsing_strength_and_serialization() {
     let md5_hex = "d41d8cd98f00b204e9800998ecf8427e";
     let sha256_hex = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
 
-    // Auto-detect by length
     let auto_md5 = ChecksumSpec::parse(md5_hex, None, true, false).expect("auto md5");
     assert_eq!(auto_md5.kind(), ChecksumKind::Md5);
     let auto_sha256 = ChecksumSpec::parse(sha256_hex, None, true, false).expect("auto sha256");
     assert_eq!(auto_sha256.kind(), ChecksumKind::Sha256);
 
-    // Strength ordering: SHA256 > MD5 > None
     assert!(auto_sha256.is_stronger_than(Some(&auto_md5)));
     assert!(!auto_md5.is_stronger_than(Some(&auto_sha256)));
     assert!(auto_md5.is_stronger_than(None));
 
-    // Prefix parsing: [SHA-256] and crc32c:
     let bracket =
         ChecksumSpec::parse(&format!("[SHA-256] {sha256_hex}"), None, true, false).expect("prefix");
     assert_eq!(bracket, auto_sha256);
@@ -292,17 +275,14 @@ fn checksum_spec_parsing_strength_and_serialization() {
     assert!(!ChecksumKind::Crc32c.is_auto_mode());
     assert!(!ChecksumKind::Whirlpool.is_auto_mode());
 
-    // Short CRC32 left-zero-padding
     let short_crc =
         ChecksumSpec::new("1A2B3C", ChecksumKind::Crc32, true, false).expect("padded crc32");
     assert_eq!(short_crc.hash(), "001a2b3c");
 
-    // Base64-encoded MD5 digest
     let md5_b64 = base64_encode(&hex::decode(md5_hex).expect("hex"));
     let from_b64 = ChecksumSpec::new(&md5_b64, ChecksumKind::Md5, true, false).expect("b64 md5");
     assert_eq!(from_b64.hash(), md5_hex);
 
-    // Export/import roundtrip (4-part and legacy 3-part)
     let exported = auto_sha256.export_string();
     assert_eq!(
         ChecksumSpec::import_string(&exported).expect("import 4-part"),
@@ -326,7 +306,6 @@ fn byte_range_map_randomized_oracle_invariants() {
     let mut map = ByteRangeMap::with_final_size(FILE_LEN as u64);
     let mut bitmap = [false; FILE_LEN];
 
-    // Deterministic xorshift64 PRNG (zero extra crate dependencies)
     let mut state: u64 = 0x9E37_79B9_7F4A_7C15;
     let mut next_u64 = || {
         state ^= state << 13;
@@ -356,13 +335,11 @@ fn byte_range_map_randomized_oracle_invariants() {
         assert_eq!(outcome.newly_marked, expected_new);
         assert_eq!(outcome.overlapped, expected_overlap);
 
-        // Invariant 1: spans are strictly sorted, non-overlapping, and non-adjacent.
         let spans = map.spans();
         for pair in spans.windows(2) {
             assert!(pair[0].end_exclusive() < pair[1].begin);
         }
 
-        // Invariant 2: marked_bytes == bitmap count == sum(span lengths).
         let bitmap_marked = bitmap.iter().filter(|&&b| b).count() as u64;
         let span_sum: u64 = spans.iter().map(|s| s.length).sum();
         assert_eq!(map.marked_bytes(), bitmap_marked);
@@ -372,12 +349,10 @@ fn byte_range_map_randomized_oracle_invariants() {
             Some((FILE_LEN as u64) - bitmap_marked)
         );
 
-        // Invariant 3: unmarked_areas cover exact remaining bytes.
         let unmarked = map.unmarked_areas();
         let unmarked_sum: u64 = unmarked.iter().filter_map(ChunkRange::length).sum();
         assert_eq!(unmarked_sum, (FILE_LEN as u64) - bitmap_marked);
 
-        // Invariant 4: skippable matches bitmap oracle at probe offsets.
         let probe_pos = usize::try_from(next_u64() % (FILE_LEN as u64)).expect("in bounds");
         let probe_len = usize::try_from((next_u64() % 64) + 1)
             .expect("in bounds")
@@ -391,7 +366,6 @@ fn byte_range_map_randomized_oracle_invariants() {
             expected_skip
         );
 
-        // Invariant 5: snapshot roundtrip preserves exact map state.
         let restored = ByteRangeMap::from_snapshot(&map.snapshot()).expect("snapshot restore");
         assert_eq!(restored, map);
     }

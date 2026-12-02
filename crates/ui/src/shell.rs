@@ -1,5 +1,3 @@
-//! Main window: toolbar, Downloads / `LinkGrabber` tables, Settings form, status bar.
-
 use std::convert::Infallible;
 use std::fmt::Display;
 use std::future::Future;
@@ -122,7 +120,6 @@ pub struct Shell {
     token_path: Option<PathBuf>,
     ui_prefs: UiPrefs,
     ui_prefs_path: PathBuf,
-    /// Settings choices without an input entity; only loaded at start and after Save.
     form: SettingsForm,
 }
 
@@ -293,7 +290,6 @@ impl Shell {
         subs
     }
 
-    /// Runs `fut` on the tokio runtime (it owns the reactor), then `done` on the UI thread.
     fn call<T, E>(
         &self,
         cx: &mut Context<Self>,
@@ -458,7 +454,6 @@ impl Shell {
     }
 
     fn solve_captcha(&mut self, id: String, answer: Option<String>, cx: &mut Context<Self>) {
-        // Drop it locally now so `sync_captcha_dialog` neither reopens it nor closes another dialog.
         self.state.captchas.retain(|c| c.id != id);
         if self.open_captcha_id.as_deref() == Some(id.as_str()) {
             self.open_captcha_id = None;
@@ -534,7 +529,6 @@ impl Shell {
             dialog
                 .title(format!("CAPTCHA ({plugin})"))
                 .w(px(420.))
-                // Submit / Skip only: a dismissed modal would strand the request until expiry.
                 .close_button(false)
                 .overlay_closable(false)
                 .keyboard(false)
@@ -808,7 +802,6 @@ impl Shell {
         }
     }
 
-    /// Selected Downloads / `LinkGrabber` rows on the current tab; true for `LinkGrabber`.
     fn selected_target(&self, cx: &Context<Self>) -> Option<(bool, Target)> {
         let table = self.active_tree_table()?;
         let target = table.read(cx).delegate().target_for_selection()?;
@@ -1066,7 +1059,6 @@ impl Shell {
         self.call(cx, async move { core.cancel_crawl().await }, |_, (), _| {});
     }
 
-    // shortcut: the native picker has no extension filter; non-containers are reported after picking.
     fn pick_containers(cx: &mut Context<Self>) {
         let picked = cx.prompt_for_paths(PathPromptOptions {
             files: true,
@@ -1364,7 +1356,6 @@ impl Shell {
         form
     }
 
-    /// Merges the form onto a fresh config so toolbar changes and hidden fields survive.
     fn save_settings(&self, window: &mut Window, cx: &mut Context<Self>) {
         let (form, core) = (self.read_form(cx), self.core.clone());
         let task = self.rt.spawn(async move {
@@ -1460,13 +1451,11 @@ impl Shell {
             cx,
             async move { core.update_plugins().await },
             |this, report, _| {
-                // shortcut: success shares the status-bar message slot with errors; upgrade if a separate notice area is added.
                 this.state.last_error = Some(format!("Plugins: {}", report.summary()));
             },
         );
     }
 
-    /// Checks once for a newer app release; any failure is only logged.
     fn check_app_release(&self, cx: &mut Context<Self>) {
         self.call(
             cx,
@@ -1482,7 +1471,6 @@ impl Shell {
             },
             |this, release, _| {
                 if let Some(release) = release {
-                    // shortcut: shares the status-bar message slot like `check_plugin_updates`.
                     this.state.last_error =
                         Some(format!("FetchDeck {} is available", release.version));
                     this.state.release = Some(release);
@@ -1830,11 +1818,9 @@ impl Shell {
             h_flex()
                 .gap_2()
                 .items_center()
-                // Label::new ids by call site; every row shares this one, so a11y saw duplicates.
                 .child(div().w(px(130.)).child(Label::new(label).id(label)))
                 .child(div().flex_1().min_w_0().child(content))
         };
-        // A download package has one folder, so a single file can't get its own.
         let folder_locked = matches!(target, PropertiesTarget::DownloadItem { .. });
         let mut folder_row = h_flex().gap_2().items_center().child(
             div()
@@ -2386,7 +2372,6 @@ impl Shell {
             .child(Label::new(
                 "Hoster rules (one per line: domain chunks=N parallel=N)",
             ))
-            // shortcut: rules are edited as text, upgrade to a table editor if users ask
             .child(Textarea::new(&self.hoster_rules))
     }
 
@@ -2397,7 +2382,6 @@ impl Shell {
                 "Scheduler (one per line: HH:MM [daily|weekdays|weekends|mon,tue,…] \
                  start|pause|speed=500k|speed=off)",
             ))
-            // shortcut: schedule is edited as text, upgrade to a table editor if users ask
             .child(Textarea::new(&self.schedule))
     }
 
@@ -2407,7 +2391,6 @@ impl Shell {
             .child(Label::new(
                 "Proxies (one per line: socks5://host:1080 [domain …]; no domain = all traffic)",
             ))
-            // shortcut: proxies are edited as text, upgrade to a table editor if users ask
             .child(Textarea::new(&self.proxies))
     }
 
@@ -2656,7 +2639,6 @@ fn decode_captcha_image(mime: &str, data_base64: &str) -> Option<Arc<Image>> {
         "image/gif" => ImageFormat::Gif,
         "image/webp" => ImageFormat::Webp,
         "image/bmp" => ImageFormat::Bmp,
-        // No SVG: plugin-supplied SVG can reference local files and is a parser-bomb vector.
         _ => return None,
     };
     let bytes = base64::engine::general_purpose::STANDARD
@@ -2665,7 +2647,6 @@ fn decode_captcha_image(mime: &str, data_base64: &str) -> Option<Arc<Image>> {
     Some(Arc::new(Image::from_bytes(format, bytes)))
 }
 
-/// Swaps a table's rows, keeping the selection on rows that still exist.
 fn load_table(table: &Table, groups: Vec<Group>, cx: &mut Context<Shell>) {
     table.update(cx, |table, cx| {
         let selected = table.selected_row();

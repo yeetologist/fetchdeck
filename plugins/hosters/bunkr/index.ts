@@ -254,7 +254,6 @@ export default defineHosterPlugin({
       throw new Error(disabled);
     }
 
-    // Fast path: media pages embed `jsCDN` + `signUrl` directly.
     const jsCdnMatch = /var\s+jsCDN\s*=\s*("https?:[^"]+")/.exec(page.html);
     const signUrlMatch = /var\s+signUrl\s*=\s*("https?:[^"]+")/.exec(page.html);
     if (jsCdnMatch && signUrlMatch) {
@@ -271,7 +270,6 @@ export default defineHosterPlugin({
       }
     }
 
-    // General path: follow the `dl.*` / `get.*` file download page.
     const dlLink = /(https?:\/\/(?:dl|get)\.[^/"'\s]+\/file\/\d+)/i.exec(page.html);
     if (dlLink) {
       const resolved = await resolveViaDownloadPage(ctx, dlLink[1], page.filename);
@@ -282,7 +280,6 @@ export default defineHosterPlugin({
       };
     }
 
-    // Fallback: direct `<source>` on the page.
     const sourceUrl = ctx.html.select(page.html, "video source[src]")[0]?.attrs.src;
     if (sourceUrl && /^https?:\/\//i.test(sourceUrl)) {
       return {

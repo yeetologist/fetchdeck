@@ -133,7 +133,6 @@ interface ApiEnvelope<T> {
 
 interface ApiLogin {
   readonly token?: string;
-  /** `gold` for a paid account, otherwise `free`. */
   readonly mode?: string;
   readonly gold_expired?: string;
 }
@@ -174,13 +173,11 @@ export default defineHosterPlugin({
     return URL_RE.test(url);
   },
 
-  // Username + password through the web API; the token is kept only for Gold accounts.
   login(ctx, account) {
     return loginOrInvalid(async () => {
       const query = `user/login?login=${encodeURIComponent(account.username)}&password=${encodeURIComponent(account.password)}`;
       const data = await apiCall<ApiLogin>(ctx, query);
       if (data.error === API_ERROR_CAPTCHA_REQUIRED) {
-        // shortcut: a login captcha is out of scope; wait a while before the next attempt.
         throw new Error("depositfiles login demands a captcha");
       }
       if (data.error === API_ERROR_INVALID_LOGIN) {
@@ -231,7 +228,6 @@ export default defineHosterPlugin({
       throw new Error("invalid depositfiles url");
     }
     if (account?.session !== undefined) {
-      // Gold: the API hands out a direct link, no gateway, timer or captcha.
       const data = await apiCall<ApiDownload>(
         ctx,
         `download/file?token=${encodeURIComponent(account.session)}&file_id=${encodeURIComponent(fileId)}`,

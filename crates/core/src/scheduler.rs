@@ -1,6 +1,3 @@
-//! Scheduler: start, pause and speed-limit actions at a daily time (ADR-032), edited as one
-//! `HH:MM [days] action` line per entry.
-
 use std::time::Duration;
 
 use chrono::{Datelike, Local, NaiveDate, NaiveDateTime};
@@ -14,16 +11,13 @@ const WEEKDAYS: u8 = 0b0001_1111;
 const WEEKENDS: u8 = 0b0110_0000;
 const DAY_NAMES: [&str; 7] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 
-/// What a schedule entry does to the download queue.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ScheduleAction {
     Start,
     Pause,
-    /// `Some(bytes per second)`, or `None` for no limit.
     Speed(Option<u64>),
 }
 
-/// One scheduled action; `days` is a bitmask with Monday at `1 << 0` and Sunday at `1 << 6`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ScheduleEntry {
     pub hour: u8,
@@ -32,7 +26,6 @@ pub struct ScheduleEntry {
     pub action: ScheduleAction,
 }
 
-/// Parses `HH:MM [days] action` lines; blank lines and `#` comments are skipped.
 pub fn parse_schedule(text: &str) -> Result<Vec<ScheduleEntry>, String> {
     let mut entries = Vec::new();
     for (index, raw) in text.lines().enumerate() {
@@ -70,7 +63,6 @@ pub fn parse_schedule(text: &str) -> Result<Vec<ScheduleEntry>, String> {
     Ok(entries)
 }
 
-/// Inverse of [`parse_schedule`], for showing the saved schedule in the Settings form.
 #[must_use]
 pub fn format_schedule(entries: &[ScheduleEntry]) -> String {
     let lines: Vec<String> = entries
@@ -183,7 +175,6 @@ fn format_action(action: ScheduleAction) -> String {
     }
 }
 
-/// Actions whose scheduled minute falls in `(from, to]`, in time order.
 pub(crate) fn due(
     entries: &[ScheduleEntry],
     from: NaiveDateTime,
@@ -214,7 +205,6 @@ pub(crate) fn due(
     fired.into_iter().map(|(_, action)| action).collect()
 }
 
-/// Applies the schedule while the core runs; config changes take effect on the next tick.
 pub(crate) fn spawn(client: CoreClient) -> tokio::task::JoinHandle<()> {
     tokio::spawn(async move {
         let mut last = Local::now().naive_local();
@@ -369,7 +359,6 @@ mod tests {
 
     #[test]
     fn due_honours_weekdays() {
-        // 2026-12-04 is a Friday, so a weekday-only entry fires then but not on Saturday.
         let entries = [entry(9, 0, WEEKDAYS, ScheduleAction::Start)];
         assert_eq!(
             due(&entries, at((2026, 12, 4), 8, 0), at((2026, 12, 4), 10, 0)),
@@ -379,7 +368,6 @@ mod tests {
             due(&entries, at((2026, 12, 5), 8, 0), at((2026, 12, 5), 10, 0)),
             vec![]
         );
-        // A weekend window that starts on Friday still fires Friday's entry.
         assert_eq!(
             due(&entries, at((2026, 12, 4), 8, 0), at((2026, 12, 6), 10, 0)),
             [ScheduleAction::Start]

@@ -37,9 +37,6 @@ impl LimiterState {
     }
 }
 
-/// Thread-safe async token-bucket bandwidth limiter.
-///
-/// A limit of `None` or `Some(0)` means unlimited throughput.
 #[derive(Debug, Clone)]
 pub struct BandwidthLimiter {
     inner: Arc<Mutex<LimiterState>>,
@@ -59,7 +56,6 @@ impl BandwidthLimiter {
         }
     }
 
-    /// Updates the speed cap dynamically; `None` or `Some(0)` removes the cap.
     pub fn set_limit(&self, limit_bytes_per_sec: Option<u64>) {
         let mut guard = self
             .inner
@@ -84,7 +80,6 @@ impl BandwidthLimiter {
             .limit_bytes_per_sec
     }
 
-    /// Waits until `bytes` of transfer budget are available under the configured cap.
     pub async fn acquire(&self, bytes: u64) {
         if bytes == 0 {
             return;
@@ -153,7 +148,6 @@ impl SpeedMeterState {
     }
 }
 
-/// Rolling 3-second throughput meter for active downloads.
 #[derive(Debug, Clone, Default)]
 pub struct SpeedMeter {
     inner: Arc<Mutex<SpeedMeterState>>,

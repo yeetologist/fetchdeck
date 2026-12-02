@@ -54,7 +54,6 @@ export default defineHosterPlugin({
       /<meta property="og:title" content="([^"]+) Video by[^"]+"/.exec(resp.text)?.[1] ?? "",
     ).trim();
     if (!title) {
-      // Videos marked 18+ only show a lock instead of the metadata.
       return { state: "online" };
     }
     return { state: "online", filename: `${title}.mp4` };

@@ -36,7 +36,6 @@ async function fetchVideo(ctx: HostContext, url: string) {
   let src = SOURCE_RE.exec(resp.text)?.[1];
   let referer = resp.finalUrl || url;
   if (!src) {
-    // The player is usually an iframe to a sister tube that serves a plain <source>.
     const iframe = /<iframe[^<>]+src="([^<>"]+)"[^<>]+allowfullscreen/.exec(resp.text)?.[1];
     if (!iframe) {
       throw new Error("pornziz: no player found");

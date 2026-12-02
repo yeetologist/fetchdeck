@@ -10,11 +10,9 @@ import { defineMultihostPlugin, type HttpResponse } from "../../sdk/index.ts";
 
 const API = "https://www.premiumize.me/api";
 
-// Enum `code` values from the public API docs; older answers only carry a `message`.
 const CODES: ErrorCodes<string> = {
   invalid: ["authentication_failed", "permission_denied"],
   hostDown: ["service_unsupported", "service_down", "service_limit_reached"],
-  // Quota sticks until a manual recheck: fair-use and rate limits stay plain errors (5 min park).
   quota: ["topup_required"],
 };
 
@@ -25,7 +23,6 @@ interface Reply {
   message?: string;
 }
 
-/** Enum code of an error reply, falling back to the known message texts. */
 function codeOf(body: Reply | undefined, status: number): string | undefined {
   if (body?.code) {
     return body.code;
@@ -64,8 +61,6 @@ export default defineMultihostPlugin({
     urlPatterns: [],
   },
 
-  // The password field holds the API key from premiumize.me/account.
-  // shortcut: API key only; add the OAuth device-code flow if users ask for password login.
   login(ctx, account) {
     const key = encodeURIComponent(account.password);
     return loginOrInvalid(async () => {
@@ -76,7 +71,6 @@ export default defineMultihostPlugin({
         directdl?: string[];
         aliases?: Record<string, string[]>;
       }>(await apiFetch(ctx, `${API}/services/list?apikey=${key}`));
-      // `queue` and `cache` hosts need a server-side transfer first, so only directdl ones are listed.
       const hosts = (services.directdl ?? []).flatMap((d) => [d, ...(services.aliases?.[d] ?? [])]);
       const until = typeof info.premium_until === "number" ? info.premium_until * 1000 : undefined;
       return {

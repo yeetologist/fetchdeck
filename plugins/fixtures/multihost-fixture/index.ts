@@ -2,8 +2,6 @@ import { defineMultihostPlugin, hostUnavailableError } from "../../sdk/index.ts"
 
 let busyCalls = 0;
 
-// Test-only multihost: the password is the mock server base URL the direct link points at;
-// "busy" reports its first resolve as host-unavailable, then works; "broken" always throws.
 export default defineMultihostPlugin({
   manifest: {
     id: "test.multihost",

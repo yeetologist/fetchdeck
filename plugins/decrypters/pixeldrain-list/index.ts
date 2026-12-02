@@ -29,9 +29,7 @@ function parseJson(text: string): ListResponse {
     if (parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)) {
       return parsed as ListResponse;
     }
-  } catch {
-    // Handled below as an invalid API response.
-  }
+  } catch {}
   throw new Error("pixeldrain returned invalid JSON");
 }
 

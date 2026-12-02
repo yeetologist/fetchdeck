@@ -1,8 +1,6 @@
 import { resolveRelativeUrl } from "../../lib/common.ts";
 import { blockedError, defineHosterPlugin, isChallenge } from "../../sdk/index.ts";
 
-// Pichost.biz is a plain image host: viewer.php?id=<id> shows a page whose single
-// `img` tag points at the real file on the same host.
 const URL_PATTERN =
   "^https?://(?:www\\.)?pichost\\.biz/viewer\\.php\\?id=([A-Za-z0-9_.\\-]+)(?:&.*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");

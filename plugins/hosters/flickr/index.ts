@@ -9,9 +9,7 @@ import {
 const PHOTO_URL_RE =
   /^https?:\/\/(?:www\.)?flickr\.com\/photos\/([^/]+)\/(\d+)(?:\/in\/(?:album-\d+|gallery-[^/]+))?(?:[/?#].*)?$/i;
 const API_BASE = "https://api.flickr.com/services/rest";
-/** Site-wide public key; the page scrape below only exists to refresh it. */
 const FALLBACK_API_KEY = "d4164f487cc0c73caae134d4644b3410";
-/** Best to worst, same order the site uses for its size picker. */
 const QUALITIES = [
   "o",
   "6k",
@@ -63,7 +61,6 @@ async function publicApiKey(ctx: HostContext): Promise<string> {
   if (cachedKey && Date.now() - cachedKey.at < 3_600_000) {
     return cachedKey.value;
   }
-  // shortcut: the key is scraped from one profile page; add the rotation-safe endpoint if flickr moves it again.
   try {
     const resp = await ctx.http.fetch("https://www.flickr.com/photos/flickr/");
     if (resp.status === 200 && !isChallenge(resp)) {
@@ -75,9 +72,7 @@ async function publicApiKey(ctx: HostContext): Promise<string> {
         return key;
       }
     }
-  } catch {
-    // Fall back to the known key below.
-  }
+  } catch {}
   return FALLBACK_API_KEY;
 }
 
@@ -159,7 +154,6 @@ async function videoStreamUrl(ctx: HostContext, info: PhotoInfo): Promise<string
     photo_id: info.id,
     secret: info.secret,
   });
-  // `streams.stream` is a list, so walk the object levels by hand (`nested` only returns objects).
   const streams = isObject(entries.streams) ? entries.streams.stream : undefined;
   const candidates = Array.isArray(streams)
     ? streams.filter(isObject)
@@ -169,7 +163,6 @@ async function videoStreamUrl(ctx: HostContext, info: PhotoInfo): Promise<string
   for (const entry of candidates) {
     const type = String(entry.type ?? "").toLowerCase();
     const url = textField(entry, "_content");
-    // The first entry is the best one; `iphone_wifi` is a duplicate of it.
     if (url && type !== "iphone_wifi") {
       return url;
     }

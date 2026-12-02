@@ -81,9 +81,7 @@ async function fetchVideoInfo(
         }
         break;
       }
-    } catch {
-      // Skip non-object or non-matching JSON-LD blocks.
-    }
+    } catch {}
   }
 
   const downloadUrl = pickBestMp4(resp.text);

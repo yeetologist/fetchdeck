@@ -10,7 +10,6 @@ const PROFILE_PATTERN = "^https?://(?:www\\.)?redgifs\\.com/users/([\\w.-]+)/?(?
 const PROFILE_RE = new RegExp(PROFILE_PATTERN, "i");
 const API = "https://api.redgifs.com/v2";
 const PAGE_SIZE = 80;
-// shortcut: stops after MAX_PAGES (4000 items), raise it if bigger profiles show up.
 const MAX_PAGES = 50;
 
 interface Gif {

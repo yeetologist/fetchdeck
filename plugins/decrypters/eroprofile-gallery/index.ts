@@ -33,7 +33,6 @@ export default defineDecrypterPlugin({
     urlPatterns: [URL_PATTERN],
   },
   canHandle: (url) => URL_RE.test(url),
-  // shortcut: no account login in the crawler; private albums need the hoster's account.
   async decryptLinks(ctx, url) {
     const isProfile = /eroprofile\.com\/[A-Za-z0-9_-]+$/i.test(url);
     const isAlbums = /\/m\/(?:videos|photos)\/albums\//i.test(url);

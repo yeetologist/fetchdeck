@@ -37,9 +37,7 @@ function parseJson<T>(text: string): T {
     if (parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)) {
       return parsed as T;
     }
-  } catch {
-    // handled below
-  }
+  } catch {}
   throw new Error("onefootball returned invalid JSON");
 }
 

@@ -1,5 +1,3 @@
-//! Protocol tests against a loopback mock: no network, no real API keys.
-
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -39,7 +37,6 @@ fn service_of(id: &str) -> Service {
     service(id).expect("known service")
 }
 
-/// Token-auth account: the `username` field only ever carries a base override.
 fn keyed(key: &str) -> Credentials<'_> {
     Credentials {
         username: "",
@@ -47,7 +44,6 @@ fn keyed(key: &str) -> Credentials<'_> {
     }
 }
 
-/// Username+password account.
 fn login<'a>(user: &'a str, key: &'a str) -> Credentials<'a> {
     Credentials {
         username: user,
@@ -55,7 +51,6 @@ fn login<'a>(user: &'a str, key: &'a str) -> Credentials<'a> {
     }
 }
 
-/// Replies `script` in order and repeats the last one; records `METHOD target body`.
 async fn serve<S: Into<String>>(script: Vec<S>) -> (String, Arc<Mutex<Vec<String>>>) {
     let script = script
         .into_iter()
@@ -64,7 +59,6 @@ async fn serve<S: Into<String>>(script: Vec<S>) -> (String, Arc<Mutex<Vec<String
     serve_replies(script).await
 }
 
-/// Like [`serve`], but each reply carries an explicit HTTP status code.
 async fn serve_replies(script: Vec<(u16, String)>) -> (String, Arc<Mutex<Vec<String>>>) {
     assert!(!script.is_empty(), "script needs at least one reply");
     let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
@@ -403,7 +397,6 @@ async fn death_by_captcha_balance_reads_funds_and_maps_errors() {
         "{first}"
     );
 
-    // HTTP 403 covers both a rejected token and an empty balance; only the text tells them apart.
     let (base, _) = serve_replies(vec![(
         403,
         r#"{"error":"insufficient balance"}"#.to_owned(),

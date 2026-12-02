@@ -42,7 +42,6 @@ export default defineDecrypterPlugin({
     if (resp.status < 200 || resp.status >= 300) {
       throw new Error(`pastehill returned HTTP ${resp.status}`);
     }
-    // shortcut: password-protected pastes are not unlocked, add a password prompt when a link needs it.
     if (/id="unlock_form"/i.test(resp.text)) {
       throw blockedError();
     }

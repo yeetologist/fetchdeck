@@ -3,7 +3,6 @@ import { blockedError, defineDecrypterPlugin, isChallenge } from "../../sdk/inde
 const SHORT_URL_RE = /^https?:\/\/(?:www\.)?t\.co\/[A-Za-z0-9]+/i;
 const META_REFRESH_RE = /http-equiv="refresh"\s+content="\d+;\s*URL=(https?[^"<>]*)"/i;
 
-/** `t.co` is X's link shortener: follow it to the real target. */
 export default defineDecrypterPlugin({
   manifest: {
     id: "twitter-short",

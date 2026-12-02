@@ -37,7 +37,6 @@ export default defineDecrypterPlugin({
       throw new Error("invalid transfert.free.fr url");
     }
     const transferId = match[1];
-    // Site pages such as /upload have no digits; transfer ids always contain one.
     if (!/\d/.test(transferId)) {
       throw new Error("transfer not found on transfert.free.fr");
     }

@@ -6,9 +6,6 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-// Comic pages expose outgoing links in `newcomic-m-buttons` / `newcomic-mask-bottom`
-// blocks; list pages additionally carry `Previous`/`Next`/page-number links to more
-// `newcomic.info` pages, which the crawler picks up again.
 const URL_PATTERN = "^https?://(?:\\w+\\.)?newcomic\\.info/(?:tags/)?([\\w\\-.%/]+)(?:[?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const BUTTONS_BLOCK_RE =

@@ -19,7 +19,6 @@ export default defineDecrypterPlugin({
   canHandle: (url) => URL_RE.test(url),
   async decryptLinks(ctx, url) {
     const [, plid = "", item, slug = ""] = URL_RE.exec(url) ?? [];
-    // A playlist entry URL is one video of that playlist.
     if (item) return { packageName: slug, links: [video(item)] };
     let page = await fetchPage(
       ctx,

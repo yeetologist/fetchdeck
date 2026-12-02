@@ -33,8 +33,6 @@ async function fetchMedia(ctx: HostContext, url: string): Promise<Media> {
   }
   const page = `https://www.flyflv.com/movies/${fid}`;
   const html = await getPage(ctx, page);
-  // shortcut: media URLs are bound to the client IP and expire, resolve right before downloading.
-  // The first <source> is the highest quality; fileUrl is the default player stream.
   const raw =
     html &&
     (/<source src=['"]([^'"]+)['"]/.exec(html)?.[1] ??

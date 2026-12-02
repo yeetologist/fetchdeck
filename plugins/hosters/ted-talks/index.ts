@@ -42,7 +42,6 @@ async function fetchVideoData(ctx: HostContext, url: string): Promise<VideoData 
   return root.props?.pageProps?.videoData ?? null;
 }
 
-/** Highest-bitrate progressive h264 resource of the talk. */
 function bestStream(video: VideoData): string | null {
   let best: { readonly bitrate: number; readonly url: string } | null = null;
   for (const stream of video.videoPlayerData?.resources?.h264 ?? []) {

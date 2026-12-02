@@ -96,7 +96,6 @@ impl ManifestCache {
     }
 }
 
-/// Fast URL-to-plugin candidate index for a single `PluginKind`.
 pub(crate) struct KindIndex {
     set: Option<RegexSet>,
     pattern_to_plugin: Vec<usize>,
@@ -134,7 +133,6 @@ impl KindIndex {
         }
     }
 
-    /// Returns candidate plugin indices in ascending order (matching registration priority).
     pub(crate) fn candidate_indices<F>(&self, url: &str, fallback_match: F) -> Vec<usize>
     where
         F: Fn(usize) -> bool,

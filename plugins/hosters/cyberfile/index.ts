@@ -48,7 +48,6 @@ async function fetchAccountPage(ctx: HostContext, session: string): Promise<stri
 export default defineHosterPlugin({
   ...base,
 
-  // Website form login (`/login`); the session cookies are kept for Premium accounts only.
   login(ctx, account) {
     return loginOrInvalid(async () => {
       const page = await ctx.http.fetch(LOGIN_PAGE);
@@ -69,7 +68,6 @@ export default defineHosterPlugin({
         throw new Error("cyberfile login form not found");
       }
       if (/g-recaptcha|data-sitekey/i.test(form.html)) {
-        // shortcut: a login captcha is out of scope; retry later or paste a session.
         throw new Error("cyberfile login demands a captcha");
       }
       const fields = collectFormFields(ctx, form.html);
@@ -99,7 +97,6 @@ export default defineHosterPlugin({
         throw new Error("cyberfile login returned invalid JSON");
       }
       if (data.login_status?.toLowerCase() !== "success") {
-        // Only its explicit `invalid` status is a definite credential rejection.
         if (data.login_status?.toLowerCase() === "invalid") {
           throw accountError("invalid", "cyberfile rejected the login");
         }
@@ -137,7 +134,6 @@ export default defineHosterPlugin({
     if (session === undefined || !fid) {
       return base.resolveDownload(ctx, url, account);
     }
-    // Premium: the file page itself hands out a tokenised link, no timer and no captcha.
     const origin = /^(https?:\/\/[^/]+)/i.exec(url)?.[1] ?? "https://cyberfile.me";
     const pageUrl = `${origin}/${fid}`;
     const resp = await ctx.http.fetch(pageUrl, { headers: { Cookie: session } });
@@ -145,7 +141,6 @@ export default defineHosterPlugin({
       throw blockedError();
     }
     if (/form_login|name=["']loginPassword["']/i.test(resp.text)) {
-      // A stored session the site no longer honours: log in once more instead of looping.
       throw accountError("invalid", "cyberfile session is stale");
     }
     if (resp.status === 404 || OFFLINE_RE.test(resp.text)) {

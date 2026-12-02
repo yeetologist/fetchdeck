@@ -24,7 +24,6 @@ async function fetchMedia(
     throw blockedError();
   }
   const license = /license_code:\s*'([^']+)'/.exec(resp.text)?.[1];
-  // Best quality first: video_alt_url2 is 1080p, video_alt_url 720p, video_url 480p.
   const raw =
     /video_alt_url2:\s*'([^']+)'/.exec(resp.text)?.[1] ??
     /video_alt_url:\s*'([^']+)'/.exec(resp.text)?.[1] ??

@@ -9,10 +9,8 @@ import {
 import { defineMultihostPlugin, type HttpResponse, hostUnavailableError } from "../../sdk/index.ts";
 
 const API = "https://api.alldebrid.com/v4.1";
-// The API asks every client to name itself.
 const AGENT = "agent=fetchdeck";
 
-// String codes from docs.alldebrid.com (all errors).
 const CODES: ErrorCodes<string> = {
   invalid: [
     "AUTH_MISSING_APIKEY",
@@ -28,7 +26,6 @@ const CODES: ErrorCodes<string> = {
     "LINK_HOST_LIMIT_REACHED",
     "MUST_BE_PREMIUM",
   ],
-  // Quota sticks until a manual recheck, so only limits the user must act on; MAINTENANCE is a plain error.
   quota: ["FREE_TRIAL_LIMIT_REACHED", "INSUFFICIENT_BALANCE", "NO_SERVER"],
 };
 
@@ -65,8 +62,6 @@ export default defineMultihostPlugin({
     urlPatterns: [],
   },
 
-  // The password field holds an API key from alldebrid.com/apikeys.
-  // shortcut: API key only; add the PIN flow if users ask for password login.
   login(ctx, account) {
     return loginOrInvalid(async () => {
       const { user } = check<{
@@ -75,7 +70,6 @@ export default defineMultihostPlugin({
       const { hosts } = check<{ hosts?: Record<string, HostEntry> }>(
         await apiFetch(ctx, `${API}/user/hosts?${AGENT}`, account.password),
       );
-      // Hosts flagged `status: false` are kept: they often still work, and a failure only parks the host.
       const domains = Object.values(hosts ?? {}).flatMap((h) => h.domains ?? []);
       return {
         valid: true,
@@ -91,7 +85,6 @@ export default defineMultihostPlugin({
       await apiFetch(ctx, `${API}/link/unlock?${AGENT}`, account.password, form({ link: url })),
     );
     if (data.delayed !== undefined || !data.link) {
-      // shortcut: delayed (server-side) and stream-only links are skipped; poll /link/delayed or pick a stream if users need them.
       throw hostUnavailableError("alldebrid: link needs server-side preparation");
     }
     return { url: data.link, filename: data.filename };

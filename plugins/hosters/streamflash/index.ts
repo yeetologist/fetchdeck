@@ -44,7 +44,6 @@ async function fetchVideo(ctx: HostContext, url: string): Promise<Video | null> 
     ctx.html.select(resp.text, 'meta[property="og:title"]')[0]?.attrs.content;
   const rawSrc = /<source\s+src="([^"]+)"/i.exec(resp.text)?.[1];
   if (!rawSrc) {
-    // Paid videos hide the player source until the visitor unlocks them.
     throw new Error("streamflash.sx video is locked or has no downloadable source");
   }
   if (/\.m3u8(?:[?#]|$)/i.test(rawSrc)) {

@@ -1,6 +1,5 @@
 use serde::{Deserialize, Serialize};
 
-/// Archive binary container format identified from leading magic bytes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum MagicFormat {
@@ -16,7 +15,6 @@ pub enum MagicFormat {
     Unknown,
 }
 
-/// Detects archive format from leading file header bytes (pass at least 262 bytes to detect TAR).
 #[must_use]
 pub fn detect_magic(header: &[u8]) -> MagicFormat {
     if header.len() >= 8 && header[..8] == [0x52, 0x61, 0x72, 0x21, 0x1A, 0x07, 0x01, 0x00] {
@@ -53,8 +51,6 @@ pub fn detect_magic(header: &[u8]) -> MagicFormat {
     MagicFormat::Unknown
 }
 
-/// Heuristic text check matching `FileSignatures.checkTxt`: non-empty, no NUL bytes, valid UTF-8
-/// without non-whitespace ASCII control characters.
 #[must_use]
 pub fn is_probably_text(sample: &[u8]) -> bool {
     if sample.is_empty() || sample.contains(&0) {

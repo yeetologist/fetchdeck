@@ -115,7 +115,6 @@ async function crawlProfile(ctx: HostContext, username: string, type: string) {
     if (count === 0 || !(data.load_more ?? "").includes(`page=${next}`) || !data.url) {
       break;
     }
-    // shortcut: profile crawls stop after 10 pages.
   }
   if (links.length === 0) {
     throw new Error("newgrounds profile has no items");

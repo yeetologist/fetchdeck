@@ -19,7 +19,6 @@ const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789
 function parse(url: string): { host: string; id: string } | null {
   const m = URL_RE.exec(url);
   const id = m?.[2] ?? m?.[3] ?? m?.[4];
-  // video<site>.com and tubecup.com redirect to the main site.
   const host = m?.[1]
     .toLowerCase()
     .replace(/^video/, "")
@@ -27,7 +26,6 @@ function parse(url: string): { host: string; id: string } | null {
   return host && id ? { host, id } : null;
 }
 
-// Rendition urls are base64 over a lookalike-Cyrillic alphabet ("." = "+", "," = "/", "~" = pad).
 export function decodeVideoUrl(raw: string): string {
   const [first, hash, lip, lt] = raw.split("||");
   if (first.startsWith("http") || first.startsWith("/")) {

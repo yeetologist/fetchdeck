@@ -10,7 +10,6 @@ import {
 const URL_PATTERN =
   "^https?://(?:(?:www|[a-z]{2})\\.)?(?:linkbox\\.(?:to|zone|cloud|fun)|sharezweb\\.com|lbx\\.mobi)/(?:file|f-detail)/([a-z0-9]+)(?:[?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
-// shortcut: one API host for every alias domain, switch if the main domain moves again.
 const API =
   "https://www.linkbox.to/api/file/detail?platform=web&pf=web&lan=en&needUser=1&needTpInfo=1&token=";
 
@@ -21,7 +20,6 @@ interface ItemInfo {
   readonly url?: string;
 }
 
-/** Public ids are base64 of the internal id plus one trailing character; "fp" ids are used as is. */
 function internalId(publicId: string): string {
   if (publicId.startsWith("fp")) {
     return publicId;
@@ -89,7 +87,6 @@ export default defineHosterPlugin({
       throw new Error("file not found on linkbox");
     }
     if (!item.url) {
-      // shortcut: files without a public direct url need the file imported into an account first.
       throw new Error("linkbox: this file needs an account to download");
     }
     return { url: item.url, filename: filenameOf(item) };

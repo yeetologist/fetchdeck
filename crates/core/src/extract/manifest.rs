@@ -3,7 +3,6 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
-/// Tree node representing a file or directory inside an archive manifest.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PackedEntry {
     pub name: String,
@@ -44,7 +43,6 @@ impl PackedEntry {
     }
 }
 
-/// Hierarchical archive content view with ADR-015 smart subfolder logic.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ArchiveManifest {
     root: PackedEntry,
@@ -70,8 +68,6 @@ impl ArchiveManifest {
         }
     }
 
-    /// Adds a file or directory entry to the manifest, creating missing intermediate directories
-    /// without double-counting duplicates.
     pub fn add_entry(&mut self, raw_path: &str, is_directory: bool, size: Option<u64>) {
         let segments: Vec<&str> = raw_path
             .split(['/', '\\'])
@@ -150,8 +146,6 @@ impl ArchiveManifest {
         &self.root
     }
 
-    /// ADR-015 smart subfolder check: returns `true` when extracting into a subfolder prevents
-    /// cluttering the target directory (`> 1` top-level entries or a single top-level file).
     #[must_use]
     pub fn needs_smart_subfolder(&self) -> bool {
         match self.root.children.len() {
@@ -167,8 +161,6 @@ impl ArchiveManifest {
     }
 }
 
-/// Sanitizes an archive member path to prevent Zip-Slip / path-traversal attacks.
-/// Returns `None` if the path contains NUL bytes, drive prefixes, absolute roots, or `..`.
 #[must_use]
 pub fn sanitize_entry_path(raw: &str) -> Option<PathBuf> {
     if raw.is_empty() || raw.contains('\0') {
@@ -178,7 +170,6 @@ pub fn sanitize_entry_path(raw: &str) -> Option<PathBuf> {
     if normalized.starts_with('/') {
         return None;
     }
-    // Reject Windows drive prefixes like `C:` or `C:/...`
     let bytes = normalized.as_bytes();
     if bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' {
         return None;
@@ -195,7 +186,6 @@ pub fn sanitize_entry_path(raw: &str) -> Option<PathBuf> {
         clean.push(segment);
     }
 
-    // A segment like `C:x` would parse as a Windows drive prefix and escape the destination.
     let normal = clean
         .components()
         .all(|c| matches!(c, std::path::Component::Normal(_)));

@@ -33,7 +33,6 @@ function objects(source: JsonObject | undefined, key: string): JsonObject[] {
   return Array.isArray(value) ? value.filter(isObject) : [];
 }
 
-/** Every nested object where `predicate` holds, in page order. */
 function collectMaps(
   value: unknown,
   predicate: (map: JsonObject) => boolean,
@@ -104,7 +103,6 @@ function videoLinks(maps: readonly JsonObject[], seen: Set<string>): Decrypted[]
     const media = isObject(document.media) ? document.media : undefined;
     const video = isObject(media?.video) ? media.video : undefined;
     const renditions = isObject(video?.renditions) ? video.renditions : undefined;
-    // Only one quality is kept, so pick the tallest progressive MP4 rendition.
     const best = objects(renditions, "files")
       .filter((file) => stringField(file, "MIMEType") === "video/mp4")
       .sort((a, b) => (numberField(b, "height") ?? 0) - (numberField(a, "height") ?? 0))[0];
@@ -121,7 +119,6 @@ function videoLinks(maps: readonly JsonObject[], seen: Set<string>): Decrypted[]
   return out;
 }
 
-/** Links inside the story body that point at other sites (embedded clips). */
 function inlineLinks(page: string): string[] {
   const out: string[] = [];
   for (const match of page.matchAll(

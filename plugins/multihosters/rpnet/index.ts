@@ -8,7 +8,6 @@ import {
 
 const API = "https://premium.rpnet.biz";
 
-/** The account endpoint's only rejection, matched exactly so a plain error text never disables it. */
 const AUTH_FAILED = "Invalid authentication.";
 
 interface Download {
@@ -54,7 +53,6 @@ export default defineMultihostPlugin({
     urlPatterns: [],
   },
 
-  // Username is the customer ID, password the API key; both go into every call, so no session.
   login(ctx, account) {
     return loginOrInvalid(async () => {
       const info = check(
@@ -106,8 +104,6 @@ export default defineMultihostPlugin({
       throw new Error(`rpnet: ${entry.error}`);
     }
     if (!entry.generated) {
-      // shortcut: no serverside queue polling; the file is copied to their HDD first, so the host
-      // is parked and the next attempt finds the finished transfer.
       throw hostUnavailableError("rpnet: file is still being copied to their storage");
     }
     return entry.filename

@@ -25,7 +25,6 @@ async function lookup(
   if (!id) {
     throw new Error("invalid redgifs url");
   }
-  // shortcut: fetches a fresh temporary token per call, cache it if the API starts rate limiting.
   const auth = await ctx.http.fetch(`${API}/auth/temporary`);
   if (isChallenge(auth)) {
     throw blockedError();

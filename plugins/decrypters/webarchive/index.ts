@@ -3,7 +3,6 @@ import { blockedError, defineDecrypterPlugin, isChallenge } from "../../sdk/inde
 
 const URL_PATTERN = "^https?://web\\.archive\\.org/web/(\\d+)(?:[a-z]{2}_|\\*)?/(.+)$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
-// Archived links on a capture page whose original URL ends in a file extension other than a web page.
 const FILE_RE =
   /(?:https?:\/\/web\.archive\.org)?\/web\/\d+(?:[a-z]{2}_)?\/(https?:\/\/[^"'\s<>#]+\.(?!s?html?\b|php\b|aspx?\b|jsp\b|css\b|js\b|gif\b|png\b|ico\b|svg\b)[a-z0-9]{2,5})(?=["'\s<>?#])/gi;
 
@@ -37,7 +36,6 @@ export default defineDecrypterPlugin({
     if (!/text\/html/i.test(head.headers["content-type"] ?? "")) {
       return [head.finalUrl];
     }
-    // shortcut: an archived web page yields only its archived file links; YouTube captures are not resolved.
     const page = await ctx.http.fetch(fileUrl);
     if (isChallenge(page)) {
       throw blockedError();

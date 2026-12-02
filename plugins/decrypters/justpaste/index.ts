@@ -28,19 +28,16 @@ export default defineDecrypterPlugin({
     if (resp.status < 200 || resp.status >= 300) {
       throw new Error(`justpaste.it returned HTTP ${resp.status}`);
     }
-    // shortcut: click-grid captcha and password-protected articles are not solved, add when a link needs them.
     if (
       /"isCaptchaRequired":true/.test(resp.text) ||
       /"isPasswordProtected":true/.test(resp.text)
     ) {
       throw blockedError();
     }
-    // shortcut: stops at the first </div>, so links after a nested div are missed; parse with html.select if one shows up.
     const body = /<div[^>]+id="articleContent"[^>]*>([\s\S]*?)<\/div>/i.exec(resp.text)?.[1];
     if (body === undefined) {
       throw new Error("justpaste.it article without content");
     }
-    // Visible link text only: hrefs go through the site's /redirect/ wrapper.
     const text = decodeHtmlEntities(body.replace(/<[^>]*>/g, " "));
     const links = extractLinks(text);
     if (links.length === 0) {

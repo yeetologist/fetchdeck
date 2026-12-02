@@ -37,7 +37,7 @@ struct ServerState {
     dlc_requests: Mutex<usize>,
     generation: AtomicUsize,
     gets: Mutex<Vec<RecordedGet>>,
-    redirect_hop: Option<(String, String, String)>, // (hop_path, target_path, filename)
+    redirect_hop: Option<(String, String, String)>,
 }
 
 fn temp_dir(tag: &str) -> PathBuf {
@@ -49,7 +49,6 @@ fn temp_dir(tag: &str) -> PathBuf {
     dir
 }
 
-/// Deterministic incompressible bytes (xorshift64) so archive splits stay substantial.
 fn pseudo_random(len: usize, mut seed: u64) -> Vec<u8> {
     let mut out = Vec::with_capacity(len);
     for _ in 0..len {
@@ -602,7 +601,6 @@ async fn decrypter_to_hoster_pipeline_downloads_with_redirect_headers_and_filena
     });
     let base = start_server(Arc::clone(&state)).await;
 
-    // Folder server links to the hoster URL on `base`.
     let folder_state = Arc::new(ServerState {
         files: HashMap::from([(
             "/folder".to_owned(),
@@ -704,7 +702,6 @@ async fn crash_mid_transfer_resumes_from_periodic_checkpoint_without_refetching_
                 );
                 tokio::time::sleep(Duration::from_millis(100)).await;
             }
-            // Drop `core` WITHOUT calling `shutdown()` or `pause_all()`.
         });
         rt.shutdown_timeout(Duration::from_secs(2));
         saved

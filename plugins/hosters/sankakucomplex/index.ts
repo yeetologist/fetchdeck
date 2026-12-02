@@ -133,7 +133,6 @@ async function fetchPost(
   };
 }
 
-/** Username + password through the OIDC form, traded for an API token. */
 async function fetchApiToken(
   ctx: HostContext,
   username: string,
@@ -175,7 +174,6 @@ async function fetchApiToken(
   }
   const token = parseJson<AuthResponse>(auth.text);
   if (token?.success !== true || !token.access_token) {
-    // shortcut: a 2FA prompt is out of scope; only the plain credential check is `invalid`.
     if (token?.success === false) {
       throw accountError("invalid", token.code ?? "sankaku rejected the login");
     }
@@ -213,7 +211,6 @@ async function fetchApiToken(
     throw new Error(`sankaku account page returned HTTP ${home.status}`);
   }
   if (!/\/users\/logout/.test(home.text)) {
-    // The credentials were accepted above, so a missing logout link is a site change, not a bad login.
     throw new Error("sankaku login did not reach the account page");
   }
   const premium = /Subscription Level\s*:\s*<a[^>]*>\s*Plus\s*</i.test(home.text);
@@ -254,7 +251,6 @@ export default defineHosterPlugin({
     return URL_RE.test(url);
   },
 
-  // Paid accounts keep the API token, which also unlocks premium-only posts.
   login(ctx, account) {
     return loginOrInvalid(async () => {
       const { premium, apiToken } = await fetchApiToken(ctx, account.username, account.password);
@@ -283,7 +279,6 @@ export default defineHosterPlugin({
     if (!info.found) {
       throw new Error("post not found on sankakucomplex");
     }
-    // A premium post is fine once the account session unlocked it.
     if (!info.downloadUrl || (info.accountRequired && account?.session === undefined)) {
       throw new Error("sankakucomplex post requires an account");
     }

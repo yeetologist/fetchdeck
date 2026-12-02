@@ -49,7 +49,6 @@ function itemId(url: string): string | null {
   return match ? match[1].toLowerCase() : null;
 }
 
-/** `//cdn…` protocol-relative photo/video URLs of the album page. */
 function absolute(url: string): string {
   return url.startsWith("//") ? `https:${url}` : url;
 }
@@ -77,7 +76,6 @@ async function fetchAlbum(ctx: HostContext, url: string): Promise<AlbumPage> {
   if (isChallenge(resp)) {
     throw blockedError();
   }
-  // The share page answers 500 for deleted albums.
   if (
     resp.status === 404 ||
     resp.status === 500 ||
@@ -108,7 +106,6 @@ async function fetchAlbum(ctx: HostContext, url: string): Promise<AlbumPage> {
   };
 }
 
-/** Rare video case: the page model has no size list, so the album API is asked for the file URL. */
 async function fetchModelUrl(
   ctx: HostContext,
   page: AlbumPage,
@@ -157,7 +154,6 @@ export default defineHosterPlugin({
     }
     const resource = findResource(page.resources, id);
     if (!resource) {
-      // The album is public but this item is not in the first page model.
       return { state: "unknown" };
     }
     return {

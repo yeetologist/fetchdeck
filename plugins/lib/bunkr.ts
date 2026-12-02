@@ -18,10 +18,6 @@ export function normalizeBunkrHost(host: string): string {
   return DEAD_BUNKR_HOSTS.has(lower) ? BUNKR_MAIN_HOST : lower;
 }
 
-/**
- * Extracts and parses a JS array literal like `window.albumFiles = [ ... ];`
- * whose object keys may be unquoted identifiers.
- */
 export function parseJsObjectArray<T>(source: string, marker: string): T[] | null {
   const markerIdx = source.indexOf(marker);
   if (markerIdx === -1) {
@@ -84,7 +80,6 @@ function normalizeJsLiteralToJson(input: string): string {
   while (i < len) {
     const ch = input[i];
 
-    // Preserve double-quoted strings, unescaping JS-only `\'` for strict JSON.
     if (ch === '"') {
       out += ch;
       i += 1;
@@ -105,7 +100,6 @@ function normalizeJsLiteralToJson(input: string): string {
       continue;
     }
 
-    // Convert single-quoted JS strings to double-quoted JSON strings.
     if (ch === "'") {
       out += '"';
       i += 1;
@@ -128,7 +122,6 @@ function normalizeJsLiteralToJson(input: string): string {
       continue;
     }
 
-    // Drop trailing commas before `}` or `]`.
     if (ch === ",") {
       let j = i + 1;
       while (j < len && /\s/.test(input[j])) {
@@ -143,7 +136,6 @@ function normalizeJsLiteralToJson(input: string): string {
       continue;
     }
 
-    // Quote unquoted object keys: identifier followed by `:`.
     if (/[A-Za-z_$]/.test(ch)) {
       let j = i + 1;
       while (j < len && /[A-Za-z0-9_$]/.test(input[j])) {

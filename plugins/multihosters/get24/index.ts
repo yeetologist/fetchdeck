@@ -11,8 +11,6 @@ import { defineMultihostPlugin, type HttpResponse } from "../../sdk/index.ts";
 
 const API = "https://get24.org";
 
-// `reason` strings from the API. "no transfer" and other daily caps stay plain errors; only a
-// rejected login or an unavailable filehost changes the account state.
 const CODES: ErrorCodes<string> = {
   invalid: ["invalid credentials", "missing credentials", "user not activated"],
   hostDown: [
@@ -44,7 +42,6 @@ function check<T>(resp: HttpResponse): T & Reply {
   throw apiError(CODES, reason, `get24: ${reason ?? `HTTP ${resp.status}`}`);
 }
 
-/** `/api/hosts/enabled` answers a bare array, not the `{ok}` envelope. */
 function hostList(resp: HttpResponse): string[] {
   const body = parseJson<string[]>(resp.text);
   if (!Array.isArray(body)) {
@@ -53,7 +50,6 @@ function hostList(resp: HttpResponse): string[] {
   return body;
 }
 
-/** `yyyy-MM-dd[ HH:mm:ss]`, read as UTC like the API emits it. */
 function utcMillis(raw: string | undefined): number | undefined {
   const m = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}):(\d{2}))?/.exec(raw ?? "");
   if (m === null) {
@@ -82,7 +78,6 @@ export default defineMultihostPlugin({
     urlPatterns: [],
   },
 
-  // The API takes the e-mail and a SHA-256 of the password on every call, so there is no session.
   login(ctx, account) {
     return loginOrInvalid(async () => {
       const info = check(await apiFetch(ctx, `${API}/api/login`, undefined, credentials(account)));

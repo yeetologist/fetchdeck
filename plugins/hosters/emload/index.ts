@@ -33,7 +33,6 @@ interface LoginAnswer {
   readonly message?: string;
 }
 
-/** The site keeps the signed-in user in a `userdata` cookie holding the encoded `doz` value. */
 function userdataCookie(session: string): Record<string, string> {
   return { Cookie: `userdata=${encodeURIComponent(session)}` };
 }
@@ -85,7 +84,6 @@ function describeAccount(html: string, session: string) {
       premium && typeof avl === "number" && typeof cons === "number"
         ? Math.max(0, avl - cons)
         : undefined,
-    // Free accounts only mirror anonymous downloads, so they keep the free web path.
     session: premium ? session : undefined,
   };
 }
@@ -121,7 +119,6 @@ export default defineHosterPlugin({
     return URL_RE.test(url);
   },
 
-  // Website form login against the JSON API; the returned `doz` value becomes the session.
   login(ctx, account) {
     return loginOrInvalid(async () => {
       if (account.session !== undefined) {
@@ -141,7 +138,6 @@ export default defineHosterPlugin({
         throw new Error(`emload login page returned HTTP ${page.status}`);
       }
       if (/g-recaptcha/i.test(page.text)) {
-        // shortcut: captcha logins are out of scope, sign in without one or retry later.
         throw new Error("emload login demands a captcha");
       }
       const script = await ctx.http.fetch(`${BASE}/java/mycloud.js`);
@@ -176,7 +172,6 @@ export default defineHosterPlugin({
         throw new Error(`emload login: ${answer.message ?? "unexpected answer"}`);
       }
       if (answer.result !== "ok") {
-        // Only the API's explicit non-ok result is a definite credential rejection.
         throw accountError("invalid", answer.message ?? `emload login result: ${answer.result}`);
       }
       if (!answer.doz) {
@@ -211,7 +206,6 @@ export default defineHosterPlugin({
       throw new Error("invalid emload url");
     }
     if (account?.session !== undefined) {
-      // Premium: no countdown and no captcha; the logged-in file page carries the link.
       await assertSession(ctx, account.session);
       const cookie = userdataCookie(account.session);
       const resp = await ctx.http.fetch(url, { headers: cookie });

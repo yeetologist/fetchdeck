@@ -11,7 +11,6 @@ pub enum ChunkRangeError {
     InvalidBounds { from: u64, to: u64 },
 }
 
-/// Inclusive HTTP byte range (`from..=to`) for multi-chunk range requests.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ChunkRange {
     from: u64,
@@ -22,7 +21,6 @@ pub struct ChunkRange {
 }
 
 impl ChunkRange {
-    /// Creates an unbounded, non-range request starting at byte 0 (`new ChunkRange()`).
     #[must_use]
     pub const fn unbounded() -> Self {
         Self {
@@ -34,7 +32,6 @@ impl ChunkRange {
         }
     }
 
-    /// Creates an open-ended range request starting at `from` (`new ChunkRange(from)`).
     #[must_use]
     pub const fn open_from(from: u64) -> Self {
         Self {
@@ -46,7 +43,6 @@ impl ChunkRange {
         }
     }
 
-    /// Creates a bounded or open-ended range from `from` to `to` (inclusive).
     pub const fn new(from: u64, to: Option<u64>) -> Result<Self, ChunkRangeError> {
         if let Some(end) = to
             && from > end
@@ -72,7 +68,6 @@ impl ChunkRange {
         self.to
     }
 
-    /// Returns inclusive byte length (`to - from + 1`), or `None` if unbounded.
     #[must_use]
     pub fn length(&self) -> Option<u64> {
         self.to
@@ -88,7 +83,6 @@ impl ChunkRange {
         self.loaded = self.loaded.saturating_add(incr);
     }
 
-    /// Current write cursor (`from + loaded`).
     #[must_use]
     pub const fn position(&self) -> u64 {
         self.from.saturating_add(self.loaded)
@@ -113,7 +107,6 @@ impl ChunkRange {
         self.loaded = 0;
     }
 
-    /// Formats the HTTP `Range` header value (`ChunkRange.getRangeHeaderContent`).
     #[must_use]
     pub fn range_header(&self, open_end: bool) -> String {
         match self.to {
@@ -122,7 +115,6 @@ impl ChunkRange {
         }
     }
 
-    /// Returns `true` if `self` and `other` share at least one byte offset.
     #[must_use]
     pub fn overlaps(&self, other: &Self) -> bool {
         let a_end = self.to.unwrap_or(u64::MAX);
@@ -131,7 +123,6 @@ impl ChunkRange {
     }
 }
 
-/// Chunk failure categories for adaptive concurrency backoff.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ChunkErrorKind {
     Range,
@@ -145,7 +136,6 @@ pub enum ChunkErrorKind {
     NotEnoughSpaceOnDisk,
 }
 
-/// Multi-chunk batch planner with disjoint range splitting and error backoff.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ChunkScheduler {
     max_chunks: usize,
@@ -174,7 +164,6 @@ impl ChunkScheduler {
         self.max_chunks
     }
 
-    /// Lowers `max_chunks` to `active_chunks` on recoverable HTTP/range/connection errors.
     pub const fn reduce_max_chunks_on_error(
         &mut self,
         kind: ChunkErrorKind,
@@ -198,7 +187,6 @@ impl ChunkScheduler {
         self.max_chunks
     }
 
-    /// Plans up to `max_chunks` disjoint `ChunkRange`s covering unmarked areas of `map`.
     #[must_use]
     pub fn plan_batch(&self, map: &ByteRangeMap, range_supported: bool) -> Vec<ChunkRange> {
         if self.max_chunks == 0 || map.is_complete() {

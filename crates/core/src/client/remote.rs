@@ -1,5 +1,3 @@
-//! HTTP JSON + SSE remote backend for [`super::CoreClient`] (ADR-018, ADR-019).
-
 use std::path::Path;
 use std::time::Duration;
 
@@ -275,7 +273,6 @@ impl RemoteCore {
         Ok(())
     }
 
-    // shortcut: returns the last cached config on transport failure; upgrade by making config() fallible when a caller needs it.
     pub(super) async fn config(&self) -> AppConfig {
         match self.fetch_config().await {
             Ok(config) => {
@@ -488,7 +485,6 @@ fn spawn_sse_pump(
                     let _ = tx.send(CoreEvent::Resync);
                     let mut parser = SseParser::default();
                     let mut stream = resp.bytes_stream();
-                    // The server sends keep-alives every 15 s; silence past this means a dead link (sleep, network drop).
                     loop {
                         let Ok(Some(item)) =
                             tokio::time::timeout(SSE_IDLE_TIMEOUT, stream.next()).await
@@ -603,10 +599,8 @@ mod tests {
     fn sse_parser_handles_data_lagged_keepalive_and_split_chunks() {
         let mut parser = SseParser::default();
 
-        // Keep-alive comment produces no frames.
         assert_eq!(parser.push(b": keep-alive\n\n"), Vec::new());
 
-        // Data frame split across multiple chunks (with CRLF).
         let json = serde_json::to_string(&CoreEvent::ItemState {
             item_id: "item-1".to_owned(),
             status: DownloadStatus::Completed,
@@ -627,7 +621,6 @@ mod tests {
             }) if item_id == "item-1"
         ));
 
-        // Lagged event frame maps to CoreEvent::Resync.
         let lagged = parser.push(b"event: lagged\ndata:\n\n");
         assert_eq!(lagged.len(), 1);
         assert!(matches!(
@@ -635,7 +628,6 @@ mod tests {
             Some(CoreEvent::Resync)
         ));
 
-        // Multiple frames in one chunk with an interleaved comment.
         let batch = parser
             .push(b": ping\n\ndata: {\"type\":\"DownloadsChanged\"}\n\nevent: lagged\ndata: \n\n");
         assert_eq!(batch.len(), 2);

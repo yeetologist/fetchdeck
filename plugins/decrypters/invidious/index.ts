@@ -1,7 +1,6 @@
 import { escapeRegexHost } from "../../lib/common.ts";
 import { defineDecrypterPlugin } from "../../sdk/index.ts";
 
-/** Public Invidious front ends that rewrite a watch link to the video's original id. */
 const HOSTS = [
   "invidious.snopyta.org",
   "invidious.kavin.rocks",

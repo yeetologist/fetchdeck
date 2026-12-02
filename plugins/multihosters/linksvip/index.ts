@@ -7,11 +7,9 @@ import {
 } from "../../sdk/index.ts";
 
 const BASE = "https://linksvip.net";
-// Their default-UA block answers a JSON login error instead of the account page.
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36";
 
-// `/login/` answers `{"status":"0","message":...}` for rejected credentials; nothing else is a code.
 const CODES: ErrorCodes<string> = { invalid: ["0"], hostDown: [], quota: [] };
 
 const COOKIE_ATTRIBUTES = new Set([
@@ -54,7 +52,6 @@ function call(
   });
 }
 
-/** `name=value` pairs from every `set-cookie` header, without the attributes. */
 function cookies(resp: HttpResponse): string[] {
   const raw = Object.entries(resp.headers).find(([key]) => key.toLowerCase() === "set-cookie")?.[1];
   if (raw === undefined) {
@@ -102,7 +99,6 @@ async function freshLogin(
   return all.join("; ");
 }
 
-/** `dd/MM/yyyy hh:mm AM|PM`, read as UTC+7 (the site's timezone). */
 function expiresAt(text: string): number | undefined {
   const m = /Hạn dùng <span [^>]*?>(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2}) (AM|PM)<\/span>/.exec(
     text,
@@ -114,10 +110,6 @@ function expiresAt(text: string): number | undefined {
   return Date.UTC(Number(m[3]), Number(m[2]) - 1, Number(m[1]), hour - 7, Number(m[5]));
 }
 
-/**
- * Rows of /host-support.html: FREE, VIP and PRE columns, the account's tier decides the column.
- * shortcut: only down.gif rows are dropped; a down host without one is parked on its first resolve.
- */
 function hostsFrom(html: string, column: number): string[] {
   const out = new Set<string>();
   for (const row of html.match(/<tr[^>]*>[\s\S]*?<\/tr>/gi) ?? []) {
@@ -170,7 +162,6 @@ export default defineMultihostPlugin({
     urlPatterns: [],
   },
 
-  // The username is the e-mail; the login only sets cookies, kept as the sealed session.
   login(ctx, account) {
     return loginOrInvalid(async () => {
       let cookie = account.session;

@@ -27,7 +27,6 @@ use crate::engine::throttle::{BandwidthLimiter, SpeedMeter};
 use crate::storage::CollisionPolicy;
 
 pub(crate) const DEFAULT_USER_AGENT: &str = concat!("FetchDeck/", env!("CARGO_PKG_VERSION"));
-/// Minimum spacing between periodic `ByteRangeMap` checkpoints surfaced during a transfer.
 const CHECKPOINT_INTERVAL: Duration = Duration::from_secs(5);
 
 #[derive(Debug, Error)]
@@ -50,7 +49,6 @@ pub enum DownloadError {
     Hls(String),
 }
 
-/// Live control signal sent to an active download task.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DownloadControl {
     Run,
@@ -58,7 +56,6 @@ pub enum DownloadControl {
     Cancel,
 }
 
-/// Exponential backoff retry policy for transient HTTP/network failures.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RetryPolicy {
     pub max_retries: u32,
@@ -87,7 +84,6 @@ impl RetryPolicy {
     }
 }
 
-/// Metadata discovered by probing a download URL prior to starting transfer.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProbeInfo {
     pub final_url: String,
@@ -95,22 +91,18 @@ pub struct ProbeInfo {
     pub range_supported: bool,
     pub suggested_filename: Option<String>,
     pub etag: Option<String>,
-    /// `Content-Type` (a `text/html` answer means a web page, not a file).
     pub content_type: Option<String>,
 }
 
-/// Live progress snapshot published via `watch::Sender<DownloadProgress>`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DownloadProgress {
     pub downloaded_bytes: u64,
     pub total_bytes: Option<u64>,
     pub speed_bytes_per_sec: u64,
     pub active_chunks: usize,
-    /// Latest periodic `ByteRangeMap` snapshot (updated at most every [`CHECKPOINT_INTERVAL`]).
     pub checkpoint: Option<ByteRangeSnapshot>,
 }
 
-/// AES-128-CTR content decryption key and initial counter block (ADR-027).
 #[derive(Clone, PartialEq, Eq)]
 pub struct CtrCipher {
     key: [u8; 16],
@@ -123,9 +115,7 @@ impl CtrCipher {
         Self { key, iv }
     }
 
-    /// Decrypts `data` in place as the bytes starting at absolute file `offset`.
     pub(crate) fn apply_at_offset(&self, offset: u64, data: &mut [u8]) -> io::Result<()> {
-        // shortcut: no MAC verification, add when corrupt downloads are reported
         let mut cipher = ctr::Ctr128BE::<Aes128>::new(&self.key.into(), &self.iv.into());
         cipher
             .try_seek(offset)
@@ -145,7 +135,6 @@ impl fmt::Debug for CtrCipher {
     }
 }
 
-/// Input parameters for a single HTTP/S download execution.
 #[derive(Debug, Clone)]
 pub struct DownloadRequest {
     pub url: String,
@@ -178,7 +167,6 @@ impl DownloadRequest {
     }
 }
 
-/// Terminal outcome of an `HttpDownloadEngine::download` invocation.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DownloadOutcome {
     Completed {
@@ -208,7 +196,6 @@ enum ChunkWorkerExit {
     Fatal(DownloadError),
 }
 
-/// Multi-chunk HTTP/S download engine with range resume, throttling, retries, and checksums.
 #[derive(Debug, Clone)]
 pub struct HttpDownloadEngine {
     client: Client,
@@ -238,8 +225,6 @@ impl HttpDownloadEngine {
         &self.client
     }
 
-    /// Probes a URL via `HEAD` (falling back to `GET Range: bytes=0-0`) to determine size,
-    /// range support, and suggested filename.
     pub async fn probe(
         &self,
         url: &str,
@@ -314,8 +299,6 @@ impl HttpDownloadEngine {
         })
     }
 
-    /// Executes a download with multi-chunk concurrency, throttling, pause/resume, retries,
-    /// post-download checksum verification, and atomic `.part` finalization.
     pub async fn download(
         &self,
         request: DownloadRequest,

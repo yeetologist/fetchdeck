@@ -3,8 +3,6 @@ import { accountError, defineHosterPlugin } from "../../sdk/index.ts";
 let badLoginCalls = 0;
 const logins: Record<string, number> = {};
 
-// Test-only hoster exercising account login, failover (invalid -> re-login, quota -> next, free fallback),
-// premium URL resolution, and sessions (filenames report the session number and logins in this host).
 export default defineHosterPlugin({
   manifest: {
     id: "test.account-hoster",
@@ -65,7 +63,6 @@ export default defineHosterPlugin({
       if (account.session === "tok-stale-1") {
         throw accountError("invalid", "session expired");
       }
-      // The filename must not contain the session itself (the DB-scan test looks for it).
       const s = account.session?.split("-").pop();
       const name = `${account.username}-s${s}-l${logins[account.username] ?? 0}.bin`;
       return { url: url.replace("/acct/", "/premium/"), filename: name };

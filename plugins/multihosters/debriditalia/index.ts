@@ -3,15 +3,12 @@ import { accountError, defineMultihostPlugin, type HostContext } from "../../sdk
 
 const API = "https://debriditalia.com/api.php";
 
-// `generate` answers with a plain `ERROR: <code>` body: a rejected login is an account error,
-// a missing host / per-host bandwidth cap parks the host. Everything else stays a plain error.
 const CODES: ErrorCodes<string> = {
   invalid: ["login_error"],
   hostDown: ["not_supported", "bandwidth_limit"],
   quota: [],
 };
 
-/** `check=on` answers XML: `valid` or `expired` for known credentials, `invalid` for a rejection. */
 async function checkLogin(
   ctx: HostContext,
   account: { username: string; password: string },
@@ -34,7 +31,6 @@ async function checkLogin(
   };
 }
 
-/** `?hosts` is a quoted, comma-separated list without an array wrapper. */
 function hostsFrom(text: string): string[] {
   const quoted = text.match(/"([^"]+)"/g) ?? [];
   return [
@@ -53,7 +49,6 @@ export default defineMultihostPlugin({
     urlPatterns: [],
   },
 
-  // The API takes the username and password on every call, so there is no session to keep.
   login(ctx, account) {
     return loginOrInvalid(async () => {
       const info = await checkLogin(ctx, account);

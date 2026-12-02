@@ -4,8 +4,6 @@ use std::sync::LazyLock;
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 
-/// Archive format variants in strict evaluation precedence order
-/// (do not reorder: multipart and single-volume archive types share extensions).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ArchiveKind {
@@ -45,13 +43,10 @@ impl ArchiveKind {
     }
 }
 
-/// Matched archive metadata for a single filename.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ArchiveMatch {
     pub kind: ArchiveKind,
     pub base_name: String,
-    /// Part number when multipart (for `RarMultiOld`, `.rar` = `0`, `.r00` = `1`, `.r01` = `2`, ...;
-    /// for `ZipMulti2`, `.z01` = `1`, `.z02` = `2`, `.zip` = `None` final central directory).
     pub part_index: Option<usize>,
     pub part_width: usize,
     pub part_prefix: String,
@@ -59,43 +54,25 @@ pub struct ArchiveMatch {
 }
 
 static RE_RAR_MULTI: LazyLock<Regex> = LazyLock::new(|| {
-    // INFALLIBLE: static regex literal verified at compile/test time.
     Regex::new(r"(?i)^(.*)\.(part|p)(\.?)(\d{1,3})(\..*?|)\.rar$")
         .unwrap_or_else(|_| unreachable!())
 });
-static RE_RAR_MULTI2: LazyLock<Regex> = LazyLock::new(|| {
-    // INFALLIBLE: static regex literal verified at compile/test time.
-    Regex::new(r"(?i)^(.*)\.(\d{3})\.rar$").unwrap_or_else(|_| unreachable!())
-});
-static RE_RAR_OLD_PART: LazyLock<Regex> = LazyLock::new(|| {
-    // INFALLIBLE: static regex literal verified at compile/test time.
-    // Uses `[r-y]` (`.r00`..`.y99`, 800 volumes) so `.z01`..`.z99` resolves cleanly to `ZipMulti2`.
-    Regex::new(r"(?i)^(.*)\.([r-y])(\d{2})$").unwrap_or_else(|_| unreachable!())
-});
-static RE_RAR_SINGLE: LazyLock<Regex> = LazyLock::new(|| {
-    // INFALLIBLE: static regex literal verified at compile/test time.
-    Regex::new(r"(?i)^(.*)\.rar$").unwrap_or_else(|_| unreachable!())
-});
-static RE_7Z_MULTI: LazyLock<Regex> = LazyLock::new(|| {
-    // INFALLIBLE: static regex literal verified at compile/test time.
-    Regex::new(r"(?i)^(.*)\.7z\.(\d{1,3})$").unwrap_or_else(|_| unreachable!())
-});
-static RE_ZIP_MULTI2_PART: LazyLock<Regex> = LazyLock::new(|| {
-    // INFALLIBLE: static regex literal verified at compile/test time.
-    Regex::new(r"(?i)^(.*)\.z(\d{1,3})$").unwrap_or_else(|_| unreachable!())
-});
-static RE_ZIP_MULTI: LazyLock<Regex> = LazyLock::new(|| {
-    // INFALLIBLE: static regex literal verified at compile/test time.
-    Regex::new(r"(?i)^(.*)\.zip\.(\d{1,3})$").unwrap_or_else(|_| unreachable!())
-});
-static RE_7Z_SINGLE: LazyLock<Regex> = LazyLock::new(|| {
-    // INFALLIBLE: static regex literal verified at compile/test time.
-    Regex::new(r"(?i)^(.*)\.7z$").unwrap_or_else(|_| unreachable!())
-});
-static RE_ZIP_SINGLE: LazyLock<Regex> = LazyLock::new(|| {
-    // INFALLIBLE: static regex literal verified at compile/test time.
-    Regex::new(r"(?i)^(.*)\.zip$").unwrap_or_else(|_| unreachable!())
-});
+static RE_RAR_MULTI2: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)^(.*)\.(\d{3})\.rar$").unwrap_or_else(|_| unreachable!()));
+static RE_RAR_OLD_PART: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)^(.*)\.([r-y])(\d{2})$").unwrap_or_else(|_| unreachable!()));
+static RE_RAR_SINGLE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)^(.*)\.rar$").unwrap_or_else(|_| unreachable!()));
+static RE_7Z_MULTI: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)^(.*)\.7z\.(\d{1,3})$").unwrap_or_else(|_| unreachable!()));
+static RE_ZIP_MULTI2_PART: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)^(.*)\.z(\d{1,3})$").unwrap_or_else(|_| unreachable!()));
+static RE_ZIP_MULTI: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)^(.*)\.zip\.(\d{1,3})$").unwrap_or_else(|_| unreachable!()));
+static RE_7Z_SINGLE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)^(.*)\.7z$").unwrap_or_else(|_| unreachable!()));
+static RE_ZIP_SINGLE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)^(.*)\.zip$").unwrap_or_else(|_| unreachable!()));
 static RE_SIMPLE_EXTS: LazyLock<Vec<(ArchiveKind, Regex)>> = LazyLock::new(|| {
     [
         (ArchiveKind::LhaSingle, r"(?i)^(.*)\.(?:lha|lzh)$"),
@@ -111,10 +88,8 @@ static RE_SIMPLE_EXTS: LazyLock<Vec<(ArchiveKind, Regex)>> = LazyLock::new(|| {
     .map(|(k, p)| (k, Regex::new(p).unwrap_or_else(|_| unreachable!())))
     .collect()
 });
-static RE_NUMERIC_MULTI: LazyLock<Regex> = LazyLock::new(|| {
-    // INFALLIBLE: static regex literal verified at compile/test time.
-    Regex::new(r"(?i)^(.*)\.(\d{3})$").unwrap_or_else(|_| unreachable!())
-});
+static RE_NUMERIC_MULTI: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)^(.*)\.(\d{3})$").unwrap_or_else(|_| unreachable!()));
 
 fn detect_rar_archive(filename: &str) -> Option<ArchiveMatch> {
     if let Some(c) = RE_RAR_MULTI.captures(filename) {
@@ -171,7 +146,6 @@ fn detect_rar_archive(filename: &str) -> Option<ArchiveMatch> {
     None
 }
 
-/// Detects archive type from filename in strict multipart-first precedence order.
 #[must_use]
 pub fn detect_archive(filename: &str) -> Option<ArchiveMatch> {
     if let Some(rar) = detect_rar_archive(filename) {
@@ -256,7 +230,6 @@ pub fn detect_archive(filename: &str) -> Option<ArchiveMatch> {
     None
 }
 
-/// Split-file container formats (`XtreamSplit`, `HJSplit`, Unix split, Hacha).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SplitKind {
@@ -273,24 +246,16 @@ pub struct SplitMatch {
     pub part_token: String,
 }
 
-static RE_SPLIT_XTM: LazyLock<Regex> = LazyLock::new(|| {
-    // INFALLIBLE: static regex literal verified at compile/test time.
-    Regex::new(r"(?i)^(.*)\.(\d{1,3})\.xtm$").unwrap_or_else(|_| unreachable!())
-});
-static RE_SPLIT_HJ: LazyLock<Regex> = LazyLock::new(|| {
-    // INFALLIBLE: static regex literal verified at compile/test time.
-    Regex::new(r"(?i)^(.*)\.([0-9]{3})$").unwrap_or_else(|_| unreachable!())
-});
-static RE_SPLIT_UNIX: LazyLock<Regex> = LazyLock::new(|| {
-    // INFALLIBLE: static regex literal verified at compile/test time.
-    Regex::new(r"^(.*)\.([a-z]{2,4})$").unwrap_or_else(|_| unreachable!())
-});
+static RE_SPLIT_XTM: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)^(.*)\.(\d{1,3})\.xtm$").unwrap_or_else(|_| unreachable!()));
+static RE_SPLIT_HJ: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)^(.*)\.([0-9]{3})$").unwrap_or_else(|_| unreachable!()));
+static RE_SPLIT_UNIX: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^(.*)\.([a-z]{2,4})$").unwrap_or_else(|_| unreachable!()));
 static RE_SPLIT_HACHA: LazyLock<Regex> = LazyLock::new(|| {
-    // INFALLIBLE: static regex literal verified at compile/test time.
     Regex::new(r"(?i)^(.*)\.(\d|[1-9][0-9]{1,2})$").unwrap_or_else(|_| unreachable!())
 });
 
-/// Detects split-file formats (`HJSplit`, Unix split, etc.).
 #[must_use]
 pub fn detect_split(filename: &str) -> Option<SplitMatch> {
     if let Some(c) = RE_SPLIT_XTM.captures(filename) {
@@ -324,7 +289,6 @@ pub fn detect_split(filename: &str) -> Option<SplitMatch> {
     None
 }
 
-/// Grouped archive volumes + missing-part diagnostics.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ArchiveSet {
     pub kind: ArchiveKind,
@@ -344,9 +308,9 @@ impl ArchiveSet {
 enum GroupFamily {
     RarMulti,
     RarMulti2,
-    RarClassic, // merges RarSingle (.rar) + RarMultiOld (.r00..)
+    RarClassic,
     SevenZipMulti,
-    ZipClassic, // merges ZipSingle (.zip) + ZipMulti2 (.z01..)
+    ZipClassic,
     ZipMulti,
     Single(ArchiveKind),
     NumericMulti,
@@ -365,7 +329,6 @@ fn family_of(kind: ArchiveKind) -> GroupFamily {
     }
 }
 
-/// Groups archive filenames into logical `ArchiveSet`s and computes any missing multipart volumes.
 #[must_use]
 pub fn group_archive_sets(filenames: &[&str]) -> Vec<ArchiveSet> {
     let mut grouped: BTreeMap<(GroupFamily, String), Vec<(String, ArchiveMatch)>> = BTreeMap::new();

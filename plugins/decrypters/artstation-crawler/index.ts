@@ -21,7 +21,6 @@ const JSON_HEADERS = {
 };
 const PROJECT_PAGE = 50;
 const MAX_PAGES = 10;
-/** Each project needs one extra request; keep a single crawl bounded. */
 const MAX_PROJECTS = 12;
 
 interface Asset {
@@ -154,7 +153,6 @@ async function crawlArtist(ctx: HostContext, username: string) {
       break;
     }
   }
-  // shortcut: artist crawls stop after 12 projects per call.
   if (links.length === 0) {
     throw new Error("artstation projects have no downloadable images");
   }

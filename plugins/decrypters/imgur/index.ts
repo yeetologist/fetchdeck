@@ -32,7 +32,6 @@ function num(value: unknown): number | undefined {
   return typeof value === "number" && Number.isFinite(value) ? value : undefined;
 }
 
-/** The site JSON carries `.jpg`-style extensions, occasionally with a query string. */
 function normaliseExt(ext: string | undefined): string {
   const clean = (ext ?? "jpg").split("?")[0].replace(/^\.+/, "").toLowerCase();
   return /^[a-z0-9]{2,5}$/.test(clean) ? clean : "jpg";
@@ -60,7 +59,6 @@ function itemsFrom(payload: unknown): Item[] {
   return items;
 }
 
-/** A gallery whose JSON is not a collection is a single image; the page carries its URL. */
 async function singleFromPage(ctx: HostContext, pageId: string): Promise<Item> {
   const page = await ctx.http.fetch(`https://imgur.com/${pageId}`);
   if (isChallenge(page)) {
@@ -83,7 +81,6 @@ async function singleFromPage(ctx: HostContext, pageId: string): Promise<Item> {
   return { url: direct, filename: `${pageId}.${ext}` };
 }
 
-/** Site JSON responses answer `{success, data}`; `data` is an object for collections. */
 function collection(resp: { status: number; text: string }, label: string): Item[] | null {
   if (resp.status === 403 || resp.status === 404) {
     throw new Error("album not found");

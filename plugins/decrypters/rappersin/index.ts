@@ -61,9 +61,7 @@ async function crawlTrack(
           }
         }
       }
-    } catch {
-      // Fall through to application/ld+json.
-    }
+    } catch {}
   }
 
   if (out.length === 0) {
@@ -85,9 +83,7 @@ async function crawlTrack(
             break;
           }
         }
-      } catch {
-        // Try next ld+json block.
-      }
+      } catch {}
     }
   }
 

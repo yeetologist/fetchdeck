@@ -1,8 +1,6 @@
 import { decodeHtmlEntities, resolveRelativeUrl } from "../../lib/common.ts";
 import { blockedError, defineDecrypterPlugin, isChallenge } from "../../sdk/index.ts";
 
-// shortcut: single galleries only (babesource model pages not crawled); erocurves, pichunter,
-// sexygirlspics, nastypornpics and viewgals changed layout and are left out, add them if they return.
 const URL_PATTERN =
   "^https?://(?:www\\.)?(?:xxxporn\\.pics/sex/[^\\d?#/][^?#]*|babesource\\.com/galleries/[^/?#]+-\\d+\\.html)";
 const URL_RE = new RegExp(URL_PATTERN, "i");

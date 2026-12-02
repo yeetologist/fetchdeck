@@ -1,8 +1,6 @@
 import { decodeHtmlEntities, parseHumanSize, resolveRelativeUrl } from "../../lib/common.ts";
 import { blockedError, defineHosterPlugin, isChallenge } from "../../sdk/index.ts";
 
-// `urlPatterns` is matched by the Rust `regex` crate, which has no lookahead, so the
-// reserved-path guard lives in `canHandle` only.
 const PATTERN = "^https?://(?:www\\.)?(?:hostr\\.co|localhostr\\.com)/[A-Za-z0-9]+(?:[/?#].*)?$";
 const URL_PATTERN =
   "^https?://(?:www\\.)?(?:hostr\\.co|localhostr\\.com)/(?!apps|pricing|privacy|signin|signup|terms)([A-Za-z0-9]+)(?:[/?#].*)?$";

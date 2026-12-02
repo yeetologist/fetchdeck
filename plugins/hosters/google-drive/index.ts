@@ -74,7 +74,6 @@ function lastJsonObject(text: string): QuickCheck | null {
 }
 
 async function quickCheck(ctx: HostContext, id: string): Promise<FileInfo> {
-  // POST with an empty body: the same endpoint the drive web viewer uses.
   const resp = await ctx.http.fetch(
     `https://drive.google.com/uc?id=${id}&authuser=0&export=download`,
     { method: "POST", headers: { "X-Drive-First-Party": "DriveViewer" }, body: "" },
@@ -159,7 +158,6 @@ export default defineHosterPlugin({
     if (!info.found) {
       return { state: "offline" };
     }
-    // Google documents report a size of 0: the download size depends on the export format.
     return {
       state: "online",
       filename: fileNameFor(target, info),
@@ -186,7 +184,6 @@ export default defineHosterPlugin({
     if (info.disposition === "DOWNLOAD_RESTRICTED") {
       throw new Error("google restricted the download of this file");
     }
-    // shortcut: no account support, so quota-limited files fail here where a signed-in account would work.
     return {
       url:
         info.downloadUrl ??

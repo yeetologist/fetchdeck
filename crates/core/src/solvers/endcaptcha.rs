@@ -1,11 +1,3 @@
-//! `EndCaptcha` HTTP API: `username` + `password` multipart forms on `/upload` and
-//! `/balance`, plain-text answers polled through `/poll/{id}`.
-//!
-//! `EndCaptcha` has no token authentication, so the account `username` holds the login name
-//! and cannot double as a base override; the default base is always used (ADR-032).
-//! Its API only listens on plain HTTP (`https://api.endcaptcha.com` does not answer), so the
-//! account password travels unencrypted — the service's own design, not ours.
-
 use std::time::{Duration, Instant};
 
 use reqwest::Client;
@@ -95,7 +87,6 @@ fn auth(login: &str, password: &str) -> Vec<(String, String)> {
     ]
 }
 
-/// Every reply is the answer, `UNSOLVED_YET:/poll/<id>` or an `ERROR:...` string.
 fn text(body: &str) -> Result<&str, SolverError> {
     let body = body.trim();
     if body.starts_with("ERROR:") {
@@ -134,8 +125,6 @@ async fn get(client: &Client, url: &str) -> Result<String, SolverError> {
 }
 
 fn classify(body: &str) -> SolverError {
-    // shortcut: the service only returns `ERROR: <TEXT>`, so bad credentials and an empty
-    // balance are told apart by keyword; upgrade if it ever grows machine-readable codes.
     let code = body
         .split_once("ERROR:")
         .map_or(body.trim(), |(_, rest)| rest.trim())

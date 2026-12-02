@@ -1,7 +1,6 @@
 import { expect, test } from "bun:test";
 import { decodeHexUrl, decryptStreamUrl } from "./xhamster.ts";
 
-// Prefixes of real player blobs (algorithms 5, 4, 1, 3) from an xhamster.com video page.
 const REAL = [
   "0589b0cfeff0f877678f9479a4d9c0b861da69507200b40074c59e14a843cb8ad8150d102d37d1",
   "04197a99b69ac26a909b318968073a056a49e6a5b69ef2f4b753d8cabe02a286ae9d4c2a7d52c8",

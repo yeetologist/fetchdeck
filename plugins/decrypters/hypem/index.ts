@@ -55,7 +55,6 @@ export default defineDecrypterPlugin({
     if (!media) {
       throw new Error("hypem track is not playable");
     }
-    // SoundCloud sources go back through the catalog; the rest are direct mp3s.
     if (/soundcloud\.com\//i.test(media)) {
       return [media];
     }

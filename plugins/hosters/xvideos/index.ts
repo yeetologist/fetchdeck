@@ -2,7 +2,6 @@ import { decodeHtmlEntities, resolveRelativeUrl } from "../../lib/common.ts";
 import { fetchPage, safeName } from "../../lib/tube.ts";
 import { defineHosterPlugin, type HostContext } from "../../sdk/index.ts";
 
-// shortcut: xvideos.red (paid) and account login are left out; add when a premium account flow is needed.
 const URL_RE =
   /^https?:\/\/(?:\w+\.)?(?:xvideos[2-5]?\.(?:com|es)|haysex\.biz|xvv1deos\.com)(\/(?:video\.[a-z0-9-]+\/|video\d+\/|embedframe\/[a-z0-9]+|[a-z0-9-]+\/(?:upload|pornstar|model)\/[a-z0-9_-]+\/\d+\/[^/#?]+|prof-video-click\/upload\/[a-z0-9_-]+\/[a-z0-9-]+\/[a-z0-9_-]+).*)/i;
 const URL_PATTERN = URL_RE.source;
@@ -44,7 +43,6 @@ export default defineHosterPlugin({
   async resolveDownload(ctx, url) {
     const v = await fetchVideo(ctx, url);
     if (!v) throw new Error("video not found");
-    // HLS master first (up to 1080p); progressive URLs are usually SD only.
     const media =
       /setVideoHLS\('(.*?)'\)/.exec(v.text)?.[1] ||
       /html5player\.setVideoUrlHigh\('(.*?)'\)/i.exec(v.text)?.[1] ||

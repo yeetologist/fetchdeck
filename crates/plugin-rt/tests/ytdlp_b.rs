@@ -1,6 +1,3 @@
-//! Replay tests for the wave-14 batch B media plugins (youtu.be redirect, `TikTok`, Yandex Disk,
-//! Archive.org, VK, `SoundCloud`, BBC); fixtures are anonymised per ADR-026.
-
 #[path = "support/replay.rs"]
 mod support;
 
@@ -25,7 +22,6 @@ async fn youtube_short_redirect_resolves() {
         "https://www.youtube.com/watch?v=dQw4w9WgXcQ&feature=youtu.be"
     );
 
-    // No redirect happened: the id is recovered from the path and the timestamp kept.
     let fallback = host
         .decrypt_links("https://youtu.be/aaaaaaaaaaa?t=42")
         .await
@@ -396,7 +392,6 @@ async fn yandex_disk_file_online_resolve_and_missing() {
     );
     assert_eq!(resolved.filename.as_deref(), Some("graphs.zip"));
 
-    // No `file` on the resource: the download endpoint is asked for a fresh href.
     let generated = host
         .resolve_download("https://disk.yandex.com/public?hash=NOLINK%3A%2Fclip.mp4")
         .await
@@ -811,7 +806,6 @@ async fn yandex_album_original_size_and_model_fallback() {
     );
     assert_eq!(resolved.filename.as_deref(), Some("sunset.jpg"));
 
-    // No `sizes` in the page model: the album API hands out the file URL.
     let fallback = host
         .resolve_download("https://yadi.sk/a/SAMPLEALBUM/aaaaaaaaaaaaaaaaaaaaaaaa")
         .await
@@ -907,7 +901,6 @@ async fn mixcloud_stream_and_lists() {
         Some("DJ Sample - Sample Track.mp3")
     );
 
-    // A locked track falls back to its preview stream.
     let channel = crawler
         .decrypt_links("https://www.mixcloud.com/djsample/")
         .await
@@ -954,7 +947,6 @@ async fn rumble_picks_largest_mp4() {
     );
     assert_eq!(decrypted.links[0].size_bytes, Some(4_000_000));
 
-    // Embed links carry the id themselves and skip the page fetch.
     let embed = host
         .decrypt_links("https://rumble.com/embedJS/abc123")
         .await
@@ -1502,7 +1494,6 @@ async fn invidious_watch_maps_to_youtube() {
         "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
     );
 
-    // The timestamp is dropped: only the video id survives the rewrite.
     let no_start = host
         .decrypt_links("https://yewtu.be/watch?v=aaaaaaaaaaa&t=42")
         .await
@@ -1582,7 +1573,6 @@ async fn filemoon_sx_normalizes_links() {
     )
     .await;
 
-    // A four letter route is the old style; the hoster only knows `/e/`.
     let renamed = host
         .decrypt_links("https://bysejikuar.com/abcd/xyz123")
         .await
@@ -1590,14 +1580,12 @@ async fn filemoon_sx_normalizes_links() {
     assert_eq!(renamed.links.len(), 1);
     assert_eq!(renamed.links[0].url, "https://bysejikuar.com/e/xyz123");
 
-    // Dead mirror domains are moved to the main one.
     let moved = host
         .decrypt_links("https://filemoon.eu/e/xyz123")
         .await
         .expect("filemoon dead domain decrypt");
     assert_eq!(moved.links[0].url, "https://filemoon.sx/e/xyz123");
 
-    // Already canonical links stay untouched.
     let canonical = host
         .decrypt_links("https://filemoon.sx/d/xyz123/title")
         .await
@@ -1729,7 +1717,6 @@ async fn dctp_film_hls_and_missing() {
         "https://cdn-segments.dctp.tv/65117b02ac4c42b68c4fe3b64c4707c8_dctp_720p.m4v/playlist.m3u8"
     );
 
-    // 4:3 titles use the `0500_4x3` rendition.
     let portrait = host
         .resolve_download("https://www.dctp.tv/filme/portrait-im-hochformat")
         .await

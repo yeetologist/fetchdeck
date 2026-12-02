@@ -29,7 +29,6 @@ async fn serve(app: Router) -> String {
     base
 }
 
-/// Serves a one-bundle signed channel and returns it.
 async fn mock_channel(file: &'static str, bundle: String) -> PluginChannel {
     let key = SigningKey::from_bytes(&[7; 32]);
     let index = serde_json::to_vec(&json!({ "schema": 1, "sequence": 1, "plugins": [{

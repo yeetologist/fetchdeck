@@ -6,7 +6,6 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-// shortcut: video pages only; the old image-gallery pages (/<id>/<id>.html) are not handled.
 const URL_PATTERN =
   "^https?://(?:www\\.)?pornhost\\.com/(?:embed/)?(\\d+)(?:/video/[\\w\\-]+)?/?(?:[?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
@@ -30,11 +29,9 @@ async function fetchMedia(
   if (resp.status < 200 || resp.status >= 300) {
     throw new Error(`pornhost returned HTTP ${resp.status}`);
   }
-  // Deleted videos still return 200 but lack the report button.
   if (!resp.text.includes('class="report button"') || /gallery not found/i.test(resp.text)) {
     return { found: false };
   }
-  // The page also carries a third-party demo clip; the real file is on pornhost's own CDN.
   const rawMedia =
     /<source src="(https?:\/\/[^"]*pornhost\.com\/[^"]+)" type="video\/mp4"/i.exec(
       resp.text,

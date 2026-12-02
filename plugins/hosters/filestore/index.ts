@@ -109,7 +109,6 @@ export default defineHosterPlugin({
     return URL_RE.test(url);
   },
 
-  // Website form (e-mail + password); the session cookies are kept for Premium accounts only.
   login(ctx, account) {
     return loginOrInvalid(async () => {
       const page = await ctx.http.fetch(LOGIN_PAGE);
@@ -158,13 +157,11 @@ export default defineHosterPlugin({
         throw new Error(`filestore.to account page returned HTTP ${accountResp.status}`);
       }
       if (!/logout/i.test(accountResp.text)) {
-        // The login form coming back on the account page is a definite refusal.
         if (/name=["']Password["']/i.test(accountResp.text)) {
           throw accountError("invalid", "filestore.to rejected the login");
         }
         throw new Error("filestore.to login landed on an unknown page");
       }
-      // A Premium account shows its end date here; there is no such block for free accounts.
       const premiumRaw =
         /Premium-Status\s*<\/small>\s*<div[^>]*class=["'][^"']*text-success[^"']*["'][^>]*>\s*([^<]+?)\s*Uhr/i.exec(
           accountResp.text,
@@ -252,7 +249,6 @@ export default defineHosterPlugin({
 
     const form2 = findFormWithButton(ctx, html, />\s*Download starten\s*<\/button>/i);
     if (form2) {
-      // A Premium account skips the countdown.
       const waitStr = /data-wait=["'](\d+)["']/i.exec(html)?.[1];
       const waitSecs = waitStr ? Number.parseInt(waitStr, 10) : 10;
       if (session === undefined && Number.isFinite(waitSecs) && waitSecs > 0) {

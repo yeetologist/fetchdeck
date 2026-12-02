@@ -17,7 +17,6 @@ export default defineDecrypterPlugin({
     return URL_RE.test(url);
   },
 
-  // shortcut: thread pages only (no board index crawl), add it if users ask.
   async decryptLinks(ctx, url) {
     const resp = await ctx.http.fetch(url);
     if (isChallenge(resp)) {

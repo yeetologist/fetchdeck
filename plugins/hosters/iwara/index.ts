@@ -19,7 +19,6 @@ const URL_RE = new RegExp(
   `^https?://(?:[A-Za-z0-9]+\\.)?(${IWARA_HOSTS})/(images?|videos?)/([A-Za-z0-9]+)`,
   "i",
 );
-// Signing salt the web player appends before hashing the file-list URL.
 const SALT = "mSvL05GfEmeEmsEYfGCnVpEjYgTJraJN";
 
 interface Quality {
@@ -47,7 +46,6 @@ async function fetchItem(ctx: HostContext, url: string, account?: AccountCredent
   return { id, isVideo, item, headers };
 }
 
-/** Best quality from the signed file list behind `fileUrl`. */
 async function videoUrl(ctx: HostContext, fileUrl: string, headers: Record<string, string>) {
   const expires = /[?&]expires=([^&#]+)/.exec(fileUrl)?.[1];
   const part = /\/([^/]+)\?.*$/.exec(fileUrl)?.[1];

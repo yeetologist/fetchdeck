@@ -1,7 +1,6 @@
 import { fetchPage, pickFlashvarMedia as pickMedia, safeName } from "../../lib/tube.ts";
 import { defineHosterPlugin, type HostContext } from "../../sdk/index.ts";
 
-// Same player as playvids/pornflip: data-src<q> attributes, else an HLS master <source>.
 const URL_RE =
   /^https?:\/\/(?:www\.)?peekvids\.com\/(?:watch\?v=|v\/)([A-Za-z0-9_-]+)(?:\/([A-Za-z0-9_-]+))?/i;
 const OFFLINE_RE = /Video not found<|class="play-error"|This video was (?:deleted|removed)/;
@@ -31,7 +30,6 @@ export default defineHosterPlugin({
   async resolveDownload(ctx, url) {
     const v = await fetchVideo(ctx, url);
     if (!v) throw new Error("video not found");
-    // shortcut: no 429 captcha form or account login; yt-dlp is tried first anyway.
     const media = pickMedia(v.text.replace(/data-hls-src/g, "data-src"));
     if (!media) throw new Error("peekvids page has no stream");
     return { url: media, filename: v.filename };

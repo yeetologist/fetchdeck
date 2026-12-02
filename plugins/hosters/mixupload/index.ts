@@ -29,9 +29,7 @@ function parseTrackInfo(text: string): TrackInfo | null {
     if (parsed !== null && typeof parsed === "object") {
       return parsed as TrackInfo;
     }
-  } catch {
-    // Older responses wrap the JSON in extra markup; the regex fallback below covers it.
-  }
+  } catch {}
   const artist = /"artist"\s*:\s*"([^"]*)"/i.exec(trimmed)?.[1];
   const title = /"title"\s*:\s*"([^"]*)"/i.exec(trimmed)?.[1];
   if (!artist && !title) {

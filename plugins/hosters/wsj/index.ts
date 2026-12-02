@@ -53,7 +53,6 @@ function parseTarget(url: string): VideoTarget | null {
   return { guid: guid.toUpperCase(), site: (match[1] ?? match[2] ?? "").toLowerCase() };
 }
 
-/** `formattedCreationDate` is `MM/dd/yyyy HH:mm:ss aa`. */
 function formatDate(raw: string | undefined): string {
   const match = /^(\d{2})\/(\d{2})\/(\d{4})/.exec((raw ?? "").trim());
   if (!match) {
@@ -81,7 +80,6 @@ async function fetchItem(ctx: HostContext, target: VideoTarget): Promise<VideoIt
   return search.items?.[0] ?? null;
 }
 
-/** Highest-bitrate progressive MP4, as the video api lists them. */
 function pickMp4(item: VideoItem): { readonly url: string; readonly name: string } | null {
   let best: { readonly bitrate: number; readonly url: string; readonly name: string } | null = null;
   for (const [field, value] of Object.entries(item)) {

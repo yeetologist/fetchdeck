@@ -12,7 +12,6 @@ const MODERN_URL_RE =
 const LEGACY_URL_RE =
   /^https?:\/\/(?:www\.)?audiomack\.com\/(?:api\/music\/url\/)?song\/([A-Za-z0-9_-]+)\/([A-Za-z0-9_-]+)(?:[/?#].*)?$/i;
 
-/** Song metadata for the page behind `url`, or undefined when the song is gone. */
 async function songOf(ctx: HostContext, url: string) {
   const media = await fetchMediaPage(ctx, url);
   if (!media.found || media.kind !== "song") {

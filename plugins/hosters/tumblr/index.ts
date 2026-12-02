@@ -15,7 +15,6 @@ function filenameFromUrl(url: string): string {
   return last.length > 0 ? decodeURIComponent(last) : "tumblr-media";
 }
 
-/** gifv and webp renditions only answer when the request looks like it comes from the post page. */
 function downloadHeaders(url: string): Readonly<Record<string, string>> {
   return {
     Referer: url,

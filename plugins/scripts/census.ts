@@ -103,7 +103,6 @@ function extractDomainsFromJava(src: string, javaFile: string): Candidate[] {
     return candidates;
   }
 
-  // Fallback: @HostPlugin / @DecrypterPlugin names = { "..." }
   const namesMatch = /@(?:Host|Decrypter)Plugin\s*\([\s\S]*?names\s*=\s*\{([\s\S]*?)\}/.exec(clean);
   if (namesMatch) {
     const entries = extractStringLiterals(namesMatch[1] ?? "");
@@ -223,9 +222,7 @@ async function checkCandidate(candidate: Candidate, fingerprint: RegExp): Promis
     if (finalHost && stripWww(finalHost) !== stripWww(candidate.domain)) {
       movedTo = finalHost;
     }
-  } catch {
-    // Ignore unparseable final URL.
-  }
+  } catch {}
 
   const hasChallenge = isChallengeResponse(response.status, body);
   if (hasChallenge) {
@@ -599,9 +596,7 @@ async function checkStandaloneDomain(domain: string): Promise<StandaloneLiveness
     if (finalHost && stripWww(finalHost) !== stripWww(domain)) {
       movedTo = finalHost;
     }
-  } catch {
-    // Ignore unparseable final URL.
-  }
+  } catch {}
 
   const hasChallenge = isChallengeResponse(response.status, body);
   if (hasChallenge) {

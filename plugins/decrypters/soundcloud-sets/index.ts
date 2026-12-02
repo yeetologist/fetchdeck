@@ -68,8 +68,6 @@ export default defineDecrypterPlugin({
       throw new Error("soundcloud set not found");
     }
     const artist = playlist.user?.username ?? "";
-    // shortcut: only the tracks this page already lists; sets with more than one API page are cut
-    // short (the page shows the first page of a very long set).
     const links = (playlist.tracks ?? [])
       .filter((track) => typeof track.permalink_url === "string")
       .map((track) => {

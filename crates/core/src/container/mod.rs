@@ -52,7 +52,6 @@ pub struct ContainerDocument {
 }
 
 impl ContainerDocument {
-    /// Returns all link URLs flattened across packages in document order.
     #[must_use]
     pub fn all_urls(&self) -> Vec<&str> {
         self.packages
@@ -76,7 +75,6 @@ pub enum ContainerError {
     NoLinksFound,
 }
 
-/// Detects supported container format from file extension (case-insensitive).
 #[must_use]
 pub fn detect_kind_by_extension(path: &Path) -> Option<ContainerKind> {
     let ext = path.extension()?.to_str()?;

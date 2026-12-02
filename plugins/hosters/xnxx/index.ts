@@ -6,7 +6,6 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-// shortcut: /embedframe/<n> URLs are not handled, add them if users paste embeds.
 const URL_PATTERN = "^https?://(?:www\\.)?xnxx\\.(?:com|cc)/video-[a-z0-9]+/[^/?#]+";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
@@ -24,7 +23,6 @@ async function fetchVideo(
   if (resp.status < 200 || resp.status >= 300) {
     throw new Error(`xnxx returned HTTP ${resp.status}`);
   }
-  // shortcut: progressive MP4 only (setVideoUrlHigh/Low); HLS qualities are left to yt-dlp.
   const media = (/setVideoUrlHigh\('([^']+)'\)/.exec(resp.text) ??
     /setVideoUrlLow\('([^']+)'\)/.exec(resp.text))?.[1];
   if (!media) {

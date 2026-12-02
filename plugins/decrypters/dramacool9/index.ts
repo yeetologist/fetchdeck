@@ -49,7 +49,6 @@ export default defineDecrypterPlugin({
       throw new Error("no embedded streams found");
     }
     const rawTitle = /<title>([^<]+)<\/title>/i.exec(resp.text)?.[1] ?? "";
-    // shortcut: the plain-page cover-image fallback is not ported.
     const title = decodeHtmlEntities(rawTitle)
       .replace(/^Watch\s+/i, "")
       .replace(/\s+(?:-|\|)\s+Dramacool.*$/i, "")

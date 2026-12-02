@@ -43,20 +43,16 @@ function extractLbryUri(url: string): string | null {
   const match = ODYSEE_RE.exec(url);
   if (!match) return null;
   let path = match[1];
-  // Remove hash fragments.
   const hashIdx = path.indexOf("#");
   if (hashIdx >= 0) path = path.substring(0, hashIdx);
-  // Handle $/embed/xxx/id and $/download/xxx/id
   const embedMatch = path.match(/^\$\/\w+\/([^/]+\/[a-z0-9-]+)/i);
   if (embedMatch) {
     return embedMatch[1].replace("/", "#");
   }
-  // Handle @channel:hash/file format
   const channelMatch = path.match(/^(@[^:]+:[a-z0-9]+(?:\/[^/:]+:[a-z0-9-]+)?)/i);
   if (channelMatch) {
     return channelMatch[1].replaceAll(":", "#");
   }
-  // Handle bare claim:hash
   return path.replaceAll(":", "#");
 }
 
@@ -130,7 +126,6 @@ export default defineHosterPlugin({
       const ts = claim.timestamp;
       let filename = title;
 
-      // Direct-download types: binary, audio, document, image.
       const directTypes = new Set(["binary", "audio", "document", "image"]);
       if (directTypes.has(streamType)) {
         const ext =
@@ -143,7 +138,6 @@ export default defineHosterPlugin({
                 : claim.value?.source?.name?.match(/\.(\w+)$/)?.[0] || "";
         filename = `${title}${ext}`;
       } else {
-        // Video: assume mp4 container from HLS.
         filename = `${title}.mp4`;
       }
 
@@ -169,14 +163,12 @@ export default defineHosterPlugin({
     const streamType = claim.value?.stream_type;
     if (!streamType) throw new Error("no stream type found");
 
-    // Direct downloads: get the source URL directly.
     if (
       streamType === "binary" ||
       streamType === "audio" ||
       streamType === "document" ||
       streamType === "image"
     ) {
-      // For direct types, we need get API to resolve the streaming URL.
       const getBody = JSON.stringify({
         jsonrpc: "2.0",
         method: "get",
@@ -216,7 +208,6 @@ export default defineHosterPlugin({
       return { url: streamingUrl, filename: `${title}${ext}` };
     }
 
-    // Video: get streaming URL (may be mp4 or m3u8)
     const getBody = JSON.stringify({
       jsonrpc: "2.0",
       method: "get",

@@ -23,7 +23,6 @@ export default defineDecrypterPlugin({
     if (!id) {
       throw new Error("unsupported pastebin URL");
     }
-    // shortcut: reads /raw/ only, so paste titles and password-protected pastes are not handled; add when a link needs them.
     const resp = await ctx.http.fetch(`https://pastebin.com/raw/${id}`);
     if (isChallenge(resp)) {
       throw blockedError();

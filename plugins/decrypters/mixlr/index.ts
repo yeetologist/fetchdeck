@@ -30,7 +30,6 @@ function filenameFor(entry: Broadcast): string | null {
   if (!url || !username || !title) {
     return null;
   }
-  // Some artists reuse one title per show; the slug's trailing sequence number keeps files apart.
   if (entry.slug) {
     const slugParts = entry.slug.split("-");
     const titleParts = title

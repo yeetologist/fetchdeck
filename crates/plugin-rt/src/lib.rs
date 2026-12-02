@@ -1,5 +1,3 @@
-//! Sandboxed `QuickJS` plugin host (ADR-004, ADR-011, ADR-012) with an optional `yt-dlp` fallback.
-
 use std::collections::BTreeMap;
 use std::fmt;
 use std::future::Future;
@@ -18,14 +16,12 @@ pub mod ytdlp;
 pub use host::{HostConfig, ProxySlot, QuickJsHost};
 pub use jseval::eval_key_function;
 
-/// Host plugin API level; raised whenever `HostContext` gains a feature (ADR-029).
 pub const HOST_API: u32 = 2;
 
 fn default_min_host_api() -> u32 {
     1
 }
 
-/// CAPTCHA challenge presented by a plugin via `ctx.captcha.solve(challenge)` (ADR-022).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum CaptchaChallenge {
@@ -45,20 +41,14 @@ pub enum CaptchaChallenge {
     },
 }
 
-/// Async callback invoked when a plugin requests a CAPTCHA solution.
-///
-/// The solver must eventually resolve; the plugin host does not bound the wait
-/// (the core enforces challenge expiry).
 pub type CaptchaSolver = Arc<
     dyn Fn(String, CaptchaChallenge) -> Pin<Box<dyn Future<Output = Result<String, String>> + Send>>
         + Send
         + Sync,
 >;
 
-/// Picks the proxy URL for a request URL at call time, so edits apply without new clients.
 pub type ProxySelector = Arc<dyn Fn(&url::Url) -> Option<url::Url> + Send + Sync>;
 
-/// Metadata declared by a TypeScript-authored plugin bundle.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PluginManifest {
@@ -67,23 +57,18 @@ pub struct PluginManifest {
     pub version: String,
     pub kind: PluginKind,
     pub url_patterns: Vec<String>,
-    /// Lowest `HOST_API` this bundle runs on; newer bundles are refused at load.
     #[serde(default = "default_min_host_api")]
     pub min_host_api: u32,
-    /// Populated by the host from `typeof plugin.login === "function"` at load time.
     #[serde(default)]
     pub supports_accounts: bool,
-    /// Media-site plugin: `yt-dlp` resolves first when installed, this plugin is the fallback.
     #[serde(default)]
     pub prefer_ytdlp: bool,
 }
 
-/// Plaintext account credentials passed transiently to a matching hoster plugin (ADR-021).
 #[derive(Clone, PartialEq, Eq, Serialize)]
 pub struct Credentials {
     pub username: String,
     pub password: String,
-    /// Session stored from the last `login`; serialized only when present (`undefined` in JS).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub session: Option<String>,
 }
@@ -98,7 +83,6 @@ impl fmt::Debug for Credentials {
     }
 }
 
-/// Result returned by a hoster plugin's optional `login` method.
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AccountInfo {
@@ -109,10 +93,8 @@ pub struct AccountInfo {
     pub expires_at: Option<i64>,
     #[serde(default)]
     pub traffic_left_bytes: Option<u64>,
-    /// Opaque session (cookies, token) the core seals and hands back as `account.session`.
     #[serde(default)]
     pub session: Option<String>,
-    /// Multihost plugins: bare domains this account can fetch (ADR-030); empty for hosters.
     #[serde(default)]
     pub hosts: Vec<String>,
 }
@@ -130,12 +112,10 @@ impl fmt::Debug for AccountInfo {
     }
 }
 
-/// Account-specific failure class raised via the SDK's `accountError` / `hostUnavailableError`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AccountErrorKind {
     Invalid,
     Quota,
-    /// A multihost can't fetch this URL's host right now (ADR-030).
     HostUnavailable,
 }
 
@@ -144,7 +124,6 @@ pub enum AccountErrorKind {
 pub enum PluginKind {
     Hoster,
     Decrypter,
-    /// Premium-link service resolving other hosters' URLs with its own account (ADR-030).
     Multihost,
 }
 
@@ -164,7 +143,6 @@ pub struct OnlineCheckResult {
     pub size_bytes: Option<u64>,
 }
 
-/// Content decryption parameters returned by a hoster plugin (ADR-027).
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ContentCipher {
     pub alg: String,
@@ -190,12 +168,10 @@ pub struct ResolvedDownload {
     pub headers: BTreeMap<String, String>,
     #[serde(default)]
     pub cipher: Option<ContentCipher>,
-    /// The URL is an HLS playlist (`.m3u8`); the core downloads the stream itself.
     #[serde(default)]
     pub hls: bool,
 }
 
-/// Single link returned by a decrypter plugin, with optional metadata (ADR-025).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DecryptedLink {
     pub url: String,
@@ -205,7 +181,6 @@ pub struct DecryptedLink {
     pub size_bytes: Option<u64>,
 }
 
-/// Result returned by a decrypter plugin (ADR-025).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DecryptedLinks {
     #[serde(default, alias = "packageName")]
@@ -218,7 +193,6 @@ fn default_get() -> String {
     "GET".to_owned()
 }
 
-/// Recorded HTTP response served by `QuickJsHost::set_fetch_replay` (ADR-026).
 #[cfg(feature = "replay")]
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct RecordedResponse {

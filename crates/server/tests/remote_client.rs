@@ -46,7 +46,6 @@ fn temp_dir(tag: &str) -> PathBuf {
     dir
 }
 
-/// Mock HTTP file server supporting `Range` requests for deterministic pause/resume.
 async fn spawn_payload_server(payload: Vec<u8>) -> (String, tokio::task::JoinHandle<()>) {
     let data = Arc::new(payload);
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
@@ -116,7 +115,6 @@ fn serve_range(data: &[u8], headers: &HeaderMap) -> impl IntoResponse + use<> {
     )
 }
 
-/// Shared scenario exercising add -> confirm -> start -> progress -> pause -> resume -> complete.
 async fn run_parity_scenario(client: &CoreClient, file_url: &str, dl_dir: &Path, expected: &[u8]) {
     let mut cfg = client.config().await;
     cfg.default_download_dir = dl_dir.display().to_string();
@@ -135,7 +133,6 @@ async fn run_parity_scenario(client: &CoreClient, file_url: &str, dl_dir: &Path,
 
     client.start_all().await.expect("start_all");
 
-    // Wait for mid-transfer progress, then pause.
     tokio::time::timeout(Duration::from_secs(10), async {
         loop {
             if let Ok(CoreEvent::ItemProgress { done, .. }) = rx.recv().await
@@ -150,7 +147,6 @@ async fn run_parity_scenario(client: &CoreClient, file_url: &str, dl_dir: &Path,
 
     client.pause(pkg_id).await.expect("pause package");
 
-    // Wait until the item reports Paused.
     tokio::time::timeout(Duration::from_secs(10), async {
         loop {
             if let Ok(CoreEvent::ItemState {
@@ -169,7 +165,6 @@ async fn run_parity_scenario(client: &CoreClient, file_url: &str, dl_dir: &Path,
     assert_eq!(snaps.len(), 1);
     assert_eq!(snaps[0].items[0].status, DownloadStatus::Paused);
 
-    // Lift speed limit and resume to completion.
     client.set_speed_limit(None).await.expect("clear limit");
     client.start_all().await.expect("resume via start_all");
 
@@ -198,14 +193,12 @@ async fn parity_local_and_remote_download_lifecycle() {
         .collect();
     let (file_url, file_server) = spawn_payload_server(payload.clone()).await;
 
-    // 1. Local CoreClient
     let local_dir = temp_dir("parity_local");
     let local_core = make_core().await;
     run_parity_scenario(&local_core, &file_url, &local_dir, &payload).await;
     local_core.shutdown().await;
     let _ = std::fs::remove_dir_all(&local_dir);
 
-    // 2. Remote CoreClient against fetchdeck-server
     let remote_dir = temp_dir("parity_remote");
     let server_core = make_core().await;
     let (base, api_server) = spawn_server(server_core.clone(), TEST_TOKEN).await;
@@ -221,8 +214,6 @@ async fn parity_local_and_remote_download_lifecycle() {
     file_server.abort();
 }
 
-/// Runs `fetchdeck-server` on its own Tokio runtime on a dedicated OS thread so shutting it
-/// down tears down open SSE connections cleanly.
 struct ThreadedServer {
     addr: SocketAddr,
     stop: Option<oneshot::Sender<()>>,
@@ -261,7 +252,6 @@ impl ThreadedServer {
                 let _ = stop_rx.await;
                 server.abort();
             });
-            // Tears down all open HTTP/SSE connections immediately.
             rt.shutdown_timeout(Duration::from_millis(200));
         });
 
@@ -301,18 +291,15 @@ async fn sse_reconnect_emits_resync_and_resumes_live_events() {
         .expect("connect");
     let mut rx = remote.subscribe();
 
-    // Initial connect emits Resync.
     let first = tokio::time::timeout(Duration::from_secs(5), rx.recv())
         .await
         .expect("initial resync timeout")
         .expect("initial resync recv");
     assert!(matches!(first, CoreEvent::Resync));
 
-    // Tear down server runtime (closes SSE socket), then restart on the same port.
     first_server.stop();
     let second_server = ThreadedServer::start(core.clone(), addr, TEST_TOKEN);
 
-    // Reconnect emits Resync again (backoff starts at 1 s).
     tokio::time::timeout(Duration::from_secs(10), async {
         loop {
             if matches!(rx.recv().await, Ok(CoreEvent::Resync)) {
@@ -323,7 +310,6 @@ async fn sse_reconnect_emits_resync_and_resumes_live_events() {
     .await
     .expect("timed out waiting for reconnect Resync");
 
-    // Live events resume after reconnect.
     remote
         .add_links("http://example.invalid/after-reconnect.bin")
         .await
@@ -473,7 +459,6 @@ async fn remote_captcha_lists_after_reconnect_and_completes_download() {
 
     let (base, api_server) = spawn_server(local_core.clone(), TEST_TOKEN).await;
 
-    // Client A starts the flow and observes CaptchaChanged over SSE.
     let client_a = CoreClient::connect(base.clone(), TEST_TOKEN.to_owned())
         .await
         .expect("connect A");
@@ -505,7 +490,6 @@ async fn remote_captcha_lists_after_reconnect_and_completes_download() {
     .await
     .expect("timed out waiting for CaptchaChanged on client A");
 
-    // Fresh client B (simulating a reconnect) lists and solves the pending CAPTCHA.
     let client_b = CoreClient::connect(base, TEST_TOKEN.to_owned())
         .await
         .expect("connect B");
@@ -592,7 +576,6 @@ async fn remote_remove_staged_items_and_finished() {
         .remove_items(std::slice::from_ref(&items[0]))
         .await
         .expect("remove item");
-    // Nothing completed yet, so the queued item stays.
     remote.remove_finished().await.expect("remove finished");
     let left: Vec<String> = core
         .downloads()
@@ -676,7 +659,6 @@ async fn remote_properties_and_confirm_links_round_trip() {
     assert_eq!(downloads[0].items[0].filename, "renamed2.mp4");
     assert_eq!(downloads[0].items[0].auto_extract, Some(true));
 
-    // Confirm remaining link as a second package, then reorder over HTTP.
     let second_ids = remote.confirm_all().await.expect("confirm second");
     assert_eq!(second_ids.len(), 1);
     let pkgs: Vec<String> = remote

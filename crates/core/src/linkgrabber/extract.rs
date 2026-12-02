@@ -6,11 +6,9 @@ use serde::{Deserialize, Serialize};
 use url::Url;
 
 static URL_CANDIDATE_RE: LazyLock<Regex> = LazyLock::new(|| {
-    // INFALLIBLE: static regex literal verified at compile/test time.
     Regex::new(r#"(?i)\b(?:https?|ftp)://[^\s<>"'`]+"#).unwrap_or_else(|_| unreachable!())
 });
 
-/// A validated URL extracted from raw clipboard text, HTML, or container output.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ExtractedLink {
     pub url: String,
@@ -18,8 +16,6 @@ pub struct ExtractedLink {
     pub suggested_filename: Option<String>,
 }
 
-/// Extracts, trims, validates, and deduplicates `http://`, `https://`, and `ftp://` URLs
-/// from raw text or HTML while preserving first-seen order.
 #[must_use]
 pub fn extract_urls(text: &str) -> Vec<ExtractedLink> {
     let mut seen = HashSet::new();
@@ -68,7 +64,6 @@ fn trim_trailing_punctuation(mut s: &str) -> &str {
 }
 
 fn extract_filename_from_url(url: &Url) -> Option<String> {
-    // "/video/123/some-title/" names the link "some-title", not the placeholder.
     let last_segment = url.path().trim_end_matches('/').rsplit('/').next()?;
     if last_segment.is_empty() {
         return None;

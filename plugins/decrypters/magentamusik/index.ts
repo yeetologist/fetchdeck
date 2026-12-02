@@ -81,7 +81,6 @@ async function readPlayer(ctx: HostContext, asset: Asset): Promise<PlayerRespons
   return parseJsonObject<PlayerResponse>(resp.text, "magentamusik player");
 }
 
-/** The representation page is a SMIL document whose `src` is the HLS master playlist. */
 async function readHlsUrl(ctx: HostContext, href: string): Promise<string> {
   const resp = await ctx.http.fetch(href);
   if (isChallenge(resp)) {
@@ -104,7 +103,6 @@ function selectedRepresentations(
     (rep) =>
       (rep.type ?? "").toLowerCase() === "hlsstreaming" && rep.contentPackages?.[0]?.media?.href,
   );
-  // VR variants are opt-in; when a title only exists as VR it is still taken.
   const flat = usable.filter((rep) => (rep.quality ?? "").toUpperCase() !== "VR");
   return flat.length > 0 ? flat : usable;
 }
@@ -115,11 +113,7 @@ export default defineDecrypterPlugin({
     name: "Magenta Musik",
     version: "0.1.0",
     kind: "decrypter",
-    urlPatterns: [
-      // Rust `regex` has no lookahead: the `artists|collection|genre|uploads` exclusion lives in
-      // `canHandle`.
-      "^https?://(?:www\\.)?(?:magenta-musik-360|magentamusik)\\.de/[\\w\\-/]+",
-    ],
+    urlPatterns: ["^https?://(?:www\\.)?(?:magenta-musik-360|magentamusik)\\.de/[\\w\\-/]+"],
   },
 
   canHandle(url: string): boolean {

@@ -37,7 +37,6 @@ function splitKeyAndPath(hashWithPath: string): PublicTarget {
   return { key: hashWithPath.slice(0, index), path: hashWithPath.slice(index + 1) };
 }
 
-/** Public key (and inner path) of a disk.yandex link; `/d/` and `/i/` short links key the whole share. */
 function parseTarget(url: string): PublicTarget | null {
   const docviewer = /[?&]url=ya-disk-public%3A%2F%2F([^&#]+)/i.exec(url);
   if (docviewer) {

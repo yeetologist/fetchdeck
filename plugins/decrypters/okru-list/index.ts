@@ -55,7 +55,6 @@ async function fetchAlbum(ctx: HostContext, url: string): Promise<AlbumPage> {
   };
 }
 
-/** Channel (`/video/c<id>`) and user playlist (`/profile/<id>/video/c<id>`) listings of ok.ru. */
 export default defineDecrypterPlugin({
   manifest: {
     id: "okru-list",
@@ -73,8 +72,6 @@ export default defineDecrypterPlugin({
   },
 
   async decryptLinks(ctx, url) {
-    // shortcut: only the first page of a channel/playlist is crawled; add the gwt pagination
-    // loop (`POST /video/c<id>` with `st.lastelem`) when long albums matter.
     const album = await fetchAlbum(ctx, url);
     if (album.videoIds.length === 0) {
       throw new Error("no videos found in this ok.ru album");

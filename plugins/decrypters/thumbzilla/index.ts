@@ -12,7 +12,6 @@ export default defineDecrypterPlugin({
     urlPatterns: [URL_PATTERN],
   },
   canHandle: (url) => URL_RE.test(url),
-  // Thumbzilla only mirrors pornhub videos; no request needed.
   decryptLinks(_ctx, url) {
     const id = URL_RE.exec(url)?.[1];
     if (!id) {

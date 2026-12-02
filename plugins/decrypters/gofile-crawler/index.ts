@@ -25,7 +25,6 @@ interface ApiResponse {
   readonly data?: Entry;
 }
 
-/** Website token the API expects next to the bearer token. */
 function websiteToken(token: string): string {
   const block = Math.floor(Date.now() / 1000 / 14400);
   return sha256Hex(`fetchdeck::${""}::${token}::${block}::9844d94d963d30`);
@@ -75,7 +74,6 @@ async function contents(ctx: HostContext, id: string, token: string): Promise<En
     data.data.passwordStatus === "passwordRequired" ||
     data.data.passwordStatus === "passwordWrong"
   ) {
-    // shortcut: password-protected gofile folders are not supported.
     throw new Error("gofile link needs a password");
   }
   return data.data;
@@ -123,7 +121,6 @@ export default defineDecrypterPlugin({
     kind: "decrypter",
     urlPatterns: [
       "^https?://(?:www\\.)?gofile\\.io/(?:#download#|d/)[A-Za-z0-9-]+",
-      // The `#file=` share links belong to the gofile hoster; `canHandle` rejects them.
       "^https?://(?:www\\.)?gofile\\.io/\\?c=[A-Za-z0-9-]+",
     ],
   },

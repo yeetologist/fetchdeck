@@ -14,7 +14,6 @@ export function parseJson<T>(text: string): T | undefined {
   }
 }
 
-/** A service's error codes, grouped by how the account manager reacts. Anything else is a plain error. */
 export interface ErrorCodes<K> {
   readonly invalid: readonly K[];
   readonly hostDown: readonly K[];
@@ -34,14 +33,12 @@ export function apiError<K>(codes: ErrorCodes<K>, code: K | undefined, message: 
   return new Error(message);
 }
 
-/** `application/x-www-form-urlencoded` body. */
 export function form(fields: Readonly<Record<string, string>>): string {
   return Object.entries(fields)
     .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
     .join("&");
 }
 
-/** GET, or POST when a form body is given; `token` becomes a bearer header. */
 export function apiFetch(
   ctx: HostContext,
   url: string,
@@ -62,7 +59,6 @@ export function apiFetch(
   });
 }
 
-/** Runs a login; an invalid-account error means the key was rejected, so report `valid: false`. */
 export async function loginOrInvalid(run: () => Promise<AccountInfo>): Promise<AccountInfo> {
   try {
     return await run();

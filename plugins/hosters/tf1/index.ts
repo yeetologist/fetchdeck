@@ -30,7 +30,6 @@ function pageTitle(html: string): string | undefined {
     /<meta[^>]+property=["']og:title["'][^>]*content=["']([^"']*)["']/i.exec(html)?.[1] ??
     /<title[^>]*>\s*(.*?)\s*(?:\|\s*TF1\s*)?<\/title>/i.exec(html)?.[1];
   const title = raw ? decodeHtmlEntities(raw).trim() : "";
-  // The premium teaser leaves a dangling separator in some pages.
   return title.replace(/\s+-\s*$/, "") || undefined;
 }
 
@@ -59,7 +58,6 @@ async function info(ctx: HostContext, url: string): Promise<Page> {
   if (resp.status < 200 || resp.status >= 300) {
     throw new Error(`tf1 returned HTTP ${resp.status}`);
   }
-  // Episodes that expired redirect to the series overview, which is not downloadable.
   if (!URL_RE.test(resp.finalUrl)) {
     return { found: false, title: "", videoId: "" };
   }
@@ -130,11 +128,8 @@ export default defineHosterPlugin({
       if (parsed !== null && typeof parsed === "object") {
         hls = (parsed as WebHtml).hls;
       }
-    } catch {
-      // The page returns HTML on errors; treated as unsupported below.
-    }
+    } catch {}
     if (!hls) {
-      // The remaining endpoint only serves DASH with split audio/video.
       throw new Error("unsupported streaming type MPD with split video audio");
     }
     if (/\.f4m?$/i.test(hls)) {

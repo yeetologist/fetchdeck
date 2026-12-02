@@ -1,5 +1,3 @@
-//! Headless `FetchDeck` daemon (`fetchdeckd`) serving the authenticated HTTP/SSE API.
-
 use std::error::Error;
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::path::{Path, PathBuf};

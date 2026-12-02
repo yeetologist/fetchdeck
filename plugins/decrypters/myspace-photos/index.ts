@@ -20,7 +20,6 @@ function attributes(block: string): PhotoItem | null {
   return { id, url, title: title ? decodeHtmlEntities(title).trim() : undefined };
 }
 
-/** `…/300x300.jpg` thumbnails become the full-size `…/full.jpg` of the same photo. */
 function fullSize(url: string): string {
   return url.replace(/\/\d+x\d+\.jpg$/i, "/full.jpg");
 }
@@ -29,7 +28,6 @@ function sequence(index: number): string {
   return String(index).padStart(4, "0");
 }
 
-/** Public photo stream of a myspace profile (`myspace.com/<user>/photos`). */
 export default defineDecrypterPlugin({
   manifest: {
     id: "myspace-photos",
@@ -55,7 +53,6 @@ export default defineDecrypterPlugin({
     if (resp.status < 200 || resp.status >= 300) {
       throw new Error(`myspace returned HTTP ${resp.status}`);
     }
-    // shortcut: first page only; the stream paginates through `POST /ajax/<user>/photosStream`.
     const items = [...resp.text.matchAll(ITEM_RE)]
       .map((match) => attributes(match[0]))
       .filter((item): item is PhotoItem => item !== null);

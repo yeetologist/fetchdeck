@@ -40,7 +40,6 @@ async function lookup(ctx: HostContext, url: string): Promise<Lookup> {
     throw new Error("youku: no device token (cna)");
   }
   const ccode = /youku\.com/i.test(url) ? "0401" : "0402";
-  // shortcut: client_ts is left out so requests stay replayable; add it if ups starts requiring it.
   const resp = await ctx.http.fetch(
     `https://ups.youku.com/ups/get.json?vid=${encodeURIComponent(vid)}&ccode=${ccode}&client_ip=192.168.1.1&utid=${encodeURIComponent(cna)}`,
     {
@@ -105,7 +104,6 @@ export default defineHosterPlugin({
       throw new Error("video not found");
     }
     const segs = r.stream.segs ?? [];
-    // A single HTTP segment is the whole file; multi-segment HTTP needs joining, so use HLS then.
     const direct = segs.length === 1 ? segs[0].cdn_url : undefined;
     const target = direct || r.stream.m3u8_url;
     if (!target) {

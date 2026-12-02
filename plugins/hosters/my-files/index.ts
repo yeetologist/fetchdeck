@@ -1,7 +1,6 @@
 import { decodeHtmlEntities, parseHumanSize } from "../../lib/common.ts";
 import { blockedError, defineHosterPlugin, isChallenge } from "../../sdk/index.ts";
 
-// my-files.ru redirects to my-files.su; both spellings are still in the wild.
 const URL_PATTERN = "^https?://(?:www\\.)?my-files\\.(?:ru|su)/([A-Za-z0-9]+)(?:[?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const OFFLINE_RE = /Файл был удалён|>File not found</i;

@@ -59,7 +59,6 @@ function filenameFor(item: TikTokItem, contentId: string, ext: string): string {
   return `${prefix}${label.length > 0 ? label : contentId}${ext}`;
 }
 
-/** Highest resolution progressive file, then `playAddr` (watermarked), then `downloadAddr`. */
 function pickVideoUrl(video: NonNullable<TikTokItem["video"]>): string | undefined {
   let best: { readonly area: number; readonly url: string } | null = null;
   for (const variant of video.bitrateInfo ?? []) {
@@ -79,7 +78,6 @@ async function fetchItem(
   ctx: HostContext,
   contentId: string,
 ): Promise<{ readonly item: TikTokItem | null }> {
-  // The video page ignores the handle in the path, so any placeholder resolves the same item.
   const resp = await ctx.http.fetch(`https://www.tiktok.com/@i/video/${contentId}`);
   if (isChallenge(resp)) {
     throw blockedError();
@@ -160,8 +158,6 @@ export default defineHosterPlugin({
     if (videoUrl) {
       return { url: videoUrl, filename: filenameFor(item, contentId, ".mp4") };
     }
-    // Photo posts have no video; the first (largest) image stands in for the whole post.
-    // shortcut: only the first image of a photo post, upgrade to a multi-link crawl when the core grows one.
     const image = item.imagePost?.images?.[0]?.imageURL?.urlList?.[0];
     if (!image) {
       throw new Error("no downloadable media in this tiktok post");

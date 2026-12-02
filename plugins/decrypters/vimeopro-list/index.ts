@@ -70,7 +70,6 @@ export default defineDecrypterPlugin({
     const root = url.replace(/[?#].*$/, "").replace(/\/+$/, "");
     const ids = new Set<string>();
     let html = firstPage;
-    // shortcut: paging stops after 50 pages without new ids; extend if huge portfolios matter.
     for (let page = 1; page <= 50; page++) {
       let added = false;
       for (const match of html.matchAll(VIDEO_PATH_RE)) {

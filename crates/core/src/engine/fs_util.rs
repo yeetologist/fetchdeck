@@ -6,7 +6,6 @@ use crate::storage::CollisionPolicy;
 
 const FALLBACK_FILENAME: &str = "download.bin";
 
-/// Resolved filesystem paths for a download target before starting transfer.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DestinationPlan {
     WriteTo {
@@ -18,7 +17,6 @@ pub enum DestinationPlan {
     },
 }
 
-/// Appends `.part` to the target file path (`<filename>.part`, ADR-014).
 #[must_use]
 pub fn part_path_for(final_path: &Path) -> PathBuf {
     let mut os = OsString::from(final_path.as_os_str());
@@ -26,7 +24,6 @@ pub fn part_path_for(final_path: &Path) -> PathBuf {
     PathBuf::from(os)
 }
 
-/// Resolves the destination path inside `dir` according to `policy` (ADR-014).
 pub fn resolve_destination(
     dir: &Path,
     filename: &str,
@@ -63,8 +60,6 @@ pub fn resolve_destination(
     }
 }
 
-/// Atomically renames `<filename>.part` to the final destination path, handling Windows
-/// destination-exists semantics according to `policy`.
 pub fn finalize_part_file(
     part_path: &Path,
     final_path: &Path,

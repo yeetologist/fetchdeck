@@ -65,7 +65,6 @@ pub(crate) fn replay_fetch(
     })
 }
 
-/// Loopback, private, link-local, CGNAT, unspecified and broadcast ranges (v4, v6, v4-mapped).
 pub(crate) fn is_private(ip: IpAddr) -> bool {
     match ip {
         IpAddr::V4(v4) => {
@@ -90,7 +89,6 @@ pub(crate) fn is_private(ip: IpAddr) -> bool {
     }
 }
 
-/// DNS resolver that drops private addresses so a hostname cannot point plugins at the LAN.
 struct PublicOnly;
 
 impl Resolve for PublicOnly {
@@ -124,7 +122,6 @@ fn check_url(url: &Url, allow_private: bool) -> Result<(), String> {
     }
 }
 
-/// One client per plugin: its cookie jar is that plugin's session.
 pub(crate) fn client(allow_private: bool, proxy: &ProxySlot) -> reqwest::Result<Client> {
     let policy = redirect::Policy::custom(move |attempt| {
         if attempt.previous().len() >= MAX_REDIRECTS {
@@ -145,7 +142,6 @@ pub(crate) fn client(allow_private: bool, proxy: &ProxySlot) -> reqwest::Result<
                 .ok()
                 .and_then(|guard| guard.as_ref().and_then(|pick| pick(url)))
         }));
-    // shortcut: through a proxy, hostnames resolve at the proxy, so the public-only DNS check does not apply to them; the user chose that proxy
     if allow_private {
         builder.build()
     } else {

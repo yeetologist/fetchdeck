@@ -7,7 +7,6 @@ const OFFLINE_RE =
   /(>\s*Sorry! We could not find what you were looking for|>\s*Uploaded Content Removed\s*<|<title>404 error\. Page Not Found\.<\/title>)/i;
 const SLIDE_RE = /data-testid="vertical-slide-image"([^<]+)/g;
 
-/** Each slide lists its renditions as `NNNw, <url>` pairs; the widest one is the best. */
 function bestRendition(block: string): { width: number; url: string } | undefined {
   let best: { width: number; url: string } | undefined;
   for (const match of block.matchAll(/(\d+)w,\s*(https?:\/\/[^\s"]+)/g)) {
@@ -24,7 +23,6 @@ function bestRendition(block: string): { width: number; url: string } | undefine
   return fallback ? { width: 0, url: fallback } : undefined;
 }
 
-/** The page repeats the same slide at several renditions; keep one entry per slide, at its widest. */
 function slideImages(page: string): string[] {
   const bySlide = new Map<string, { width: number; url: string }>();
   for (const match of page.matchAll(SLIDE_RE)) {
@@ -57,7 +55,6 @@ export default defineDecrypterPlugin({
   },
 
   async decryptLinks(ctx, url) {
-    // Sub-domains serve the same document; canonicalise so relative links resolve the same way.
     const pageUrl = url.replace(
       /^https?:\/\/(?:[a-z0-9]+\.)?slideshare\.net\//i,
       "https://www.slideshare.net/",
@@ -78,7 +75,6 @@ export default defineDecrypterPlugin({
     const packageName =
       decodeHtmlEntities(rawTitle?.trim() ?? "").trim() || path.replace("/", " - ");
 
-    // shortcut: user profile pages (all documents of one uploader) are not crawled.
     const images = slideImages(resp.text);
     if (images.length === 0) {
       throw new Error("slideshow has no downloadable slides");

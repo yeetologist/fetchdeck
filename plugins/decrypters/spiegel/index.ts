@@ -57,7 +57,6 @@ function galleryLinks(page: string, finalUrl: string): { title: string; urls: st
   return images.length > 0 ? { title, urls: images } : null;
 }
 
-/** The player settings hold the media API base and the article's media id. */
 function playerSettings(page: string): JsonObject | null {
   const raw = /data-settings="([^"]+apiUrl[^"]+)"/.exec(page)?.[1];
   if (!raw) {
@@ -98,7 +97,6 @@ function videoSources(media: JsonObject): VideoSource[] {
       }
     }
   }
-  // Progressive first: the mp4 renditions carry every quality; HLS only when nothing else exists.
   return mp4.length > 0 ? mp4 : hls;
 }
 

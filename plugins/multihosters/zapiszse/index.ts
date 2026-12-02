@@ -8,9 +8,6 @@ import {
 
 const API = "https://zapisz.se/api/v1";
 
-// Failures come as `{error:{code}}`; INVALID_API_KEY is the only definite credential rejection, so an
-// IP or rate limit, a 5xx or any other code stays a plain error. A per-link result carries its own
-// `error_code`: HOSTING-NOT-SUPPORTED means this host cannot be fetched.
 const CODES: ErrorCodes<string> = {
   invalid: ["INVALID_API_KEY"],
   hostDown: [],
@@ -37,7 +34,6 @@ interface Reply {
   download?: { url?: string };
 }
 
-/** GET, or POST with a JSON body; the API key goes in the bearer header. */
 function call(ctx: HostContext, path: string, key: string, body?: string): Promise<HttpResponse> {
   const headers: Record<string, string> = { Authorization: `Bearer ${key}` };
   if (body !== undefined) {
@@ -62,7 +58,6 @@ function check(resp: HttpResponse): Reply {
   throw apiError(CODES, code, `zapisz.se: ${code ?? `HTTP ${resp.status}`}`);
 }
 
-/** 32 hex chars of [A-Za-z0-9_-], the range the API requires for `Idempotency-Key`. */
 function idempotencyKey(): string {
   return Array.from({ length: 4 }, () =>
     Math.floor(Math.random() * 0x1_0000_0000)
@@ -80,7 +75,6 @@ export default defineMultihostPlugin({
     urlPatterns: [],
   },
 
-  // The password field holds the `za_…` API key from the profile's API page.
   login(ctx, account) {
     return loginOrInvalid(async () => {
       const key = account.password;
@@ -88,7 +82,6 @@ export default defineMultihostPlugin({
       const { hosts } = check(await call(ctx, "/hosts", key));
       return {
         valid: true,
-        // Every usable account is premium; the plan is bought as a traffic balance.
         premium: true,
         trafficLeftBytes: info.account?.transfer_balance_bytes,
         hosts: [
@@ -115,7 +108,6 @@ export default defineMultihostPlugin({
         headers: {
           Authorization: `Bearer ${key}`,
           "Content-Type": "application/json",
-          // Required by the API; a fresh key for an already added file never charges transfer again.
           "Idempotency-Key": idempotencyKey(),
         },
         body: JSON.stringify({ links: [url] }),
@@ -130,7 +122,6 @@ export default defineMultihostPlugin({
       throw new Error(`zapisz.se: link not added (${code ?? result?.status ?? "no result"})`);
     }
     const resp = await call(ctx, `/files/${result.file_id}/download`, key, "");
-    // shortcut: no 409 polling; a file their side still has to prepare parks the host.
     if (resp.status === 409) {
       throw hostUnavailableError("zapisz.se: file is still being prepared on their side");
     }

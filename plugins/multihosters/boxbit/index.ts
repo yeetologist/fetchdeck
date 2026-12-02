@@ -13,12 +13,9 @@ import {
 } from "../../sdk/index.ts";
 
 const API = "https://api.boxbit.app";
-// Both routes embed the user's subscription in the answer.
 const WITH = "?with[]=subscription&with[]=current_subscription_filehosts";
 
-// Codes from boxbit.readme.io: 401 is a rejected token/password; the rest are per-filehost.
 const CODES: ErrorCodes<string> = {
-  // No active paid subscription means the account cannot fetch anything.
   invalid: ["UNAUTHENTICATED", "subscription_not_active"],
   hostDown: [
     "unsupported_filehost",
@@ -35,7 +32,6 @@ interface Envelope {
   errors?: unknown;
 }
 
-/** `errors` is a string array on link requests and an object on validation failures. */
 function firstError(errors: unknown): string | undefined {
   if (Array.isArray(errors) && typeof errors[0] === "string") {
     return errors[0];
@@ -110,7 +106,6 @@ export default defineMultihostPlugin({
     urlPatterns: [],
   },
 
-  // Username + password; the token and user id travel together in the sealed session.
   login(ctx, account) {
     return loginOrInvalid(async () => {
       let session = readSession(account.session);

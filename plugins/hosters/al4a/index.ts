@@ -26,7 +26,6 @@ const URL_PATTERN =
   "^https?://(?:www\\.)?al4a\\.com/video/([a-z0-9\\-]+)-(\\d+)\\.html(?:[?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
-// shortcut: /embed/<id> links are not handled, add them if they show up in the wild.
 async function fetchMedia(ctx: HostContext, url: string): Promise<Media> {
   const m = URL_RE.exec(url);
   if (!m) {

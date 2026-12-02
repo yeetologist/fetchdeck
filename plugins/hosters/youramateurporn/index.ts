@@ -19,7 +19,6 @@ async function fetchMedia(
     return { found: false };
   }
   const fid = match[1] ?? match[3];
-  // The site resolves a video by its numeric id; the slug may be anything.
   const page = match[1] ? `https://www.youramateurporn.com/video/dummy-${fid}.html` : url;
   const resp = await ctx.http.fetch(page);
   if (isChallenge(resp)) {

@@ -48,7 +48,6 @@ function canHandleUrl(url: string): boolean {
   );
 }
 
-/** Embed URLs are rewritten to the regular video page they wrap. */
 async function normalizePageUrl(
   ctx: HostContext,
   url: string,
@@ -74,7 +73,6 @@ async function normalizePageUrl(
 }
 
 function pickBestVideo(signed: SignedVideo): string | null {
-  // The API lists the qualities best first.
   for (const source of signed.videos ?? []) {
     if (typeof source.url === "string" && source.url.length > 0) {
       return source.url;

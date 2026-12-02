@@ -10,8 +10,6 @@ import { accountError, defineMultihostPlugin, type HttpResponse } from "../../sd
 
 const API = "https://dropx.to/api/jd";
 
-// 102 host temporarily unavailable, 103 no filehost account, 105 host unsupported, 106 maintenance.
-// Status 1–50 are permanent account errors (bad or removed key); the rest stay plain errors.
 const CODES: ErrorCodes<number> = {
   invalid: [],
   hostDown: [102, 103, 105, 106],
@@ -53,7 +51,6 @@ export default defineMultihostPlugin({
     urlPatterns: [],
   },
 
-  // The password field holds the download-manager API token from the DropX panel (Security page).
   login(ctx, account) {
     return loginOrInvalid(async () => {
       const key = account.password;

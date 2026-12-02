@@ -1,6 +1,5 @@
 import { defineDecrypterPlugin } from "../../sdk/index.ts";
 
-// Test-only decrypter returning the rich object form with packageName and mixed link entries.
 export default defineDecrypterPlugin({
   manifest: {
     id: "test.rich-decrypter",

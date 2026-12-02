@@ -11,7 +11,6 @@ interface Video {
   filename: string;
 }
 
-// The player reverses the id and encodes available heights as a bitmask (1=360 .. 8=1080).
 async function video(ctx: HostContext, url: string): Promise<Video | null> {
   const page = await ctx.http.fetch(url);
   const player = PLAYER_RE.exec(page.text);

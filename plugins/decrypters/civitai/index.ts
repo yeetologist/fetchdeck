@@ -9,7 +9,6 @@ import {
 
 const URL_PATTERN = "^https?://(?:www\\.)?civitai\\.(?:com|red)/(models|posts)/(\\d+)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
-// Cloudflare is less aggressive on the .com API, so every URL goes through it.
 const API = "https://civitai.com/api/v1";
 
 interface ModelFile {
@@ -58,7 +57,6 @@ export default defineDecrypterPlugin({
     const [, kind, id] = match;
     const links: DecryptedLink[] = [];
     if (kind.toLowerCase() === "posts") {
-      // shortcut: first 200 images only, no paging; nsfw=X because the API hides items otherwise
       const data = await getJson<{ items?: { url?: string }[] }>(
         ctx,
         `${API}/images?postId=${id}&nsfw=X&limit=200`,

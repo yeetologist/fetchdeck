@@ -49,7 +49,6 @@ async function info(ctx: HostContext, url: string): Promise<Info> {
     headers: HEADERS,
     body: JSON.stringify({ video_id: id }),
   });
-  // 403 means the video is restricted in the current region; both count as offline.
   if (resp.status === 403 || resp.status === 404) {
     return { found: false };
   }

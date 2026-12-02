@@ -21,7 +21,6 @@ async function getPage(ctx: HostContext, url: string): Promise<string | undefine
   return resp.text;
 }
 
-// shortcut: photos only; video pages carry no playable source (the site's player is broken), revisit if it returns.
 const URL_PATTERN = "^https?://(?:www\\.)?thotporn\\.tv/([^/?#]+)/photo/(\\d+)";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 

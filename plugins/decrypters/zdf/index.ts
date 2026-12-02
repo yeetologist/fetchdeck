@@ -15,7 +15,6 @@ const URL_PATTERNS = [
 ];
 const URL_RES = URL_PATTERNS.map((p) => new RegExp(p, "i"));
 const API = "https://api.zdf.de";
-// Public player tokens the sites embed for the ptmd and content APIs.
 const PTMD_TOKEN = "ahBaeMeekaiy5ohsai4bee4ki6Oopoi5quailieb";
 const QUALITY_RANK = ["low", "med", "medium", "high", "veryhigh", "hd", "fhd", "uhd"];
 
@@ -54,7 +53,6 @@ async function get(ctx: HostContext, url: string, token?: string) {
   return resp;
 }
 
-/** Best non-adaptive MP4 of the main audio track, else the best HLS variant. */
 async function pickStream(
   ctx: HostContext,
   ptmdUrl: string,
@@ -81,7 +79,6 @@ async function pickStream(
           hls ??= /m3u8/.test(f.type ?? "") ? track.uri : undefined;
         } else {
           const ext = /webm|vorbis/.test(f.type ?? "") ? "webm" : "mp4";
-          // Rank by quality; at equal quality prefer MP4 over WebM.
           const rank = QUALITY_RANK.indexOf(q.quality ?? "") * 2 + (ext === "mp4" ? 1 : 0);
           if (!best || rank > best.rank) {
             best = { uri: track.uri, rank, ext };
@@ -100,7 +97,6 @@ async function pickStream(
   return { url: bestHlsUrl(hls, master.text), ext: "mp4" };
 }
 
-/** Old pages: an `apiToken` plus a content-document URL whose `mainVideoContent` names the ptmd template. */
 async function viaContentDoc(
   ctx: HostContext,
   page: string,

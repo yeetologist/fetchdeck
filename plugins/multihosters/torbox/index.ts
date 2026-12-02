@@ -10,12 +10,9 @@ import { defineMultihostPlugin, type HttpResponse, hostUnavailableError } from "
 
 const API = "https://api.torbox.app/v1/api";
 
-// Error strings from the public API docs (api-docs.torbox.app).
 const CODES: ErrorCodes<string> = {
   invalid: ["BAD_TOKEN", "AUTH_ERROR", "NO_AUTH"],
-  // DOWNLOAD_LIMIT_REACHED is a per-host daily limit.
   hostDown: ["UNSUPPORTED_SITE", "DOWNLOAD_LIMIT_REACHED"],
-  // All account limits here are temporary, and quota sticks until a manual recheck.
   quota: [],
 };
 
@@ -56,7 +53,6 @@ export default defineMultihostPlugin({
     urlPatterns: [],
   },
 
-  // The password field holds the API key from torbox.app/settings.
   login(ctx, account) {
     return loginOrInvalid(async () => {
       const user = check<{ plan?: number; premium_expires_at?: string | null }>(
@@ -88,7 +84,6 @@ export default defineMultihostPlugin({
       await apiFetch(ctx, `${API}/webdl/mylist?id=${id}&bypass_cache=true`, key),
     );
     if (!item.download_present || !(item.cached || item.download_finished)) {
-      // shortcut: no polling while TorBox fetches the file; park the host and retry later. Poll mylist if users need it.
       throw hostUnavailableError("torbox: web download is still being prepared");
     }
     const fileId = item.files?.[0]?.id;

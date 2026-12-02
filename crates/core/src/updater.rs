@@ -1,5 +1,3 @@
-//! Silent signed plugin-channel updater (ADR-029).
-
 use std::collections::HashSet;
 use std::path::Path;
 
@@ -12,7 +10,6 @@ use thiserror::Error;
 use url::Url;
 
 const PRODUCTION_INDEX_URL: &str = "https://yeetologist.github.io/fetchdeck/plugins/index.json";
-/// Raw Ed25519 public key of the production channel.
 const PRODUCTION_PUBLIC_KEY: [u8; 32] = [
     179, 27, 233, 182, 245, 28, 168, 136, 123, 24, 119, 72, 249, 12, 230, 3, 23, 112, 88, 175, 139,
     3, 7, 190, 186, 184, 252, 65, 158, 138, 161, 208,
@@ -39,7 +36,6 @@ fn reject(msg: impl Into<String>) -> UpdateError {
     UpdateError::Rejected(msg.into())
 }
 
-/// Where the signed index lives and the key it must be signed with.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PluginChannel {
     pub index_url: Url,
@@ -55,18 +51,15 @@ impl PluginChannel {
     }
 }
 
-/// File names touched by one update run.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct UpdateReport {
     pub installed: Vec<String>,
     pub updated: Vec<String>,
     pub removed: Vec<String>,
-    /// Entries needing a newer `HOST_API` than this build has.
     pub skipped: Vec<String>,
 }
 
 impl UpdateReport {
-    /// One-line counts, e.g. "3 installed, 1 updated, 0 removed, 0 skipped".
     #[must_use]
     pub fn summary(&self) -> String {
         format!(
@@ -106,7 +99,6 @@ struct Installed {
     files: Vec<String>,
 }
 
-/// Mirrors `^[a-z0-9][a-z0-9._-]*\.js$`: a plain basename the host will load.
 fn valid_file_name(name: &str) -> bool {
     name.strip_suffix(".js").is_some_and(|stem| {
         stem.starts_with(|c: char| c.is_ascii_lowercase() || c.is_ascii_digit())
@@ -132,7 +124,6 @@ fn sha256_hex(bytes: &[u8]) -> String {
     hex::encode(Sha256::digest(bytes))
 }
 
-/// Writes via a temp name the host never loads (not `*.js`), then renames over `target`.
 async fn write_atomic(target: &Path, bytes: &[u8]) -> Result<(), UpdateError> {
     let mut tmp = target.as_os_str().to_owned();
     tmp.push(".tmp");
@@ -143,14 +134,12 @@ async fn write_atomic(target: &Path, bytes: &[u8]) -> Result<(), UpdateError> {
 
 async fn load_state(dir: &Path) -> Result<Installed, UpdateError> {
     match tokio::fs::read(dir.join(STATE_FILE)).await {
-        // A corrupt state file must not block updates forever; start over from an empty one.
         Ok(bytes) => Ok(serde_json::from_slice(&bytes).unwrap_or_default()),
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(Installed::default()),
         Err(err) => Err(err.into()),
     }
 }
 
-/// Fetches the index and signature and checks everything before any file is written.
 async fn fetch_verified_index(
     http: &reqwest::Client,
     channel: &PluginChannel,
@@ -183,8 +172,6 @@ async fn fetch_verified_index(
     Ok(index)
 }
 
-/// Installs or replaces changed bundles from `channel` in `dir` and removes ones the updater
-/// installed that left the index. Files it never installed are left alone.
 pub async fn update_plugins(
     http: &reqwest::Client,
     channel: &PluginChannel,
@@ -199,7 +186,6 @@ pub async fn update_plugins(
         let target = dir.join(&entry.file);
         if entry.min_host_api > fetchdeck_plugin_rt::HOST_API {
             report.skipped.push(entry.file.clone());
-            // Keep tracking an older copy we installed so it can still be removed later.
             if state.files.contains(&entry.file) {
                 files.push(entry.file.clone());
             }
@@ -227,7 +213,6 @@ pub async fn update_plugins(
     }
     let listed: HashSet<&str> = index.plugins.iter().map(|e| e.file.as_str()).collect();
     for old in state.files.iter().filter(|f| !listed.contains(f.as_str())) {
-        // Names come from our own state file, but re-check before deleting anything.
         if !valid_file_name(old) {
             continue;
         }
@@ -245,16 +230,13 @@ pub async fn update_plugins(
     Ok(report)
 }
 
-/// GitHub API endpoint of the app release channel (ADR-029).
 pub const PRODUCTION_RELEASES_URL: &str =
     "https://api.github.com/repos/yeetologist/fetchdeck/releases/latest";
 const MAX_RELEASE_BYTES: usize = 256 << 10;
 
-/// A published app release newer than this build.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AppRelease {
     pub version: String,
-    /// Release page to open in the browser.
     pub url: String,
 }
 
@@ -264,7 +246,6 @@ struct LatestRelease {
     html_url: String,
 }
 
-/// `major.minor.patch` as numbers; any other shape is `None`.
 fn parse_version(v: &str) -> Option<(u64, u64, u64)> {
     let mut parts = v.split('.').map(|p| p.parse::<u64>().ok());
     let version = (parts.next()??, parts.next()??, parts.next()??);
@@ -275,7 +256,6 @@ fn is_newer(candidate: &str, current: &str) -> bool {
     matches!((parse_version(candidate), parse_version(current)), (Some(a), Some(b)) if a > b)
 }
 
-/// Checks the release channel; `Some` only when its latest release is newer than this build.
 pub async fn latest_release(
     http: &reqwest::Client,
     api_url: &Url,
@@ -289,7 +269,6 @@ pub async fn latest_release(
         .header(reqwest::header::ACCEPT, "application/vnd.github+json");
     let body = match fetch(request, MAX_RELEASE_BYTES).await {
         Ok(body) => body,
-        // No release published yet.
         Err(UpdateError::Http(err)) if err.status() == Some(reqwest::StatusCode::NOT_FOUND) => {
             return Ok(None);
         }

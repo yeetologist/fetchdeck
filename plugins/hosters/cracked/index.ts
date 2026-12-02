@@ -37,7 +37,6 @@ async function inspect(ctx: HostContext, url: string): Promise<PageInfo> {
   }
   const videoUrl = VIDEO_SRC_RE.exec(resp.text)?.[1];
   if (!videoUrl) {
-    // shortcut: no direct <video> tag is treated as gone; the original confirmed with a HEAD request.
     return { found: false, filename: fallback, videoUrl: null };
   }
   const title = OG_NAME_RE.exec(resp.text)?.[1];

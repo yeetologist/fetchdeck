@@ -93,7 +93,6 @@ export default defineHosterPlugin({
       if (!target) {
         break;
       }
-      // shortcut: fetch follows the POST redirect, so up to 8 MB of the file body is read just to learn its URL; add a no-follow fetch option to plugin-rt if this host is used much.
       const dl = await ctx.http.fetch(target, {
         method: "POST",
         headers: {

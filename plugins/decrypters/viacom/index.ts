@@ -41,7 +41,6 @@ async function get(ctx: HostContext, url: string) {
   return resp;
 }
 
-/** Asks the mediagen service for HLS renditions as JSON. */
 function mediagenJsonUrl(content: string): string {
   const [base, query = ""] = content.split("?", 2);
   const keep = query
@@ -98,7 +97,6 @@ export default defineDecrypterPlugin({
 
   async decryptLinks(ctx, url) {
     const page = await get(ctx, url);
-    // The player config's `uri` names the episode; other mgids on the page are teasers.
     const configUri = /"config"\s*:\s*\{[^{}]*?"uri"\s*:\s*"(mgid:[^"]+)"/.exec(page.text)?.[1];
     const mgids = configUri ? [configUri] : [...new Set(page.text.match(MGID_RE) ?? [])];
     const links: DecryptedLink[] = [];

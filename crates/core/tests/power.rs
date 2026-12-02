@@ -1,5 +1,3 @@
-//! Keep-awake while downloading and "shut down when done" (ADR-032), with no OS side effects.
-
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -27,7 +25,6 @@ fn body(len: usize, seed: u8) -> Vec<u8> {
         .collect()
 }
 
-/// Serves `files` with Range support; `/slow/...` trickles 1 KiB per 10 ms.
 async fn file_server(files: HashMap<String, Vec<u8>>) -> String {
     let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
     let base = format!("http://{}", listener.local_addr().expect("addr"));
@@ -96,7 +93,6 @@ async fn file_server(files: HashMap<String, Vec<u8>>) -> String {
     base
 }
 
-/// Opens a core with one chunk and its own output folder so range timing stays predictable.
 async fn open_core(db: &Path, dir: &Path, keep_awake: bool) -> CoreClient {
     let store = QueueStore::open_local(db).await.expect("open store");
     let mut config = store.load_config().await.expect("config");
@@ -138,7 +134,6 @@ async fn wait_for_status(
     }
 }
 
-/// The injected shutdown action, counting how often it ran instead of touching the machine.
 fn recorder() -> (Arc<AtomicUsize>, Arc<dyn Fn() + Send + Sync>) {
     let runs = Arc::new(AtomicUsize::new(0));
     let counter = Arc::clone(&runs);
@@ -158,7 +153,6 @@ async fn wait_for_runs(runs: &AtomicUsize, want: usize, timeout: Duration) -> us
     runs.load(Ordering::SeqCst)
 }
 
-/// Polls `pred` for up to `timeout`; returns whether it became true.
 async fn eventually(mut pred: impl FnMut() -> bool, timeout: Duration) -> bool {
     tokio::time::timeout(timeout, async {
         while !pred() {
@@ -231,9 +225,6 @@ async fn unarmed_shutdown_never_runs() {
     core.shutdown().await;
 }
 
-/// The deterministic idle case is a second *active* transfer: an item paused mid-transfer only
-/// leaves `active` when its own task ends, so a pause and a finish would race. The same
-/// `active > 0` guard covers both.
 #[tokio::test]
 async fn armed_shutdown_waits_for_the_last_active_transfer() {
     let files: HashMap<String, Vec<u8>> = HashMap::from([
@@ -306,7 +297,6 @@ async fn keep_awake_follows_the_transfers_and_the_setting() {
     let base = file_server(files).await;
     let dir = temp_dir("keepawake");
     let core = open_core(&dir.join("q.db"), &dir.join("out"), true).await;
-    // One concurrent download makes the second item leave `schedule` through its early return.
     core.set_max_concurrent(1).await.expect("max concurrent");
     let mut events = core.subscribe();
     assert!(!core.keeping_awake(), "an idle core keeps nothing awake");

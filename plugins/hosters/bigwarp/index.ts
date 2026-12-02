@@ -145,7 +145,6 @@ export default defineHosterPlugin({
       fields.set("mode", "n");
     }
 
-    // Immediate POST triggers Security error1 on server-side hash timestamp check.
     await ctx.wait(1);
 
     const action = form.attrs.action?.trim()

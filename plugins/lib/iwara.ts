@@ -3,7 +3,6 @@ import type { HostContext } from "../sdk/index.ts";
 export const IWARA_API = "https://apiq.iwara.tv";
 export const IWARA_HOSTS = "iwara\\.tv|trollvids\\.com|iwara\\.ai";
 
-/** Headers every API call needs; iwara.ai content is only served with its `x-site`. */
 export function iwaraHeaders(url: string, token?: string): Record<string, string> {
   const h: Record<string, string> = { accept: "application/json" };
   if (/iwara\.ai/i.test(url)) h["x-site"] = "www.iwara.ai";
@@ -23,7 +22,6 @@ export interface IwaraItem {
   readonly files?: readonly { readonly id?: string; readonly name?: string }[];
 }
 
-/** `<uploader>_<id>_<title>`, falling back to `<id>_<title>` and `<id>`. */
 export function iwaraBaseName(id: string, item: IwaraItem): string {
   const title = item.title?.trim();
   const user = item.user?.name;
@@ -31,7 +29,6 @@ export function iwaraBaseName(id: string, item: IwaraItem): string {
   return title ? `${id}_${title}` : id;
 }
 
-/** GETs an API path and returns the parsed object, or `null` on 404. */
 export async function iwaraGet<T>(ctx: HostContext, url: string, headers: Record<string, string>) {
   const resp = await ctx.http.fetch(url, { headers });
   if (resp.status === 404) return null;

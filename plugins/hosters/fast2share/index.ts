@@ -57,7 +57,6 @@ function extractFileId(url: string): string | null {
   return URL_RE.exec(url)?.[1] ?? null;
 }
 
-/** Parses ISO 8601 and PostgreSQL `timestamptz` strings into epoch milliseconds. */
 function parseApiDate(raw: string | null | undefined): number | undefined {
   if (!raw) {
     return undefined;

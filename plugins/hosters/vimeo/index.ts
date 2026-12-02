@@ -46,7 +46,6 @@ export function extractVideoId(url: string): string | null {
   return match ? match[1] : null;
 }
 
-/** The embedded player always ships its `playerConfig` JSON, which holds the file list. */
 export function readPlayerConfig(page: string): PlayerConfig | null {
   const marker = page.indexOf("window.playerConfig = ");
   if (marker < 0) {
@@ -63,9 +62,7 @@ export function readPlayerConfig(page: string): PlayerConfig | null {
     if (parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)) {
       return parsed as PlayerConfig;
     }
-  } catch {
-    // Handled as "no config" below.
-  }
+  } catch {}
   return null;
 }
 
@@ -93,7 +90,6 @@ function pageTitle(page: string): string | undefined {
   return title && title.length > 0 ? title : undefined;
 }
 
-/** `null` means the video is gone; a page without `playerConfig` is not a video page at all. */
 export async function fetchVideoInfo(
   ctx: HostContext,
   videoId: string,
@@ -194,10 +190,8 @@ export default defineHosterPlugin({
       return { url: progressive.url, filename };
     }
     if (result.info.hlsUrl) {
-      // HLS with separate audio tracks; the core downloads the playlist itself.
       return { url: result.info.hlsUrl, filename };
     }
-    // shortcut: DASH-only videos (separate audio, no HLS playlist offered) need a muxer, add DASH support here.
     throw new Error("needs DASH: vimeo video only offers a DASH stream");
   },
 });

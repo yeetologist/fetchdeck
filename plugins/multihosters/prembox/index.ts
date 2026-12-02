@@ -10,16 +10,12 @@ import { defineMultihostPlugin, type HttpResponse, hostUnavailableError } from "
 
 const API = "https://prembox.com/uapi";
 
-// `success:false` replies carry an `error` code: rejected credentials → invalid; a host this account
-// cannot fetch right now → host-unavailable. `invalidUrl` is a bad or oversized link and stays a
-// plain error, so it never disables the account.
 const CODES: ErrorCodes<string> = {
   invalid: ["loginFailed", "invalidLoginOrPassword"],
   hostDown: ["invalidAccount", "notPossibleToDownload", "tooManyConcurrentDownloads"],
   quota: [],
 };
 
-/** `invalidUrl` is host-level only when the description says so; otherwise it is this one file. */
 const UNSUPPORTED_HOST = /host unsupported/i;
 
 interface Period {
@@ -63,7 +59,6 @@ export default defineMultihostPlugin({
     urlPatterns: [],
   },
 
-  // The API takes the username and password on every call, so there is no session to keep.
   login(ctx, account) {
     return loginOrInvalid(async () => {
       const info = check<{
@@ -90,9 +85,6 @@ export default defineMultihostPlugin({
           ...new Set(
             (data ?? []).flatMap((entry) => {
               const host = entry.host?.toLowerCase();
-              // `tmpTurnedOff: "0"` is a host the service switched off.
-              // shortcut: cloud-only hosts, when job polling lands; they need a server-side copy
-              // step that the direct download path below cannot wait for.
               return host && entry.tmpTurnedOff !== "0" && entry.serverOnly !== "1" ? [host] : [];
             }),
           ),

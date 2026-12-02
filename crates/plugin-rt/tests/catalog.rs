@@ -182,7 +182,6 @@ async fn bunkr_online_and_resolve() {
     assert_eq!(online.filename.as_deref(), Some("sample-file.mp4"));
     assert_eq!(online.size_bytes, Some(1_048_576));
 
-    // Inline jsCDN + signUrl path (also verifies dead-domain rewrite from bunkrr.su -> bunkr.cr).
     let resolved = host
         .resolve_download("https://bunkrr.su/f/AAAAAAAA")
         .await
@@ -197,7 +196,6 @@ async fn bunkr_online_and_resolve() {
         Some("https://bunkr.cr/f/AAAAAAAA")
     );
 
-    // Download-page (`dl.*` -> `/api/_001_v2` -> sign) path.
     let dl_resolved = host
         .resolve_download("https://bunkr.cr/f/BBBBBBBB")
         .await
@@ -862,7 +860,6 @@ async fn xfilesharing_two_step_countdown_and_code_captcha() {
     assert_eq!(online.filename.as_deref(), Some("sample-archive.zip"));
     assert_eq!(online.size_bytes, Some(10 * 1024 * 1024));
 
-    // Also verifies alias normalization (katfile.co -> katfile.com).
     let resolved = host
         .resolve_download("https://katfile.co/aaaaaaaaaaaa/sample-archive.zip.html")
         .await
@@ -7990,7 +7987,6 @@ async fn onedrive_crawls_folder() {
         "expected file from subfolder"
     );
 
-    // Offline (404 from API)
     let missing = host
         .decrypt_links("https://onedrive.live.com/?cid=dead0000dead0000&id=dead0000dead0000%210001")
         .await;

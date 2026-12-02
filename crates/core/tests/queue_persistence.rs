@@ -141,7 +141,6 @@ async fn disk_persistence_reopen_resumes_byte_range_snapshot() {
             .expect("save byte map");
     }
 
-    // Reopen database from disk to verify crash/restart durability
     {
         let reopened = QueueStore::open_local(&db_path)
             .await
@@ -222,7 +221,6 @@ async fn delete_package_cascades_items() {
 async fn staged_links_and_app_config_defaults_roundtrip() {
     let store = QueueStore::open_in_memory().await.expect("open db");
 
-    // Verify ADR-014 & ADR-015 defaults when DB has no saved settings yet
     let defaults = store.load_config().await.expect("load default config");
     assert_eq!(defaults.collision_policy, CollisionPolicy::AutoRename);
     assert!(defaults.clipboard_monitor_enabled);
@@ -318,7 +316,6 @@ async fn staged_package_order_persists_and_new_links_place_sensibly() {
         .reorder_staged_packages(&["C".to_owned(), "A".to_owned()])
         .await
         .expect("reorder");
-    // Joins its package; a new package goes last; re-saving a link keeps its place.
     store
         .upsert_staged_link(&stage("a2", "A", 4))
         .await

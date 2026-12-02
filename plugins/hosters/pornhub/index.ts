@@ -45,7 +45,6 @@ function origin(url: string, account?: AccountCredentials): string {
   return host.includes("premium") && account?.session ? "https://www.pornhubpremium.com" : BASE;
 }
 
-/** Best progressive MP4 from the `get_media` list, else the best HLS definition. */
 async function videoUrl(ctx: HostContext, text: string, base: string, acc?: AccountCredentials) {
   const defs = /"mediaDefinitions"\s*:\s*(\[.*?\])\s*,\s*"/s.exec(text)?.[1];
   const list = defs ? (JSON.parse(defs) as Media[]) : [];
@@ -100,7 +99,6 @@ async function resolveItem(ctx: HostContext, url: string, account?: AccountCrede
     return { media: p?.url, filename: `${id}${p?.ext ?? ".jpg"}` };
   }
   if (kind) {
-    // shortcut: webm only (the default format); add gif when a format preference exists.
     const webm = [...page.text.matchAll(/data-webm="(https?:\/\/[^"]+)"/g)].find((m) =>
       m[1]?.includes(id),
     )?.[1];
@@ -126,7 +124,6 @@ export default defineHosterPlugin({
     preferYtdlp: true,
   },
   canHandle: (url) => URL_RE.test(url),
-  // shortcut: free-domain form login without 2FA; premium-domain cookies come from the redirect chain only.
   async login(ctx, account) {
     const form = await ctx.http.fetch(`${BASE}/login`, { headers: headers() });
     const fields = collectFormFields(

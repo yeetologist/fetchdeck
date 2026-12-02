@@ -132,7 +132,6 @@ function normalizeCandidateUrl(raw: string): string | null {
     if (!parsed.hostname?.includes(".") || isIgnoredHost(parsed.hostname)) {
       return null;
     }
-    // Trim path to at most 3 segments so template placeholders don't break base probes
     const segs = parsed.pathname.split("/").filter((s) => s.length > 0 && !s.includes("%"));
     const basePath = segs.length > 0 ? `/${segs.slice(0, 3).join("/")}` : "";
     return `${parsed.origin}${basePath}`;
@@ -159,7 +158,6 @@ function scanSvnPlugin(
   const clean = stripJavaComments(readFileSync(filePath, "utf8"));
   const found = new Set<string>();
 
-  // 1. Static API URLs: https://api.<host>/... or https://<host>/(api|ajax|graphql|v1|v2)/...
   const apiSubdomainRe = /https?:\/\/api\.[a-z0-9.-]+(?:\/[a-z0-9._/-]*)?/gi;
   for (const m of clean.matchAll(apiSubdomainRe)) {
     const norm = normalizeCandidateUrl(m[0]);
@@ -176,7 +174,6 @@ function scanSvnPlugin(
     }
   }
 
-  // 2. Dynamic host concatenation: "https://api." + getHost() or "https://www." + getHost() + "/ajax/..."
   if (primaryDomain) {
     if (/"https?:\/\/api\."\s*\+\s*(?:this\.)?getHost\(\)/i.test(clean)) {
       const norm = normalizeCandidateUrl(`https://api.${primaryDomain}`);
@@ -195,7 +192,6 @@ function scanSvnPlugin(
     }
   }
 
-  // Extract custom User-Agent if explicitly set
   let customUa: string | undefined;
   const uaMatch =
     /(?:getHeaders\(\)\.put|setCustomHeader)\s*\(\s*"User-Agent"\s*,\s*"([^"]{2,120})"\s*\)/i.exec(
@@ -205,7 +201,6 @@ function scanSvnPlugin(
     customUa = uaMatch[1];
   }
 
-  // Rank: prefer URLs matching the plugin's registrable domain, then api.*
   const targetReg = primaryDomain ? registrableDomain(primaryDomain) : "";
   const sorted = Array.from(found).sort((a, b) => {
     const aHost = new URL(a).hostname.toLowerCase();
@@ -223,7 +218,6 @@ function scanSvnPlugin(
     return a.length - b.length;
   });
 
-  // Only keep URLs that match the plugin's registrable domain (avoids unrelated third-party URLs in comments/code)
   const domainMatched = targetReg
     ? sorted.filter((u) => registrableDomain(new URL(u).hostname) === targetReg)
     : sorted;
@@ -459,7 +453,6 @@ async function main(): Promise<void> {
   const targetRows = [...skippedSection.rows, ...challengeRows];
   const mapByUnit = buildMapBotWallIndex(rustDir);
 
-  // 1. Static svn_trunk scan
   const scanByKey = new Map<string, SvnScanResult>();
   const uniqueDomains = new Set<string>();
   const uniqueApiProbes = new Map<string, { url: string; customUa?: string }>();
@@ -492,7 +485,6 @@ async function main(): Promise<void> {
     `Probing ${uniqueDomains.size} unique homepages and ${uniqueApiProbes.size} extracted svn_trunk API endpoints...`,
   );
 
-  // 2. Live homepage probes
   const domainList = Array.from(uniqueDomains);
   const homeResultsList = await runPool(domainList, CONCURRENCY, probeHomepage);
   const homeByDomain = new Map<string, HomeProbeResult>();
@@ -504,7 +496,6 @@ async function main(): Promise<void> {
     }
   }
 
-  // 3. Live API probes
   const apiEntries = Array.from(uniqueApiProbes.entries());
   const apiResultsList = await runPool(apiEntries, CONCURRENCY, ([, req]) =>
     probeApiUrl(req.url, req.customUa),
@@ -518,7 +509,6 @@ async function main(): Promise<void> {
     }
   }
 
-  // 4. Evaluate promotions
   const promoted: TableRow[] = [];
   let promotedFromChallengeHome = 0;
   let promotedFromChallengeApiOnly = 0;
@@ -587,7 +577,6 @@ async function main(): Promise<void> {
 
   promoted.sort(compareRowsByTranco);
 
-  // 5. Rebuild UNSUPPORTED.md
   const newSections: Section[] = [];
   for (const sec of sections) {
     if (sec.title === "Wave 13 candidates (recovered)") {

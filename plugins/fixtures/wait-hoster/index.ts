@@ -1,6 +1,5 @@
 import { defineHosterPlugin } from "../../sdk/index.ts";
 
-// Test-only hoster exercising ctx.wait deadline disarming, bounds validation, and cancellation.
 export default defineHosterPlugin({
   manifest: {
     id: "test.wait-hoster",

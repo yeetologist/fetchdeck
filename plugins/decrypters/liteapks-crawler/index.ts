@@ -36,7 +36,6 @@ export default defineDecrypterPlugin({
       throw new Error("page not found");
     }
     if (!OVERVIEW_RE.test(resp.finalUrl || url)) {
-      // An app page: follow it to the download overview. A blog post has none.
       const overview = OVERVIEW_RE.exec(resp.text)?.[0];
       const target = overview && resolveRelativeUrl(resp.finalUrl || url, overview);
       if (!target) {

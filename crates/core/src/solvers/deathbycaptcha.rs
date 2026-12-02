@@ -1,9 +1,3 @@
-//! Death By Captcha HTTP API: multipart `/captcha` upload, `/captcha/{id}` poll and the
-//! account endpoint for the balance. Token authentication sends `authtoken`.
-//!
-//! The account `password` holds the auth token, so `username` stays free for a base
-//! override (ADR-032).
-
 use std::time::{Duration, Instant};
 
 use reqwest::{Client, StatusCode};
@@ -14,7 +8,6 @@ use super::{SolverError, Task, TokenKind, multipart, poll_wait, transport};
 const JSON: &str = "application/json";
 
 pub(super) async fn balance(client: &Client, base: &str, key: &str) -> Result<f64, SolverError> {
-    // A form body keeps the token out of the URL (and out of proxy and server logs).
     let response = client
         .post(base)
         .form(&[("authtoken", key)])
@@ -59,7 +52,6 @@ pub(super) async fn solve(
     }
 }
 
-/// One `/captcha` reply: the id, and the answer once a worker filled the `text` field.
 struct Reply {
     id: String,
     text: Option<String>,
@@ -145,12 +137,8 @@ async fn json_reply(response: reqwest::Response) -> Result<Value, SolverError> {
     serde_json::from_str(&body).map_err(|_| SolverError::Service("unexpected reply".to_owned()))
 }
 
-/// HTTP 403 means rejected credentials *or* an empty balance; the error text is the only
-/// hint, and an unlabelled 403 counts as a bad key.
 fn classify_status(status: StatusCode, body: &str) -> SolverError {
     if status == StatusCode::FORBIDDEN {
-        // shortcut: an empty balance is recognised only by the word in the 403 body, so an
-        // unlabelled refusal shows up as an invalid key; upgrade once a real error code ships.
         let lower = body.to_ascii_lowercase();
         if ["balance", "credit", "fund"]
             .iter()

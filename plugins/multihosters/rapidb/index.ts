@@ -9,14 +9,8 @@ import {
 
 const API = "https://rapidb.it/api";
 
-/** 106 = the access token was logged off; the credentials still work, so a fresh login replaces it. */
 const SESSION_REJECTED = 106;
 
-/**
- * The API answers every call with `{error: <code>}`. 101..108 are request, permission or PHP faults
- * (105 is an IP ban), so only 106 is special: it is a stale session, never a rejected password. The
- * login endpoint's own rejection carries 101001 and no token, which is the only `invalid` here.
- */
 interface Reply {
   error?: number;
   access_token?: string;
@@ -35,7 +29,6 @@ interface Account {
   hosts: string[];
 }
 
-/** GET, or POST with a JSON body; the token goes in the API's `Auth` header. */
 function call(
   ctx: HostContext,
   path: string,
@@ -84,7 +77,6 @@ async function freshToken(ctx: HostContext, username: string, password: string):
     throw new Error(`rapidb: unexpected login response (HTTP ${resp.status})`);
   }
   if (body.access_token === undefined) {
-    // Only the login rejection (101001) disables the account; an IP ban (105) or fault stays plain.
     if (body.error !== undefined && body.error !== 101001) {
       throw new Error(`rapidb: login error ${body.error}`);
     }
@@ -99,7 +91,6 @@ async function readAccount(ctx: HostContext, token: string): Promise<Account> {
   const level = config.levels?.[(me.level_id ?? 0) - 1];
   return {
     premium: (me.level_id ?? 0) > 0,
-    // Bought points plus the level's free allowance minus what was already used.
     trafficLeftBytes:
       (me.points ?? 0) + (level?.points_free_mb ?? 0) * 1_000_000 - (me.points_free_used ?? 0),
     hosts: [
@@ -126,7 +117,6 @@ export default defineMultihostPlugin({
     urlPatterns: [],
   },
 
-  // E-mail + password trade for an access token, kept sealed and reused while the API accepts it.
   login(ctx, account) {
     return loginOrInvalid(async () => {
       let token = account.session;
@@ -180,8 +170,6 @@ export default defineMultihostPlugin({
         ),
       );
       const file = result?.[0];
-      // shortcut: no job polling; their side fetches the file first, so a file without a direct link
-      // yet parks the host and the next attempt finds the finished transfer.
       if (!file?.download_url) {
         throw hostUnavailableError("rapidb: file is still being fetched on their side");
       }

@@ -31,7 +31,6 @@ export default defineDecrypterPlugin({
     if (resp.status < 200 || resp.status >= 300) {
       throw new Error(`mixotic.net returned HTTP ${resp.status}`);
     }
-    // A missing mix serves the home page, which has no files/ links.
     const links = [...resp.text.matchAll(/<a href="(\/?files\/[^"]+)"/gi)].flatMap((m) => {
       const link = resolveRelativeUrl("https://www.mixotic.net/", m[1] ?? "");
       return link ? [{ url: link }] : [];

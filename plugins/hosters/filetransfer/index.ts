@@ -24,7 +24,6 @@ interface PackageMeta {
   readonly sizeBytes?: number;
 }
 
-/** `null` means the package page renders the "deleted" state. */
 function extractMeta(html: string, id: string): PackageMeta | null {
   const title = /<title>([^<>"]+?)\s+-\s+FileTransfer\.io<\/title>/i.exec(html)?.[1];
   const rawName = title ? decodeHtmlEntities(title).trim() : undefined;

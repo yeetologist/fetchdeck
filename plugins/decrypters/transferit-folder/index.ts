@@ -124,9 +124,7 @@ export default defineDecrypterPlugin({
         if (decoded) {
           packageName = decoded;
         }
-      } catch {
-        // Keep transferId fallback.
-      }
+      } catch {}
     }
 
     const listing = await callTransferApi<TransferListResponse>(
@@ -147,9 +145,7 @@ export default defineDecrypterPlugin({
           if (attrs.n?.trim()) {
             filename = attrs.n.trim();
           }
-        } catch {
-          // Keep node handle fallback.
-        }
+        } catch {}
       }
       links.push({
         url: `https://transfer.it/t/${transferId}/node/${node.h}#${node.k}`,

@@ -16,7 +16,6 @@ use crate::crypto::{
     base64_decode_lenient, base64_encode, jd_aes_cbc_decrypt,
 };
 
-/// Static AES-128-ECB key used to unwrap the DLC key-service `<rc>` response.
 pub const DLC_SERVICE_KEY: [u8; 16] = [
     0x44, 0x7E, 0x78, 0x73, 0x51, 0xE6, 0x0E, 0x2C, 0x6A, 0x96, 0xB3, 0x96, 0x4B, 0xE0, 0xC9, 0xBD,
 ];
@@ -24,33 +23,23 @@ pub const DLC_SERVICE_KEY: [u8; 16] = [
 const DLC_ALLOWED_CHARS: &str =
     "QWERTZUIOPÜASDFGHJKLÖÄYXCVBNMqwertzuiopasdfghjklyxcvbnmöäü;:,._-&$%(){}#~+ 1234567890<>='\"/";
 
-static DLC_WRAP_RE: LazyLock<Regex> = LazyLock::new(|| {
-    // INFALLIBLE: static regex literal verified at compile/test time.
-    Regex::new(r"(?s)<dlc>(.*)</dlc>").unwrap_or_else(|_| unreachable!())
-});
+static DLC_WRAP_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?s)<dlc>(.*)</dlc>").unwrap_or_else(|_| unreachable!()));
 
 static PASSWORD_LIST_RE: LazyLock<Regex> = LazyLock::new(|| {
-    // INFALLIBLE: static regex literal verified at compile/test time.
     Regex::new(r#"(?s)^\s*\{\s*"(.*)"\s*\}\s*$"#).unwrap_or_else(|_| unreachable!())
 });
 
-static PASSWORD_SEP_RE: LazyLock<Regex> = LazyLock::new(|| {
-    // INFALLIBLE: static regex literal verified at compile/test time.
-    Regex::new(r#""\s*,\s*""#).unwrap_or_else(|_| unreachable!())
-});
+static PASSWORD_SEP_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r#""\s*,\s*""#).unwrap_or_else(|_| unreachable!()));
 
-static RC_TAG_RE: LazyLock<Regex> = LazyLock::new(|| {
-    // INFALLIBLE: static regex literal verified at compile/test time.
-    Regex::new(r"(?s)<rc>(.*?)</rc>").unwrap_or_else(|_| unreachable!())
-});
+static RC_TAG_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?s)<rc>(.*?)</rc>").unwrap_or_else(|_| unreachable!()));
 
-/// Pluggable DLC key resolver (ADR-007) decoupling offline container decryption from any
-/// external key service endpoint.
 pub trait DlcKeyResolver {
     fn resolve_key(&self, key_block_88: &str) -> Result<[u8; 16], ContainerError>;
 }
 
-/// Offline resolver holding a pre-resolved 16-byte AES key (for tests or cached keys).
 #[derive(Debug, Clone)]
 pub struct PlainKeyResolver(pub [u8; 16]);
 
@@ -60,7 +49,6 @@ impl DlcKeyResolver for PlainKeyResolver {
     }
 }
 
-/// Offline resolver that unwraps a recorded `<rc>` service response through `unwrap_service_key`.
 #[derive(Debug, Clone)]
 pub struct ServiceResponseResolver(pub String);
 
@@ -70,7 +58,6 @@ impl DlcKeyResolver for ServiceResponseResolver {
     }
 }
 
-/// Filters characters to the allowed DLC key/field character set.
 #[must_use]
 pub fn filter_dlc_string(input: &str) -> String {
     input
@@ -79,7 +66,6 @@ pub fn filter_dlc_string(input: &str) -> String {
         .collect()
 }
 
-/// Validates and splits a DLC container text into `(payload_b64, key_block_88)`.
 pub fn split_dlc_envelope(raw: &str) -> Result<(String, String), ContainerError> {
     let trimmed = raw.trim();
     if trimmed.len() < 100 {
@@ -107,7 +93,6 @@ pub fn split_dlc_envelope(raw: &str) -> Result<(String, String), ContainerError>
     Ok((payload_b64, key_block))
 }
 
-/// Unwraps the Base64 `<rc>` response from a DLC key service into a 16-byte AES-128 key.
 pub fn unwrap_service_key(rc_b64: &str) -> Result<[u8; 16], ContainerError> {
     let encrypted = base64_decode_lenient(rc_b64)?;
     let decrypted = aes128_ecb_decrypt_nopad(&encrypted, &DLC_SERVICE_KEY)?;
@@ -128,8 +113,6 @@ pub fn unwrap_service_key(rc_b64: &str) -> Result<[u8; 16], ContainerError> {
     Ok(key)
 }
 
-/// Decrypts a Base64-encoded DLC payload with the 16-byte AES-128 key.
-/// Tries AES-128-CBC (PKCS7 then `NoPadding`), then falls back to legacy AES-128-ECB.
 pub fn decrypt_dlc_payload(payload_b64: &str, key: &[u8; 16]) -> Result<String, ContainerError> {
     let ciphertext = base64_decode_lenient(payload_b64)?;
 
@@ -164,7 +147,6 @@ pub fn decrypt_dlc_payload(payload_b64: &str, key: &[u8; 16]) -> Result<String, 
     Ok(filter_dlc_string(&normalized))
 }
 
-/// Encrypts DLC XML into a Base64 AES-128-CBC (`NoPadding`) payload.
 pub fn encrypt_dlc_payload(xml: &str, key: &[u8; 16]) -> Result<String, ContainerError> {
     let mut b64 = base64_encode(xml.as_bytes());
     while !b64.len().is_multiple_of(16) {
@@ -188,7 +170,6 @@ fn extract_or_wrap_dlc_xml(raw: &str) -> String {
     }
 }
 
-/// Parses DLC password syntax: `{"pw1","pw2"}` or single password.
 #[must_use]
 pub fn parse_passwords(raw: &str) -> Vec<String> {
     if raw.trim().is_empty() {
@@ -374,8 +355,6 @@ fn apply_xml_text(
     }
 }
 
-/// Parses decrypted `<dlc>...</dlc>` XML (v1 plaintext, v2 Base64, v3 `20_02_2008`) into
-/// a `ContainerDocument` using `quick-xml` (no XXE).
 pub fn parse_dlc_xml(xml: &str) -> Result<ContainerDocument, ContainerError> {
     let wrapped = extract_or_wrap_dlc_xml(xml);
     let mut reader = Reader::from_str(&wrapped);
@@ -453,7 +432,6 @@ pub fn parse_dlc_xml(xml: &str) -> Result<ContainerDocument, ContainerError> {
     })
 }
 
-/// Resolves a DLC 88-byte key block against a user-configured HTTP/S key service (ADR-007).
 pub async fn resolve_key_http(
     client: &reqwest::Client,
     service_url: &str,
@@ -502,8 +480,6 @@ pub async fn resolve_key_http(
     unwrap_service_key(rc)
 }
 
-/// Full offline-capable DLC container decoder (`split_dlc_envelope` → `DlcKeyResolver` →
-/// `decrypt_dlc_payload` → `parse_dlc_xml`).
 pub fn decode_dlc<R: DlcKeyResolver>(
     raw: &str,
     resolver: &R,

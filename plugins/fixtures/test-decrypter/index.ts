@@ -1,6 +1,5 @@
 import { defineDecrypterPlugin } from "../../sdk/index.ts";
 
-// Test-only decrypter: returns every absolute href on the fetched page.
 export default defineDecrypterPlugin({
   manifest: {
     id: "test.decrypter",

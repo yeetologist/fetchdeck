@@ -13,7 +13,6 @@ const URL_PATTERN =
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const VIDEOS_API = "https://api.bitchute.com/api/beta/channel/videos";
 const PER_REQUEST = 10;
-// shortcut: cap a channel crawl at 50 pages (500 videos); raise if one needs more.
 const MAX_PAGES = 50;
 
 interface ChannelPage {

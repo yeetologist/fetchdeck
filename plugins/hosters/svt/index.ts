@@ -78,7 +78,6 @@ async function info(ctx: HostContext, url: string): Promise<Info> {
     throw new Error(`svt video api returned HTTP ${resp.status}`);
   }
   const video = parseJsonObject<Video>(resp.text, "svt video");
-  // The API has moved the broadcast date around; accept the first one present.
   const date = datePart(
     video.rights?.date?.forDate ?? video.rights?.validFrom ?? video.firstPublished,
   );

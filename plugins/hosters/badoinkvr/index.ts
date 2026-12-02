@@ -26,7 +26,6 @@ const URL_PATTERN =
   "^https?://(?:www\\.)?(badoinkvr\\.com|babevr\\.com|vrcosplayx\\.com|18vr\\.com)/[\\w\\-]+/([a-z0-9\\-_]+)-(\\d+)/?(?:[?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
-// shortcut: free trailer only (full scenes need a premium login), add login when an account path is wanted.
 async function fetchMedia(ctx: HostContext, url: string): Promise<Media> {
   const m = URL_RE.exec(url);
   if (!m) {

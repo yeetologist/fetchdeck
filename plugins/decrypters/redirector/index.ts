@@ -1,7 +1,6 @@
 import { decodeHtmlEntities, resolveRelativeUrl } from "../../lib/common.ts";
 import { blockedError, defineDecrypterPlugin, isChallenge } from "../../sdk/index.ts";
 
-// Census-ok short-link and redirector URL patterns.
 const REDIRECTOR_PATTERNS: readonly string[] = [
   "^https?://(?:www\\.)?baidu\\.com/link\\?url=[A-Za-z0-9\\-_]+",
   "^https?://(?:www\\.)?bit\\.ly/[\\w\\-_]+",

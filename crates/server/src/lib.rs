@@ -1,5 +1,3 @@
-//! HTTP JSON + SSE remote API server for `FetchDeck` (ADR-018, ADR-019).
-
 pub mod clicknload;
 
 pub use clicknload::spawn_clicknload;
@@ -143,9 +141,6 @@ impl Drop for TempDirGuard {
     }
 }
 
-/// Loads `<data_dir>/api-token` if present, or generates and persists a fresh 32-byte hex token.
-///
-/// The token value is never logged; callers should log only the returned file path.
 pub fn load_or_create_token(data_dir: &Path) -> io::Result<(String, PathBuf)> {
     let path = data_dir.join(TOKEN_FILE);
     match std::fs::read_to_string(&path) {
@@ -171,7 +166,6 @@ pub fn load_or_create_token(data_dir: &Path) -> io::Result<(String, PathBuf)> {
                 use std::os::unix::fs::OpenOptionsExt;
                 opts.mode(0o600);
             }
-            // On Windows, rely on the per-user data directory ACL.
             let mut file = opts.open(&path)?;
             file.write_all(token.as_bytes())?;
             file.write_all(b"\n")?;
@@ -181,7 +175,6 @@ pub fn load_or_create_token(data_dir: &Path) -> io::Result<(String, PathBuf)> {
     }
 }
 
-/// Keeps only the final file-name component of `raw`, rejecting empty, traversal, or control names.
 #[must_use]
 pub fn sanitize_container_filename(raw: &str) -> Option<&str> {
     let name = raw.rsplit(['/', '\\']).next()?;
@@ -196,7 +189,6 @@ pub fn sanitize_container_filename(raw: &str) -> Option<&str> {
     Some(name)
 }
 
-/// Builds the authenticated `/v1` HTTP JSON + SSE router over `core`.
 pub fn router(core: CoreClient, token: String) -> Router {
     let state = AppState { core, token };
     let v1 = Router::new()
@@ -241,7 +233,6 @@ pub fn router(core: CoreClient, token: String) -> Router {
         .with_state(state)
 }
 
-/// Binds `addr` and serves the authenticated `/v1` API until the socket closes or is aborted.
 pub async fn serve(core: CoreClient, addr: SocketAddr, token: String) -> io::Result<()> {
     let listener = tokio::net::TcpListener::bind(addr).await?;
     axum::serve(listener, router(core, token)).await
@@ -317,7 +308,6 @@ async fn add_container(
     let file_path = guard.0.join(filename);
     tokio::fs::write(&file_path, &body).await?;
 
-    // `guard` removes the temp dir on every exit path.
     Ok(Json(state.core.add_container(&file_path).await?))
 }
 

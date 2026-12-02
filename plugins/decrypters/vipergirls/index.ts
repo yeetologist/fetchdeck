@@ -4,7 +4,6 @@ import { blockedError, defineDecrypterPlugin, isChallenge } from "../../sdk/inde
 const URL_PATTERN = "^https?://(?:www\\.)?(?:vipergirls|viper)\\.to/threads/(\\d+)[^?#]*";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const OWN_RE = /^https?:\/\/(?:www\.)?(?:vipergirls|viper)\.to\//i;
-// shortcut: caps pagination at 50 pages, raise if huge threads matter.
 const MAX_PAGES = 50;
 
 export default defineDecrypterPlugin({

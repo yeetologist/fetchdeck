@@ -1,6 +1,3 @@
-//! HLS (M3U8) playlist download: manifest parsing, AES-128 segment decryption, segment-level
-//! resume, and an optional `ffmpeg` remux of the finished `.ts` to MP4.
-
 use std::collections::HashMap;
 use std::ffi::OsString;
 use std::io;
@@ -23,9 +20,7 @@ use crate::engine::http::{
 };
 use crate::engine::throttle::SpeedMeter;
 
-/// Sidecar suffix appended to the `.part` path, holding `segments_done bytes_written`.
 const SIDECAR_SUFFIX: &str = ".hls";
-/// How many master playlists deep a manifest may nest before we give up.
 const MAX_PLAYLIST_DEPTH: usize = 3;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -45,9 +40,7 @@ enum SegmentKey {
 struct Segment {
     uri: String,
     key: SegmentKey,
-    /// Media sequence number, the default AES IV when the key carries none.
     sequence: u64,
-    /// Absolute `(start, length)` byte sub-range inside the resource.
     range: Option<(u64, u64)>,
 }
 
@@ -214,16 +207,13 @@ fn parse_u64(raw: &str) -> Result<u64, DownloadError> {
         .map_err(|_| hls_err(format!("expected a number, got {raw:?}")))
 }
 
-/// Value of `name` in an attribute list (`NAME=value,NAME="quoted value"`).
 fn attr<'a>(raw: &'a str, name: &str) -> Option<&'a str> {
-    // shortcut: naive comma split, a quoted URI containing a comma would be mis-split
     raw.split(',').find_map(|part| {
         let (key, value) = part.split_once('=')?;
         key.trim().eq_ignore_ascii_case(name).then(|| value.trim())
     })
 }
 
-/// IV derived from a media sequence number, big-endian in the last eight bytes.
 fn sequence_iv(sequence: u64) -> [u8; 16] {
     let mut iv = [0u8; 16];
     iv[8..].copy_from_slice(&sequence.to_be_bytes());
@@ -283,7 +273,6 @@ async fn remove_sidecar(part_path: &Path) {
     let _ = tokio::fs::remove_file(sidecar_path(part_path)).await;
 }
 
-/// Target name: the plugin's filename with a `.ts` extension when it had none or `.mp4`.
 fn hls_filename(request: &DownloadRequest) -> String {
     let name = request
         .filename
@@ -342,7 +331,6 @@ async fn run_ffmpeg(input: &Path, output: &Path) -> io::Result<()> {
     }
 }
 
-/// Remuxes `ts` to MP4 when `ffmpeg` is on `PATH`; any failure leaves the `.ts` in place.
 async fn maybe_remux(ts: PathBuf) -> (PathBuf, u64) {
     let size = tokio::fs::metadata(&ts).await.map_or(0, |meta| meta.len());
     let is_ts = ts
@@ -371,9 +359,6 @@ struct SegmentProgress {
 }
 
 impl HttpDownloadEngine {
-    /// Downloads an HLS stream: master playlist selection, AES-128 segments with resume, and an
-    /// optional `.ts` -> MP4 remux. The request's `resume_snapshot` is unused; resume state lives
-    /// in a `<name>.part.hls` sidecar.
     pub async fn download_hls(
         &self,
         request: DownloadRequest,
@@ -442,14 +427,12 @@ impl HttpDownloadEngine {
         })
     }
 
-    /// Fetches and parses the playlist, following master playlists down to the media playlist.
     async fn fetch_media_playlist(
         &self,
         request: &DownloadRequest,
         control: &mut watch::Receiver<DownloadControl>,
     ) -> Result<Option<MediaPlaylist>, DownloadError> {
         let mut url = request.url.clone();
-        // shortcut: relative URIs resolve against the playlist URL we asked for, not a redirect
         for _ in 0..MAX_PLAYLIST_DEPTH {
             let Some(body) = self
                 .fetch_bytes(&url, &request.headers, None, request.retry_policy, control)
@@ -556,7 +539,6 @@ impl HttpDownloadEngine {
         Ok(Some(state.written))
     }
 
-    /// AES-128 decryption for one segment; `None` means the control signal interrupted the fetch.
     async fn decrypt_if_needed(
         &self,
         segment: &Segment,
@@ -586,8 +568,6 @@ impl HttpDownloadEngine {
         decrypt_segment(&data, &key, &iv).map(Some)
     }
 
-    /// GETs `url` (optionally a byte sub-range), returning `None` when the control signal
-    /// interrupted the transfer.
     async fn fetch_bytes(
         &self,
         url: &str,
@@ -649,7 +629,6 @@ fn paused_snapshot() -> crate::engine::byte_map::ByteRangeSnapshot {
     }
 }
 
-/// `Ok(None)` for a pause, `Err(Cancelled)` otherwise, after an interrupted segment fetch.
 fn pause_or_cancel(
     control: &watch::Receiver<DownloadControl>,
 ) -> Result<Option<u64>, DownloadError> {
@@ -884,7 +863,6 @@ seg0.ts
             40
         );
 
-        // A checkpoint past the last segment is discarded and the part restarts from zero.
         super::write_sidecar(&part, 9, 40).await.expect("sidecar");
         let state = super::prepare_part(&part, &mut file, 5)
             .await

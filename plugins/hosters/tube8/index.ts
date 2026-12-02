@@ -66,7 +66,6 @@ export default defineHosterPlugin({
     if (!v) throw new Error("video not found");
     const first = bestMedia(mediaDefinition(v.text));
     if (!first?.videoUrl) throw new Error("tube8 page has no stream");
-    // The player API returns HLS masters; the core picks the variant.
     const pick = bestMedia(await fetchMediaList(ctx, first.videoUrl));
     if (!pick?.videoUrl) throw new Error("tube8 media API has no stream");
     return { url: pick.videoUrl, filename: v.filename };

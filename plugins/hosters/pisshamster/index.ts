@@ -9,7 +9,6 @@ import {
 const URL_PATTERN = "^https?://(?:www\\.)?pisshamster\\.com/(\\d+)-[^/?#]+/?(?:[?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
-// shortcut: category pages share the <id>-<slug> URL shape and report offline (no player), fine for now.
 async function fetchMedia(
   ctx: HostContext,
   url: string,
@@ -22,7 +21,6 @@ async function fetchMedia(
   if (isChallenge(resp)) {
     throw blockedError();
   }
-  // The first <source> is the high quality one.
   const mediaUrl = /<source\s[^>]*src="(https?:\/\/[^"]+)"/.exec(resp.text)?.[1];
   if (resp.status !== 200 || !mediaUrl) {
     return { found: false };

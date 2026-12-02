@@ -75,7 +75,6 @@ async function fetchListing(ctx: HostContext, url: string): Promise<DiskListing>
   return listing;
 }
 
-/** Public key of a `/d/` or `/i/` short link is embedded in the page. */
 async function shortLinkHash(ctx: HostContext, url: string): Promise<string> {
   const resp = await ctx.http.fetch(url);
   if (isChallenge(resp)) {
@@ -114,7 +113,6 @@ function directUrl(entry: DiskEntry): string | undefined {
   if (entry.file) {
     return entry.file;
   }
-  // Preview sizes are ordered best first; ORIGINAL is the untouched upload.
   const original = entry.sizes?.find((size) => (size.name ?? "").toUpperCase() === "ORIGINAL");
   return original?.url ?? entry.sizes?.[0]?.url;
 }

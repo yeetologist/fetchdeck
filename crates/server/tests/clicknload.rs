@@ -1,5 +1,3 @@
-//! Click'n'Load listener tests (ADR-032); all traffic stays on loopback.
-
 use std::net::SocketAddr;
 
 use aes::Aes128;

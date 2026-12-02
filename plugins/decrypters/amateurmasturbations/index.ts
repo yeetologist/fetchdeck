@@ -32,8 +32,6 @@ export default defineDecrypterPlugin({
     if (resp.status < 200 || resp.status >= 300) {
       throw new Error(`amateurmasturbations returned HTTP ${resp.status}`);
     }
-    // Only third-party embeds; the site's own iframes are ad banners (promo.php).
-    // shortcut: self-hosted players and other embed shapes are not parsed.
     const embeds = [...resp.text.matchAll(/<iframe[^>]*?src=["'](https?:\/\/[^"']+)["']/gi)]
       .map((m) => decodeHtmlEntities(m[1]))
       .filter((u) => !/promo\.php|amateurmasturbations\.com/i.test(u));

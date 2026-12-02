@@ -53,7 +53,6 @@ interface ApiDownload {
   readonly download_url?: string;
 }
 
-/** API v2 answers `{"status":…,"details":…,"response":…}`; 401 is a bad password or a dead session. */
 async function apiCall<T>(ctx: HostContext, path: string): Promise<T> {
   const resp = await ctx.http.fetch(`${API_BASE}${path}`, {
     headers: { Accept: "application/json" },
@@ -61,7 +60,6 @@ async function apiCall<T>(ctx: HostContext, path: string): Promise<T> {
   if (isChallenge(resp)) {
     throw blockedError();
   }
-  // 401 comes with a JSON body, so the body is parsed before the HTTP status is judged.
   let data: ApiEnvelope<T> | undefined;
   try {
     data = JSON.parse(resp.text) as ApiEnvelope<T>;
@@ -100,13 +98,11 @@ function toAccountInfo(
   return {
     valid: true,
     premium,
-    // Premium runs to the end of the day of `premium_end_time`; one day is added like the site does.
     expiresAt:
       premium && typeof endSeconds === "number" && endSeconds > 0
         ? endSeconds * 1000 + 86_400_000
         : undefined,
     trafficLeftBytes: premium && typeof left === "number" && left >= 0 ? left : undefined,
-    // Free and expired accounts keep the free web path, so no token is stored for them.
     session: premium ? token : undefined,
   };
 }
@@ -290,7 +286,6 @@ export default defineHosterPlugin({
     return URL_RE.test(url);
   },
 
-  // API-only login: the username and password trade for a session token, which is kept while paid.
   login(ctx, account) {
     return loginOrInvalid(async () => {
       if (account.session !== undefined) {
@@ -343,7 +338,6 @@ export default defineHosterPlugin({
       throw new Error("invalid rapidgator url");
     }
     if (account?.session !== undefined) {
-      // Premium: the API hands out a direct link, no timer and no captcha.
       const download = await apiCall<ApiDownload>(
         ctx,
         `file/download?token=${encodeURIComponent(account.session)}&file_id=${encodeURIComponent(parsed.fileId)}`,

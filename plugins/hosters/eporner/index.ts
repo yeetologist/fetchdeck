@@ -18,19 +18,16 @@ const URL_PATTERN = URL_RE.source;
 const BASE = "https://www.eporner.com";
 const AGE_RE =
   /id\s*=\s*"agegate-title"|<title>\s*(?:Altersverifizierung|Eporner Age Verification)/;
-// Anonymous users only get official downloads below 1080p.
 const FREE_BLOCKED = /\/(?:2160|1440|1080)p?\//;
 
 interface Sources {
   readonly sources?: { readonly mp4?: Record<string, { labelShort?: string; src?: string }> };
 }
 
-/** Base-36 form of the player hash, four 32-bit hex blocks. */
 export function convertHash(hash: string): string {
   return [0, 8, 16, 24].map((i) => Number.parseInt(hash.slice(i, i + 8), 16).toString(36)).join("");
 }
 
-/** Biggest official H.264 download, and whether a better one was withheld. */
 function officialDownload(text: string, account?: AccountCredentials) {
   let best: { url: string; size: number } | undefined;
   let skipped = false;

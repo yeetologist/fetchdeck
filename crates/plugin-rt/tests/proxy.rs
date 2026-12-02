@@ -1,5 +1,3 @@
-//! Plugin `http.fetch` goes through the host's proxy selector, live (ADR-032).
-
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -13,7 +11,6 @@ fn fixtures() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures")
 }
 
-/// Mock HTTP proxy that answers every request itself and records the absolute-form target.
 async fn proxy_server() -> (Url, Arc<Mutex<Vec<String>>>) {
     let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
     let proxy =
@@ -59,7 +56,6 @@ async fn selector_routes_plugin_fetches_and_can_be_changed_live() {
         ..HostConfig::default()
     };
     let host = QuickJsHost::new(fixtures(), config).await;
-    // Port 9 is closed: only the proxy can answer.
     let url = "http://127.0.0.1:9/file";
 
     let direct = host.check_online(url).await;

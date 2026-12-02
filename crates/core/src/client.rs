@@ -1,5 +1,3 @@
-//! In-process and remote download controller behind the `CoreClient` handle (ADR-013, ADR-018).
-
 mod remote;
 
 use std::collections::{HashMap, HashSet};
@@ -58,9 +56,7 @@ const CLIPBOARD_POLL: Duration = Duration::from_secs(1);
 const PLUGIN_UPDATE_INTERVAL: Duration = Duration::from_hours(6);
 const EVENT_CAPACITY: usize = 1024;
 const FALLBACK_FILENAME: &str = "download.bin";
-/// Largest plugin login session the core stores; a longer one is dropped with a warning.
 const MAX_SESSION_BYTES: usize = 64 * 1024;
-/// How long a multihost account skips a domain after `hostUnavailableError` (ADR-030).
 const HOST_PARK: Duration = Duration::from_mins(5);
 
 #[derive(Debug, Error)]
@@ -81,7 +77,6 @@ pub enum CoreError {
     Remote(String),
 }
 
-/// Broadcast notifications; on `RecvError::Lagged` or `Resync` re-read the snapshots.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "type")]
 pub enum CoreEvent {
@@ -110,11 +105,9 @@ pub enum CoreEvent {
         active: usize,
     },
     CrawlerStatus(CrawlerStatus),
-    /// Emitted by a remote client on (re)connect or server broadcast lag; never emitted locally.
     Resync,
 }
 
-/// Pending CAPTCHA challenge queued inside the core broker (ADR-022).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CaptchaRequest {
     pub id: String,
@@ -129,12 +122,10 @@ pub struct PackageSnapshot {
     pub items: Vec<DownloadItemRecord>,
 }
 
-/// Editable properties for a package or a single file/staged link.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PropertiesUpdate {
     pub package_name: String,
     pub download_folder: String,
-    /// Present when editing a single file/link row; `None` when editing a package row.
     #[serde(default)]
     pub filename: Option<String>,
     #[serde(default)]
@@ -142,7 +133,6 @@ pub struct PropertiesUpdate {
     pub auto_extract: Option<bool>,
 }
 
-/// Cheap-to-clone handle to the download core (in-process or remote HTTP/SSE).
 #[derive(Clone)]
 pub struct CoreClient {
     inner: Inner,
@@ -165,44 +155,26 @@ struct LocalCore {
     config: RwLock<AppConfig>,
     events: broadcast::Sender<CoreEvent>,
     wake: Arc<Notify>,
-    /// Lock order: `state` before `store`.
     state: Mutex<State>,
     live: std::sync::Mutex<HashMap<String, DownloadProgress>>,
     clipboard: watch::Sender<bool>,
-    /// Follows the folder-watch toggle and folder.
     folder_watch: watch::Sender<FolderWatchConfig>,
-    /// Account ids that have completed an in-process login (ADR-021).
     logged_in_accounts: Mutex<HashSet<String>>,
-    /// Domains covered by usable multihost accounts, shared with the `LinkGrabber`.
     covered: CoveredDomains,
-    /// (account id, domain) pairs a multihost reported unavailable, with when (ADR-030).
     parked: std::sync::Mutex<HashMap<(String, String), Instant>>,
-    /// Pending CAPTCHA requests waiting for a UI or API client answer (ADR-022).
     captchas: std::sync::Mutex<HashMap<String, PendingCaptcha>>,
     plugin_channel: std::sync::Mutex<PluginChannel>,
-    /// Follows `plugin_auto_update`; notifies only on a real change.
     plugin_auto: watch::Sender<bool>,
-    /// Held for a whole update run so the timer and "Check now" never write the dir together.
     plugin_update_lock: Mutex<()>,
-    /// Whether the OS should stay awake right now; `true` while `downloading` and allowed.
     keeping_awake: AtomicBool,
-    /// A transfer is running, whatever `keeping_awake` says; set wherever `active` changes.
     downloading: AtomicBool,
-    /// Mirrors `keep_awake_while_downloading` so the transfer paths need no config read.
     keep_awake_setting: AtomicBool,
-    /// Current proxy rules; the engine client and the plugin host read them per request.
     proxies: Arc<std::sync::RwLock<Vec<ProxyRule>>>,
-    /// The keep-awake thread; absent until `spawn_keep_awake` because tests and the CLI do not want it.
     power: std::sync::Mutex<Option<power::Handle>>,
-    /// Armed per session only and never persisted (ADR-032).
     shutdown_when_done: AtomicBool,
-    /// Runs when an armed shutdown fires; replaceable so tests never touch the machine.
     shutdown_action: std::sync::Mutex<Arc<ShutdownAction>>,
-    /// Active and queued `LinkGrabber` crawl status + cancel generation.
     crawl: std::sync::Mutex<CrawlState>,
-    /// Broadcasts the latest `cancel_gen` to wake active/queued crawl jobs on cancel.
     crawl_cancel: watch::Sender<u64>,
-    /// Shared deduplication set with `LinkGrabberService` so removals never block on a crawl.
     seen_urls: Arc<std::sync::Mutex<HashSet<String>>>,
 }
 
@@ -275,7 +247,6 @@ struct State {
     active: HashMap<String, ActiveItem>,
 }
 
-/// A running download: its control channel plus the URL host the hoster rules match on.
 struct ActiveItem {
     control: watch::Sender<DownloadControl>,
     host: String,
@@ -299,7 +270,6 @@ fn new_id() -> String {
     format!("{:x}-{:x}", now(), COUNTER.fetch_add(1, Ordering::Relaxed))
 }
 
-/// The engine client with [`HttpDownloadEngine::new`]'s settings plus live proxy selection.
 fn proxied_client(
     proxies: &Arc<std::sync::RwLock<Vec<ProxyRule>>>,
 ) -> Result<reqwest::Client, DownloadError> {
@@ -314,13 +284,11 @@ fn proxied_client(
 
 impl Drop for LocalCore {
     fn drop(&mut self) {
-        // Lets the scheduler loop notice the core is gone.
         self.wake.notify_one();
     }
 }
 
 impl CoreClient {
-    /// Opens the core on `store`, resetting items interrupted by a crash or exit.
     pub async fn new(
         store: QueueStore,
         plugins: Option<Arc<QuickJsHost>>,
@@ -396,7 +364,6 @@ impl CoreClient {
         })
     }
 
-    /// Connects to a remote `FetchDeck` server over HTTP/SSE using a bearer token.
     pub async fn connect(base: Url, token: String) -> Result<Self, CoreError> {
         let remote = RemoteCore::connect(base, token).await?;
         Ok(Self {
@@ -433,7 +400,6 @@ impl CoreClient {
         }
     }
 
-    /// Current `LinkGrabber` crawl activity (active phase, progress, and queued jobs).
     pub async fn crawler_status(&self) -> Result<CrawlerStatus, CoreError> {
         match &self.inner {
             Inner::Remote(remote) => remote.crawler_status().await,
@@ -441,8 +407,6 @@ impl CoreClient {
         }
     }
 
-    /// Cancels any active and queued `LinkGrabber` crawls; already-discovered links in the active
-    /// crawl are still staged with remaining links marked `Unknown`.
     pub async fn cancel_crawl(&self) -> Result<(), CoreError> {
         match &self.inner {
             Inner::Remote(remote) => remote.cancel_crawl().await,
@@ -453,12 +417,10 @@ impl CoreClient {
         }
     }
 
-    /// Extracts links from text (decrypters expand them), checks them online and stages them.
     pub async fn add_links(&self, text: &str) -> Result<IngestReport, CoreError> {
         self.add_links_with_options(text, false).await
     }
 
-    /// Like [`Self::add_links`], with explicit deep HTML link analysis when `deep` is `true`.
     pub async fn add_links_with_options(
         &self,
         text: &str,
@@ -537,7 +499,6 @@ impl CoreClient {
         Ok(report)
     }
 
-    /// Moves the named staged packages into the download queue; returns the new package ids.
     pub async fn confirm(&self, package_names: &[String]) -> Result<Vec<String>, CoreError> {
         match &self.inner {
             Inner::Remote(remote) => remote.confirm(package_names).await,
@@ -545,7 +506,6 @@ impl CoreClient {
         }
     }
 
-    /// Moves only the specified staged link ids into the download queue; returns the new package ids.
     pub async fn confirm_links(&self, link_ids: &[String]) -> Result<Vec<String>, CoreError> {
         if link_ids.is_empty() {
             return Ok(Vec::new());
@@ -556,7 +516,6 @@ impl CoreClient {
         }
     }
 
-    /// Updates editable properties of a staged `LinkGrabber` package or single link.
     pub async fn update_staged_properties(
         &self,
         package_name: &str,
@@ -577,7 +536,6 @@ impl CoreClient {
         }
     }
 
-    /// Updates editable properties of a queued download package or single item.
     pub async fn update_download_properties(
         &self,
         package_id: &str,
@@ -631,8 +589,6 @@ impl CoreClient {
         }
     }
 
-    /// Requeues the package's paused and failed items and turns downloading on (globally, so other queued
-    /// packages may start too).
     pub async fn start(&self, package_id: &str) -> Result<(), CoreError> {
         match &self.inner {
             Inner::Remote(remote) => remote.start(package_id).await,
@@ -670,7 +626,6 @@ impl CoreClient {
         Ok(())
     }
 
-    /// Persists a new `sort_order` for download packages.
     pub async fn reorder_packages(&self, package_ids: &[String]) -> Result<(), CoreError> {
         if package_ids.is_empty() {
             return Ok(());
@@ -688,7 +643,6 @@ impl CoreClient {
         Ok(())
     }
 
-    /// Persists a new `LinkGrabber` package order (by package name); Confirm keeps it.
     pub async fn reorder_staged_packages(&self, names: &[String]) -> Result<(), CoreError> {
         if names.is_empty() {
             return Ok(());
@@ -706,7 +660,6 @@ impl CoreClient {
         Ok(())
     }
 
-    /// Persists a new file order; `ids` lists every file of each affected package, in order.
     pub async fn reorder_items(&self, ids: &[String], staged: bool) -> Result<(), CoreError> {
         if ids.is_empty() {
             return Ok(());
@@ -730,7 +683,6 @@ impl CoreClient {
         Ok(())
     }
 
-    /// Forgets the package and its items; files on disk are kept.
     pub async fn remove(&self, package_id: &str) -> Result<(), CoreError> {
         let core = match &self.inner {
             Inner::Remote(remote) => return remote.remove(package_id).await,
@@ -753,7 +705,6 @@ impl CoreClient {
         Ok(())
     }
 
-    /// Forgets single download items; packages left empty are dropped. Files on disk are kept.
     pub async fn remove_items(&self, ids: &[String]) -> Result<(), CoreError> {
         match &self.inner {
             Inner::Remote(remote) => remote.remove_items(ids).await,
@@ -761,7 +712,6 @@ impl CoreClient {
         }
     }
 
-    /// Removes every `Completed` item (failed and paused items stay).
     pub async fn remove_finished(&self) -> Result<(), CoreError> {
         let local = match &self.inner {
             Inner::Remote(remote) => return remote.remove_finished().await,
@@ -778,7 +728,6 @@ impl CoreClient {
         local.remove_items(&ids).await
     }
 
-    /// Drops staged `LinkGrabber` links; their URLs can be added again afterwards.
     pub async fn remove_staged(&self, ids: &[String]) -> Result<(), CoreError> {
         if ids.is_empty() {
             return Ok(());
@@ -812,7 +761,6 @@ impl CoreClient {
         }
     }
 
-    /// Persists and applies a new configuration (speed limit, concurrency, clipboard, folder).
     pub async fn update_config(&self, config: AppConfig) -> Result<(), CoreError> {
         let core = match &self.inner {
             Inner::Remote(remote) => return remote.update_config(config).await,
@@ -886,7 +834,6 @@ impl CoreClient {
         }
     }
 
-    /// Returns the manifest ids of loaded hoster and multihost plugins that implement `login`.
     pub async fn account_hosters(&self) -> Result<Vec<String>, CoreError> {
         match &self.inner {
             Inner::Remote(remote) => remote.account_hosters().await,
@@ -894,7 +841,6 @@ impl CoreClient {
         }
     }
 
-    /// Stores a new hoster account (sealed at rest) and immediately runs `login` to populate status.
     pub async fn add_account(
         &self,
         hoster: &str,
@@ -985,7 +931,6 @@ impl CoreClient {
         Ok(view)
     }
 
-    /// Lists pending CAPTCHA requests ordered by `created_at` then `id` (ADR-022).
     pub async fn captchas(&self) -> Result<Vec<CaptchaRequest>, CoreError> {
         let local = match &self.inner {
             Inner::Remote(remote) => return remote.captchas().await,
@@ -1003,7 +948,6 @@ impl CoreClient {
         Ok(list)
     }
 
-    /// Submits an answer (`Some`) or skips (`None`) a pending CAPTCHA request.
     pub async fn solve_captcha(&self, id: &str, answer: Option<String>) -> Result<(), CoreError> {
         let local = match &self.inner {
             Inner::Remote(remote) => return remote.solve_captcha(id, answer).await,
@@ -1021,15 +965,11 @@ impl CoreClient {
         Ok(())
     }
 
-    /// Starts watching the OS clipboard (follows `clipboard_monitor_enabled`); new text is added as links.
     #[must_use]
     pub fn spawn_clipboard_monitor(&self) -> tokio::task::JoinHandle<()> {
         let clipboard_rx = match &self.inner {
             Inner::Local(local) => local.clipboard.subscribe(),
-            Inner::Remote(remote) => {
-                // shortcut: clipboard toggles made by other clients are seen only after reconnect; upgrade by following CoreEvent config changes if multi-client use grows.
-                remote.clipboard_rx()
-            }
+            Inner::Remote(remote) => remote.clipboard_rx(),
         };
         let (tx, mut rx) = mpsc::channel(16);
         let watcher = spawn_clipboard_watcher(CLIPBOARD_POLL, clipboard_rx, tx);
@@ -1044,9 +984,6 @@ impl CoreClient {
         })
     }
 
-    /// Starts watching a folder (follows `folder_watch_enabled` and `folder_watch_dir`).
-    /// `default_dir` is used when `folder_watch_dir` is empty. Local cores only; a remote core
-    /// returns a finished no-op task because the daemon owns its own watcher.
     #[must_use]
     pub fn spawn_folder_watch(&self, default_dir: PathBuf) -> tokio::task::JoinHandle<()> {
         let Inner::Local(local) = &self.inner else {
@@ -1055,8 +992,6 @@ impl CoreClient {
         spawn_folder_watch_task(self.clone(), default_dir, local.folder_watch.subscribe())
     }
 
-    /// Starts the timed scheduler (follows `schedule`). Local cores only; a remote core returns a
-    /// finished no-op task because the daemon owns its own scheduler.
     #[must_use]
     pub fn spawn_scheduler(&self) -> tokio::task::JoinHandle<()> {
         let Inner::Local(_) = &self.inner else {
@@ -1065,15 +1000,12 @@ impl CoreClient {
         crate::scheduler::spawn(self.clone())
     }
 
-    /// Starts the keep-awake thread, which holds an OS power request while a transfer runs and
-    /// `keep_awake_while_downloading` is on (ADR-032). A remote core keeps nothing awake.
     pub fn spawn_keep_awake(&self) {
         if let Inner::Local(local) = &self.inner {
             local.start_keep_awake();
         }
     }
 
-    /// Whether the core currently asks the OS to stay awake (ADR-032).
     #[must_use]
     pub fn keeping_awake(&self) -> bool {
         match &self.inner {
@@ -1082,16 +1014,13 @@ impl CoreClient {
         }
     }
 
-    /// Arms or disarms "shut down when the queue finishes". Per session only, never saved (ADR-032).
     pub fn set_shutdown_when_done(&self, armed: bool) {
         match &self.inner {
-            // shortcut: shutdown-when-done is local only, upgrade with an API route if remote users ask
             Inner::Remote(_) => {}
             Inner::Local(local) => local.shutdown_when_done.store(armed, Ordering::Relaxed),
         }
     }
 
-    /// Whether a shutdown is armed for this session (ADR-032).
     #[must_use]
     pub fn shutdown_when_done(&self) -> bool {
         match &self.inner {
@@ -1100,7 +1029,6 @@ impl CoreClient {
         }
     }
 
-    /// Replaces the shutdown command; tests pass a recorder so no machine ever shuts down.
     pub fn set_shutdown_action(&self, action: Arc<dyn Fn() + Send + Sync>) {
         if let Inner::Local(local) = &self.inner {
             *local
@@ -1110,7 +1038,6 @@ impl CoreClient {
         }
     }
 
-    /// Points plugin updates at another signed channel (tests, mirrors). No-op for a remote core.
     pub fn set_plugin_channel(&self, channel: PluginChannel) {
         if let Inner::Local(local) = &self.inner {
             *local
@@ -1120,7 +1047,6 @@ impl CoreClient {
         }
     }
 
-    /// Updates the plugin host's directory from the signed channel, then reloads it (ADR-029).
     pub async fn update_plugins(&self) -> Result<UpdateReport, CoreError> {
         let core = match &self.inner {
             Inner::Remote(remote) => return remote.update_plugins().await,
@@ -1142,8 +1068,6 @@ impl CoreClient {
         Ok(report)
     }
 
-    /// Updates plugins now, every 6 hours, and when `plugin_auto_update` is switched on, while it is
-    /// on. A remote core updates on its own daemon, so this is a no-op there.
     #[must_use]
     pub fn spawn_plugin_updater(&self) -> tokio::task::JoinHandle<()> {
         let Inner::Local(local) = &self.inner else {
@@ -1170,7 +1094,6 @@ impl CoreClient {
         })
     }
 
-    /// Pauses every transfer (saving resume state) and waits up to 10 s for them to stop.
     pub async fn shutdown(&self) {
         let local = match &self.inner {
             Inner::Remote(remote) => {
@@ -1248,7 +1171,6 @@ async fn solve_via_broker(
     }
 }
 
-/// First enabled solver account answers the challenge (ADR-032); `None` asks the user.
 async fn solve_with_account(
     core: &Arc<LocalCore>,
     challenge: &CaptchaChallenge,
@@ -1315,7 +1237,6 @@ async fn solve_with_account(
     }
 }
 
-/// Startup recovery: `Running` → `Queued`, `Extracting` → `Completed`. Returns all known URLs.
 async fn recover(store: &QueueStore) -> Result<Vec<String>, StorageError> {
     let mut urls = Vec::new();
     for package in store.list_packages().await? {
@@ -1377,7 +1298,6 @@ fn spawn_stats(core: Weak<LocalCore>) {
 
 impl LocalCore {
     fn emit(&self, event: CoreEvent) {
-        // No subscribers is fine.
         let _ = self.events.send(event);
     }
 
@@ -1481,7 +1401,6 @@ impl LocalCore {
         ))
     }
 
-    /// Starts the keep-awake thread; a second call replaces the first, which then exits.
     fn start_keep_awake(&self) {
         let on = power::keep_awake(
             self.keep_awake_setting.load(Ordering::Relaxed),
@@ -1494,8 +1413,6 @@ impl LocalCore {
             .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(power::spawn(on));
     }
 
-    /// Publishes "a transfer is running" and its keep-awake consequence. Called wherever `active`
-    /// gains or loses an item, so a paused transfer is covered when it leaves `active`.
     fn refresh_keep_awake(&self, downloading: bool) {
         self.downloading.store(downloading, Ordering::Relaxed);
         let on = power::keep_awake(self.keep_awake_setting.load(Ordering::Relaxed), downloading);
@@ -1516,7 +1433,6 @@ impl LocalCore {
         )
     }
 
-    /// Counts the enabled items still waiting to run.
     async fn queued_items(&self) -> Result<usize, StorageError> {
         let store = self.store.lock().await;
         let mut queued = 0_usize;
@@ -1530,7 +1446,6 @@ impl LocalCore {
         Ok(queued)
     }
 
-    /// Fires an armed shutdown once the queue holds nothing left to run (ADR-032).
     async fn maybe_shutdown(&self) {
         if !self.shutdown_when_done.load(Ordering::Relaxed) {
             return;
@@ -1546,14 +1461,12 @@ impl LocalCore {
         if !power::queue_finished(active, queued) {
             return;
         }
-        // The swap makes the action run exactly once even if two paths finish together.
         if self.shutdown_when_done.swap(false, Ordering::Relaxed) {
             let action = self.shutdown_action();
             action();
         }
     }
 
-    /// Stops an active transfer and drops its live progress; the caller holds `state`.
     fn cancel(&self, state: &mut State, item_id: &str) {
         if let Some(item) = state.active.remove(item_id) {
             item.control.send_replace(DownloadControl::Cancel);
@@ -1807,7 +1720,6 @@ impl LocalCore {
         Ok(ids)
     }
 
-    /// Moves staged links still on the old default folder to the new one; custom folders stay.
     async fn retarget_staged_folders(
         &self,
         old_effective: &str,
@@ -1863,7 +1775,6 @@ impl LocalCore {
         for record in &mut records {
             record.package_name.clone_from(&clean.package_name);
             record.link.desired_package = Some(clean.package_name.clone());
-            // A single-link edit gives only that link its folder; it then shows as its own package.
             if link_id.is_none_or(|id| id == record.id) {
                 record.download_folder.clone_from(&clean.download_folder);
                 record.link.download_folder = Some(clean.download_folder.clone());
@@ -1938,7 +1849,6 @@ impl LocalCore {
                     "cannot rename an active download".to_owned(),
                 ));
             }
-            // shortcut: completed files on disk are not moved or renamed when metadata is edited; upgrade if post-download file management is added.
             package.name = clean.package_name;
             package.download_folder = resolved_folder;
             package.passwords = clean.passwords;
@@ -1963,7 +1873,6 @@ impl LocalCore {
         Ok(())
     }
 
-    /// Sets matching items (one package or all) back to `Queued` and turns downloading on.
     async fn requeue(
         &self,
         package_id: Option<&str>,
@@ -2009,7 +1918,6 @@ impl LocalCore {
                 {
                     continue;
                 }
-                // A host at its `parallel=` limit is skipped; other hosts may still start.
                 let active_hosts: Vec<&str> = state
                     .active
                     .values()
@@ -2028,7 +1936,6 @@ impl LocalCore {
                 );
                 let folder = package.download_folder.clone();
                 tokio::spawn(Arc::clone(self).run_item(item, folder, rx));
-                // Published at the insert, not after the loop: a full `max_concurrent` returns early.
                 self.refresh_keep_awake(true);
             }
         }
@@ -2055,11 +1962,9 @@ impl LocalCore {
             (removed, !state.active.is_empty())
         };
         self.refresh_keep_awake(downloading);
-        // `remove` already dropped the item from `active`: write nothing back.
         if !removed {
             return;
         }
-        // A paused or cancelled transfer is not "done": it must never trigger an armed shutdown.
         let ended = !matches!(
             finish,
             Finish::Paused | Finish::Cancelled | Finish::Done(DownloadOutcome::Paused { .. })
@@ -2080,7 +1985,6 @@ impl LocalCore {
         }
     }
 
-    /// Persists the outcome; returns the package id when the item finished successfully.
     async fn record_finish(
         &self,
         mut item: DownloadItemRecord,
@@ -2222,7 +2126,6 @@ impl LocalCore {
                 .await
         };
         forward.abort();
-        // Wait until the forwarder is gone so a late checkpoint cannot overwrite the final state.
         let _ = forward.await;
         match result {
             Ok(outcome) => Finish::Done(outcome),
@@ -2231,10 +2134,6 @@ impl LocalCore {
         }
     }
 
-    /// Own hoster accounts, then covering multihost accounts, then the hoster plugin free
-    /// (`yt-dlp` before it when the plugin sets `preferYtdlp` and yt-dlp is installed);
-    /// with no hoster plugin, covering multihost accounts, then `yt-dlp` for web pages (an error
-    /// without it), else the URL as-is. The last tuple element marks an HLS (`.m3u8`) stream.
     async fn resolve(
         &self,
         item: &DownloadItemRecord,
@@ -2257,7 +2156,6 @@ impl LocalCore {
             {
                 Some(resolved) => Some(resolved),
                 None if hoster.as_ref().is_some_and(|m| m.prefer_ytdlp) && ytdlp::available() => {
-                    // yt-dlp first for media sites; the ported plugin is the fallback.
                     match ytdlp::resolve_download(&item.url).await {
                         Ok(r) => Some(r),
                         Err(_) => Some(
@@ -2285,7 +2183,6 @@ impl LocalCore {
                 ));
             }
         }
-        // A web page nothing handles would otherwise be saved as the page itself.
         if self
             .engine
             .probe(&item.url, &[])
@@ -2383,7 +2280,6 @@ impl LocalCore {
                 None,
                 Some(err.to_string()),
             ),
-            // Timeouts / network errors say nothing about the credentials; retry lazily later.
             Err(err) => (
                 AccountStatus::Unchecked,
                 None,
@@ -2401,7 +2297,6 @@ impl LocalCore {
             self.logged_in_accounts.lock().await.remove(account_id);
         }
         let store = self.store.lock().await;
-        // A successful login replaces the stored session (none clears it); Invalid drops it.
         if matches!(status, AccountStatus::Valid | AccountStatus::Invalid) {
             store
                 .set_account_session(account_id, session.as_deref())
@@ -2424,8 +2319,6 @@ impl LocalCore {
             .ok_or_else(|| CoreError::NotFound(format!("account {account_id} not found")))
     }
 
-    /// Solver accounts log in by reading the balance: it proves both the key and the funds
-    /// (ADR-032). No plugin is involved.
     async fn login_solver(
         &self,
         account_id: &str,
@@ -2455,7 +2348,6 @@ impl LocalCore {
                 None,
                 Some("no balance".to_owned()),
             ),
-            // Network errors say nothing about the key, exactly like a failed plugin login.
             Err(err) => (AccountStatus::Unchecked, None, Some(err.to_string())),
         };
         let mut logged_in = self.logged_in_accounts.lock().await;
@@ -2512,8 +2404,6 @@ impl LocalCore {
         self.accounts_changed().await;
     }
 
-    /// Usable accounts for `url` with the domain each is parked under: the hoster's own
-    /// accounts, then multihost accounts whose hosts cover the URL (insertion order, ADR-030).
     async fn account_candidates(
         &self,
         hoster: Option<&PluginManifest>,
@@ -2557,8 +2447,6 @@ impl LocalCore {
         parked.contains_key(&(account_id.to_owned(), domain.to_owned()))
     }
 
-    /// Tries each candidate in order: login once, `invalid` -> re-login once, `quota` ->
-    /// `QuotaExhausted`, `host-unavailable` -> park the domain; `None` when all are used up.
     async fn resolve_with_accounts(
         &self,
         host: &QuickJsHost,
@@ -2566,7 +2454,6 @@ impl LocalCore {
         url: &str,
     ) -> Result<Option<ResolvedDownload>, String> {
         for (account, domain) in candidates {
-            // Bound first so the store lock is released before `mark_account_error` relocks it.
             let stored = self
                 .store
                 .lock()
@@ -2583,7 +2470,6 @@ impl LocalCore {
                 }
             };
             let mut view = account;
-            // A stored session survives restarts, so it counts as logged in (ADR-030).
             if creds.session.is_none() && !self.logged_in_accounts.lock().await.contains(&view.id) {
                 match self.relogin(&view, &mut creds).await? {
                     Some(fresh) => view = fresh,
@@ -2598,7 +2484,6 @@ impl LocalCore {
                 ..
             }) = result
             {
-                // The session was just rejected; log in afresh.
                 creds.session = None;
                 match self.relogin(&view, &mut creds).await? {
                     Some(fresh) => view = fresh,
@@ -2620,8 +2505,6 @@ impl LocalCore {
                     }
                     continue;
                 }
-                // Only multihost accounts carry hosts: their other failures park and fall
-                // through, so a broken service never blocks the next account or the free path.
                 Err(err) if !view.hosts.is_empty() => {
                     tracing::warn!(account_id = %view.id, %domain, %err, "multihost failed, host parked");
                     if let Ok(mut parked) = self.parked.lock() {
@@ -2637,7 +2520,6 @@ impl LocalCore {
                     kind: AccountErrorKind::Quota,
                     message,
                 }) => (AccountStatus::QuotaExhausted, message),
-                // The account's multihost plugin is gone; try the next candidate.
                 Err(PluginError::NoPlugin(_)) => continue,
                 Err(err) => return Err(err.to_string()),
             };
@@ -2646,7 +2528,6 @@ impl LocalCore {
         Ok(None)
     }
 
-    /// Logs `account` in again; the fresh view when it came back `Valid`.
     async fn relogin(
         &self,
         account: &AccountView,
@@ -2660,7 +2541,6 @@ impl LocalCore {
         Ok((view.status == AccountStatus::Valid).then_some(view))
     }
 
-    /// Refreshes the multihost-covered domains, then tells subscribers the accounts changed.
     async fn accounts_changed(&self) {
         self.refresh_covered().await;
         self.emit(CoreEvent::AccountsChanged);
@@ -2685,7 +2565,6 @@ impl LocalCore {
         }
     }
 
-    /// Once every item of the package is done, extracts each archive set it contains.
     async fn maybe_extract(&self, package_id: &str) {
         let config = self.config.read().await.clone();
         let Ok(Some((package, members))) = self
@@ -2741,8 +2620,6 @@ impl LocalCore {
         }
     }
 
-    /// If the package is fully downloaded, marks its eligible archive items `Extracting` (under
-    /// one store lock, so concurrent completions extract once) and returns them with their paths.
     async fn claim_archives(
         &self,
         package_id: &str,
@@ -2868,12 +2745,10 @@ fn parse_content_cipher(cipher: &ContentCipher) -> Result<CtrCipher, &'static st
     Ok(CtrCipher::new(key, iv))
 }
 
-/// A resolved URL is an HLS playlist when its path ends in `.m3u8` (the plugin flag wins too).
 pub(crate) fn is_hls_url(url: &str) -> bool {
     Url::parse(url).is_ok_and(|u| u.path().to_ascii_lowercase().ends_with(".m3u8"))
 }
 
-/// Enabled and not known to be broken (ADR-021).
 fn usable(account: &AccountView) -> bool {
     account.enabled
         && matches!(
@@ -2914,8 +2789,6 @@ const fn special_options(config: &AppConfig) -> SpecialPackageOptions {
 
 type StagedPlacements = HashMap<String, (String, String)>;
 
-/// Streams discovered/checked/dropped `LinkGrabber` updates into SQLite while coalescing
-/// `LinkGrabberChanged` events so large crawls populate the UI smoothly without thrashing.
 fn spawn_crawl_stream_consumer(
     core: Arc<LocalCore>,
     mut rx: mpsc::UnboundedReceiver<CrawlStreamEvent>,
@@ -3016,9 +2889,6 @@ fn apply_staged_placements(
     report.packages = rebuilt;
 }
 
-/// Promotes matching staged links out of `"Various Files"` / `"Offline Files"` when a real
-/// package already exists or the combined count exceeds `options.various_limit`, and rewrites
-/// `report.packages` to match. Returns the existing records whose package/folder changed.
 fn reconcile_staged_packages(
     existing: Vec<StagedLinkRecord>,
     report: &mut IngestReport,

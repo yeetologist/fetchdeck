@@ -3,7 +3,6 @@ import { blockedError, defineHosterPlugin, isChallenge } from "../../sdk/index.t
 
 const CDN_URL_RE = /^https?:\/\/i\.imgur\.com\/[A-Za-z0-9]+(?:\.[a-z0-9]{2,5})?(?:\?.*)?$/i;
 
-/** `i.imgur.com/<hash>.<ext>`: the file name follows the path, size comes from a HEAD request. */
 function fileName(url: string): string | undefined {
   const path = splitOriginAndPath(url)?.path ?? "";
   const segment = path.slice(path.lastIndexOf("/") + 1);

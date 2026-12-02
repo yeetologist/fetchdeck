@@ -127,7 +127,6 @@ export default defineHosterPlugin({
     return URL_RE.test(url);
   },
 
-  // Website form (lID/lPW); the session cookies are kept for VIP accounts only.
   login(ctx, account) {
     return loginOrInvalid(async () => {
       const page = await ctx.http.fetch(LOGIN_PAGE);
@@ -167,13 +166,11 @@ export default defineHosterPlugin({
         throw new Error(`model-kartei login returned HTTP ${resp.status}`);
       }
       if (!LOGGED_IN.test(resp.text)) {
-        // Only the login form coming back means the credentials were refused.
         if (/name=["']lPW["']/i.test(resp.text)) {
           throw accountError("invalid", "model-kartei rejected the login");
         }
         throw new Error("model-kartei login landed on an unknown page");
       }
-      // VIP members are flagged on the page the login lands on; there is no expiry date.
       const premium = /VIP-Account/i.test(resp.text);
       return {
         valid: true,
@@ -201,7 +198,6 @@ export default defineHosterPlugin({
     }
     if (ACCOUNT_GATE.test(page.html)) {
       if (account?.session !== undefined) {
-        // A stored session the site no longer honours: log in again instead of looping.
         throw accountError("invalid", "model-kartei session is stale");
       }
       throw new Error("model-kartei media requires an account");

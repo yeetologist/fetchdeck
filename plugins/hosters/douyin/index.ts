@@ -82,7 +82,6 @@ export default defineHosterPlugin({
     if (!videoId) {
       throw new Error("invalid douyin video url");
     }
-    // shortcut: the item-info API only; the website's RENDER_DATA player carries extra formats.
     const item = await fetchItem(ctx, videoId);
     if (!item) {
       return { state: "offline" };
@@ -99,7 +98,6 @@ export default defineHosterPlugin({
     if (!item) {
       throw new Error("video not found");
     }
-    // The play url is short-lived and single-use: the host must open it right away.
     return { url: item.videoUrl, filename: filenameFor(item, videoId) };
   },
 });

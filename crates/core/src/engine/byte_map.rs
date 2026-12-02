@@ -13,7 +13,6 @@ pub enum ByteMapError {
     ExceedsFinalSize { final_size: u64, end_exclusive: u64 },
 }
 
-/// Contiguous marked byte span `[begin, begin + length - 1]`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ByteSpan {
     pub begin: u64,
@@ -21,20 +20,17 @@ pub struct ByteSpan {
 }
 
 impl ByteSpan {
-    /// Inclusive end byte offset (`begin + length - 1`).
     #[must_use]
     pub const fn end(&self) -> u64 {
         self.begin.saturating_add(self.length).saturating_sub(1)
     }
 
-    /// Exclusive end byte offset (`begin + length`).
     #[must_use]
     pub const fn end_exclusive(&self) -> u64 {
         self.begin.saturating_add(self.length)
     }
 }
 
-/// Result of marking a byte interval in `ByteRangeMap`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct MarkOutcome {
     pub newly_marked: u64,
@@ -48,16 +44,12 @@ impl MarkOutcome {
     }
 }
 
-/// Serializable checkpoint for `turso` SQLite persistence (ADR-014).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ByteRangeSnapshot {
     pub final_size: Option<u64>,
     pub marked_areas: Vec<(u64, u64)>,
 }
 
-/// Sorted, non-overlapping, non-adjacent byte-interval map for multi-chunk download resume.
-/// Maintains strict sorted, non-overlapping, non-adjacent span invariants with bidirectional
-/// prefix-merge and leading-gap support.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ByteRangeMap {
     spans: Vec<ByteSpan>,
@@ -129,7 +121,6 @@ impl ByteRangeMap {
         self.marked_bytes
     }
 
-    /// Returns known total file size: `final_size` if set, otherwise highest marked exclusive end.
     #[must_use]
     pub fn known_size(&self) -> Option<u64> {
         if let Some(size) = self.final_size {
@@ -149,7 +140,6 @@ impl ByteRangeMap {
         matches!(self.final_size, Some(size) if self.marked_bytes == size)
     }
 
-    /// Returns how many contiguous leading bytes in `[begin, begin + length)` are already marked.
     #[must_use]
     pub fn skippable(&self, begin: u64, length: u64) -> u64 {
         if length == 0 {
@@ -170,8 +160,6 @@ impl ByteRangeMap {
         0
     }
 
-    /// Marks `[begin, begin + length)` as downloaded, merging overlapping and adjacent spans
-    /// in both directions.
     pub fn mark(&mut self, begin: u64, length: u64) -> Result<MarkOutcome, ByteMapError> {
         if length == 0 {
             return Err(ByteMapError::ZeroLength);
@@ -209,7 +197,6 @@ impl ByteRangeMap {
                 }
                 next_spans.push(span);
             } else {
-                // Overlapping or directly adjacent with `[merged_begin, merged_end_excl)`.
                 let overlap_start = begin.max(span.begin);
                 let overlap_end = end_exclusive.min(span_end_excl);
                 if overlap_end > overlap_start {
@@ -237,8 +224,6 @@ impl ByteRangeMap {
         })
     }
 
-    /// Returns all unmarked byte ranges in ascending offset order,
-    /// including any leading gap `[0, spans[0].begin - 1]` when the first span starts past byte 0.
     #[must_use]
     pub fn unmarked_areas(&self) -> Vec<ChunkRange> {
         let mut ret = Vec::new();

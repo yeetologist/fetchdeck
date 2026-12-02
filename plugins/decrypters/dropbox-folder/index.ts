@@ -16,7 +16,6 @@ function isObject(value: unknown): value is JsonObject {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-/** The page inlines its first folder listing as a JS-escaped JSON string. */
 function prefetchJson(page: string): JsonObject | null {
   const marker = page.indexOf(PREFETCH_MARKER);
   if (marker < 0) {
@@ -98,7 +97,6 @@ export default defineDecrypterPlugin({
       throw new Error("folder not found");
     }
     if (/\/sm\/password/i.test(resp.text)) {
-      // shortcut: password protected folders need a password prompt; upgrade when the host API can ask for one.
       throw new Error("folder is password protected");
     }
     if (/shared_link_deleted|shared_link_generic_error|sharing\/error_shmodel/i.test(resp.text)) {
@@ -121,7 +119,6 @@ export default defineDecrypterPlugin({
     if (entries.length === 0) {
       throw new Error("folder is empty");
     }
-    // shortcut: only the first preloaded page of a folder is read; add the voucher pagination request for very large folders.
     const links = entries
       .filter(isObject)
       .map((entry) => entryLink(entry, pageUrl))

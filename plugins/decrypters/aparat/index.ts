@@ -18,7 +18,6 @@ interface ShowResponse {
   };
 }
 
-// shortcut: single videos only, best quality only; playlists (/playlist/<id>) are not crawled.
 export default defineDecrypterPlugin({
   manifest: {
     id: "aparat",

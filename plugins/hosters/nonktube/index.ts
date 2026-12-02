@@ -4,7 +4,6 @@ import { defineHosterPlugin, type HostContext } from "../../sdk/index.ts";
 
 const URL_RE = /^https?:\/\/(?:www\.)?nonktube\.com\/video\/([a-z0-9-]+)/i;
 
-/** Best entry of a player `sources: [...]` array (file/src + label/res); skips DASH. */
 export function pickSource(text: string): string | undefined {
   const list =
     /"?sources"?\s*:\s*(\[[^\]]+\])/.exec(text)?.[1] ??

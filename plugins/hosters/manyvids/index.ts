@@ -48,13 +48,11 @@ export default defineHosterPlugin({
       ? { state: "online", filename: safeName(v.base, v.id, ".mp4"), sizeBytes: v.size }
       : { state: "offline" };
   },
-  // shortcut: no account (the site only allows cookie login behind reCAPTCHA); purchased videos need it.
   async resolveDownload(ctx, url) {
     const v = await fetchInfo(ctx, url);
     if (!v) throw new Error("video not found");
     const resp = await ctx.http.fetch(`${API}/${v.id}/private`);
     const p = parseJsonObject<Private>(resp.text, "manyvids private").data ?? {};
-    // Free videos expose an unsigned original (403), so the transcoded copy wins there.
     const full =
       v.data.price?.free && p.transcodedFilepath
         ? p.transcodedFilepath

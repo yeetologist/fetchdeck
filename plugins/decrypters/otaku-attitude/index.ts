@@ -32,13 +32,11 @@ export default defineDecrypterPlugin({
     if (!contentId) {
       throw new Error("otaku-attitude.net page has no downloads");
     }
-    // shortcut: bonus rows (subtitle archives) are skipped, add them when someone needs them.
     const links = [
       ...resp.text.matchAll(
         /<tr class="download(?: cell_impaire)?" id="(\d+)"\s*>([\s\S]*?)<\/tr>/gi,
       ),
     ].map((m) => ({
-      // Redirects to the real file on download.otaku-attitude.net.
       url: `https://otaku-attitude.net/launch-download-1-${contentId}-ddl-${m[1]}.html`,
       sizeBytes: parseHumanSize(/>(\d+(?:[.,]\d+)?) Mo</i.exec(m[2])?.[1]?.concat(" MB")),
     }));

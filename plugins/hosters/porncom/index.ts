@@ -42,9 +42,7 @@ function extractBestStream(html: string): string | null {
           return bestUrl;
         }
       }
-    } catch {
-      // Fall back to regex quality search.
-    }
+    } catch {}
   }
 
   for (const label of ["1080p", "720p", "480p", "360p", "240p"]) {

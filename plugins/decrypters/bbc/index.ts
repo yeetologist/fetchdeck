@@ -18,7 +18,6 @@ function titleFromHtml(html: string): string | undefined {
   return plain ? plain[1].trim() : undefined;
 }
 
-/** Any page on the BBC site: collect the media ids it embeds, one link per video version. */
 export default defineDecrypterPlugin({
   manifest: {
     id: "bbc",

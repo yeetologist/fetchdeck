@@ -190,9 +190,7 @@ export default defineHosterPlugin({
     const baseHost = assignData.url.replace(/\/+$/, "");
     try {
       await ctx.http.fetch(`${baseHost}/prepare/${encodeURIComponent(assignData.token)}`);
-    } catch {
-      // Preparation ping is best-effort.
-    }
+    } catch {}
 
     return {
       url: `${baseHost}/download/${encodeURIComponent(assignData.token)}`,

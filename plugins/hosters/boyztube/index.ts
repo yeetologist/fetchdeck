@@ -22,7 +22,6 @@ async function fetchMedia(ctx: HostContext, url: string): Promise<Media> {
   if (isChallenge(resp)) {
     throw blockedError();
   }
-  // Removed videos redirect to the listing page instead of a 404.
   if (resp.status === 404 || !resp.finalUrl.includes("/watch/")) {
     return { found: false };
   }

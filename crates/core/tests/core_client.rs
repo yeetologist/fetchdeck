@@ -26,7 +26,6 @@ fn body(len: usize, seed: u8) -> Vec<u8> {
         .collect()
 }
 
-/// Serves `files` with Range support; paths starting with `/slow/` trickle 1 KiB per 10 ms.
 async fn file_server(files: HashMap<String, Vec<u8>>) -> String {
     let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
     let base = format!("http://{}", listener.local_addr().expect("addr"));
@@ -222,7 +221,6 @@ async fn pause_survives_restart_and_crash_states_recover() {
     core.shutdown().await;
     drop(core);
 
-    // Interrupted extraction comes back as Completed.
     let store = QueueStore::open_local(&db).await.expect("reopen");
     store
         .update_item_status(&item.id, DownloadStatus::Extracting, None, 0)
@@ -238,7 +236,6 @@ async fn pause_survives_restart_and_crash_states_recover() {
     core.shutdown().await;
     drop(core);
 
-    // Simulate a crash mid-transfer: the item was left Running.
     let store = QueueStore::open_local(&db).await.expect("reopen");
     store
         .update_item_status(&item.id, DownloadStatus::Running, None, 0)
@@ -282,7 +279,6 @@ async fn unhandled_web_page_fails_instead_of_saving_the_page() {
         .expect("add");
     core.confirm_all().await.expect("confirm");
     core.start_all().await.expect("start");
-    // With yt-dlp on PATH its generic extractor rejects the page; without it core refuses.
     wait_for(&mut events, |e| {
         matches!(
             e,
@@ -438,7 +434,6 @@ async fn decrypter_plugin_expands_links_before_staging() {
         .replace("LINK1", &format!("{base}/f/x.bin"))
         .replace("LINK2", &format!("{base}/f/y.bin"));
     files.insert("/folder".to_owned(), html.into_bytes());
-    // Second server for the folder page (the first one's file map is fixed at start).
     let folder_base = file_server(files).await;
 
     let plugin_dir = temp_dir("plugins");
@@ -588,7 +583,6 @@ async fn update_staged_and_download_properties_and_confirm_links() {
     let first_id = staged[0].id.clone();
     let second_id = staged[1].id.clone();
 
-    // Reject path traversal filename.
     let bad = core
         .update_staged_properties(
             &pkg_name,
@@ -604,7 +598,6 @@ async fn update_staged_and_download_properties_and_confirm_links() {
         .await;
     assert!(bad.is_err());
 
-    // Edit single link: renames package, folder, passwords, filename (updates file_type), and link auto_extract.
     let custom_folder = dir.join("custom").display().to_string();
     core.update_staged_properties(
         &pkg_name,
@@ -635,7 +628,6 @@ async fn update_staged_and_download_properties_and_confirm_links() {
         "folder edit stays on that link"
     );
 
-    // Confirm only the first link; the second stays staged.
     let pkg_ids = core
         .confirm_links(std::slice::from_ref(&first_id))
         .await
@@ -645,7 +637,6 @@ async fn update_staged_and_download_properties_and_confirm_links() {
     assert_eq!(remaining.len(), 1);
     assert_eq!(remaining[0].id, second_id);
 
-    // Update download properties on the confirmed package + item.
     let dl = core.downloads().await.expect("downloads");
     assert_eq!(dl.len(), 1);
     let dl_pkg_id = dl[0].package.id.clone();
@@ -696,7 +687,6 @@ async fn item_auto_extract_override_suppresses_or_forces_extraction() {
     let core = open_core(&dir.join("q.db"), &out, None).await;
     let mut events = core.subscribe();
 
-    // Case 1: global enabled, per-item disabled -> should NOT extract.
     core.add_links(&format!("{base}/f/a.zip"))
         .await
         .expect("add a");
@@ -730,7 +720,6 @@ async fn item_auto_extract_override_suppresses_or_forces_extraction() {
     assert!(!out.join("hello.txt").exists());
     assert!(!out.join("a/hello.txt").exists());
 
-    // Case 2: global disabled, per-item enabled -> MUST extract.
     let mut cfg = core.config().await;
     cfg.extraction.auto_extract_enabled = false;
     core.update_config(cfg).await.expect("disable global");
@@ -835,7 +824,6 @@ async fn subfolder_by_package_keeps_template_in_grabber_and_expands_on_confirm()
     assert_eq!(staged.len(), 1);
     assert!(staged[0].download_folder.contains(PACKAGE_NAME_VAR));
 
-    // Renaming package in LinkGrabber keeps the live template, which expands to the new name on confirm.
     core.update_staged_properties(
         &staged[0].package_name,
         None,
@@ -857,7 +845,6 @@ async fn subfolder_by_package_keeps_template_in_grabber_and_expands_on_confirm()
         out.join("RenamedAlbum").display().to_string()
     );
 
-    // Explicit <fd:packagename> in Downloads properties also expands immediately.
     core.update_download_properties(
         &dl[0].package.id,
         None,
@@ -976,7 +963,6 @@ async fn various_and_offline_packages_promote_across_ingests_and_restarts() {
         assert_eq!(count(OFFLINE_PACKAGE_NAME), 1);
     }
 
-    // Reopen CoreClient (simulating restart) and add part2 -> promotes part1 + offline part3 into "movie".
     let core = open_core(&db, &out, None).await;
     let report = core
         .add_links(&format!("{base}/f/movie.part2.rar"))
@@ -985,7 +971,6 @@ async fn various_and_offline_packages_promote_across_ingests_and_restarts() {
     assert_eq!(report.packages.len(), 1);
     assert_eq!(report.packages[0].name, "movie");
 
-    // Another offline link matching existing real package "movie" joins "movie" directly.
     core.add_links(&format!("{base}/f/movie.part4.rar"))
         .await
         .expect("add offline part4");
@@ -1014,7 +999,6 @@ async fn various_and_offline_packages_promote_across_ingests_and_restarts() {
             .all(|r| r.package_name != OFFLINE_PACKAGE_NAME)
     );
 
-    // Retargeting default download folder updates both real and special packages.
     let new_out = dir.join("out2");
     let new_out_str = new_out.display().to_string();
     let mut cfg = core.config().await;
@@ -1038,7 +1022,6 @@ async fn various_and_offline_packages_promote_across_ingests_and_restarts() {
         new_out.join(PACKAGE_NAME_VAR).display().to_string()
     );
 
-    // Confirming Various Files keeps the package name and uses the plain folder.
     core.confirm(&[VARIOUS_PACKAGE_NAME.to_owned()])
         .await
         .expect("confirm various");
@@ -1053,7 +1036,6 @@ async fn crawler_status_emits_progress_and_cancel_preserves_partial_links() {
     use fetchdeck_core::linkgrabber::Availability;
     use fetchdeck_core::linkgrabber::service::CrawlPhase;
 
-    // A server that answers `/fast.bin` immediately and stalls `/stall.bin` until dropped.
     let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
     let base = format!("http://{}", listener.local_addr().expect("addr"));
     let (stall_seen_tx, mut stall_seen_rx) = tokio::sync::mpsc::channel::<()>(4);
@@ -1086,7 +1068,6 @@ async fn crawler_status_emits_progress_and_cancel_preserves_partial_links() {
     let core = CoreClient::new(store, None).await.expect("core");
     let mut events = core.subscribe();
 
-    // 1. Normal crawl emits Expanding -> Checking -> idle.
     core.add_links(&format!("{base}/fast.bin"))
         .await
         .expect("add fast");
@@ -1106,7 +1087,6 @@ async fn crawler_status_emits_progress_and_cancel_preserves_partial_links() {
     assert!(saw_idle);
     assert!(!core.crawler_status().await.expect("status").is_busy());
 
-    // 2. Active slow crawl + queued second crawl: cancel aborts both, keeps active link as Unknown.
     let c1 = core.clone();
     let url_stall = format!("{base}/stall.bin");
     let h1 = tokio::spawn(async move { c1.add_links(&url_stall).await });
@@ -1117,7 +1097,6 @@ async fn crawler_status_emits_progress_and_cancel_preserves_partial_links() {
     let c2 = core.clone();
     let url_queued = format!("{base}/queued.bin");
     let h2 = tokio::spawn(async move { c2.add_links(&url_queued).await });
-    // Wait until the second crawl is visible as queued.
     tokio::time::timeout(Duration::from_secs(5), async {
         loop {
             let st = core.crawler_status().await.expect("status");
@@ -1134,7 +1113,6 @@ async fn crawler_status_emits_progress_and_cancel_preserves_partial_links() {
     let r1 = h1.await.expect("join1").expect("res1");
     let r2 = h2.await.expect("join2").expect("res2");
 
-    // Active crawl kept its discovered link with Unknown availability; queued crawl was aborted.
     assert_eq!(r1.packages.len(), 1);
     assert_eq!(r1.packages[0].links[0].availability, Availability::Unknown);
     assert_eq!(r2.packages.len(), 0);
@@ -1185,12 +1163,10 @@ async fn streaming_crawl_stages_mid_crawl_and_first_stop_finishes_online_checks(
         .expect("open");
     let core = CoreClient::new(store, None).await.expect("core");
 
-    // Paste two fast direct links plus one slow HTML page that stalls in Expanding.
     let c1 = core.clone();
     let text = format!("{base}/fast.bin\n{base}/dropme.bin\n{base}/slow-page");
     let handle = tokio::spawn(async move { c1.add_links(&text).await });
 
-    // Wait until the slow HTML page is in flight AND fast links have streamed into LinkGrabber.
     tokio::time::timeout(Duration::from_secs(5), slow_seen_rx.recv())
         .await
         .expect("slow page reached server");
@@ -1206,7 +1182,6 @@ async fn streaming_crawl_stages_mid_crawl_and_first_stop_finishes_online_checks(
     .await
     .expect("fast links streamed while crawl still active");
 
-    // Crawl is still busy, links are already staged as Unknown.
     assert!(core.crawler_status().await.expect("status").is_busy());
     assert!(
         staged_mid
@@ -1214,7 +1189,6 @@ async fn streaming_crawl_stages_mid_crawl_and_first_stop_finishes_online_checks(
             .all(|r| r.link.availability == Availability::Unknown)
     );
 
-    // Deleting a staged link while the crawl is active must not block on the crawl lock.
     let drop_id = staged_mid
         .iter()
         .find(|r| r.link.url.ends_with("/dropme.bin"))
@@ -1226,7 +1200,6 @@ async fn streaming_crawl_stages_mid_crawl_and_first_stop_finishes_online_checks(
         .expect("remove_staged did not block on active crawl")
         .expect("remove ok");
 
-    // First Stop halts Expanding, then finishes Checking the remaining staged link in-place.
     core.cancel_crawl().await.expect("stage-1 cancel");
     let _report = tokio::time::timeout(Duration::from_secs(5), handle)
         .await

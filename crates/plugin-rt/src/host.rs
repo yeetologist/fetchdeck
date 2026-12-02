@@ -47,7 +47,6 @@ const DEFAULT_MAX_IDLE_INSTANCES: usize = 3;
 
 type DeadlineSlot = Arc<StdMutex<Option<Instant>>>;
 type CaptchaSlot = Arc<StdRwLock<Option<CaptchaSolver>>>;
-/// Shared by every plugin client so a later selector change applies to clients that already exist.
 pub type ProxySlot = Arc<StdRwLock<Option<ProxySelector>>>;
 #[cfg(feature = "replay")]
 type ReplaySlot = Arc<StdRwLock<Option<Vec<RecordedResponse>>>>;
@@ -62,18 +61,13 @@ struct HostDeps {
     replay: ReplaySlot,
 }
 
-/// Sandbox limits; the defaults are the production policy.
 #[derive(Debug, Clone)]
 pub struct HostConfig {
     pub call_timeout: Duration,
     pub memory_limit: usize,
-    /// Lets `http.fetch` reach loopback / LAN addresses (tests only).
     pub allow_private_network: bool,
-    /// Maximum concurrent calls executing against a single plugin bundle.
     pub max_concurrent_per_plugin: usize,
-    /// Maximum idle `QuickJS` instances cached per active plugin for reuse.
     pub max_idle_instances: usize,
-    /// Optional path to persist extracted plugin manifests across restarts.
     pub manifest_cache_path: Option<PathBuf>,
 }
 
@@ -133,18 +127,13 @@ impl PluginRegistry {
     }
 }
 
-/// Loads every `*.js` bundle in a directory, lazily pooling `QuickJS` runtimes per plugin.
 pub struct QuickJsHost {
     dir: PathBuf,
     config: HostConfig,
     registry: RwLock<PluginRegistry>,
-    /// Per-account HTTP clients (and cookie jars), kept in memory only (ADR-021).
     account_clients: RwLock<HashMap<String, Client>>,
-    /// Host-supplied async CAPTCHA solver, looked up at call time (ADR-022).
     captcha: CaptchaSlot,
-    /// Host-supplied proxy selector, read by every request of every client (ADR-032).
     proxy: ProxySlot,
-    /// Optional recorded HTTP responses for hermetic plugin tests (ADR-026).
     #[cfg(feature = "replay")]
     replay: ReplaySlot,
 }
@@ -153,15 +142,11 @@ struct Loaded {
     file: PathBuf,
     modified: SystemTime,
     size: u64,
-    /// Read from disk lazily on first call so cached startup skips reading all bundles.
     source: OnceCell<String>,
     manifest: PluginManifest,
     patterns: Vec<Regex>,
-    /// Created lazily on first call; shared across all pooled instances of this plugin.
     client: OnceCell<Client>,
-    /// Bounds concurrent calls executing against this plugin.
     permits: Arc<Semaphore>,
-    /// Idle `QuickJS` instances ready for reuse (bounded by `HostConfig::max_idle_instances`).
     idle: StdMutex<Vec<Instance>>,
 }
 
@@ -264,7 +249,6 @@ async fn watchdog(deadline: &StdMutex<Option<Instant>>) {
     }
 }
 
-/// Flattens the call deadline and rquickjs' scheduler error into one result.
 async fn bounded<T>(
     deadline: &StdMutex<Option<Instant>>,
     run: impl Future<Output = Result<Result<T, PluginError>, rquickjs::runtime::JobError>>,
@@ -476,7 +460,6 @@ fn html_select(source: &str, selector: &str) -> Result<Vec<HtmlElement>, String>
     let parsed =
         scraper::Selector::parse(selector).map_err(|err| format!("invalid CSS selector: {err}"))?;
     let doc = scraper::Html::parse_document(source);
-    // Nested matches repeat their subtree in `html`/`text`, so output can grow quadratically.
     let mut total = 0usize;
     let mut out = Vec::new();
     for el in doc.select(&parsed) {
@@ -620,7 +603,6 @@ mod tests {
 
     #[test]
     fn aes_decrypt_nist_ecb_and_cbc_vectors() {
-        // NIST SP 800-38A AES-128 vectors.
         let key = BASE64_STANDARD.encode([
             0x2b, 0x7e, 0x15, 0x16, 0x28, 0xae, 0xd2, 0xa6, 0xab, 0xf7, 0x15, 0x88, 0x09, 0xcf,
             0x4f, 0x3c,
@@ -671,7 +653,6 @@ mod tests {
         let valid_key = BASE64_STANDARD.encode([0u8; 16]);
         let valid_data = BASE64_STANDARD.encode([0u8; 16]);
 
-        // Bad key length (15 bytes).
         let bad_key = aes_decrypt(&AesDecryptRequest {
             mode: "ecb".to_owned(),
             key: BASE64_STANDARD.encode([0u8; 15]),
@@ -680,7 +661,6 @@ mod tests {
         });
         assert!(bad_key.is_err(), "{bad_key:?}");
 
-        // Non-multiple-of-16 data.
         let bad_data = aes_decrypt(&AesDecryptRequest {
             mode: "ecb".to_owned(),
             key: valid_key.clone(),
@@ -689,7 +669,6 @@ mod tests {
         });
         assert!(bad_data.is_err(), "{bad_data:?}");
 
-        // CBC without iv.
         let missing_iv = aes_decrypt(&AesDecryptRequest {
             mode: "cbc".to_owned(),
             key: valid_key,
@@ -717,7 +696,6 @@ fn html_object<'js>(ctx: &Ctx<'js>) -> rquickjs::Result<Object<'js>> {
     Ok(obj)
 }
 
-/// Builds the `HostContext` object handed to plugin methods: `http.fetch`, `html.select`, `log.*`, and `captcha.solve`.
 fn host_object<'js>(
     ctx: &Ctx<'js>,
     id: &str,
@@ -808,7 +786,6 @@ fn host_object<'js>(
 }
 
 impl Instance {
-    /// Evaluates the bundle in a disposable runtime only to read its manifest and `has_login`.
     async fn extract_manifest(
         name: &str,
         source: &str,
@@ -843,7 +820,6 @@ impl Instance {
         bounded(&deadline, load).await
     }
 
-    /// Evaluates the bundle, installs the host object and returns the manifest JSON + `has_login`.
     async fn new(
         name: &str,
         source: &str,
@@ -906,7 +882,6 @@ impl Instance {
         }
     }
 
-    /// Calls `plugin[method](...)`, awaits a returned promise and returns its JSON.
     async fn call(
         &self,
         plugin_id: &str,
@@ -968,7 +943,6 @@ impl Instance {
 }
 
 impl QuickJsHost {
-    /// Loads all bundles in `dir` (failures are logged and skipped).
     pub async fn new(dir: impl Into<PathBuf>, config: HostConfig) -> Self {
         let host = Self {
             dir: dir.into(),
@@ -984,27 +958,23 @@ impl QuickJsHost {
         host
     }
 
-    /// Directory the host loads bundles from.
     #[must_use]
     pub fn dir(&self) -> &Path {
         &self.dir
     }
 
-    /// Installs or replaces the async CAPTCHA solver used by `ctx.captcha.solve`.
     pub fn set_captcha_solver(&self, solver: CaptchaSolver) {
         if let Ok(mut slot) = self.captcha.write() {
             *slot = Some(solver);
         }
     }
 
-    /// Installs or replaces the proxy selector; existing clients pick the change up on their next request.
     pub fn set_proxy_selector(&self, selector: Option<ProxySelector>) {
         if let Ok(mut slot) = self.proxy.write() {
             *slot = selector;
         }
     }
 
-    /// Replaces `http.fetch` with recorded responses; unrecorded requests error without hitting the network.
     #[cfg(feature = "replay")]
     pub fn set_fetch_replay(&self, responses: Vec<RecordedResponse>) {
         if let Ok(mut slot) = self.replay.write() {
@@ -1012,7 +982,6 @@ impl QuickJsHost {
         }
     }
 
-    /// Polls the bundle directory every 2 s until the host is dropped.
     pub fn watch(self: &Arc<Self>) -> tokio::task::JoinHandle<()> {
         let weak = Arc::downgrade(self);
         tokio::spawn(async move {
@@ -1024,8 +993,6 @@ impl QuickJsHost {
         })
     }
 
-    /// Re-scans the directory: loads new / changed bundles, drops removed ones. A bundle that
-    /// fails to (re)load keeps its previous version; duplicate ids keep the first file by name.
     pub async fn reload(&self) {
         let current = self.registry.read().await.plugins.clone();
         let files = bundle_files(&self.dir);
@@ -1134,7 +1101,6 @@ impl QuickJsHost {
                     .await
                 {
                     Ok(p) => (miss.idx, Some(Arc::new(p))),
-                    // shortcut: a broken bundle is retried (and logged) on every poll, remember failed mtimes if logs get noisy.
                     Err(err) => {
                         tracing::warn!(file = %miss.file.display(), %err, "plugin bundle failed to load");
                         (miss.idx, miss.previous)
@@ -1162,7 +1128,6 @@ impl QuickJsHost {
             .collect()
     }
 
-    /// First plugin of `kind` whose `urlPatterns` match and whose `canHandle` agrees.
     pub async fn find(&self, url: &str, kind: PluginKind) -> Option<PluginManifest> {
         self.find_loaded(url, kind)
             .await
@@ -1217,7 +1182,6 @@ impl QuickJsHost {
         Ok(map.entry(account_id.to_owned()).or_insert(client).clone())
     }
 
-    /// Drops the in-memory HTTP client and cookie jar associated with `account_id`.
     pub async fn forget_account(&self, account_id: &str) {
         self.account_clients.write().await.remove(account_id);
     }
@@ -1269,7 +1233,6 @@ impl QuickJsHost {
                 deps,
             )
             .await;
-        // `QuickJS` state is unreliable after an interrupt or allocation failure.
         if !matches!(result, Err(PluginError::Timeout | PluginError::OutOfMemory))
             && self.config.max_idle_instances > 0
             && let Ok(mut pool) = plugin.idle.lock()
@@ -1291,7 +1254,6 @@ impl QuickJsHost {
         }
     }
 
-    /// Runs `checkOnline` directly on a previously matched hoster `plugin_id` without repeating `canHandle`.
     pub async fn check_online_by_id(
         &self,
         plugin_id: &str,
@@ -1317,8 +1279,6 @@ impl QuickJsHost {
         self.resolve_download_as(url, None).await
     }
 
-    /// Resolves `url` in non-interactive probe mode (`captcha.solve` and `wait` fail fast)
-    /// so callers can `HEAD`-probe a direct media URL for its file size during link checks.
     pub async fn resolve_download_probe(&self, url: &str) -> Result<ResolvedDownload, PluginError> {
         let Some(plugin) = self.find_loaded(url, PluginKind::Hoster).await else {
             return Err(PluginError::NoPlugin(url.to_owned()));
@@ -1330,8 +1290,6 @@ impl QuickJsHost {
         parse(&self.call(&plugin, "resolveDownload", args).await?)
     }
 
-    /// Resolves `url` using the matching hoster plugin, optionally passing account credentials
-    /// only when the account's `hoster` matches that plugin's `manifest.id` (ADR-021).
     pub async fn resolve_download_as(
         &self,
         url: &str,
@@ -1351,8 +1309,6 @@ impl QuickJsHost {
         parse(&self.call(&plugin, "resolveDownload", args).await?)
     }
 
-    /// Resolves `url` through the account plugin `plugin_id` (hoster or multihost) with that
-    /// account's own cookie jar; the core only passes an account to the plugin it belongs to.
     pub async fn resolve_download_with(
         &self,
         plugin_id: &str,
@@ -1366,7 +1322,6 @@ impl QuickJsHost {
         parse(&self.call(&plugin, "resolveDownload", args).await?)
     }
 
-    /// Calls a hoster or multihost plugin's `login` method with a per-account cookie jar.
     pub async fn login(
         &self,
         hoster: &str,
@@ -1386,7 +1341,6 @@ impl QuickJsHost {
         Ok(info)
     }
 
-    /// Loaded hoster or multihost plugin `id` that implements `login`.
     async fn account_plugin(&self, id: &str) -> Result<Arc<Loaded>, PluginError> {
         let plugin = self
             .registry
@@ -1536,7 +1490,6 @@ async fn extract_loaded(
     )
 }
 
-/// `*.js` files in `dir` sorted by path, with their modification times and byte sizes.
 fn bundle_files(dir: &Path) -> Vec<(PathBuf, SystemTime, u64)> {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return Vec::new();

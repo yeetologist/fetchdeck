@@ -1,5 +1,3 @@
-//! Folder watch: polls a folder for link lists and containers (ADR-032).
-
 use std::collections::{HashMap, HashSet};
 use std::ffi::OsStr;
 use std::io;
@@ -13,7 +11,6 @@ use crate::storage::AppConfig;
 
 const POLL_INTERVAL: Duration = Duration::from_secs(2);
 
-/// The parts of `AppConfig` the watcher follows.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct FolderWatchConfig {
     enabled: bool,
@@ -29,7 +26,6 @@ impl FolderWatchConfig {
     }
 }
 
-/// Runs while `config` says the watch is enabled; a change takes effect on the next poll.
 pub(crate) fn spawn(
     client: CoreClient,
     default_dir: PathBuf,
@@ -121,7 +117,6 @@ async fn poll_folder(client: &CoreClient, folder: &Path, sizes: &mut HashMap<Pat
         };
         seen.insert(path.clone());
         if sizes.get(&path) != Some(&size) {
-            // shortcut: polls every 2 s, upgrade to OS file events if latency matters
             sizes.insert(path, size);
             continue;
         }

@@ -74,7 +74,6 @@ async function fetchTrack(ctx: HostContext, url: string): Promise<BandcampTrack 
   const duration = typeof track.duration === "number" ? track.duration : 0;
   return {
     url: directUrl,
-    // shortcut: the fixed `artist - title` name; the desktop plugin exposes a configurable pattern.
     filename: `${artist.length > 0 ? `${artist} - ` : ""}${title}.mp3`,
     sizeBytes: duration > 0 ? duration * 16 * 1024 : undefined,
   };

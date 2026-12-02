@@ -31,7 +31,6 @@ export default defineDecrypterPlugin({
     if (resp.status < 200 || resp.status >= 300) {
       throw new Error(`vimeo returned HTTP ${resp.status}`);
     }
-    // shortcut: only the first page of a list is read; add the paging request when long channels matter.
     const ids = [...new Set([...resp.text.matchAll(CLIP_ID_RE)].map((match) => match[1]))];
     if (ids.length === 0) {
       throw new Error("no videos found on this vimeo page");

@@ -9,15 +9,11 @@ import {
 import { defineMultihostPlugin, type HostContext, type HttpResponse } from "../../sdk/index.ts";
 
 const API = "https://www.deepbrid.com/api/v1";
-// Any public host page embeds the full slug -> domains list of the marketing page.
-// shortcut: domains come from marketing-page markup, not the API; switch if `/hosts` returns domains again.
 const HOSTS_PAGE = "https://www.deepbrid.com/host?name=mega";
 
-// `error` numbers from the API: 3 link/host unsupported, 9 per-hoster daily limit, 10 host maintenance.
 const CODES: ErrorCodes<number> = {
   invalid: [401],
   hostDown: [3, 9, 10],
-  // 8 is a short wait and 15 a proxy block: neither clears at a manual recheck.
   quota: [],
 };
 
@@ -42,7 +38,6 @@ function check<T>(resp: HttpResponse): T {
 
 type HostEntry = string | Record<string, string>;
 
-/** `/hosts` answers with slugs, or (older docs) with single-entry `{domain: status}` maps. */
 function enabledSlugs(entries: HostEntry[]): string[] {
   return entries.flatMap((entry) =>
     typeof entry === "string"
@@ -78,7 +73,6 @@ export default defineMultihostPlugin({
     urlPatterns: [],
   },
 
-  // The password field holds an API key from deepbrid.com/devices.
   login(ctx, account) {
     return loginOrInvalid(async () => {
       const key = account.password;

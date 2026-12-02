@@ -1,6 +1,3 @@
-//! Paid CAPTCHA solver services, configured as accounts: `password` is the API key or
-//! account password, `username` may override the API base URL (ADR-032).
-
 mod createtask;
 mod deathbycaptcha;
 mod endcaptcha;
@@ -15,7 +12,6 @@ use std::time::{Duration, Instant};
 use fetchdeck_plugin_rt::CaptchaChallenge;
 use thiserror::Error;
 
-/// Solver services the account manager offers; the broker tries them in insertion order.
 pub const SOLVER_SERVICES: &[&str] = &[
     "2captcha",
     "anti-captcha",
@@ -27,7 +23,6 @@ pub const SOLVER_SERVICES: &[&str] = &[
     "endcaptcha",
 ];
 
-/// Delay between result polls.
 pub const POLL: Duration = Duration::from_secs(5);
 
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
@@ -47,7 +42,6 @@ pub enum SolverError {
 }
 
 impl SolverError {
-    /// Short label for logs; never contains the API key.
     #[must_use]
     pub const fn kind(&self) -> &'static str {
         match self {
@@ -60,18 +54,12 @@ impl SolverError {
     }
 }
 
-/// Wire format a service speaks.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Protocol {
-    /// `in.php` / `res.php` with `json=1`.
     TwoCaptcha,
-    /// JSON `/createTask`, `/getTaskResult`, `/getBalance` with `clientKey`.
     CreateTask,
-    /// `/captcha` multipart upload and `/captcha/{id}` poll with `authtoken`.
     DeathByCaptcha,
-    /// `*.ashx` endpoints authenticated with a `token` form field.
     ImageTyperz,
-    /// Plain-text answers with `username` + `password` forms.
     EndCaptcha,
 }
 
@@ -121,20 +109,15 @@ const SERVICES: [Service; 8] = [
     Service {
         id: "endcaptcha",
         protocol: Protocol::EndCaptcha,
-        // shortcut: the service has no working HTTPS endpoint, so its password travels in clear text; switch to https when it ships TLS
         default_base: "http://api.endcaptcha.com",
     },
 ];
 
-/// Looks up a solver service by its account hoster id.
 #[must_use]
 pub fn service(id: &str) -> Option<Service> {
     SERVICES.iter().copied().find(|service| service.id == id)
 }
 
-/// Account `username` is an optional API base override; anything that is not an http(s)
-/// URL (empty included) means the service default. [`Protocol::EndCaptcha`] has no key
-/// authentication, so its `username` is the login and always falls back to the default.
 #[must_use]
 pub fn base_url(service: &Service, override_url: &str) -> String {
     let trimmed = override_url.trim().trim_end_matches('/');
@@ -145,7 +128,6 @@ pub fn base_url(service: &Service, override_url: &str) -> String {
     }
 }
 
-/// Shared HTTP client: a request timeout bounds every call.
 #[must_use]
 pub fn client() -> &'static reqwest::Client {
     static CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
@@ -157,16 +139,12 @@ pub fn client() -> &'static reqwest::Client {
     })
 }
 
-/// Account credentials for the protocol modules: `username` is the base override for key
-/// services and the login for [`Protocol::EndCaptcha`]; `password` is the API key or the
-/// account password.
 #[derive(Debug, Clone, Copy)]
 pub struct Credentials<'a> {
     pub username: &'a str,
     pub password: &'a str,
 }
 
-/// Reads the account balance; also the account's login check, as it proves key and funds.
 pub async fn balance(
     client: &reqwest::Client,
     service: &Service,
@@ -184,7 +162,6 @@ pub async fn balance(
     }
 }
 
-/// Solves `challenge` before `deadline`, polling every [`POLL`].
 pub async fn solve(
     client: &reqwest::Client,
     service: &Service,
@@ -196,7 +173,6 @@ pub async fn solve(
     solve_with_poll(client, service, base, creds, challenge, deadline, POLL).await
 }
 
-/// [`solve`] with an explicit poll interval; tests use a short one.
 pub(crate) async fn solve_with_poll(
     client: &reqwest::Client,
     service: &Service,
@@ -244,7 +220,6 @@ pub(crate) async fn solve_with_poll(
     }
 }
 
-/// Protocol-independent task derived from a plugin challenge.
 enum Task<'a> {
     Image {
         body: &'a str,
@@ -286,7 +261,6 @@ fn task(challenge: &CaptchaChallenge) -> Result<Task<'_>, SolverError> {
     }
 }
 
-/// Network failures carry no URL: the API key travels in query strings and bodies.
 fn transport(err: &reqwest::Error) -> SolverError {
     SolverError::Service(
         if err.is_timeout() {
@@ -298,7 +272,6 @@ fn transport(err: &reqwest::Error) -> SolverError {
     )
 }
 
-/// Waits one poll interval, never past `deadline`.
 async fn poll_wait(deadline: Instant, poll: Duration) -> Result<(), SolverError> {
     let remaining = deadline.saturating_duration_since(Instant::now());
     if remaining.is_zero() {
@@ -311,8 +284,6 @@ async fn poll_wait(deadline: Instant, poll: Duration) -> Result<(), SolverError>
     Ok(())
 }
 
-/// `multipart/form-data` body and content type for text fields only: captcha images travel
-/// base64-encoded, so no binary parts or filenames are involved.
 fn multipart(fields: &[(String, String)]) -> (String, String) {
     const BOUNDARY: &str = "fetchdeck-solver-boundary";
     let mut body = String::new();

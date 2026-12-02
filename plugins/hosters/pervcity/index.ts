@@ -25,7 +25,6 @@ async function getPage(
   return resp.text;
 }
 
-// shortcut: only public trailers; members-area scenes need a login, add one if an account plugin is wanted.
 const URL_PATTERN =
   '^https?://(?:members\\.|www\\.)?(analoverdose|bangingbeauties|chocolatebjs|oraloverdose|pervcity|upherasshole)\\.com/(?:scenes|trailers)/([^<>"/?#]+)\\.html';
 const URL_RE = new RegExp(URL_PATTERN, "i");

@@ -3,7 +3,6 @@ import { blockedError, defineDecrypterPlugin, isChallenge } from "../../sdk/inde
 const SHORT_URL_RE = /^https?:\/\/(?:[\w-]+\.)?youtu\.be\/([A-Za-z0-9_-]+)/i;
 const WATCH_URL_RE = /^https?:\/\/(?:[\w-]+\.)?youtube\.com\/watch\?/i;
 
-/** Only the `youtu.be` short-link redirect: resolve it to the `youtube.com` watch URL. */
 export default defineDecrypterPlugin({
   manifest: {
     id: "youtube-short",
@@ -33,7 +32,6 @@ export default defineDecrypterPlugin({
     if (WATCH_URL_RE.test(resp.finalUrl)) {
       return [resp.finalUrl];
     }
-    // No redirect happened (dead id, or a mirror that answers 200 directly).
     return [`https://www.youtube.com/watch?v=${videoId}${suffix}`];
   },
 });

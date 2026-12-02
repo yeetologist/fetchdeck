@@ -54,7 +54,6 @@ interface ApiDownload {
   readonly download_url?: string;
 }
 
-/** API v1 answers `{"status":…,"details":…,"response":…}`; 401 is a bad password or a dead token. */
 async function apiCall<T>(ctx: HostContext, path: string, body?: string): Promise<T> {
   const resp = await ctx.http.fetch(
     `${API_BASE}/${path}`,
@@ -72,7 +71,6 @@ async function apiCall<T>(ctx: HostContext, path: string, body?: string): Promis
   if (isChallenge(resp)) {
     throw blockedError();
   }
-  // 401 comes with a JSON body, so the body is parsed before the HTTP status is judged.
   let data: ApiEnvelope<T> | undefined;
   try {
     data = JSON.parse(resp.text) as ApiEnvelope<T>;
@@ -114,7 +112,6 @@ function toAccountInfo(
     expiresAt:
       premium && typeof endSeconds === "number" && endSeconds > 0 ? endSeconds * 1000 : undefined,
     trafficLeftBytes: premium && typeof left === "number" && left >= 0 ? left : undefined,
-    // Free accounts gain nothing from the API, so only a paid login stores its token.
     session: premium ? token : undefined,
   };
 }
@@ -172,7 +169,6 @@ export default defineHosterPlugin({
     return URL_RE.test(url);
   },
 
-  // API login: the username and password trade for a token, which is stored while paid.
   login(ctx, account) {
     return loginOrInvalid(async () => {
       if (account.session !== undefined) {
@@ -226,7 +222,6 @@ export default defineHosterPlugin({
       throw new Error("invalid alfafile url");
     }
     if (account?.session !== undefined) {
-      // Premium: the API hands out a direct link, no timer and no captcha.
       const download = await apiCall<ApiDownload>(
         ctx,
         `file/download?file_id=${encodeURIComponent(fid)}&token=${encodeURIComponent(account.session)}`,

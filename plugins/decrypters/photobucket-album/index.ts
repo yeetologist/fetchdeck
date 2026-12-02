@@ -124,7 +124,6 @@ export default defineDecrypterPlugin({
       sortBy: { field: "TITLE", desc: false },
       owner: user,
     });
-    // `getAllPublicAlbums` returns the albums directly, without an `items` wrapper.
     const entries = arrayOf(payload, "getAllPublicAlbums");
     if (entries.length === 0) {
       throw new Error("user has no public albums");

@@ -42,7 +42,6 @@ export default defineDecrypterPlugin({
 
     const headers = { Referer: "http://music.163.com/" };
 
-    // Artist → list of albums.
     if (ARTIST_RE.test(url)) {
       const resp = await ctx.http.fetch(
         `http://music.163.com/api/artist/albums/${id}?id=${id}&offset=0&total=true&limit=1000`,
@@ -62,7 +61,6 @@ export default defineDecrypterPlugin({
       return { packageName: `Artist ${id}`, links };
     }
 
-    // Playlist.
     if (PLAYLIST_RE.test(url)) {
       const resp = await ctx.http.fetch(`http://music.163.com/api/playlist/detail?id=${id}`, {
         headers,
@@ -91,7 +89,6 @@ export default defineDecrypterPlugin({
       return { packageName: pkgName, links };
     }
 
-    // Album (default).
     const resp = await ctx.http.fetch(`http://music.163.com/api/album/${id}/`, { headers });
     if (isChallenge(resp)) throw blockedError();
     if (resp.status !== 200) throw new Error(`music.163.com API returned HTTP ${resp.status}`);

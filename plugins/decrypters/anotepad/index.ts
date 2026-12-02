@@ -35,7 +35,6 @@ export default defineDecrypterPlugin({
     if (body === undefined) {
       throw new Error("anotepad note without content");
     }
-    // Visible link text only: hrefs go through the site's /link-check redirector.
     const text = decodeHtmlEntities(body.replace(/<[^>]*>/g, " "));
     const links = [...new Set((text.match(LINK_RE) ?? []).map((l) => l.replace(/[),.;]+$/, "")))];
     if (links.length === 0) {

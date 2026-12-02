@@ -18,7 +18,6 @@ export default defineHosterPlugin({
   },
 
   async checkOnline(ctx: HostContext, url: string) {
-    // shortcut: GoPro download URLs are pre-signed; HEAD to verify availability.
     const resp = await ctx.http.fetch(url, { method: "HEAD" });
     if (resp.status === 404 || resp.status === 403 || resp.status === 401) {
       return { state: "offline" };

@@ -72,7 +72,6 @@ export default defineDecrypterPlugin({
 
     const links: Array<{ url: string; filename?: string }> = [];
 
-    // Video/audio media URLs.
     const mediaUrls = data.media?.url ?? [];
     for (const m of mediaUrls) {
       if (m.file) {
@@ -80,7 +79,6 @@ export default defineDecrypterPlugin({
       }
     }
 
-    // Thumbnail.
     if (data.imatges?.url) {
       links.push({ url: data.imatges.url });
     }

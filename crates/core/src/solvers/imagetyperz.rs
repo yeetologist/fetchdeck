@@ -1,9 +1,3 @@
-//! `ImageTyperz` HTTP API: `*.ashx` endpoints, token authentication through a `token` form
-//! field, and one JSON retrieve endpoint shared by image and token captchas.
-//!
-//! The account `password` holds the access token, so `username` stays free for a base
-//! override (ADR-032).
-
 use std::time::{Duration, Instant};
 
 use reqwest::Client;
@@ -50,7 +44,6 @@ pub(super) async fn solve(
     }
 }
 
-/// Submits the task; the answer is already there only for plain images.
 async fn submit(
     client: &Client,
     base: &str,
@@ -69,8 +62,6 @@ async fn submit(
             site_key,
             page_url,
         } => {
-            // Only the reCAPTCHA upload answers with a bare id; the other two answer JSON.
-            // The official client sends no extra type field for hCaptcha.
             let (path, kind_field, key_field) = match kind {
                 TokenKind::Recaptcha => (RECAPTCHA, Some(("recaptchatype", "0")), "googlekey"),
                 TokenKind::Hcaptcha => (HCAPTCHA, None, "sitekey"),
@@ -120,8 +111,6 @@ async fn post(
     response.text().await.map_err(|err| transport(&err))
 }
 
-/// Image upload replies `"<id>|<answer>"`; `"ERROR: NOT_DECODED|<id>"` only means the
-/// worker is still busy, so that id is polled like any other pending captcha.
 fn image_reply(body: &str) -> Result<(String, Option<String>), SolverError> {
     let Some((first, second)) = body.split_once('|') else {
         return Err(classify(body));
@@ -168,7 +157,6 @@ fn json_id(body: &str) -> Result<String, SolverError> {
         .ok_or_else(|| SolverError::Service("missing captcha id".to_owned()))
 }
 
-/// Retrieve reply: a one-element JSON array carrying `Status` and `Response`.
 fn solution(body: &str) -> Result<Option<String>, SolverError> {
     error(body)?;
     let value = parse(body)?;
@@ -197,10 +185,7 @@ fn error(body: &str) -> Result<(), SolverError> {
     Ok(())
 }
 
-/// Everything `ImageTyperz` reports is `ERROR: <CODE>` text.
 fn classify(body: &str) -> SolverError {
-    // shortcut: codes are matched by keyword, so a new wording falls back to a generic
-    // service error instead of the precise kind.
     let code = body
         .split_once("ERROR:")
         .map_or(body.trim(), |(_, rest)| rest.trim())

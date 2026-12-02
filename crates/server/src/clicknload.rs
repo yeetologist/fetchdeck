@@ -1,8 +1,3 @@
-//! Click'n'Load compatible listener on `127.0.0.1:9666` (ADR-032).
-//!
-//! Pages and browser extensions submit links here; they always land in the
-//! `LinkGrabber` and are never started.
-
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 
 use aes::Aes128;
@@ -16,7 +11,6 @@ use base64::Engine;
 use fetchdeck_core::client::{CoreClient, CoreError};
 use serde::Deserialize;
 
-/// The fixed loopback endpoint browsers and extensions expect.
 pub const CLICKNLOAD_BIND: SocketAddr = SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 9666);
 
 const OK_BODY: &str = "success\r\n";
@@ -28,7 +22,6 @@ const CROSSDOMAIN_XML: &str = r#"<?xml version="1.0"?>
 </cross-domain-policy>
 "#;
 
-// shortcut: package name and passwords from Click'n'Load are ignored, upgrade when the LinkGrabber can take them on add
 #[derive(Deserialize)]
 struct AddForm {
     #[serde(default)]
@@ -70,7 +63,6 @@ impl IntoResponse for ClickError {
     }
 }
 
-/// Binds `listener` and serves the Click'n'Load endpoints until the socket closes.
 pub async fn serve_clicknload(
     core: CoreClient,
     listener: tokio::net::TcpListener,
@@ -78,13 +70,11 @@ pub async fn serve_clicknload(
     axum::serve(listener, router(core)).await
 }
 
-/// Binds `addr` and serves Click'n'Load, reporting the bind error to the caller.
 pub async fn serve_clicknload_on(core: CoreClient, addr: SocketAddr) -> std::io::Result<()> {
     let listener = tokio::net::TcpListener::bind(addr).await?;
     serve_clicknload(core, listener).await
 }
 
-/// Serves on [`CLICKNLOAD_BIND`]; a busy port only logs and leaves the app running.
 pub async fn spawn_clicknload(core: CoreClient) {
     match serve_clicknload_on(core, CLICKNLOAD_BIND).await {
         Ok(()) => {}

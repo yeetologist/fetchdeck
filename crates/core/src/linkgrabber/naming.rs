@@ -3,7 +3,6 @@ use std::sync::LazyLock;
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 
-/// High-level file category for filename classification and filtering.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum FileType {
@@ -19,20 +18,16 @@ pub enum FileType {
 }
 
 static NUMBERED_RAR_EXT: LazyLock<Regex> = LazyLock::new(|| {
-    // INFALLIBLE: static regex literal verified at compile/test time.
     Regex::new(r"(?i)^(?:r\d{2,3}|part\d+\.rar)$").unwrap_or_else(|_| unreachable!())
 });
 static NUMBERED_ZIP_EXT: LazyLock<Regex> = LazyLock::new(|| {
-    // INFALLIBLE: static regex literal verified at compile/test time.
     Regex::new(r"(?i)^(?:z\d{2,3}|7z\.\d{2,3}|zip\.\d{2,3})$").unwrap_or_else(|_| unreachable!())
 });
 static PAR_EXT: LazyLock<Regex> = LazyLock::new(|| {
-    // INFALLIBLE: static regex literal verified at compile/test time.
     Regex::new(r"(?i)^(?:par2?|p\d{2,3}|vol\d+(?:[+-]\d+)?\.par2)$")
         .unwrap_or_else(|_| unreachable!())
 });
 
-/// Classifies a file extension (with or without leading `.`) into a `FileType`.
 #[must_use]
 pub fn classify_extension(ext: &str) -> FileType {
     let trimmed = ext.trim().trim_start_matches('.');
@@ -69,16 +64,11 @@ pub fn classify_extension(ext: &str) -> FileType {
     }
 }
 
-static DOUBLE_DOT_PART_RAR: LazyLock<Regex> = LazyLock::new(|| {
-    // INFALLIBLE: static regex literal verified at compile/test time.
-    Regex::new(r"(?i)(\.part[0-9]+\.rar)$").unwrap_or_else(|_| unreachable!())
-});
-static DOUBLE_DOT_7Z: LazyLock<Regex> = LazyLock::new(|| {
-    // INFALLIBLE: static regex literal verified at compile/test time.
-    Regex::new(r"(?i)(\.7z\.[0-9]+)$").unwrap_or_else(|_| unreachable!())
-});
+static DOUBLE_DOT_PART_RAR: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)(\.part[0-9]+\.rar)$").unwrap_or_else(|_| unreachable!()));
+static DOUBLE_DOT_7Z: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)(\.7z\.[0-9]+)$").unwrap_or_else(|_| unreachable!()));
 
-/// Parsed filename metadata including double-dot multipart archive extensions.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ParsedFilename {
     original: String,
@@ -150,13 +140,11 @@ impl ParsedFilename {
         &self.stem_advanced
     }
 
-    /// Extension including leading dot (e.g. `".rar"`), without multipart prefix.
     #[must_use]
     pub fn extension(&self) -> Option<&str> {
         self.extension.as_deref()
     }
 
-    /// Extension including multipart prefix when detected (e.g. `".part01.rar"` or `".7z.001"`).
     #[must_use]
     pub fn extension_advanced(&self) -> Option<&str> {
         self.extension_advanced.as_deref()
@@ -173,7 +161,6 @@ impl ParsedFilename {
     }
 }
 
-// Archive-stripping regex patterns for package name derivation.
 static RAR_PATS: LazyLock<Vec<Regex>> = LazyLock::new(|| {
     [
         r"(?i)^(.*)(?:\.|_|-)pa?r?t?\.?[0-9]+\.(?:rar|rev|exe)(?:$|\.html?)",
@@ -206,7 +193,6 @@ static ISZ_PATS: LazyLock<Vec<Regex>> = LazyLock::new(|| {
 });
 
 static XTM_PAT: LazyLock<Regex> = LazyLock::new(|| {
-    // INFALLIBLE: static regex literal verified at compile/test time.
     Regex::new(r"^(.+)\.\d+\.xtm(?:$|\.html?)").unwrap_or_else(|_| unreachable!())
 });
 
@@ -217,22 +203,15 @@ static FFSJ_PATS: LazyLock<Vec<Regex>> = LazyLock::new(|| {
         .collect()
 });
 
-static PART_INLINE_PAT: LazyLock<Regex> = LazyLock::new(|| {
-    // INFALLIBLE: static regex literal verified at compile/test time.
-    Regex::new(r"(?i)(part\d+)").unwrap_or_else(|_| unreachable!())
-});
+static PART_INLINE_PAT: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)(part\d+)").unwrap_or_else(|_| unreachable!()));
 
-static MULTI_DOT_PAT: LazyLock<Regex> = LazyLock::new(|| {
-    // INFALLIBLE: static regex literal verified at compile/test time.
-    Regex::new(r"\.{2,}").unwrap_or_else(|_| unreachable!())
-});
+static MULTI_DOT_PAT: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"\.{2,}").unwrap_or_else(|_| unreachable!()));
 
-/// Filename and package-name sanitization and derivation helpers.
 pub struct FilenameNormalizer;
 
 impl FilenameNormalizer {
-    /// Replaces OS-forbidden path characters (`<>:"/\|?*` + control chars) and trims trailing
-    /// dots/spaces (Windows-safe).
     #[must_use]
     pub fn clean_filename(filename: &str) -> String {
         let mut out = String::with_capacity(filename.len());
@@ -254,8 +233,6 @@ impl FilenameNormalizer {
         }
     }
 
-    /// Shortens a non-multipart filename to at most `max_chars` Unicode scalar values while
-    /// preserving its extension (`LinknameCleaner.shortenFilename`).
     #[must_use]
     pub fn shorten_filename(parsed: &ParsedFilename, max_chars: usize) -> Option<String> {
         if max_chars == 0 || parsed.is_multipart_archive() {
@@ -278,8 +255,6 @@ impl FilenameNormalizer {
         Some(stem)
     }
 
-    /// Cleans a package name, optionally collapsing `.` / `_` / repeated spaces into single spaces
-    /// (`LinknameCleaner.cleanPackagename`).
     #[must_use]
     pub fn clean_package_name(package_name: &str, replace_separators: bool) -> String {
         let mut ret = package_name.to_owned();
@@ -309,7 +284,6 @@ impl FilenameNormalizer {
         Self::clean_filename(&ret)
     }
 
-    /// Derives a package name from a filename (`LinknameCleaner.derivePackagenameFromFilename`).
     #[must_use]
     pub fn derive_package_name(filename: &str) -> Option<String> {
         if filename.is_empty() {
@@ -317,9 +291,8 @@ impl FilenameNormalizer {
         }
         let mut name = filename.to_owned();
         let mut has_known_ext = false;
-        let mut skipped_groups = [false; 5]; // rar, zip, isz, xtm, ffsj
+        let mut skipped_groups = [false; 5];
 
-        // Step 1: Remove known archive extensions iteratively.
         loop {
             let mut matched_group: Option<usize> = None;
             let groups: [(usize, &[Regex]); 4] = [
@@ -355,7 +328,6 @@ impl FilenameNormalizer {
             }
         }
 
-        // Step 2: Cut inline `part\d+` token if remaining name length > 3.
         if let Some(m) = PART_INLINE_PAT.find(&name) {
             let mut candidate = String::with_capacity(name.len());
             candidate.push_str(&name[..m.start()]);
@@ -366,8 +338,6 @@ impl FilenameNormalizer {
             }
         }
 
-        // Step 3: Remove other known file extensions (or short <=4-char alphanumeric extensions if
-        // no archive extension was already stripped).
         while let Some(last_dot) = name.rfind('.') {
             if last_dot == 0 {
                 break;
@@ -388,7 +358,6 @@ impl FilenameNormalizer {
             break;
         }
 
-        // Step 4: Remove trailing separators (`,`, `_`, `-`) while keeping non-empty prefix.
         let trimmed_len = name.trim_end_matches([',', '_', '-']).len();
         if trimmed_len > 0 {
             name.truncate(trimmed_len);

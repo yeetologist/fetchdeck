@@ -1,6 +1,5 @@
 import { defineHosterPlugin, type HostContext } from "../../sdk/index.ts";
 
-// Direct CDN links only; the site sits behind embeds on other pages.
 const URL_PATTERN = "^https?://\\w+\\.anyhentai\\.com/([^/?#]+)\\.mp4(?:\\?.*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const HEADERS = { Referer: "https://javhub.net" };

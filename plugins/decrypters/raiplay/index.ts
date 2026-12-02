@@ -37,7 +37,6 @@ interface Video {
 
 function mediaUrl(rawUrl: string): string {
   const content = rawUrl.replace(/^mms:\/\//i, "http://");
-  // HDS manifests carry the same content under the HLS path.
   const hds = /^(https?:\/\/[^/]+\/z\/.+)\.csmil\/manifest\.f4m$/i.exec(content);
   if (hds) {
     return `${hds[1].replace("/z/", "/i/")}/index_1_av.m3u8`;

@@ -7,11 +7,9 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-// No lookahead here: the Rust host compiles urlPatterns with `regex`; the view/embed exclusion lives in canHandle.
 const URL_PATTERN = "^https?://(?:www\\.)?coub\\.com/[^/?#]+(?:[/?#].*)?$";
 const URL_RE = /^https?:\/\/(?:www\.)?coub\.com\/(?!(?:view|embed)\/)[^/?#]+(?:[/?#].*)?$/i;
 const PER_PAGE = 100;
-// shortcut: at most 50 pages (5000 coubs) per channel; raise if a channel needs more.
 const MAX_PAGES = 50;
 
 interface Timeline {
@@ -70,7 +68,6 @@ export default defineDecrypterPlugin({
       }
       const coubs = data.coubs ?? [];
       for (const coub of coubs) {
-        // Re-coubs are reposts of other channels' items.
         if (coub.type !== "Coub::Simple" || !coub.permalink || !seen.add(coub.permalink)) {
           continue;
         }

@@ -27,7 +27,6 @@ async function fetchMedia(ctx: HostContext, url: string): Promise<Media> {
   if (resp.status < 200 || resp.status >= 300) {
     throw new Error(`hdpussy returned HTTP ${resp.status}`);
   }
-  // shortcut: the site sometimes redirects to an ad domain; we fail and let the user retry instead of looping.
   if (!URL_RE.test(resp.finalUrl)) {
     throw new Error("hdpussy redirected to an external site, retry later");
   }

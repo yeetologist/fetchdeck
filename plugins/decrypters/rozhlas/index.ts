@@ -92,13 +92,11 @@ export default defineDecrypterPlugin({
       links.push({ url: target, filename });
     };
 
-    // The page player carries one playlist entry per track with its download/stream sources.
     for (const item of parsePlaylist(html)) {
       const trackTitle = (item.title ?? "").trim() || slug;
       const sources = (item.audioLinks ?? [])
         .map((source) => source.url)
         .filter((source): source is string => typeof source === "string" && source.length > 0)
-        // DASH manifests cannot be fetched by the download core.
         .filter((source) => !source.split(/[?#]/)[0].toLowerCase().endsWith(".mpd"));
       sources.forEach((source, index) => {
         const m3u8 = source.split(/[?#]/)[0].toLowerCase().endsWith(".m3u8");
@@ -108,11 +106,9 @@ export default defineDecrypterPlugin({
       });
     }
 
-    // Older pages embed the audio id only; the mp3 sits next to it on the media host.
     for (const match of html.matchAll(/https?:\/\/prehravac\.rozhlas\.cz\/audio\/(\d+)/g)) {
       add(`https://media.rozhlas.cz/_audio/${match[1]}.mp3`, `${pageName}.mp3`);
     }
-    // Single podcast episodes link the mp3 directly.
     const direct =
       /"(https?:\/\/[a-z0-9.]*rozhlas\.cz\/sites\/default\/files\/audios\/[a-f0-9]+\.mp3[^"]*)"/i.exec(
         html,

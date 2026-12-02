@@ -38,7 +38,6 @@ async function info(ctx: HostContext, url: string): Promise<Info> {
   const data = parseJsonObject<VideoPath>(resp.text, "younow videoPath");
   const code = data.errorCode ?? 0;
   if (code === 247) {
-    // Private broadcast: exists, but cannot be downloaded.
     return { found: true, data, filename: `${fid}.mp4` };
   }
   if (code > 0 || data.videoAvailable !== true) {

@@ -85,7 +85,6 @@ export default defineHosterPlugin({
     if (!r.media || r.media.toLowerCase() === "fake.m3u8") {
       throw new Error("rokfin item has no media url");
     }
-    // Non-mp4 URLs are HLS masters; the core picks the best variant.
     const hls = !r.media.toLowerCase().includes(".mp4");
     return { url: r.media, filename: `${r.title}.mp4`, hls };
   },

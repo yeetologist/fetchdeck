@@ -9,7 +9,6 @@ const ENTITY_MAP: Readonly<Record<string, string>> = {
   nbsp: " ",
 };
 
-/** UTF-8 bytes of `input` (the plugin sandbox has no `TextEncoder`). */
 export function utf8Bytes(input: string): Uint8Array {
   const out: number[] = [];
   for (const ch of input) {
@@ -56,9 +55,7 @@ export function parseJsonObject<T>(text: string, label: string): T {
     if (parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)) {
       return parsed as T;
     }
-  } catch {
-    // Handled below as invalid JSON.
-  }
+  } catch {}
   throw new Error(`${label} returned invalid JSON`);
 }
 
@@ -213,14 +210,12 @@ export function headerValue(
   return undefined;
 }
 
-/** `name=value` pairs of every `Set-Cookie` header, usable as a explicit `Cookie` request header. */
 export function cookieHeader(headers: Readonly<Record<string, string>>): string | undefined {
   const raw = headerValue(headers, "set-cookie");
   if (!raw) {
     return undefined;
   }
   const pairs: string[] = [];
-  // A comma only starts a new cookie when it is followed by a `name=value` pair (not an expiry date).
   for (const part of raw.split(/,\s*(?=[^;=]+=)/)) {
     const pair = part.split(";")[0].trim();
     if (pair.includes("=")) {
@@ -230,7 +225,6 @@ export function cookieHeader(headers: Readonly<Record<string, string>>): string 
   return pairs.length > 0 ? pairs.join("; ") : undefined;
 }
 
-/** `yyyy-MM-dd HH:mm:ss` (site-local but UTC-assumed) as epoch milliseconds. */
 export function parseUtcDateTime(raw: string | undefined): number | undefined {
   if (!raw) {
     return undefined;
@@ -249,14 +243,12 @@ export function parseUtcDateTime(raw: string | undefined): number | undefined {
   );
 }
 
-/** Every distinct http(s) link in plain text, trailing punctuation trimmed. */
 export function extractLinks(text: string): string[] {
   return [
     ...new Set((text.match(/https?:\/\/[^\s"'<>]+/gi) ?? []).map((l) => l.replace(/[),.;]+$/, ""))),
   ];
 }
 
-/** Runs `fn` over `items` with at most `concurrency` in-flight promises, preserving input order. */
 export async function mapConcurrent<T, R>(
   items: readonly T[],
   concurrency: number,

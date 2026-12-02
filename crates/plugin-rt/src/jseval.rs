@@ -1,7 +1,3 @@
-//! Runs a page-supplied `f()` in a bare `QuickJS` context (ADR-032).
-//!
-//! No host objects are installed: the function only computes a key string.
-
 use std::time::{Duration, Instant};
 
 use rquickjs::{CatchResultExt, Context, Ctx, Function, Runtime, Value};
@@ -26,7 +22,6 @@ fn caught<T>(ctx: &Ctx<'_>, result: rquickjs::Result<T>) -> Result<T, PluginErro
     result.catch(ctx).map_err(classify)
 }
 
-/// Evaluates `source` and returns the string result of its global `f()`.
 pub fn eval_key_function(source: &str) -> Result<String, PluginError> {
     let runtime = Runtime::new().map_err(classify)?;
     runtime.set_memory_limit(MEMORY_LIMIT);

@@ -28,13 +28,11 @@ async function fetchMedia(ctx: HostContext, url: string): Promise<Media> {
   if (resp.status < 200 || resp.status >= 300) {
     throw new Error(`bigholestube returned HTTP ${resp.status}`);
   }
-  // Category, model and photo pages share the URL shape but carry no <video> source.
   const mediaUrl = /type="video\/[^<>"]+" src="(http[^<>"]*?)"/.exec(resp.text)?.[1];
   if (!mediaUrl) {
     return { found: false };
   }
   const title = /<meta property="og:title" content="([^"]+)"/.exec(resp.text)?.[1];
-  // og:title arrives double-escaped ("&amp;amp;").
   const name = title
     ? decodeHtmlEntities(decodeHtmlEntities(title)).trim()
     : slug.replaceAll("-", " ");

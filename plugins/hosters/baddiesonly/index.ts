@@ -24,7 +24,6 @@ async function fetchMedia(
   if (isChallenge(resp)) {
     throw blockedError();
   }
-  // Best quality first: video_alt_url carries 720p, video_url 480p.
   const mediaUrl =
     /video_alt_url:\s*'(https?:\/\/[^']+)'/.exec(resp.text)?.[1] ??
     /video_url:\s*'(https?:\/\/[^']+)'/.exec(resp.text)?.[1];

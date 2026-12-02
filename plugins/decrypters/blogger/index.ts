@@ -26,7 +26,6 @@ async function fetchConfig(ctx: HostContext, url: string): Promise<VideoConfig |
     throw blockedError();
   }
   if (resp.status !== 200) {
-    // Blogger answers 400 or 404 for expired tokens.
     return null;
   }
   const json = VIDEO_CONFIG_RE.exec(resp.text)?.[1];
@@ -40,7 +39,6 @@ async function fetchConfig(ctx: HostContext, url: string): Promise<VideoConfig |
   }
 }
 
-/** `blogger.com/video.g?token=…` player pages: every stream in `VIDEO_CONFIG` is a progressive MP4. */
 export default defineDecrypterPlugin({
   manifest: {
     id: "blogger",

@@ -56,13 +56,11 @@ export default defineDecrypterPlugin({
     const externalId = String(
       parseJsonObject<{ externalId?: string }>(meta.text, "kika video").externalId ?? "",
     );
-    // ARD mirrors go to the ard decrypter.
     if (externalId.startsWith("ard-")) {
       return [
         `https://www.ardmediathek.de/video/dummy-series/dummy-title-url/ard/${externalId.slice(4)}`,
       ];
     }
-    // shortcut: ZDF-mirrored titles are crawled from kika directly instead of a ZDF search.
     const page = await ctx.http.fetch(url);
     if (page.status === 404) {
       throw new Error("kika video not found");

@@ -1,6 +1,5 @@
 import { createKvsHoster } from "../../lib/kvs.ts";
 
-// shortcut: no account login (site login needs a captcha), restricted videos throw "account required".
 export default createKvsHoster({
   id: "thisvid",
   name: "ThisVid",

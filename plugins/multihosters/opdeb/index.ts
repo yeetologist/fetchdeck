@@ -9,8 +9,6 @@ import { accountError, defineMultihostPlugin, type HttpResponse } from "../../sd
 
 const API = "https://opdeb.com/apiv1";
 
-// `message` codes: AUTH_* and the prose "The Api Key … is not authorized" → reject the account;
-// GEN_LIMIT is the per-host link cap → host-unavailable. Every other failure touches one link only.
 const CODES: ErrorCodes<string> = {
   invalid: [
     "AUTH_KEY_BAD",
@@ -55,7 +53,6 @@ export default defineMultihostPlugin({
     urlPatterns: [],
   },
 
-  // The password field holds the API key from the Opdeb dashboard; every call carries it in the URL.
   login(ctx, account) {
     return loginOrInvalid(async () => {
       const key = encodeURIComponent(account.password);

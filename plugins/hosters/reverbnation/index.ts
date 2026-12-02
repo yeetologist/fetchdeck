@@ -59,7 +59,6 @@ async function info(ctx: HostContext, url: string): Promise<Info> {
   const artist = song.artist?.name ?? URL_RE.exec(url)?.[1] ?? "reverbnation";
   const duration = Number(song.duration ?? 0);
   const bitrate = Number(song.bitrate ?? 0);
-  // ReverbNation reports kbit/s, so the estimate is (seconds * kbit/s * 1024) / 8.
   const sizeBytes =
     duration > 0 && bitrate > 0 ? Math.round((duration * bitrate * 1024) / 8) : undefined;
   return {

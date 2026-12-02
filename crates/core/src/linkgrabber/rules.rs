@@ -12,28 +12,22 @@ use crate::linkgrabber::{
     Availability, GrabbedLink, GrabbedPackage, OFFLINE_PACKAGE_NAME, VARIOUS_PACKAGE_NAME,
 };
 
-/// Template placeholder expanded to a sanitized package name in download folder paths.
 pub const PACKAGE_NAME_VAR: &str = "<fd:packagename>";
 
 static VAR_RE: LazyLock<Regex> = LazyLock::new(|| {
-    // INFALLIBLE: static regex literal verified at compile/test time.
     Regex::new(r"(?i)<(?:fd|jd):([a-z0-9_.-]+)(?::([a-z0-9_.-]+))?\s*/?\s*>")
         .unwrap_or_else(|_| unreachable!())
 });
 
 static PACKAGE_NAME_VAR_RE: LazyLock<Regex> = LazyLock::new(|| {
-    // INFALLIBLE: static regex literal verified at compile/test time.
     Regex::new(r"(?i)<(?:fd:)?packagename\s*/?\s*>").unwrap_or_else(|_| unreachable!())
 });
 
-/// Returns `true` when `template` contains `<fd:packagename>` or `<packagename>`.
 #[must_use]
 pub fn contains_package_name_var(template: &str) -> bool {
     PACKAGE_NAME_VAR_RE.is_match(template)
 }
 
-/// Expands `<fd:packagename>` (and `<packagename>`) in `template` using a filesystem-safe
-/// package name. Paths without a placeholder are returned unchanged.
 #[must_use]
 pub fn resolve_download_folder(template: &str, package_name: &str) -> String {
     if !contains_package_name_var(template) {
@@ -47,7 +41,6 @@ pub fn resolve_download_folder(template: &str, package_name: &str) -> String {
     PACKAGE_NAME_VAR_RE.replace_all(template, safe).into_owned()
 }
 
-/// Serializable Packagizer rule.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PackageRule {
     pub name: String,
@@ -65,7 +58,6 @@ pub struct PackageRule {
     pub link_enabled: Option<bool>,
 }
 
-/// Evaluation context for `<jd:*>` template variable expansion.
 #[derive(Debug, Clone)]
 pub struct RuleEvalContext<'a> {
     pub org_filename: &'a str,
@@ -80,7 +72,6 @@ pub struct RuleEvalContext<'a> {
     pub source_captures: Vec<String>,
 }
 
-/// Expands `<fd:*>` Packagizer variables.
 #[must_use]
 pub fn expand_variables(template: &str, ctx: &RuleEvalContext<'_>) -> String {
     VAR_RE
@@ -127,7 +118,6 @@ struct CompiledPackageRule {
     link_enabled: Option<bool>,
 }
 
-/// Compiled Packagizer rule engine.
 #[derive(Debug, Clone, Default)]
 pub struct PackageRuleEngine {
     rules: Vec<CompiledPackageRule>,
@@ -160,7 +150,6 @@ impl PackageRuleEngine {
         Ok(Self { rules: compiled })
     }
 
-    /// Applies all matching enabled rules in order to `link`.
     pub fn apply(&self, link: &mut GrabbedLink, default_download_dir: &str) {
         let org_filename = link.filename.clone();
         let parsed = ParsedFilename::parse(&org_filename);
@@ -210,7 +199,6 @@ impl PackageRuleEngine {
                 }
             }
 
-            // Refresh `package_name` for subsequent download_folder / filename templates.
             let updated_pkg = link.desired_package.clone().unwrap_or_default();
             let eval_ctx = RuleEvalContext {
                 package_name: &updated_pkg,
@@ -244,7 +232,6 @@ impl PackageRuleEngine {
     }
 }
 
-/// Settings controlling `"Various Files"` and `"Offline Files"` special package grouping.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SpecialPackageOptions {
     pub various_enabled: bool,
@@ -278,8 +265,6 @@ impl SpecialPackageOptions {
     }
 }
 
-/// Derives package names, applies `PackageRuleEngine`, and deterministically groups links
-/// sharing `(package_name, download_folder)` in first-seen package order.
 #[must_use]
 pub fn group_into_packages(
     links: Vec<GrabbedLink>,
@@ -295,10 +280,6 @@ pub fn group_into_packages(
     )
 }
 
-/// Groups links with `"Various Files"` and `"Offline Files"` rules applied.
-///
-/// Special packages use `plain_download_dir` (without `<fd:packagename>`), while real packages
-/// inherit `default_download_dir` unless overridden by a rule.
 #[must_use]
 pub fn group_into_packages_with_options(
     mut links: Vec<GrabbedLink>,

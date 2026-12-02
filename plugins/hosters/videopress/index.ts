@@ -41,7 +41,6 @@ async function fetchVideo(ctx: HostContext, id: string): Promise<VideoInfo> {
     return { found: false };
   }
   if (resp.status === 401) {
-    // Private videos answer with 401; they exist but cannot be fetched anonymously.
     return { found: true, privateVideo: true };
   }
   if (resp.status < 200 || resp.status >= 300) {

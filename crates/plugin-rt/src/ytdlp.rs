@@ -1,5 +1,3 @@
-//! Optional `yt-dlp` subprocess backend for media pages no plugin handles.
-
 use std::collections::BTreeMap;
 use std::process::Stdio;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -8,11 +6,8 @@ use serde::Deserialize;
 
 use crate::{OnlineCheckResult, OnlineState, PluginError, ResolvedDownload};
 
-/// Media extraction regularly takes longer than a JS plugin call.
 const TIMEOUT: Duration = Duration::from_secs(60);
-/// Upper bound on waiting for a site-required `available_at` timestamp (e.g. pre-roll ad).
 const MAX_AVAILABLE_WAIT: Duration = Duration::from_secs(60);
-/// Extra margin to cover integer-second truncation in `yt-dlp`'s `available_at`.
 const AVAILABLE_AT_BUFFER: Duration = Duration::from_secs(1);
 
 #[derive(Debug, Deserialize)]
@@ -87,8 +82,6 @@ fn parse_info(json: &[u8]) -> Result<Info, PluginError> {
     serde_json::from_slice(json).map_err(|e| PluginError::InvalidResult(format!("yt-dlp: {e}")))
 }
 
-/// `-f b` = best single pre-merged format (no ffmpeg merge); `--ignore-config` keeps the
-/// user's own yt-dlp options and cookies out of `FetchDeck`.
 async fn probe(url: &str) -> Result<Info, PluginError> {
     let run = tokio::process::Command::new("yt-dlp")
         .args([
@@ -114,8 +107,6 @@ async fn probe(url: &str) -> Result<Info, PluginError> {
     parse_info(&out.stdout)
 }
 
-/// Result of a `yt-dlp` online check, including the resolved media URL and headers
-/// so callers can `HEAD`-probe non-HLS streams when `filesize` is absent.
 #[derive(Debug, Clone)]
 pub struct OnlineProbe {
     pub check: OnlineCheckResult,

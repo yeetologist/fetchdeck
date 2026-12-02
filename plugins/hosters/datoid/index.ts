@@ -90,7 +90,6 @@ export default defineHosterPlugin({
     };
   },
 
-  // shortcut: free download only; no account/credits path yet.
   async resolveDownload(ctx, url) {
     const { code } = parts(url);
     const page = `https://datoid.cz/${code}`;

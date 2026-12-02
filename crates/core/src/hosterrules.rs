@@ -1,5 +1,3 @@
-//! Per-domain chunk and parallel-download limits (ADR-032), edited as one line per rule.
-
 use std::collections::HashSet;
 use std::fmt::Write as _;
 
@@ -7,7 +5,6 @@ use serde::{Deserialize, Serialize};
 
 use crate::linkgrabber::domain_covers;
 
-/// Limits that apply to every URL whose host the rule's `domain` covers.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct HosterRule {
     pub domain: String,
@@ -15,7 +12,6 @@ pub struct HosterRule {
     pub max_parallel: Option<usize>,
 }
 
-/// Parses `<domain> [chunks=N] [parallel=N]` lines; blank lines and `#` comments are skipped.
 pub fn parse_hoster_rules(text: &str) -> Result<Vec<HosterRule>, String> {
     let mut rules: Vec<HosterRule> = Vec::new();
     let mut seen = HashSet::new();
@@ -61,7 +57,6 @@ pub fn parse_hoster_rules(text: &str) -> Result<Vec<HosterRule>, String> {
     Ok(rules)
 }
 
-/// Inverse of [`parse_hoster_rules`], for showing the saved rules in the Settings form.
 #[must_use]
 pub fn format_hoster_rules(rules: &[HosterRule]) -> String {
     let mut lines = Vec::with_capacity(rules.len());
@@ -78,7 +73,6 @@ pub fn format_hoster_rules(rules: &[HosterRule]) -> String {
     lines.join("\n")
 }
 
-/// The rule covering `host`, preferring the most specific (longest) domain.
 #[must_use]
 pub(crate) fn rule_for<'a>(rules: &'a [HosterRule], host: &str) -> Option<&'a HosterRule> {
     rules
@@ -87,7 +81,6 @@ pub(crate) fn rule_for<'a>(rules: &'a [HosterRule], host: &str) -> Option<&'a Ho
         .max_by_key(|rule| rule.domain.len())
 }
 
-/// True when the rule covering `host` already has `max_parallel` matching active downloads.
 #[must_use]
 pub(crate) fn parallel_limit_reached(
     rules: &[HosterRule],
@@ -215,7 +208,6 @@ mod tests {
             "example.com",
             &["www.example.com"]
         ));
-        // Two active downloads on the specific rule are fine, one is below its limit of 2.
         assert!(!parallel_limit_reached(
             &rules,
             "files.example.com",
@@ -226,7 +218,6 @@ mod tests {
             "files.example.com",
             &["a.files.example.com", "files.example.com"]
         ));
-        // Unrelated hosts do not count, and hosts without a rule are never blocked.
         assert!(!parallel_limit_reached(
             &rules,
             "other.net",

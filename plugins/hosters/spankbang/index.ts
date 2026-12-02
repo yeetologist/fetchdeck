@@ -9,7 +9,6 @@ const OFFLINE_RE =
   />\s*this video is (?:no longer available|private|under review)|>\s*este vídeo já não está disponível|video_removed_page/i;
 const QUALITIES = ["4k", "1080p", "720p", "480p", "320p", "240p"];
 
-/** Best progressive stream from `stream_data`, else its HLS master. */
 function pickStream(text: string): string | undefined {
   const js = /var stream_data = (\{.*?\})/s.exec(text)?.[1];
   if (!js) return undefined;
@@ -51,7 +50,6 @@ export default defineHosterPlugin({
     const v = await fetchVideo(ctx, url);
     return v ? { state: "online", filename: v.filename } : { state: "offline" };
   },
-  // shortcut: no account login and no `/api/videos/stream` fallback; add when stream_data disappears.
   async resolveDownload(ctx, url) {
     const v = await fetchVideo(ctx, url);
     if (!v) throw new Error("video not found");

@@ -118,7 +118,6 @@ export default defineHosterPlugin({
     return {
       url: download,
       filename: found.entry.name?.trim() || undefined,
-      // Direct links are bound to the guest token that created them.
       headers: { Cookie: `accountToken=${found.token}` },
     };
   },

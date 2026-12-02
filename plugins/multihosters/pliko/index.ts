@@ -15,18 +15,13 @@ import {
 
 const API = "https://pliko.pl/jd2";
 
-// Status codes from the API docs: 1 invalid login, 2 account inactive, 3 plan expired → invalid;
-// 52/53 per-host traffic caps and 103/104/110 unusable host → host-unavailable; 51 paid traffic
-// exhausted → quota. 102/105/109 touch one link only and stay plain errors.
 const CODES: ErrorCodes<number> = {
   invalid: [1, 2, 3],
   hostDown: [52, 53, 103, 104, 110],
   quota: [51],
 };
 
-/** 4 = the API token is stale; the credentials are fine, a fresh login replaces it. */
 const TOKEN_EXPIRED = 4;
-/** 120/121 = the file is still being copied onto Pliko storage, so there is no link yet. */
 const NOT_READY = [120, 121];
 
 interface Data {
@@ -57,7 +52,6 @@ function check(resp: HttpResponse): Reply {
     throw new Error(`pliko: stale token: ${message}`);
   }
   if (status !== undefined && NOT_READY.includes(status)) {
-    // shortcut: no job polling in the sandbox; the domain is parked and the next try resumes the job.
     throw hostUnavailableError(`pliko: ${message}`);
   }
   throw apiError(CODES, status, `pliko: ${message}`);
@@ -111,7 +105,6 @@ export default defineMultihostPlugin({
     urlPatterns: [],
   },
 
-  // Username + password trade for a short-lived API key, kept sealed and refreshed when it expires.
   login(ctx, account) {
     return loginOrInvalid(async () => {
       let key = account.session;

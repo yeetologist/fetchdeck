@@ -50,7 +50,6 @@ export default defineDecrypterPlugin({
 
     const links: Array<{ url: string; filename?: string }> = [];
 
-    // Try HLS m3u8 first.
     const hlsMatch = resp.text.match(
       /type="application\/x-mpegurl" src="(https?:\/\/[^"]+\.m3u8)"/i,
     );
@@ -58,7 +57,6 @@ export default defineDecrypterPlugin({
       links.push({ url: hlsMatch[1] });
     }
 
-    // Try MEDIA JSON array.
     const mediaJsonMatch = resp.text.match(/MEDIA[\t\n\r ]*=[\t\n\r ]*(\[[^\]]*\])/);
     if (mediaJsonMatch) {
       try {
@@ -69,12 +67,9 @@ export default defineDecrypterPlugin({
             links.push({ url: resolved });
           }
         }
-      } catch {
-        // non-JSON, skip
-      }
+      } catch {}
     }
 
-    // Try dl links from HTML.
     const dlLinks = resp.text.match(/\/dl\/[^"<>\s]+/gi);
     if (dlLinks) {
       for (const dl of dlLinks) {
@@ -85,7 +80,6 @@ export default defineDecrypterPlugin({
       }
     }
 
-    // Try video/webm and video/mp4 src attributes.
     for (const fmt of ["webm", "mp4"]) {
       const re = new RegExp(`type="video/${fmt}"\\s+src="(https?://[^"]+\\.${fmt})"`, "i");
       const m = resp.text.match(re);
@@ -97,18 +91,15 @@ export default defineDecrypterPlugin({
       }
     }
 
-    // Live: adaptive m3u8.
     const liveHls = resp.text.match(/"(https?:\/\/dl\.massengeschmack\.tv\/live\/[^"]+\.m3u8)"/i);
     if (liveHls && !links.some((l) => l.url === liveHls[1])) {
       links.push({ url: liveHls[1] });
     }
 
     if (links.length === 0) {
-      // Fallback: use the /dlr/<id>/best.mp4 API.
       links.push({ url: `https://massengeschmack.tv/dlr/${videoId}/best.mp4` });
     }
 
-    // Try to extract title from page.
     let pkgName = videoId;
     const channelMatch = resp.text.match(/href="\/mag-cover\.php[^"]+">([^<"]+)</i);
     if (channelMatch) {

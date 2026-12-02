@@ -39,7 +39,6 @@ function videoIds(url: string): { readonly oid: string; readonly id: string } | 
   return oid && id ? { oid, id } : null;
 }
 
-/** The player JSON is nested at an arbitrary depth; the video entry carries `vid` and `hd`. */
 function findVideoEntry(node: unknown, contentId: string, depth = 0): VideoEntry | null {
   if (depth > 12 || node === null || typeof node !== "object") {
     return null;
@@ -124,7 +123,6 @@ function filenameFor(entry: VideoEntry, oid: string, id: string): string {
   return parts.join("_");
 }
 
-/** Best progressive MP4 first, then the HLS master. */
 function streamUrl(entry: VideoEntry): string | undefined {
   for (const [urlField, cacheField] of QUALITY_FIELDS) {
     const url = entry[urlField] ?? entry[cacheField];
@@ -163,8 +161,6 @@ export default defineDecrypterPlugin({
     if (!mediaUrl) {
       throw new Error("vk video has no downloadable stream");
     }
-    // shortcut: one best progressive stream per video (HLS master when no progressive exists);
-    // add the per-quality list when the core grows quality selection.
     return {
       packageName: `${ids.oid}_${ids.id}`,
       links: [

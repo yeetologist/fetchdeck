@@ -15,7 +15,6 @@ const BASE = "https://sxyprn.com";
 
 const digitSum = (s = "") => [...s.replace(/\D/g, "")].reduce((a, c) => a + Number(c), 0);
 
-/** Rebuilds the real media path from the obfuscated `data-vnfo` entry. */
 export function mediaPath(vnfo: string, num: number): string {
   const tmp = vnfo.split("/");
   const a = digitSum(tmp[6]);

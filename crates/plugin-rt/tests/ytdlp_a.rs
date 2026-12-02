@@ -1,5 +1,3 @@
-//! Replay tests for the wave-14 media-site plugins (yt-dlp fallbacks).
-
 #[path = "support/replay.rs"]
 mod support;
 use support::{catalog_host, plugin_replay};

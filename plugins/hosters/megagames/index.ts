@@ -15,7 +15,6 @@ interface DownloadTarget {
   readonly url: string;
 }
 
-/** Resolves the anchor's `href` or `direct` value against the page. */
 function resolveTarget(baseUrl: string, raw: string): string | null {
   if (/^https?:\/\//i.test(raw)) {
     return raw;

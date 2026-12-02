@@ -21,16 +21,12 @@ export default defineHosterPlugin({
   },
 
   async checkOnline(_ctx: HostContext, url: string) {
-    // shortcut: Pluralsight requires account cookies; delegate check to yt-dlp.
-    // Return unknown for non-replay scenarios.
     const clipId = extractClipId(url);
     if (!clipId) return { state: "offline" };
     return { state: "unknown" };
   },
 
   async resolveDownload(_ctx: HostContext, url: string) {
-    // shortcut: content download requires Pluralsight account + API calls.
-    // Return a best-effort URL for yt-dlp to handle.
     const clipId = extractClipId(url);
     if (!clipId) throw new Error("invalid pluralsight clip url");
     throw new Error(`pluralsight clip ${clipId} requires an account — yt-dlp may handle it`);

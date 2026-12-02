@@ -9,8 +9,6 @@ import { defineMultihostPlugin, type HttpResponse, hostUnavailableError } from "
 
 const API = "https://bestdebrid.com/api/v1";
 
-// The API has no public error-code list: a rejected key answers `error: 1` (or that message),
-// on any other link failure the behaviour reference parks the host, so every one is host-unavailable.
 const CODES: ErrorCodes<number> = {
   invalid: [1],
   hostDown: [],
@@ -28,10 +26,8 @@ interface HostEntry {
   domains?: string[];
 }
 
-// The key-rejected text is "Bad token, expired, or invalid"; plain "invalid link" must not match.
 const BAD_TOKEN = /bad token/i;
 
-/** `message` is set on failures even when `error` is 0, so both fields decide. */
 function failure(body: Reply, status: number): Error {
   const message = body.message ?? `HTTP ${status}`;
   const code = body.error === 1 || BAD_TOKEN.test(message) ? 1 : undefined;
@@ -58,7 +54,6 @@ export default defineMultihostPlugin({
     urlPatterns: [],
   },
 
-  // The password field holds the API key from bestdebrid.com/profile.
   login(ctx, account) {
     return loginOrInvalid(async () => {
       const auth = encodeURIComponent(account.password);
@@ -88,7 +83,6 @@ export default defineMultihostPlugin({
   },
 
   async resolveDownload(ctx, url, account) {
-    // shortcut: no external-IP lookup; the API sees this client's own address for `ip`.
     const resp = await apiFetch(
       ctx,
       `${API}/generateLink?auth=${encodeURIComponent(account.password)}&link=${encodeURIComponent(url)}`,

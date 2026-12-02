@@ -39,7 +39,6 @@ async function fetchInfo(
     return { found: false };
   }
   const name = /<h4 class="mb-1">([^<]+)<\/h4>/i.exec(resp.text)?.[1];
-  // Sizes are shown with Cyrillic units ("1.73 МБ").
   const rawSize = /<p class="text-muted[^"]*">\s*([0-9.,]+\s*[КМГТ]?Б|[0-9.,]+\s*[KMGT]?B)/i
     .exec(resp.text)?.[1]
     ?.replace(/[КМГТБ]/g, (c) => UNITS[c] ?? c);

@@ -27,7 +27,6 @@ interface WtUser {
   }[];
 }
 
-/** The password field holds the exported token JSON; the access token is the account session. */
 function readToken(password: string): { token: string; expiresAt?: number } {
   let parsed: unknown;
   try {
@@ -143,7 +142,6 @@ async function resolveWtFile(
     throw blockedError();
   }
   if (dlResp.status === 401 && token !== undefined) {
-    // The stored token is gone; the core drops it and logs in once more (ADR-033).
     throw accountError("invalid", "wetransfer session rejected");
   }
   if (dlResp.status === 404 || dlResp.status === 410) {
@@ -183,7 +181,6 @@ export default defineHosterPlugin({
     return ITEM_RE.test(url);
   },
 
-  // Token login only: the exported access token in the password field, validated against the API.
   login(ctx, account) {
     return loginOrInvalid(async () => {
       const { token, expiresAt } = readToken(account.password);
@@ -211,8 +208,6 @@ export default defineHosterPlugin({
   },
 
   async resolveDownload(ctx, url, account) {
-    // With an account, the token rides along; it is what unlocks transfers that need a signed-in
-    // downloader. Without one the download is anonymous, exactly as before.
     const res = await resolveWtFile(ctx, url, account?.session);
     if (!res.found) {
       throw new Error("file not found on wetransfer");

@@ -136,7 +136,6 @@ export default defineHosterPlugin({
       throw new Error("video not found");
     }
 
-    // Legacy embed / direct pages expose `<source>` or a direct download link.
     const sourceUrl = ctx.html.select(page.html, 'source[src][type="video/mp4"]')[0]?.attrs.src;
     if (sourceUrl && /^https?:\/\//i.test(sourceUrl)) {
       return {

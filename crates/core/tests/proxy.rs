@@ -1,5 +1,3 @@
-//! Downloads go through the configured proxy, and rule edits apply to the next download.
-
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -27,7 +25,6 @@ fn body(len: usize, seed: u8) -> Vec<u8> {
         .collect()
 }
 
-/// Mock HTTP proxy: answers `HEAD` / `GET` with `data`, records every absolute-form target.
 async fn proxy_server(data: Vec<u8>) -> (String, Arc<Mutex<Vec<String>>>) {
     let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
     let base = format!("http://{}", listener.local_addr().expect("addr"));

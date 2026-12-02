@@ -3,9 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
 import { Glob } from "bun";
 
-// Each plugin becomes dist/<folder>.js; test fixtures are committed next to the Rust tests.
 const targets = [
-  // Examples stay out of the loaded `dist/` root (the host only loads top-level bundles).
   { pattern: "examples/*/index.ts", outdir: "dist/examples" },
   { pattern: "hosters/*/index.ts", outdir: "dist" },
   { pattern: "decrypters/*/index.ts", outdir: "dist" },
@@ -64,7 +62,6 @@ if (built === 0) {
   process.exit(1);
 }
 
-// Plugin update channel index (ADR-029); the signing step adds `sequence`.
 index.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0));
 const seen = new Set<string>();
 for (const { id, file } of index) {

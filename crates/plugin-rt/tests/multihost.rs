@@ -1,5 +1,3 @@
-//! Replay tests for multihost (debrid) plugins (ADR-030); fixtures are anonymised per ADR-026.
-
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -48,7 +46,6 @@ fn token(value: &str) -> Credentials {
     }
 }
 
-/// Host whose replay keeps only the 401 answers (bad key) or only the rest: bearer keys are headers, not matchable.
 async fn by_status(name: &str, bad_token: bool) -> QuickJsHost {
     let responses = replay(&format!("{name}/replay.json"))
         .into_iter()
@@ -142,7 +139,6 @@ async fn realdebrid_host_down_or_unsupported_is_host_unavailable() {
         );
     }
 
-    // A non-JSON error page is a plain error, not an account error.
     let err = host
         .resolve_download_with(
             "realdebrid",
@@ -157,10 +153,8 @@ async fn realdebrid_host_down_or_unsupported_is_host_unavailable() {
     );
 }
 
-// Shared checks for the API-key services below; each fixture uses the same anonymised links.
 const OK_URL: &str = "https://example.com/file/AAAAAAAA";
 const DOWN_URL: &str = "https://example.net/file/DOWN0001";
-/// Accepted but not downloadable yet (delayed / still caching): parked, not polled.
 const SLOW_URL: &str = "https://example.org/file/SLOW0001";
 const DL_URL: &str = "https://download.example.invalid/dl/ABC123/sample-file.bin";
 
@@ -216,7 +210,6 @@ async fn check_host_errors(host: &QuickJsHost, id: &str, key: &str, urls: &[&str
     }
 }
 
-/// Host whose replay keeps only the entries matching `keep` (e.g. the bad-account answers).
 async fn only(name: &str, keep: impl Fn(&RecordedResponse) -> bool) -> QuickJsHost {
     let responses = replay(&format!("{name}/replay.json"))
         .into_iter()
@@ -281,7 +274,6 @@ async fn torbox_unsupported_or_preparing_is_host_unavailable() {
 #[tokio::test]
 async fn debridlink_login_reports_premium_and_hosts() {
     let host = by_status("debridlink", false).await;
-    // `premiumLeft` is relative, so only its presence is checked.
     check_login(&host, "debridlink", "FAKEKEY0000", None).await;
     let info = host
         .login("debridlink", "acc-1", &token("FAKEKEY0000"))
@@ -308,7 +300,6 @@ async fn debridlink_host_maintenance_is_host_unavailable() {
     check_host_errors(&host, "debridlink", "FAKEKEY0000", &[DOWN_URL]).await;
 }
 
-/// The Premiumize key is a query parameter, so one replay serves good and bad keys.
 async fn premiumize() -> QuickJsHost {
     multihost_host("premiumize", replay("premiumize/replay.json")).await
 }
@@ -371,7 +362,6 @@ async fn deepbrid_host_down_or_unsupported_is_host_unavailable() {
     check_host_errors(&host, "deepbrid", "FAKEKEY0000", &[DOWN_URL, SLOW_URL]).await;
 }
 
-/// The Cocoleech key is part of the URL, so one replay serves good and bad keys.
 async fn cocoleech() -> QuickJsHost {
     multihost_host("cocoleech", replay("cocoleech/replay.json")).await
 }
@@ -404,7 +394,6 @@ async fn cocoleech_bad_key_is_invalid() {
     check_bad_key(&host, "cocoleech", "BADKEY00000").await;
 }
 
-// eSoubory logs in with e-mail + password and keeps the cloud token as its session.
 #[tokio::test]
 async fn esoubory_login_reports_premium_and_hosts() {
     let host = multihost_host("esoubory", replay("esoubory/replay.json")).await;
@@ -446,7 +435,6 @@ async fn esoubory_bad_password_is_invalid() {
     );
 }
 
-/// A stored session must resolve without any login request (the replay has only the filelink entry).
 #[tokio::test]
 async fn esoubory_stored_session_skips_login() {
     let host = only("esoubory", |r| r.url.contains("/api/filelink")).await;
@@ -496,7 +484,6 @@ async fn bestdebrid_host_maintenance_is_host_unavailable() {
     check_host_errors(&host, "bestdebrid", "FAKEKEY0000", &[DOWN_URL]).await;
 }
 
-// Boxbit logs in with e-mail + password; the session holds its access token and user uuid.
 #[tokio::test]
 async fn boxbit_login_reports_premium_and_hosts() {
     let host = multihost_host("boxbit", replay("boxbit/replay.json")).await;
@@ -545,7 +532,6 @@ async fn boxbit_unsupported_filehost_is_host_unavailable() {
     check_host_errors(&host, "boxbit", "sample-pass", &[DOWN_URL]).await;
 }
 
-/// A stored session must resolve without any login request (the replay has only request-file).
 #[tokio::test]
 async fn boxbit_stored_session_skips_login() {
     let full = multihost_host("boxbit", replay("boxbit/replay.json")).await;
@@ -601,7 +587,6 @@ async fn cooldebrid_host_not_supported_is_host_unavailable() {
     check_host_errors(&host, "cooldebrid", "FAKEKEY0000", &[DOWN_URL]).await;
 }
 
-// Debrid Italia sends the username and password with every call, so it keeps no session.
 #[tokio::test]
 async fn debriditalia_login_reports_premium_and_hosts() {
     let host = multihost_host("debriditalia", replay("debriditalia/replay.json")).await;
@@ -649,7 +634,6 @@ async fn debriditalia_unsupported_host_is_host_unavailable() {
     check_host_errors(&host, "debriditalia", "sample-pass", &[DOWN_URL]).await;
 }
 
-// DropX answers a rejected key with `status: 1` and HTTP 200, so the bad-key fixture is picked by status.
 #[tokio::test]
 async fn dropx_login_reports_premium_and_hosts() {
     let host = multihost_host("dropx", replay("dropx/replay.json")).await;
@@ -719,7 +703,6 @@ async fn fakirdebrid_unsupported_host_is_host_unavailable() {
     check_host_errors(&host, "fakirdebrid", "FAKEKEY0000", &[DOWN_URL]).await;
 }
 
-// GeT24 takes the e-mail plus a client-side SHA-256 of the password on every call, so it keeps no session.
 fn get24(password: &str) -> Credentials {
     Credentials {
         username: "sample@example.invalid".to_owned(),
@@ -797,7 +780,6 @@ async fn get24_host_disabled_is_host_unavailable() {
     );
 }
 
-// Links VIP logs in with an e-mail form POST and keeps the login cookies as its session.
 fn linksvip(password: &str) -> Credentials {
     Credentials {
         username: "sample-user".to_owned(),
@@ -857,7 +839,6 @@ async fn linksvip_bad_password_is_invalid() {
     );
 }
 
-/// A stored session must resolve without any login request (the replay has only `GetLinkFs`).
 #[tokio::test]
 async fn linksvip_stored_session_skips_login() {
     let host = only("linksvip", |r| r.url.contains("/GetLinkFs")).await;
@@ -873,7 +854,6 @@ async fn linksvip_stored_session_skips_login() {
     assert_eq!(resolved.url, DL_URL);
 }
 
-// MyDebrid takes username + password, trades them for a token and keeps that token as the session.
 #[tokio::test]
 async fn mydebrid_login_reports_premium_and_hosts() {
     let host = multihost_host("mydebrid", replay("mydebrid/replay.json")).await;
@@ -904,7 +884,6 @@ async fn mydebrid_resolves_download_url() {
 
 #[tokio::test]
 async fn mydebrid_bad_password_is_invalid() {
-    // The bad-credential answers: the rejected login and the rejected session.
     let host = only("mydebrid", |r| {
         r.text.contains("INVALID_CREDENTIALS") || r.text.contains("INVALID_TOKEN")
     })
@@ -926,7 +905,6 @@ async fn mydebrid_host_limit_or_down_is_host_unavailable() {
     check_host_errors(&host, "mydebrid", "sample-pass", &[DOWN_URL, SLOW_URL]).await;
 }
 
-/// A stored session must resolve without any login request (the replay has only the download URL call).
 #[tokio::test]
 async fn mydebrid_stored_session_skips_login() {
     let host = only("mydebrid", |r| r.url.ends_with("/get-download-url")).await;
@@ -942,7 +920,6 @@ async fn mydebrid_stored_session_skips_login() {
     assert_eq!(resolved.url, DL_URL);
 }
 
-// NeoDebrid takes e-mail + password, returns an API token and keeps it as the session.
 #[tokio::test]
 async fn neodebrid_login_reports_premium_and_hosts() {
     let host = multihost_host("neodebrid", replay("neodebrid/replay.json")).await;
@@ -957,7 +934,6 @@ async fn neodebrid_login_reports_premium_and_hosts() {
     for domain in ["example.com", "ex.example.com"] {
         assert!(info.hosts.contains(&domain.to_owned()), "{:?}", info.hosts);
     }
-    // Offline hosts are dropped from the account's host list.
     assert!(!info.hosts.contains(&"down.example".to_owned()));
 }
 
@@ -992,7 +968,6 @@ async fn neodebrid_unsupported_host_is_host_unavailable() {
     check_host_errors(&host, "neodebrid", "sample-pass", &[DOWN_URL]).await;
 }
 
-/// A stored session must resolve without any login request (the replay has only the download call).
 #[tokio::test]
 async fn neodebrid_stored_session_skips_login() {
     let host = only("neodebrid", |r| r.url.contains("/api/v2/download")).await;
@@ -1008,7 +983,6 @@ async fn neodebrid_stored_session_skips_login() {
     assert_eq!(resolved.url, DL_URL);
 }
 
-// Opdeb takes the API key in the password field and puts it in every URL, so it keeps no session.
 #[tokio::test]
 async fn opdeb_login_reports_premium_and_hosts() {
     let host = only("opdeb", |r| !r.url.contains("BADKEY00000")).await;
@@ -1023,7 +997,6 @@ async fn opdeb_login_reports_premium_and_hosts() {
     for domain in ["example.com", "ex.example.com"] {
         assert!(info.hosts.contains(&domain.to_owned()), "{:?}", info.hosts);
     }
-    // A host the API reports as down is not offered.
     assert!(!info.hosts.contains(&"down.example".to_owned()));
 }
 
@@ -1050,7 +1023,6 @@ async fn opdeb_host_limit_is_host_unavailable() {
     check_host_errors(&host, "opdeb", "FAKEKEY0000", &[DOWN_URL]).await;
 }
 
-// Pliko.pl takes username + password and keeps the short-lived API key it returns as the session.
 #[tokio::test]
 async fn pliko_login_reports_premium_and_hosts() {
     let host = multihost_host("pliko", replay("pliko/replay.json")).await;
@@ -1066,7 +1038,6 @@ async fn pliko_login_reports_premium_and_hosts() {
     for domain in ["example.com", "ex.example.com", "example.net"] {
         assert!(info.hosts.contains(&domain.to_owned()), "{:?}", info.hosts);
     }
-    // A host flagged as not currently working is not offered.
     assert!(!info.hosts.contains(&"down.example".to_owned()));
 }
 
@@ -1101,7 +1072,6 @@ async fn pliko_unsupported_host_is_host_unavailable() {
     check_host_errors(&host, "pliko", "sample-pass", &[DOWN_URL]).await;
 }
 
-// Prembox takes the username and password on every call (POST form), so it keeps no session.
 #[tokio::test]
 async fn prembox_login_reports_premium_and_hosts() {
     let host = multihost_host("prembox", replay("prembox/replay.json")).await;
@@ -1117,7 +1087,6 @@ async fn prembox_login_reports_premium_and_hosts() {
     for domain in ["example.com", "ex.example.com"] {
         assert!(info.hosts.contains(&domain.to_owned()), "{:?}", info.hosts);
     }
-    // A switched-off host and a cloud-transfer-only host are not offered.
     assert!(!info.hosts.contains(&"down.example".to_owned()));
     assert!(!info.hosts.contains(&"queue.example".to_owned()));
 }
@@ -1153,7 +1122,6 @@ async fn prembox_host_cannot_download_is_host_unavailable() {
     check_host_errors(&host, "prembox", "sample-pass", &[DOWN_URL]).await;
 }
 
-// RPNet wants the customer ID as username and the API key as password, both on every call.
 #[tokio::test]
 async fn rpnet_login_reports_premium_and_hosts() {
     let host = multihost_host("rpnet", replay("rpnet/replay.json")).await;
@@ -1162,7 +1130,6 @@ async fn rpnet_login_reports_premium_and_hosts() {
         .login("rpnet", "acc-1", &token("FAKEKEY0000"))
         .await
         .expect("login");
-    // Entries without a dot are their own extra services, not file hosters.
     assert!(!info.hosts.contains(&"directlink".to_owned()));
     assert!(!info.hosts.contains(&"torrent".to_owned()));
 }
@@ -1190,7 +1157,6 @@ async fn rpnet_queue_only_download_is_host_unavailable() {
     check_host_errors(&host, "rpnet", "FAKEKEY0000", &[SLOW_URL]).await;
 }
 
-// Proleech wants the API username and the API key, both on every call.
 #[tokio::test]
 async fn proleech_login_reports_premium_and_hosts() {
     let host = multihost_host("proleech", replay("proleech/replay.json")).await;
@@ -1199,7 +1165,6 @@ async fn proleech_login_reports_premium_and_hosts() {
         .login("proleech", "acc-1", &token("FAKEKEY0000"))
         .await
         .expect("login");
-    // An entry can list several domains of one hoster, separated by " / ".
     assert!(
         info.hosts.contains(&"example.net".to_owned()),
         "{:?}",
@@ -1230,7 +1195,6 @@ async fn proleech_host_temporarily_down_is_host_unavailable() {
     check_host_errors(&host, "proleech", "FAKEKEY0000", &[DOWN_URL]).await;
 }
 
-// The Storage Portal key is a bearer header, so the 401 answers are the bad-key fixture.
 #[tokio::test]
 async fn storageportal_login_reports_premium_and_hosts() {
     let host = by_status("storageportal", false).await;
@@ -1245,7 +1209,6 @@ async fn storageportal_login_reports_premium_and_hosts() {
     for domain in ["example.com", "ex.example.com"] {
         assert!(info.hosts.contains(&domain.to_owned()), "{:?}", info.hosts);
     }
-    // A host flagged as not currently working is not offered.
     assert!(!info.hosts.contains(&"down.example".to_owned()));
 }
 
@@ -1272,7 +1235,6 @@ async fn storageportal_pending_transfer_is_host_unavailable() {
     check_host_errors(&host, "storageportal", "FAKEKEY0000", &[SLOW_URL]).await;
 }
 
-// Rapidb.it logs in with e-mail + password, returns an access token and keeps it as the session.
 #[tokio::test]
 async fn rapidb_login_reports_premium_and_hosts() {
     let host = multihost_host("rapidb", replay("rapidb/replay.json")).await;
@@ -1290,7 +1252,6 @@ async fn rapidb_login_reports_premium_and_hosts() {
     for domain in ["example.com", "ex.example.com"] {
         assert!(info.hosts.contains(&domain.to_owned()), "{:?}", info.hosts);
     }
-    // A host the service reports as switched off is not offered.
     assert!(!info.hosts.contains(&"down.example".to_owned()));
 }
 
@@ -1325,7 +1286,6 @@ async fn rapidb_unfinished_transfer_is_host_unavailable() {
     check_host_errors(&host, "rapidb", "sample-pass", &[SLOW_URL]).await;
 }
 
-/// A stored session must resolve without any login request (only the two download calls are kept).
 #[tokio::test]
 async fn rapidb_stored_session_skips_login() {
     let host = only("rapidb", |r| {
@@ -1344,7 +1304,6 @@ async fn rapidb_stored_session_skips_login() {
     assert_eq!(resolved.url, DL_URL);
 }
 
-/// A stored session must resolve without any login request (the replay has only `download.php`).
 #[tokio::test]
 async fn pliko_stored_session_skips_login() {
     let host = only("pliko", |r| r.url.contains("/jd2/download.php")).await;
@@ -1360,7 +1319,6 @@ async fn pliko_stored_session_skips_login() {
     assert_eq!(resolved.url, DL_URL);
 }
 
-// UploadedPremiumLink takes the API key in the password field on every POST, so it keeps no session.
 #[tokio::test]
 async fn uploadedpremiumlink_login_reports_premium_and_hosts() {
     let host = only("uploadedpremiumlink", |r| {
@@ -1379,7 +1337,6 @@ async fn uploadedpremiumlink_login_reports_premium_and_hosts() {
     for domain in ["example.com", "ex.example.com"] {
         assert!(info.hosts.contains(&domain.to_owned()), "{:?}", info.hosts);
     }
-    // A host the API reports offline is not offered.
     assert!(!info.hosts.contains(&"down.example".to_owned()));
 }
 
@@ -1420,7 +1377,6 @@ async fn uploadedpremiumlink_unsupported_host_is_host_unavailable() {
     check_host_errors(&host, "uploadedpremiumlink", "FAKEKEY0000", &[DOWN_URL]).await;
 }
 
-// Zapisz.se takes the `za_…` API key as a bearer header on every call, so it keeps no session.
 #[tokio::test]
 async fn zapiszse_login_reports_premium_and_hosts() {
     let host = only("zapiszse", |r| !r.text.contains("INVALID_API_KEY")).await;
@@ -1435,7 +1391,6 @@ async fn zapiszse_login_reports_premium_and_hosts() {
     for domain in ["example.com", "ex.example.com"] {
         assert!(info.hosts.contains(&domain.to_owned()), "{:?}", info.hosts);
     }
-    // A host the API reports inactive is not offered.
     assert!(!info.hosts.contains(&"down.example".to_owned()));
 }
 

@@ -25,7 +25,6 @@ function pageTitle(html: string): string | undefined {
     : undefined;
 }
 
-/** Image URLs of one gallery page: current `galleryPage.photoItems`, older pages a `"photos":[...]` array. */
 function galleryImages(html: string, galleryId: string): string[] {
   const items = (xhInitials(html)?.galleryPage as Json | undefined)?.photoItems;
   if (Array.isArray(items)) {
@@ -76,7 +75,6 @@ async function crawlGallery(ctx: HostContext, url: string) {
   return { packageName: name, links };
 }
 
-/** `pageURL`s of the page's main video list (`videoThumbProps`), skipping related/side lists. */
 function videoUrls(json: unknown, path = ""): string[] {
   if (!json || typeof json !== "object" || /additionalItems|related|trending/i.test(path))
     return [];
@@ -123,7 +121,6 @@ export default defineDecrypterPlugin({
   canHandle: (url) => URL_RE.test(url),
   decryptLinks(ctx, rawUrl) {
     const url = correctXhUrl(rawUrl);
-    // shortcut: user/creator photo and shorts tabs are crawled as video lists only, not expanded into galleries.
     return GALLERY_RE.test(url) ? crawlGallery(ctx, url) : crawlVideos(ctx, url);
   },
 });

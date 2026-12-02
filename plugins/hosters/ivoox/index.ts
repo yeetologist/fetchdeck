@@ -65,7 +65,6 @@ async function info(ctx: HostContext, url: string): Promise<Info> {
   } else {
     const listen = new RegExp(`(listen[^"']*${id}[^"']*\\.mp3)`).exec(html)?.[1];
     download = listen ? (resolveRelativeUrl(url, listen) ?? undefined) : undefined;
-    // Fallback used when the page only carries the numeric file id.
     download ??= `http://files.ivoox.com/listen/${id}`;
   }
   if (!download) {
@@ -79,7 +78,6 @@ async function info(ctx: HostContext, url: string): Promise<Info> {
     : id;
   const duration = /var audio_duration\s*=\s*'(\d+):(\d+)'/.exec(html);
   const seconds = duration ? Number(duration[1]) * 60 + Number(duration[2]) : 0;
-  // iVoox serves the fallback file at 96 kbit/s.
   const sizeBytes = seconds > 0 ? Math.round((96 * 1024 * seconds) / 8) : undefined;
   return { found: true, url: download, filename: safeName(title, id, ".mp3"), sizeBytes };
 }

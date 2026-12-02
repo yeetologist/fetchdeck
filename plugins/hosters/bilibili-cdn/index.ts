@@ -5,7 +5,6 @@ const CDN_URL_RE =
   /^https?:\/\/(?:[a-z0-9-]+\.)*(?:bilivideo\.(?:com|cn)|szbdyd\.com|upos-hz-mirrorakam\.akamaized\.net)\//i;
 const REFERER = "https://www.bilibili.com/";
 
-/** The CDN only serves the file when the player page is the referer. */
 const PLAYBACK_HEADERS = { Referer: REFERER } as const;
 
 function fileName(url: string): string | undefined {

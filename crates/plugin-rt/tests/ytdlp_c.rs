@@ -1,7 +1,3 @@
-//! Replay tests for the wave-14 batch C media plugins (`VideoPress`, Rozhlas, ARD Audiothek,
-//! `WorldStarHipHop`, Apple Trailers, Wikimedia Commons, Google Drive, `3Q SDN`, `FC2`, Myspace,
-//! `my.mail.ru`, BFI Player, Video Mediaset); fixtures are anonymised per ADR-026.
-
 #[path = "support/replay.rs"]
 mod support;
 
@@ -271,7 +267,6 @@ async fn google_drive_file_document_and_missing() {
     );
     assert_eq!(resolved.filename.as_deref(), Some("sample.pdf"));
 
-    // Google documents are exported without a network call.
     let document = host
         .resolve_download("https://docs.google.com/document/d/DOCID456/edit")
         .await

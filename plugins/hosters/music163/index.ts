@@ -5,8 +5,6 @@ const MV_RE = /^https?:\/\/(?:www\.)?music\.163\.com\/(?:#\/)?mv\?id=(\d+)/i;
 const SONG_API = "http://music.163.com/api/song/detail/";
 const MV_API = "http://music.163.com/api/mv/detail";
 
-// shortcut: encrypted dfsId URL construction skipped; mp3Url is enough for yt-dlp fallback.
-
 interface SongDetailResponse {
   readonly songs?: readonly {
     readonly id?: number;
@@ -36,11 +34,6 @@ function parseJson(text: string): Record<string, unknown> {
   }
   throw new Error("music.163.com returned invalid JSON");
 }
-
-/** Simple MD5 via repeated hashing over successive inputs. The plugin sandbox has no crypto builtins,
- *  but the `crypto` host context does NOT provide MD5. Since real downloads go through yt-dlp anyway,
- *  we fall back to the `mp3Url` that the API provides for free tiers. */
-// shortcut: encrypted dfsId URL construction skipped; mp3Url is enough for yt-dlp fallback.
 
 export default defineHosterPlugin({
   manifest: {
@@ -75,13 +68,11 @@ export default defineHosterPlugin({
       const title = song.name || id;
       const filename = `${artist} - ${title}.mp3`;
 
-      // Check if downloadable via mp3Url.
       if (!song.mp3Url) return { state: "offline" };
 
       return { state: "online", filename };
     }
 
-    // MV
     const resp = await ctx.http.fetch(`${MV_API}?id=${id}&type=mp4`, {
       headers: { Referer: "http://music.163.com/" },
     });
@@ -113,8 +104,6 @@ export default defineHosterPlugin({
       if (!songs || songs.length === 0) throw new Error("song not found");
 
       const song = songs[0];
-      // shortcut: use mp3Url (always available for free tiers) instead of encrypted dfsId.
-      // If old encrypted dfsId CDN URLs are dead, mp3Url is the only reliable fallback.
       const mp3Url = song.mp3Url;
       if (!mp3Url) throw new Error("song not downloadable");
 
@@ -127,7 +116,6 @@ export default defineHosterPlugin({
       };
     }
 
-    // MV
     const resp = await ctx.http.fetch(`${MV_API}?id=${id}&type=mp4`, {
       headers: { Referer: "http://music.163.com/" },
     });
@@ -137,7 +125,6 @@ export default defineHosterPlugin({
     const mvData = data.data;
     if (!mvData) throw new Error("MV not found");
 
-    // Best quality available.
     let bestUrl: string | undefined;
     for (const quality of ["1080", "720", "480", "360", "240"]) {
       if (mvData.brs?.[quality]) {

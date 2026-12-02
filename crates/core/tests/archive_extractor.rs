@@ -172,7 +172,6 @@ fn cli_backend_extracts_with_password_when_7z_present() {
     let dir = temp_dir("cli");
     let archive = dir.join("viacli.zip");
     make_zip(&archive, TWO_FILES, Some("secret"));
-    // Any kind outside ZIP/7z goes to the CLI; 7z picks the format from the file itself.
     let set = ArchiveSet {
         kind: ArchiveKind::TarSingle,
         base_name: dir.join("viacli").display().to_string(),

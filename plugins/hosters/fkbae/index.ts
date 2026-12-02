@@ -37,7 +37,6 @@ async function fetchMedia(
     const raw = /class="fl-heading-text"[^>]*>([^<]+)</.exec(resp.text)?.[1];
     title = raw ? decodeHtmlEntities(raw).trim() : undefined;
   }
-  // The progressive player variant serves the mp4; the default "snstrhls" one is HLS only.
   const embed = await page(ctx, `https://fkbae.to/snstr.php?fileid=${fileId}`, url);
   const mediaUrl =
     /file:\s*"(https?:\/\/[^"]+)/.exec(embed.text)?.[1] ??

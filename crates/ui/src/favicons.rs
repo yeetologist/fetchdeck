@@ -1,5 +1,3 @@
-//! Disk-cached hoster favicon fetching and colored monogram fallbacks.
-
 use std::collections::HashMap;
 use std::net::IpAddr;
 use std::path::Path;
@@ -14,14 +12,14 @@ const FETCH_TIMEOUT: Duration = Duration::from_secs(6);
 const PNG_MAGIC: &[u8] = b"\x89PNG\r\n\x1a\n";
 const CACHE_EXTS: [&str; 5] = ["png", "jpg", "webp", "gif", "bmp"];
 const BADGE_PALETTE: [u32; 8] = [
-    0x0025_63eb, // blue
-    0x007c_3aed, // violet
-    0x0005_9669, // emerald
-    0x00d9_7706, // amber
-    0x00dc_2626, // red
-    0x0008_91b2, // cyan
-    0x00db_2777, // pink
-    0x004f_46e5, // indigo
+    0x0025_63eb,
+    0x007c_3aed,
+    0x0005_9669,
+    0x00d9_7706,
+    0x00dc_2626,
+    0x0008_91b2,
+    0x00db_2777,
+    0x004f_46e5,
 ];
 
 #[derive(Clone)]
@@ -38,7 +36,6 @@ pub fn new_favicon_map() -> FaviconMap {
     Arc::new(RwLock::new(HashMap::new()))
 }
 
-/// Normalizes a domain for favicon lookup and cache filenames; rejects IPs, localhost, and invalid names.
 #[must_use]
 pub fn normalize_host(host: &str) -> Option<String> {
     let trimmed = host.trim().to_ascii_lowercase();
@@ -59,7 +56,6 @@ pub fn normalize_host(host: &str) -> Option<String> {
     Some(stripped.to_owned())
 }
 
-/// Decodes raster favicon bytes (PNG/JPEG/WebP/GIF/BMP, or PNG embedded inside ICO). Rejects SVG.
 #[must_use]
 pub fn decode_favicon(bytes: &[u8]) -> Option<(ImageFormat, Vec<u8>)> {
     if bytes.is_empty() || bytes.len() > MAX_FAVICON_BYTES {
@@ -124,7 +120,6 @@ const fn ext_for(format: ImageFormat) -> &'static str {
     }
 }
 
-/// Loads a cached favicon from `cache_dir`, or fetches directly with Google PNG fallback.
 pub async fn fetch_favicon(
     client: &reqwest::Client,
     cache_dir: Option<&Path>,
@@ -167,7 +162,6 @@ pub async fn fetch_favicon(
     None
 }
 
-/// Renders a 16×16 hoster favicon, or a colored monogram badge while loading / when unavailable.
 #[must_use]
 pub fn host_icon(host: &str, favicons: &FaviconMap) -> AnyElement {
     if let Some(norm) = normalize_host(host)
@@ -234,7 +228,6 @@ mod tests {
         assert_eq!(fmt, ImageFormat::Png);
         assert_eq!(decoded, png);
 
-        // Minimal ICO wrapping the PNG at offset 22.
         let mut ico = vec![0, 0, 1, 0, 1, 0];
         let mut entry = [0u8; 16];
         let size = u32::try_from(png.len()).expect("len");

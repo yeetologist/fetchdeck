@@ -74,7 +74,6 @@ fn java25_oracle_rc4_and_base16_parity() {
     let b16_expected = hex::decode(&v.base16_output_hex).expect("base16 expected");
     assert_eq!(b16_actual, b16_expected);
 
-    // Odd-length D.java base16Decode pads with trailing '0'
     assert_eq!(base16_decode("4A5").expect("odd hex"), vec![0x4A, 0x50]);
     assert!(base16_decode_strict("4a50").is_err());
 }
@@ -110,7 +109,6 @@ fn java25_oracle_ccf_30_07_50_parity() {
 #[test]
 fn java25_oracle_rsdf_multiline_iv_carry_parity() {
     let v = load_vectors();
-    // Append garbage after a newline to also verify filter_rsdf stops at non-hex
     let with_trailing_noise = format!("  {}\nNOT_HEX_NOISE", v.rsdf_hex.to_lowercase());
     assert_eq!(rsdf::filter_rsdf(&with_trailing_noise), v.rsdf_hex);
 
@@ -132,7 +130,6 @@ fn java25_oracle_dlc_unwrap_cbc_ecb_and_v3_xml_parity() {
     let unwrapped = dlc::unwrap_service_key(&v.dlc_rc_b64).expect("unwrap <rc>");
     assert_eq!(unwrapped, expected_key);
 
-    // Full envelope decode via ServiceResponseResolver (CBC NoPadding)
     let fake_key_block = "A".repeat(88);
     let cbc_envelope = format!("{}{}", v.dlc_cbc_payload_b64, fake_key_block);
     let resolver = dlc::ServiceResponseResolver(v.dlc_rc_b64.clone());
@@ -159,13 +156,11 @@ fn java25_oracle_dlc_unwrap_cbc_ecb_and_v3_xml_parity() {
     assert_eq!(pkg.links[0].filename.as_deref(), Some("release.part01.rar"));
     assert_eq!(pkg.links[0].size, Some(1_048_576));
 
-    // Legacy ECB fallback decode
     let ecb_envelope = format!("{}{}", v.dlc_ecb_payload_b64, fake_key_block);
     let doc_ecb = dlc::decode_dlc(&ecb_envelope, &dlc::PlainKeyResolver(expected_key))
         .expect("dlc legacy ecb decode");
     assert_eq!(doc_ecb, doc_cbc);
 
-    // Rust encrypt_dlc_payload roundtrip
     let xml = dlc::decrypt_dlc_payload(&v.dlc_cbc_payload_b64, &expected_key).expect("xml");
     let re_encrypted = dlc::encrypt_dlc_payload(&xml, &expected_key).expect("encrypt");
     let re_envelope = format!("{re_encrypted}{fake_key_block}");
@@ -176,7 +171,6 @@ fn java25_oracle_dlc_unwrap_cbc_ecb_and_v3_xml_parity() {
 
 #[test]
 fn dlc_xml_v1_v2_v3_and_edge_cases() {
-    // Envelope validation errors
     assert!(matches!(
         dlc::split_dlc_envelope("too_short"),
         Err(ContainerError::InvalidFormat(_))
@@ -187,7 +181,6 @@ fn dlc_xml_v1_v2_v3_and_edge_cases() {
         Err(ContainerError::InvalidFormat(_))
     ));
 
-    // Password parsing edge cases (D.java:parsePassword)
     assert_eq!(dlc::parse_passwords("   "), Vec::<String>::new());
     assert_eq!(
         dlc::parse_passwords(r#" { "alpha" , "beta" , "alpha" } "#),
@@ -195,7 +188,6 @@ fn dlc_xml_v1_v2_v3_and_edge_cases() {
     );
     assert_eq!(dlc::parse_passwords("single_pw"), vec!["single_pw"]);
 
-    // DLC v1 (plaintext, generator.app == jDownloader && version < 654.0)
     let v1_xml = format!(
         "<dlc><header><generator><app>{}</app><version>{}</version></generator></header>\
          <content><package name=\"LegacyPkg\"><file>\
@@ -208,7 +200,6 @@ fn dlc_xml_v1_v2_v3_and_edge_cases() {
     assert_eq!(doc_v1.all_urls(), vec!["https://example.org/v1.bin"]);
     assert_eq!(doc_v1.packages[0].links[0].passwords, vec!["pw1"]);
 
-    // DLC v3 omits "n.A." package name (D.java:652)
     let v3_na = format!(
         "<dlc><header><dlcxmlversion>{}</dlcxmlversion></header>\
          <content><package name=\"{}\"><file><url>{}</url></file></package></content></dlc>",
@@ -220,7 +211,6 @@ fn dlc_xml_v1_v2_v3_and_edge_cases() {
     assert_eq!(doc_v3.packages[0].name, None);
     assert_eq!(doc_v3.all_urls(), vec!["https://example.org/v3.bin"]);
 
-    // Extension detection
     assert_eq!(
         detect_kind_by_extension(Path::new("test.DLC")),
         Some(ContainerKind::Dlc)

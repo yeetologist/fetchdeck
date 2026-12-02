@@ -18,7 +18,6 @@ interface FileInfo {
   readonly downloadUrl?: string;
 }
 
-/** `Ko`/`Mo`/`Go` are the French units ti1ca.com prints next to the byte count. */
 function frenchSizeToHuman(raw: string | undefined): number | undefined {
   if (raw === undefined) {
     return undefined;

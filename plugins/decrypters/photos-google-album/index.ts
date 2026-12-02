@@ -6,8 +6,6 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-// Supported: `photos.google.com/share/<id>?key=<key>` and `photos.app.goo.gl/<short>`
-// (the goo.gl shortener redirects to the share page).
 const URL_PATTERN =
   "^https?://(?:photos\\.google\\.com/share/[A-Za-z0-9\\-_]+\\?key=[A-Za-z0-9\\-_]+|photos\\.app\\.goo\\.gl/[A-Za-z0-9]+)$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
@@ -44,7 +42,6 @@ export default defineDecrypterPlugin({
     }
 
     const pageUrl = resp.finalUrl || url;
-    // The share page embeds photo ids inside a JS array — pick them.
     const ids: string[] = [];
     for (const match of resp.text.matchAll(ID_RE)) {
       ids.push(match[1]);
@@ -53,7 +50,6 @@ export default defineDecrypterPlugin({
       throw new Error("google photos album contained no items");
     }
 
-    // Extract share id + key from the URL (or from the page after redirect).
     const shareMatch = /\/share\/([A-Za-z0-9\-_]+)\?key=([A-Za-z0-9\-_]+)/i.exec(pageUrl);
     const shareId = shareMatch?.[1] ?? /\/share\/([A-Za-z0-9\-_]+)/i.exec(pageUrl)?.[1];
     const shareKey = shareMatch?.[2] ?? /[?&]key=([A-Za-z0-9\-_]+)/i.exec(pageUrl)?.[1];

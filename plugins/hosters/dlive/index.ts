@@ -60,7 +60,6 @@ async function readBroadcast(ctx: HostContext, permlink: string): Promise<Broadc
   }
   const root = parseJsonObject<GraphqlResponse>(resp.text, "dlive");
   if (root.errors !== undefined) {
-    // e.g. {"errors":[{"message":"PersistedQueryNotFound"}]}: the permlink is gone.
     return null;
   }
   return root.data?.pastBroadcastV2 ?? null;
@@ -109,7 +108,6 @@ export default defineHosterPlugin({
     }
     const date = utcDate(broadcast.createdAt);
     const base = [broadcast.creator?.username, date, broadcast.title].filter(Boolean).join("_");
-    // `playbackUrl` is the HLS master playlist; the core downloads the variant it wants.
     return { url: broadcast.playbackUrl, filename: safeName(base, permlink, ".mp4") };
   },
 });

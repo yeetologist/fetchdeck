@@ -107,7 +107,6 @@ async function readEntry(ctx: HostContext, url: string): Promise<EntryInfo | nul
   if (kind === "audio/listen") {
     const by = artist(resp.text);
     const title = decodeHtmlEntities(by ? `${rawTitle} by ${by}` : rawTitle).trim();
-    // Audio downloads only work through this endpoint (one download per minute server-side).
     return { title: `${title}_${id}`, url: `https://www.newgrounds.com/audio/download/${id}` };
   }
   const embed = /embedController\s*\(\s*\[\s*\{\s*"url"\s*:\s*"(https?:[^"]*)"/i.exec(

@@ -22,7 +22,6 @@ type Info =
   | { readonly found: false }
   | { readonly found: true; readonly filename: string; readonly media?: string };
 
-/** Bearer token and CDN origin live in the player page's JS bundles. */
 async function playerSecrets(
   ctx: HostContext,
   pageUrl: string,

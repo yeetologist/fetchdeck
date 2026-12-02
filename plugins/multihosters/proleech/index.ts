@@ -10,9 +10,6 @@ import { defineMultihostPlugin, type HttpResponse } from "../../sdk/index.ts";
 
 const API = "https://proleech.link/dl/debrid/deb_api.php";
 
-// Numeric codes from the API's own table. -1/-5/-6/-8/-9/-10 reject the credentials or the account;
-// 4/7/8/9 mean this host cannot deliver right now (no working account, dead link, host limit, or the
-// file is bigger than the host's remaining bandwidth). 1/2/3 are link problems: plain errors.
 const CODES: ErrorCodes<number> = {
   invalid: [-10, -9, -8, -6, -5, -1],
   hostDown: [4, 7, 8, 9],
@@ -43,7 +40,6 @@ function apiUrl(params: Readonly<Record<string, string>>): string {
   return `${API}?${form(params)}`;
 }
 
-/** `YYYY-MM-DD`; the plan runs to the end of that day (their clock is CET, a minute early is safe). */
 function expiresAt(raw: string | undefined): number | undefined {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(raw ?? "")) {
     return undefined;
@@ -60,7 +56,6 @@ export default defineMultihostPlugin({
     urlPatterns: [],
   },
 
-  // Username is the API username and the password field the API key; both go into every call.
   login(ctx, account) {
     return loginOrInvalid(async () => {
       const info = check(
@@ -81,7 +76,6 @@ export default defineMultihostPlugin({
         hosts: [
           ...new Set(
             list.flatMap((entry) =>
-              // One entry may list several domains of the same hoster, separated by " / ".
               entry
                 .split("/")
                 .map((domain) => domain.trim().toLowerCase())

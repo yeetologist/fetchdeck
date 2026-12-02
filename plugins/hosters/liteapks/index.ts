@@ -36,10 +36,8 @@ async function fetchInfo(
   if (!mediaUrl) {
     const encoded = /data-link="(aHR0[^"]+)/.exec(resp.text)?.[1];
     if (encoded) {
-      // shortcut: ASCII-only decode, non-ASCII bytes in a file name would come out garbled
       mediaUrl = String.fromCharCode(...base64ToBytes(encoded));
       if (!mediaUrl.includes("?")) {
-        // Same expiring token the site's own script appends.
         const ttl = Math.floor(Date.now() / 1000) + TOKEN_TTL_SECONDS;
         mediaUrl += `?token=${b64(b64(String(ttl)))}`;
       }

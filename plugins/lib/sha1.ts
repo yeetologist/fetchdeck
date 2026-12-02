@@ -1,6 +1,5 @@
 import { utf8Bytes } from "./common.ts";
 
-/** Raw 20-byte SHA-1 digest; the plugin sandbox has no Web Crypto. */
 export function sha1Bytes(input: Uint8Array): Uint8Array {
   const data = Array.from(input);
   const bits = data.length * 8;
@@ -54,7 +53,6 @@ export function sha1Bytes(input: Uint8Array): Uint8Array {
   return Uint8Array.from(out);
 }
 
-/** HMAC-SHA1 with a 64-byte block (RFC 2104). */
 export function hmacSha1(key: Uint8Array, message: Uint8Array): Uint8Array {
   let block = key.length > 64 ? sha1Bytes(key) : key;
   if (block.length < 64) {
@@ -73,7 +71,6 @@ export function hmacSha1(key: Uint8Array, message: Uint8Array): Uint8Array {
   return sha1Bytes(outer);
 }
 
-/** Lowercase hex SHA-1 of a UTF-8 string; the plugin sandbox has no Web Crypto. */
 export function sha1Hex(text: string): string {
   const digest = sha1Bytes(utf8Bytes(text));
   return Array.from(digest, (b) => b.toString(16).padStart(2, "0")).join("");

@@ -10,7 +10,6 @@ function isObject(value: unknown): value is JsonObject {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-/** Every `_params=({...});` blob on the watch page; each holds one part of the page state. */
 function pageStates(page: string): JsonObject[] {
   const states: JsonObject[] = [];
   const pattern = /_params=\((\{[\s\S]*?\})\);/g;
@@ -20,14 +19,11 @@ function pageStates(page: string): JsonObject[] {
       if (isObject(parsed)) {
         states.push(parsed);
       }
-    } catch {
-      // Not page state; ignore.
-    }
+    } catch {}
   }
   return states;
 }
 
-/** Depth-first search for the first object where `predicate` holds. */
 function findObject(
   value: unknown,
   predicate: (candidate: JsonObject) => boolean,
@@ -81,7 +77,6 @@ interface VideoState {
   readonly sizeBytes?: number;
 }
 
-/** The stream object carries the playlists; its siblings carry the title and an exact size. */
 function readVideoState(states: readonly JsonObject[]): VideoState | null {
   const video = findObject(
     states,
@@ -111,8 +106,7 @@ function readVideoState(states: readonly JsonObject[]): VideoState | null {
   const sizeBytes =
     numericField(quality, "sizeInBytes") ??
     (numericField(video, "duration") !== undefined
-      ? // Fallback estimate at 1080p bitrate, as the site does not always publish a size.
-        Math.round((numericField(video, "duration") ?? 0) * 1405854) / 8
+      ? Math.round((numericField(video, "duration") ?? 0) * 1405854) / 8
       : undefined);
   return {
     hlsMaster,
@@ -183,7 +177,6 @@ export default defineHosterPlugin({
       throw new Error("video not found");
     }
     const title = state.title ? decodeHtmlEntities(state.title) : videoId;
-    // The core downloads HLS playlists itself; the master playlist lists every quality.
     return { url: state.hlsMaster, filename: `${title}.mp4` };
   },
 });

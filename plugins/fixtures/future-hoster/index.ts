@@ -1,6 +1,5 @@
 import { defineHosterPlugin } from "../../sdk/index.ts";
 
-// Test-only hoster that needs a newer host API than any host has; it must never load.
 export default defineHosterPlugin({
   manifest: {
     id: "test.future-hoster",

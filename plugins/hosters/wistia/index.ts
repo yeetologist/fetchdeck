@@ -45,7 +45,6 @@ async function readMedia(ctx: HostContext, url: string): Promise<MediaInfo | nul
   if (!id) {
     return null;
   }
-  // The `.jsonp` endpoint is public and returns the full media manifest.
   const resp = await ctx.http.fetch(`https://fast.wistia.com/embed/medias/${id}.jsonp`);
   if (resp.status === 404 || resp.status === 410) {
     return null;

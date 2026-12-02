@@ -35,7 +35,6 @@ const MONTHS: Readonly<Record<string, number>> = {
   dec: 11,
 };
 
-/** `Jan 01, 2027` (the account page's billing cycle) as epoch milliseconds. */
 function parseBillingDate(raw: string | undefined): number | undefined {
   const match = raw ? /([A-Za-z]{3})[A-Za-z]* (\d{1,2}), (\d{4})/.exec(raw) : null;
   const month = match ? MONTHS[match[1].toLowerCase()] : undefined;
@@ -78,7 +77,6 @@ async function fetchDownloadPage(
   }
   const finalUrl = resp.finalUrl || pageUrl;
   if (session !== undefined && /\/account\/login/i.test(finalUrl)) {
-    // A stored session the site no longer honours: log in once more instead of looping.
     throw accountError("invalid", "uploadhaven session is stale");
   }
   if (
@@ -107,7 +105,6 @@ export default defineHosterPlugin({
     return URL_RE.test(url);
   },
 
-  // Website form (e-mail + password); the session cookies are kept for Premium accounts only.
   login(ctx, account) {
     return loginOrInvalid(async () => {
       const page = await ctx.http.fetch(LOGIN_PAGE);
@@ -149,13 +146,11 @@ export default defineHosterPlugin({
         throw new Error(`uploadhaven login returned HTTP ${resp.status}`);
       }
       if (!/\/account\/logout/i.test(resp.text)) {
-        // The login form coming back is the site's only clear "credentials refused" answer.
         if (/name=["']password["']/i.test(resp.text)) {
           throw accountError("invalid", "uploadhaven rejected the login");
         }
         throw new Error("uploadhaven login landed on an unknown page");
       }
-      // The account page flags Premium with a badge and the next billing cycle.
       const premium =
         /class=["']uh-badge-pro["']/i.test(resp.text) || /Next Billing Cycle/i.test(resp.text);
       const cycle = /Next Billing Cycle[\s\S]{0,160}?([A-Za-z]{3,9} \d{1,2}, \d{4})/i.exec(
@@ -200,7 +195,6 @@ export default defineHosterPlugin({
     }
 
     if (session === undefined) {
-      // A Premium account skips the countdown.
       const waitStr =
         /var\s+seconds\s*=\s*(\d+)\s*;/i.exec(page.html)?.[1] ??
         /class=["'][^"']*download-timer-seconds[^"']*["'][^>]*>\s*(\d+)/i.exec(page.html)?.[1];

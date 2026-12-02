@@ -35,7 +35,6 @@ export default defineDecrypterPlugin({
 
     const links: Array<{ url: string; filename?: string }> = [];
 
-    // Extract video media URLs: single-quoted and double-quoted paths on /videos/media
     const mediaRefs = [...resp.text.matchAll(/['"](\/videos\/media[^'"]+)['"]/g)];
     for (const m of mediaRefs) {
       const resolved = resolveRelativeUrl(url, m[1]);
@@ -44,7 +43,6 @@ export default defineDecrypterPlugin({
       }
     }
 
-    // Extract dailymotion dmId
     const dmMatch = resp.text.match(/"dmId"\s*:\s*"(\w+)"/);
     if (dmMatch) {
       const dmUrl = `https://www.dailymotion.com/video/${dmMatch[1]}`;
@@ -53,7 +51,6 @@ export default defineDecrypterPlugin({
       }
     }
 
-    // Extract <content> XML URLs (e.g. JW Player)
     const contentMatch = resp.text.match(/<content\s+url="(https?:\/\/[^"]+)"\s+type="video/i);
     if (contentMatch) {
       if (!links.some((l) => l.url === contentMatch[1])) {

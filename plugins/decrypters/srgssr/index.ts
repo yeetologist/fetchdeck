@@ -42,7 +42,6 @@ async function getText(ctx: HostContext, url: string): Promise<{ status: number;
   return resp;
 }
 
-/** Akamai `.csmil` masters need an `hdnts` token from the player's token service. */
 async function signedHls(ctx: HostContext, master: string): Promise<string> {
   const acl = /^https?:\/\/[^/]+(\/.+\.csmil)/.exec(master)?.[1];
   let url = master;
@@ -64,7 +63,6 @@ async function signedHls(ctx: HostContext, master: string): Promise<string> {
     throw new Error(`srgssr HLS master returned HTTP ${resp.status}`);
   }
   const best = bestHlsUrl(url, resp.text);
-  // Akamai checks the token per path segment, so the variant needs it too.
   if (signedQuery && !best.includes("hdnts=")) {
     return `${best}${best.includes("?") ? "&" : "?"}${signedQuery}`;
   }
@@ -127,7 +125,6 @@ export default defineDecrypterPlugin({
   },
 
   async decryptLinks(ctx, url) {
-    // An urn in the URL itself (Play links) skips the page fetch.
     let urns = [...new Set(url.match(URN_RE) ?? [])];
     let packageName: string | undefined;
     if (urns.length === 0) {

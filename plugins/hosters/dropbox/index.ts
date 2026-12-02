@@ -14,7 +14,6 @@ export function canHandleUrl(url: string): boolean {
   return FILE_URL_RE.test(url) || SHORT_URL_RE.test(url);
 }
 
-/** `?dl=1` turns any share link into a direct download; `raw=1` and older flags are dropped. */
 export function directUrl(url: string): string {
   const [base, query = ""] = url.split("?", 2);
   const params = query
@@ -33,9 +32,7 @@ function filenameFromDisposition(disposition: string | undefined): string | unde
   if (extended) {
     try {
       return decodeURIComponent(extended[1].trim());
-    } catch {
-      // Fall through to the plain form.
-    }
+    } catch {}
   }
   const plain = /filename="?([^";]+)"?/i.exec(disposition);
   return plain?.[1]?.trim() || undefined;
@@ -47,7 +44,6 @@ function filenameFromUrl(url: string): string | undefined {
   return last.length > 0 && last.includes(".") ? decodeURIComponent(last) : undefined;
 }
 
-/** A one-byte range request reports the real size without pulling the whole file. */
 function totalSize(headers: Readonly<Record<string, string>>): number | undefined {
   const range = headerValue(headers, "content-range");
   const total = range ? /\/(\d+)$/.exec(range)?.[1] : undefined;
@@ -61,7 +57,6 @@ interface FileInfo {
   readonly sizeBytes?: number;
 }
 
-/** `null` means offline; password/rate-limit answers throw instead of guessing. */
 export async function probe(ctx: HostContext, url: string): Promise<FileInfo | null> {
   const resp = await ctx.http.fetch(directUrl(url), {
     headers: { Range: "bytes=0-0" },
@@ -90,7 +85,6 @@ export async function probe(ctx: HostContext, url: string): Promise<FileInfo | n
     throw new Error("dropbox temporarily unavailable: bandwidth limit exceeded");
   }
   if (/\/sm\/password|password-form/i.test(body)) {
-    // shortcut: password protected links need a password prompt; upgrade when the host API can ask for one.
     throw new Error("file is password protected");
   }
   if (/images\/sharing\/error_|\/images\/precaution|class="not-found"/i.test(body)) {

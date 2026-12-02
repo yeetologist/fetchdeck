@@ -35,9 +35,7 @@ function parseVerifyResponse(text: string): VerifyResponse | null {
     if (direct !== null && typeof direct === "object" && !Array.isArray(direct)) {
       return direct as VerifyResponse;
     }
-  } catch {
-    // Fall back to line-delimited payload parsing.
-  }
+  } catch {}
   for (const rawLine of trimmed.split(/\r?\n/)) {
     const line = rawLine.replace(/^\d+:/, "").trim();
     if (!line.startsWith("{")) {
@@ -53,9 +51,7 @@ function parseVerifyResponse(text: string): VerifyResponse | null {
       ) {
         return entry as VerifyResponse;
       }
-    } catch {
-      // Ignore non-JSON lines.
-    }
+    } catch {}
   }
   return null;
 }

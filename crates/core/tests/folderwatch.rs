@@ -1,5 +1,3 @@
-//! Folder-watch tests (ADR-032); all files are local temp paths and all URLs are `.invalid`.
-
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 

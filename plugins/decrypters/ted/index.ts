@@ -142,7 +142,6 @@ export default defineDecrypterPlugin({
     if (!props.videoData) {
       throw new Error("ted video not found");
     }
-    // shortcut: progressive h264 resources only; the HLS ladder and subtitles are skipped.
     return { packageName: props.videoData.title?.trim(), links: talkLinks(props.videoData) };
   },
 });

@@ -68,10 +68,8 @@ const CCF50_KEYS: [([u8; 32], [u8; 16]); 2] = [
     ),
 ];
 
-static URL_TAG_RE: LazyLock<Regex> = LazyLock::new(|| {
-    // INFALLIBLE: static regex literal verified at compile/test time.
-    Regex::new(r"(?s)<url>(.*?)</url>").unwrap_or_else(|_| unreachable!())
-});
+static URL_TAG_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?s)<url>(.*?)</url>").unwrap_or_else(|_| unreachable!()));
 
 fn byte_box(buf: &[u8; 64]) -> [u8; 64] {
     let mut ret = [0u8; 64];
@@ -112,7 +110,6 @@ fn rotate_right_32(val: u32, steps: u32) -> u32 {
     }
 }
 
-/// Decrypts a CCF 3.0 binary payload (`byte_box` + `bit_box` + 32-bit rolling rotate).
 pub fn decrypt_ccf30(ccf_bytes: &[u8]) -> Result<String, ContainerError> {
     if ccf_bytes.len() < 11 || &ccf_bytes[..6] != b"CCF3.0" {
         return Err(ContainerError::InvalidFormat(
@@ -175,14 +172,12 @@ pub fn decrypt_ccf30(ccf_bytes: &[u8]) -> Result<String, ContainerError> {
     Ok(String::from_utf8_lossy(&result[..final_len]).into_owned())
 }
 
-/// Decrypts a CCF 0.7–1.0 payload with a specific key/IV pair.
 #[must_use]
 pub fn decrypt_ccf07_10(ccf_bytes: &[u8], key: &[u8; 32], iv: &[u8; 16]) -> String {
     let decrypted = aes256_cbc_decrypt_stream_nopad(ccf_bytes, key, iv);
     String::from_utf8_lossy(&decrypted).into_owned()
 }
 
-/// Decrypts a CCF 5.0 payload using triple-layered AES-256-CBC.
 #[must_use]
 pub fn decrypt_ccf50(ccf_bytes: &[u8]) -> String {
     let (k0, iv0) = &CCF50_KEYS[0];
@@ -193,7 +188,6 @@ pub fn decrypt_ccf50(ccf_bytes: &[u8]) -> String {
     String::from_utf8_lossy(&stage3).into_owned()
 }
 
-/// Decodes a CCF (0.7–1.0, 3.0, or 5.0) binary container into a `ContainerDocument`.
 pub fn decode_ccf(ccf_bytes: &[u8]) -> Result<ContainerDocument, ContainerError> {
     if ccf_bytes.len() < 6 {
         return Err(ContainerError::InvalidFormat(
@@ -258,13 +252,11 @@ pub fn decode_ccf(ccf_bytes: &[u8]) -> Result<ContainerDocument, ContainerError>
     })
 }
 
-/// Exposed CCF 0.7–1.0 key table for deterministic fixture generation/tests.
 #[must_use]
 pub const fn ccf0710_keys() -> &'static [([u8; 32], [u8; 16]); 3] {
     &CCF0710_KEYS
 }
 
-/// Exposed CCF 5.0 key table for deterministic fixture generation/tests.
 #[must_use]
 pub const fn ccf50_keys() -> &'static [([u8; 32], [u8; 16]); 2] {
     &CCF50_KEYS

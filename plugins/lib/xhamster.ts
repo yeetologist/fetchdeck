@@ -1,5 +1,3 @@
-// Stream-URL decoding for xHamster player JSON: hex blobs (algo byte, LE seed, xor'd bytes), base64 xor_/rot13_.
-
 type Gen = () => number;
 
 function makeGenerator(algo: number, seed: number): Gen {
@@ -65,7 +63,6 @@ function makeGenerator(algo: number, seed: number): Gen {
   }
 }
 
-/** Decodes a hex blob: byte 0 = algorithm, bytes 1..4 = little-endian seed, rest xor'd UTF-8. */
 export function decodeHexUrl(hex: string): string {
   const data = (hex.match(/../g) ?? []).map((b) => Number.parseInt(b, 16));
   const seed =
@@ -92,16 +89,11 @@ function atobLatin1(s: string): string {
   return out;
 }
 
-/**
- * Turns a player source `url` field into a real URL. `xorKey` comes from the page's xplayer.js
- * (`substring(4), x = "xh..."`); the site's long-standing default is used when absent.
- */
 export function decryptStreamUrl(raw: string, pageUrl: string, xorKey = "xh7999"): string {
   if (raw.startsWith("/")) {
     return pageUrl.replace(/^(https?:\/\/[^/]+).*$/i, "$1") + raw;
   }
   if (/^https?:/i.test(raw)) {
-    // Some CDNs embed the hex blob as the first path segment.
     const blob = /\.[a-z]+\/([a-f0-9]+)(?:,(?:end=)?\d+[/,]|\/)/.exec(raw)?.[1];
     if (!blob) return raw;
     try {
@@ -159,7 +151,6 @@ export const XH_DOMAINS = [
   "ter.onl",
 ] as const;
 
-/** Host alternation; `xhamster.com` stands for every numbered xhamsterN mirror. */
 export const XH_HOSTS = `(?:xhamster\\d*\\.(?:com|xxx|desi|one)|${XH_DOMAINS.filter(
   (d) => !d.startsWith("xhamster"),
 )
@@ -176,7 +167,6 @@ export const XH_HEADERS = {
 
 const DEAD_DOMAINS = ["gold.xhamsterpremium.com", "xhamsterpremium.com", "airportxh.life"];
 
-/** Drops language subdomains (they auto-translate titles) and maps dead domains to xhamster.com. */
 export function correctXhUrl(url: string): string {
   let out = url.replace(/^http:/i, "https:").replace(/:\/\/(?:www\.)?(?:[a-z]{2,3}\.)?/i, "://");
   const host = /:\/\/([^/]+)/.exec(out)?.[1]?.toLowerCase() ?? "";
@@ -184,7 +174,6 @@ export function correctXhUrl(url: string): string {
   return out;
 }
 
-/** `window.initials` JSON of an xHamster page, or null. */
 export function xhInitials(html: string): Record<string, unknown> | null {
   const raw = />\s*window\.initials\s*=\s*(\{.*?\})\s*;\s*<\//s.exec(html)?.[1];
   if (!raw) return null;

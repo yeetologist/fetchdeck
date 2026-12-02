@@ -40,7 +40,6 @@ type RecordingOutcome =
   | { readonly found: false }
   | { readonly found: true; readonly info: RecordingInfo };
 
-/** `{"status":false,"errorCode":3301}` means the recording is gone and is handled by the caller. */
 function checkApiErrors(entries: JsonObject): void {
   if (entries.status === false) {
     const code = typeof entries.errorCode === "number" ? entries.errorCode : undefined;
@@ -85,7 +84,6 @@ async function fetchRecordingInfo(
     throw new Error("recording requires registration or a zoom account");
   }
   if (componentName === "need-password") {
-    // shortcut: recordings with a passcode need a password prompt; upgrade when the host API can ask for one.
     throw new Error("recording is password protected");
   }
   const directUrl = textField(result, "viewMp4Url");
@@ -155,7 +153,6 @@ export default defineHosterPlugin({
     }
     const fileId = /fileId\s*:\s*["']([^"']+)["']/.exec(resp.text)?.[1];
     if (!fileId) {
-      // shortcut: only the file-id flow is ported; page-only and passcode recordings stay unsupported.
       throw new Error("zoom page carries no recording file id");
     }
     const outcome = await fetchRecordingInfo(ctx, origin, fileId, url);

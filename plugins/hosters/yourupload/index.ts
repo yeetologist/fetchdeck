@@ -28,7 +28,6 @@ function extractId(url: string, pattern: RegExp): string | null {
   return pattern.exec(url)?.[1] ?? null;
 }
 
-/** `safeName` always appends the extension, so drop one the page already gave us. */
 function fileName(raw: string | undefined, fallback: string): string {
   return safeName((raw ?? "").trim().replace(/\.mp4$/i, ""), fallback, ".mp4");
 }

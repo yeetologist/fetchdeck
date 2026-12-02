@@ -10,7 +10,6 @@ const SONG_URL_RE =
   /^https?:\/\/(?:www\.)?(?:suno\.com|suno\.ai)\/song\/([a-f0-9-]{32,36})(?:[/?#].*)?$/i;
 const CDN_BASE = "https://cdn1.suno.ai";
 
-/** Page id as a bare 32-character hex hash, or null when the id is malformed. */
 function songHash(url: string): string | null {
   const raw = SONG_URL_RE.exec(url)?.[1];
   if (!raw) {

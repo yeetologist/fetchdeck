@@ -5,7 +5,6 @@ import { defineHosterPlugin, type HostContext } from "../../sdk/index.ts";
 const URL_RE = /^https?:\/\/(?:\w+\.)?pornoxo\.com\/videos\/(\d+)\/([a-z0-9_-]+)\//i;
 const URL_PATTERN = URL_RE.source;
 
-/** HLS master from the player `sources` map, else the first `<source>`/`<video>` src. */
 function mediaUrl(text: string): string | undefined {
   const map = /sources\s*[:=]\s*"?\s*(\{[^}]+\})/.exec(text)?.[1];
   if (map) {

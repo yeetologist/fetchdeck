@@ -21,7 +21,6 @@ pub enum SizeMatchType {
     NotBetween,
 }
 
-/// File-size range filter.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FilesizeFilter {
     pub enabled: bool,
@@ -47,7 +46,6 @@ pub enum FiletypeMatchType {
     IsNot,
 }
 
-/// File-type & custom-extension filter.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FiletypeFilter {
     pub enabled: bool,
@@ -87,7 +85,6 @@ pub enum RegexMatchType {
     EqualsNot,
 }
 
-/// Wildcard or regex string filter.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RegexFilter {
     pub enabled: bool,
@@ -96,7 +93,6 @@ pub struct RegexFilter {
     pub match_type: RegexMatchType,
 }
 
-/// Compiled representation of `RegexFilter`.
 #[derive(Debug, Clone)]
 pub struct CompiledRegexFilter {
     regex: Regex,
@@ -136,7 +132,6 @@ impl CompiledRegexFilter {
         }
     }
 
-    /// Returns regex capture groups when this filter matches positively.
     #[must_use]
     pub fn capture_groups(&self, input: &str) -> Option<Vec<String>> {
         match self.match_type {
@@ -155,7 +150,6 @@ impl CompiledRegexFilter {
     }
 }
 
-/// Link properties evaluated against filter & Packagizer rules.
 #[derive(Debug, Clone, Copy)]
 pub struct FilterContext<'a> {
     pub url: &'a str,
@@ -165,7 +159,6 @@ pub struct FilterContext<'a> {
     pub file_type: FileType,
 }
 
-/// Shared compiled match criteria used by both `LinkFilterEngine` and `PackageRuleEngine`.
 #[derive(Debug, Clone)]
 pub(crate) struct CompiledRuleCriteria {
     filename: Option<CompiledRegexFilter>,
@@ -255,13 +248,11 @@ impl CompiledRuleCriteria {
     }
 }
 
-/// Serializable `LinkGrabber` filter rule.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FilterRule {
     pub id: String,
     pub name: String,
     pub enabled: bool,
-    /// When `true`, matching links are explicitly accepted (view/exception rule).
     pub accept_exception: bool,
     pub filename_filter: Option<RegexFilter>,
     pub hoster_filter: Option<RegexFilter>,
@@ -283,7 +274,6 @@ struct CompiledFilterRule {
     criteria: CompiledRuleCriteria,
 }
 
-/// Compiled `LinkGrabber` filter engine.
 #[derive(Debug, Clone, Default)]
 pub struct LinkFilterEngine {
     rules: Vec<CompiledFilterRule>,
@@ -312,7 +302,6 @@ impl LinkFilterEngine {
         Ok(Self { rules: compiled })
     }
 
-    /// Evaluates rules: exception rules (`accept_exception = true`) take precedence over drop rules.
     #[must_use]
     pub fn evaluate(&self, ctx: &FilterContext<'_>) -> FilterDecision {
         for rule in &self.rules {

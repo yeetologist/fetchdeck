@@ -1,5 +1,3 @@
-//! `FetchDeck` desktop app (GPUI shell over the in-process or remote core).
-
 mod favicons;
 mod shell;
 mod state;
@@ -29,9 +27,7 @@ use crate::shell::{
     ShiftSelectUp, ToggleSelected, TreeCollapseOrParent, TreeExpand,
 };
 
-/// Key context gpui-component's `DataTable` sets on its focused element.
 const TABLE_CONTEXT: &str = "DataTable";
-// `KeyBinding::new` parses without an OS, so the `secondary-` modifier is rejected there.
 const COPY_KEY: &str = if cfg!(target_os = "macos") {
     "cmd-c"
 } else {
@@ -136,7 +132,6 @@ async fn open_core(data: &Path) -> Result<CoreClient, BoxError> {
     Ok(core)
 }
 
-/// Saves progress before exit; a stuck socket must not hang it.
 fn shutdown(rt: &Handle, core: &CoreClient) {
     if rt
         .block_on(async { tokio::time::timeout(SHUTDOWN_TIMEOUT, core.shutdown()).await })
@@ -181,7 +176,6 @@ fn run(mode: LaunchMode) -> Result<(), BoxError> {
         }
         LaunchMode::Remote { url, token } => {
             let core = rt.block_on(CoreClient::connect(url, token))?;
-            // The monitor tokio::spawns, which panics outside the runtime.
             let _rt = rt.enter();
             drop(core.spawn_clipboard_monitor());
             (core, true, None, Some(data.join("favicons")))
@@ -189,7 +183,6 @@ fn run(mode: LaunchMode) -> Result<(), BoxError> {
     };
     let config = rt.block_on(core.config());
     if config.clicknload_enabled {
-        // shortcut: Click'n'Load toggle applies after restart, upgrade by following a config watch channel like the clipboard toggle
         rt.spawn(fetchdeck_server::spawn_clicknload(core.clone()));
     }
     let handle = rt.handle().clone();
@@ -258,7 +251,6 @@ fn main() -> ExitCode {
     ExitCode::SUCCESS
 }
 
-/// Table-context keys only, so text inputs keep their own Delete/Enter/copy/paste/arrow keys.
 fn key_bindings() -> [KeyBinding; 20] {
     [
         KeyBinding::new("delete", RemoveSelected, Some(TABLE_CONTEXT)),
@@ -290,7 +282,6 @@ mod tests {
 
     #[test]
     fn key_bindings_parse() {
-        // KeyBinding::new panics on a keystroke gpui cannot parse, which used to crash startup.
         assert_eq!(key_bindings().len(), 20);
     }
 
@@ -322,7 +313,6 @@ mod tests {
                 token: "env-tok".to_owned(),
             }
         );
-        // Missing token fails.
         assert!(parse_launch_mode(["--connect", "http://127.0.0.1:7313"], None).is_err());
         assert!(
             parse_launch_mode(
@@ -331,7 +321,6 @@ mod tests {
             )
             .is_err()
         );
-        // --token alone or bad URL or unknown arg fails.
         assert!(parse_launch_mode(["--token", "abc"], None).is_err());
         assert!(parse_launch_mode(["--connect", "ftp://example.org"], Some("t".into())).is_err());
         assert!(parse_launch_mode(["--unknown"], None).is_err());

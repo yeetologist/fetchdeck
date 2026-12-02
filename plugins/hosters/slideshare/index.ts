@@ -22,7 +22,6 @@ function str(value: unknown): string | undefined {
   return typeof value === "string" && value.trim().length > 0 ? value.trim() : undefined;
 }
 
-/** The page embeds its document model as `slideshare_object, {...});`. */
 function slideshow(page: string, url: string): Slideshow | null {
   const json = /slideshare_object,\s*(\{.*?\})\);/s.exec(page)?.[1];
   const model = json ? parseJsonObject<JsonObject>(json, "slideshare").slideshow : undefined;
@@ -97,7 +96,6 @@ export default defineHosterPlugin({
       throw new Error("slideshow not found");
     }
     if (!found.isVideo) {
-      // Documents are only served to signed-in accounts; the slide images come from the decrypter.
       throw new Error("document downloads need an account");
     }
     if (!found.embedKey) {
@@ -114,7 +112,6 @@ export default defineHosterPlugin({
     if (!sdUrl) {
       throw new Error("video not found");
     }
-    // The player always serves the SD file; HD is a naming convention that 403s when absent.
     const hdUrl = `https:${sdUrl.replace("SD.mp4", "HD.mp4")}`;
     const probe = await ctx.http.fetch(hdUrl, { method: "HEAD" });
     const url2 = probe.status === 200 ? hdUrl : `https:${sdUrl}`;

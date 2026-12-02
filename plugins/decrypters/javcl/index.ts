@@ -6,7 +6,6 @@ const URL_PATTERN = "^https?://(?:www\\.)?javcl\\.com/([a-z0-9-]+)/?(?:[?#].*)?$
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const KEY_SUFFIX = "RUR3JyscVV0ABVJYBQYAAigAW1sqBBxhA213Ak5SBnQ=";
 
-/** Each mirror button holds base64(xor(base64(url), reverse(base64(dataId + suffix)))). */
 function decodeMirror(value: string, dataId: string): string {
   const key = bytesToBase64(utf8Bytes(dataId + KEY_SUFFIX))
     .split("")

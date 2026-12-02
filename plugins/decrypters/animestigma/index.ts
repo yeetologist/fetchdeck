@@ -44,8 +44,6 @@ export default defineDecrypterPlugin({
     const html = await getPage(ctx, url);
     const player = /<iframe src="([^"]+)" frameborder="0" scrolling="no"/i.exec(html)?.[1];
     if (player) {
-      // Episode page: the player page carries a tokenised mp4.
-      // shortcut: the mp4 URL holds an expiry timestamp, re-crawl the page if a queued download goes stale.
       const title = /rel="bookmark" title="([^"]+)"/i.exec(html)?.[1];
       const playerUrl = resolveRelativeUrl(url, decodeHtmlEntities(player));
       if (!playerUrl) {
@@ -67,7 +65,6 @@ export default defineDecrypterPlugin({
         ],
       };
     }
-    // Series page: one bookmark link per episode.
     const links: string[] = [];
     for (const m of html.matchAll(/<a href="([^"]+)" rel="bookmark"/gi)) {
       const href = decodeHtmlEntities(m[1] ?? "");

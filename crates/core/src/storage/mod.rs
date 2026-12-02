@@ -28,7 +28,6 @@ pub enum StorageError {
     Crypto(&'static str),
 }
 
-/// Lifecycle state of a queued download item.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum DownloadStatus {
@@ -71,7 +70,6 @@ impl DownloadStatus {
     }
 }
 
-/// Filename collision handling policy (ADR-014).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CollisionPolicy {
@@ -81,13 +79,11 @@ pub enum CollisionPolicy {
     Overwrite,
 }
 
-/// Post-download archive extraction defaults (ADR-015).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ExtractionConfig {
     pub auto_extract_enabled: bool,
     pub smart_subfolder: bool,
     pub delete_archives_after_extract: bool,
-    /// Global password list tried after any container-supplied passwords.
     #[serde(default)]
     pub passwords: Vec<String>,
 }
@@ -119,7 +115,6 @@ fn default_hidden_columns() -> Vec<String> {
     vec!["Priority".to_owned()]
 }
 
-/// Persisted application configuration (ADR-007, ADR-014, ADR-015, ADR-019, ADR-022).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[allow(clippy::struct_excessive_bools)]
 pub struct AppConfig {
@@ -135,50 +130,34 @@ pub struct AppConfig {
     pub api_bind: Option<std::net::SocketAddr>,
     #[serde(default = "default_captcha_timeout")]
     pub captcha_timeout_secs: u64,
-    /// Silent signed plugin-channel updates (ADR-029).
     #[serde(default = "default_true")]
     pub plugin_auto_update: bool,
-    /// Append `<fd:packagename>` to the default download folder for new staged packages.
     #[serde(default)]
     pub subfolder_by_package: bool,
-    /// Automatically deep-analyze unrecognized HTML pages when adding links.
     #[serde(default = "default_true")]
     pub deep_analyze_unknown_html: bool,
-    /// Group small filename-derived packages (`<= various_package_limit` links) into `"Various Files"`.
     #[serde(default = "default_true")]
     pub various_package_enabled: bool,
-    /// Maximum links in a filename-derived package before it leaves `"Various Files"` (`0` disables).
     #[serde(default = "default_various_package_limit")]
     pub various_package_limit: usize,
-    /// Group unmatched offline links into `"Offline Files"`.
     #[serde(default = "default_true")]
     pub offline_package_enabled: bool,
-    /// Column names hidden in the Downloads table.
     #[serde(default = "default_hidden_columns")]
     pub hidden_download_columns: Vec<String>,
-    /// Column names hidden in the `LinkGrabber` table.
     #[serde(default = "default_hidden_columns")]
     pub hidden_grabber_columns: Vec<String>,
-    /// Click'n'Load listener on `127.0.0.1:9666` (ADR-032).
     #[serde(default = "default_true")]
     pub clicknload_enabled: bool,
-    /// Watch a folder for link lists and containers (ADR-032).
     #[serde(default)]
     pub folder_watch_enabled: bool,
-    /// Folder to watch; `None` uses `<data dir>/folderwatch`.
     #[serde(default)]
     pub folder_watch_dir: Option<String>,
-    /// Per-domain chunk and parallel-download limits (ADR-032).
     #[serde(default)]
     pub hoster_rules: Vec<HosterRule>,
-    /// Timed start, pause and speed-limit actions (ADR-032).
     #[serde(default)]
     pub schedule: Vec<ScheduleEntry>,
-    /// Hold off idle sleep while anything downloads (ADR-032).
     #[serde(default = "default_true")]
     pub keep_awake_while_downloading: bool,
-    /// HTTP / SOCKS5 proxies, optionally per domain (ADR-032).
-    // shortcut: proxy credentials are stored in the config in plain text, upgrade to sealed storage like account passwords if users store passwords here
     #[serde(default)]
     pub proxies: Vec<ProxyRule>,
 }
@@ -215,7 +194,6 @@ impl Default for AppConfig {
     }
 }
 
-/// Persisted download package row (`DownloadPackage`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DownloadPackageRecord {
     pub id: String,
@@ -224,12 +202,10 @@ pub struct DownloadPackageRecord {
     pub comment: Option<String>,
     pub created_at: i64,
     pub sort_order: i64,
-    /// Archive passwords supplied by the source container (tried first on extraction).
     #[serde(default)]
     pub passwords: Vec<String>,
 }
 
-/// Persisted download item row (`DownloadItem`) including `ByteRangeSnapshot` resume state.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DownloadItemRecord {
     pub id: String,
@@ -250,7 +226,6 @@ pub struct DownloadItemRecord {
     pub updated_at: i64,
 }
 
-/// Persisted `LinkGrabber` staged link row.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct StagedLinkRecord {
     pub id: String,
@@ -260,7 +235,6 @@ pub struct StagedLinkRecord {
     pub created_at: i64,
 }
 
-/// Async SQLite repository backed by pure-Rust `turso`.
 pub struct QueueStore {
     _db: Database,
     conn: Connection,
@@ -268,7 +242,6 @@ pub struct QueueStore {
 }
 
 impl QueueStore {
-    /// Opens (or creates) a persistent local `turso` database at `path` and applies migrations.
     pub async fn open_local(path: &Path) -> Result<Self, StorageError> {
         let key_dir = match path.parent() {
             Some(parent) if !parent.as_os_str().is_empty() => {
@@ -290,7 +263,6 @@ impl QueueStore {
         Ok(store)
     }
 
-    /// Opens an ephemeral in-memory `turso` database (for tests and dry runs).
     pub async fn open_in_memory() -> Result<Self, StorageError> {
         let secret_key = accounts::random_key()?;
         let db = Builder::new_local(":memory:").build().await?;
@@ -361,13 +333,11 @@ impl QueueStore {
                 params_from_iter([Value::Integer(1), Value::Integer(0)]),
             )
             .await?;
-        // v2: container-supplied archive passwords per package.
         self.apply_migration(
             2,
             "ALTER TABLE download_packages ADD COLUMN passwords_json TEXT",
         )
         .await?;
-        // v3: hoster accounts with sealed passwords (ADR-020).
         self.apply_migration(
             3,
             "CREATE TABLE IF NOT EXISTS accounts (
@@ -386,18 +356,14 @@ impl QueueStore {
             )",
         )
         .await?;
-        // v4/v5: sealed login session per account (ADR-030).
         self.apply_migration(4, "ALTER TABLE accounts ADD COLUMN session_nonce BLOB")
             .await?;
         self.apply_migration(5, "ALTER TABLE accounts ADD COLUMN sealed_session BLOB")
             .await?;
-        // v6: multihost account host list, plaintext (ADR-030).
         self.apply_migration(6, "ALTER TABLE accounts ADD COLUMN hosts_json TEXT")
             .await?;
-        // v7: user-chosen LinkGrabber package order; NULL sorts first, by created_at.
         self.apply_migration(7, "ALTER TABLE grabbed_links ADD COLUMN sort_order INTEGER")
             .await?;
-        // v8/v9: user-chosen file order inside a package; NULL sorts after ordered files.
         self.apply_migration(8, "ALTER TABLE grabbed_links ADD COLUMN item_order INTEGER")
             .await?;
         self.apply_migration(
@@ -477,8 +443,6 @@ impl QueueStore {
         Ok(out)
     }
 
-    /// Updates `sort_order` on `download_packages` according to `ordered_ids`, keeping unlisted
-    /// packages at the end in their existing order.
     pub async fn reorder_packages(&self, ordered_ids: &[String]) -> Result<(), StorageError> {
         let existing: Vec<String> = self
             .list_packages()
@@ -509,7 +473,6 @@ impl QueueStore {
         Ok(())
     }
 
-    /// Deletes a package and cascades removal of all its child `download_items`.
     pub async fn delete_package(&self, package_id: &str) -> Result<(), StorageError> {
         self.conn
             .execute(
@@ -539,7 +502,6 @@ impl QueueStore {
             .transpose()
             .map_err(|_| StorageError::InvalidData("final_size exceeds i64::MAX".to_owned()))?;
 
-        // INSERT OR REPLACE drops unlisted columns, so carry the file order over.
         let sort_order = self
             .opt_i64_by_id(
                 "SELECT sort_order FROM download_items WHERE id = ?1",
@@ -721,7 +683,6 @@ impl QueueStore {
         Ok(())
     }
 
-    /// Keeps a link's own position, else joins its package's, else goes last once any order exists.
     async fn staged_sort_order(
         &self,
         record: &StagedLinkRecord,
@@ -757,7 +718,6 @@ impl QueueStore {
         })
     }
 
-    /// The single nullable integer `sql` (one `?1` id parameter) selects, if the row exists.
     async fn opt_i64_by_id(&self, sql: &str, id: &str) -> Result<Option<i64>, StorageError> {
         let mut rows = self
             .conn
@@ -769,7 +729,6 @@ impl QueueStore {
         }
     }
 
-    /// Stores `ids` as the file order (by position); callers pass whole packages.
     pub async fn reorder_items(&self, ids: &[String]) -> Result<(), StorageError> {
         self.set_order(
             "UPDATE download_items SET sort_order = ?1 WHERE id = ?2",
@@ -778,7 +737,6 @@ impl QueueStore {
         .await
     }
 
-    /// Stores `ids` as the `LinkGrabber` file order (by position); callers pass whole packages.
     pub async fn reorder_staged_links(&self, ids: &[String]) -> Result<(), StorageError> {
         self.set_order(
             "UPDATE grabbed_links SET item_order = ?1 WHERE id = ?2",
@@ -802,7 +760,6 @@ impl QueueStore {
         Ok(())
     }
 
-    /// Sets the `LinkGrabber` package order by name; unlisted packages follow in their current order.
     pub async fn reorder_staged_packages(
         &self,
         ordered_names: &[String],

@@ -69,7 +69,6 @@ export default defineHosterPlugin({
       headers: { accept: "application/json, text/javascript, */*; q=0.01" },
       body: "",
     });
-    // shortcut: takes the best "success" token without a HEAD probe, add probing if dead tokens appear.
     const media =
       QUALITIES.map(
         (q) =>

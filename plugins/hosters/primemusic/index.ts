@@ -1,8 +1,6 @@
 import { decodeHtmlEntities, parseHumanSize } from "../../lib/common.ts";
 import { blockedError, defineHosterPlugin, isChallenge } from "../../sdk/index.ts";
 
-// Domain list from Java plugin: primemusic.{ru,cc,me}, prime-music.net, freshmusic.club,
-// newhit.me, new-hits.ru. German IPs are GEO-blocked (HTTP 451 → offline).
 const URL_PATTERN =
   "^https?://(?:www\\.)?(?:primemusic\\.(?:ru|cc|me)|prime-music\\.net|freshmusic\\.club|newhit\\.me|(?:[a-z0-9]+\\.)?new-hits\\.ru)/Media-page-(\\d+)\\.html(?:[?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
@@ -81,7 +79,6 @@ export default defineHosterPlugin({
     const match = URL_RE.exec(pageUrl);
     const pageId = match?.[1] ?? "0";
 
-    // First get info from the Media-page
     const resp = await ctx.http.fetch(pageUrl);
     if (isChallenge(resp)) {
       throw blockedError();
@@ -100,7 +97,6 @@ export default defineHosterPlugin({
     }
     const meta = parseMeta(resp.text);
 
-    // Download page: Media-download-<n>.html
     const dlUrl = pageUrl.replace(/Media-page-/i, "Media-download-");
     const dlResp = await ctx.http.fetch(dlUrl);
     if (isChallenge(dlResp)) {
@@ -113,7 +109,6 @@ export default defineHosterPlugin({
       throw new Error(`primemusic download returned HTTP ${dlResp.status}`);
     }
 
-    // Check for redirect first, then fall back to regex patterns
     let directLink = extractDownloadLink(dlResp.text);
     if (!directLink) {
       throw new Error("primemusic download link not found");

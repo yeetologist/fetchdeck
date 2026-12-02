@@ -312,7 +312,6 @@ async fn pause_persist_in_turso_and_resume_completes_cleanly() {
     let dl_task =
         tokio::spawn(async move { engine_clone.download(req, ctrl_rx, Some(prog_tx)).await });
 
-    // Wait until at least one chunk has written bytes, then pause.
     while prog_rx.borrow().downloaded_bytes == 0 {
         prog_rx.changed().await.expect("progress update");
     }
@@ -554,7 +553,6 @@ async fn collision_policy_auto_rename_skip_and_overwrite() {
     let engine = HttpDownloadEngine::new(BandwidthLimiter::new(None)).expect("engine");
     let url = format!("{}/doc.txt", server.base_url);
 
-    // AutoRename -> doc (1).txt
     let mut req_auto = DownloadRequest::new(&url, &dir);
     req_auto.collision_policy = CollisionPolicy::AutoRename;
     let (_t1, r1) = watch::channel(DownloadControl::Run);
@@ -569,7 +567,6 @@ async fn collision_policy_auto_rename_skip_and_overwrite() {
         other => panic!("expected Completed, got {other:?}"),
     }
 
-    // Skip -> Skipped(doc.txt)
     let mut req_skip = DownloadRequest::new(&url, &dir);
     req_skip.collision_policy = CollisionPolicy::Skip;
     let (_t2, r2) = watch::channel(DownloadControl::Run);
@@ -581,7 +578,6 @@ async fn collision_policy_auto_rename_skip_and_overwrite() {
         other => panic!("expected Skipped, got {other:?}"),
     }
 
-    // Overwrite -> replaces doc.txt
     let mut req_over = DownloadRequest::new(&url, &dir);
     req_over.collision_policy = CollisionPolicy::Overwrite;
     let (_t3, r3) = watch::channel(DownloadControl::Run);
@@ -608,7 +604,6 @@ async fn bandwidth_limiter_throttles_and_speed_meter_reports() {
     }
     let elapsed = start.elapsed();
 
-    // 64 KiB total with 16 KiB initial burst => ~48 KiB throttled at 64 KiB/s (~750ms).
     assert!(
         elapsed >= Duration::from_millis(450),
         "expected throttling delay >= 450ms, got {elapsed:?}"
@@ -695,7 +690,7 @@ async fn aes_ctr_resume_from_unaligned_offset_matches_plaintext() {
     .await;
 
     let dir = temp_test_dir("ctr_resume");
-    let cut: usize = 50_001; // Intentionally not 16-byte aligned.
+    let cut: usize = 50_001;
     let part_path = dir.join("resumed.bin.part");
     std::fs::write(&part_path, &plaintext[..cut]).expect("seed partial plaintext");
 

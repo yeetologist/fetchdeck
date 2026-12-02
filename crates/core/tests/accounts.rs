@@ -26,10 +26,8 @@ fn temp_dir(tag: &str) -> PathBuf {
     dir
 }
 
-/// Every request target any mock server saw (tests use unique paths).
 static SEEN: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
 
-/// Tiny HTTP/1.1 mock server for account failover and isolation tests.
 async fn mock_server() -> String {
     let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
     let base = format!("http://{}", listener.local_addr().expect("addr"));
@@ -193,7 +191,6 @@ async fn account_for_one_hoster_is_never_passed_to_another_plugin() {
     let base = mock_server().await;
     let dl_dir = temp_dir("isolation");
     let store = QueueStore::open_in_memory().await.expect("store");
-    // Seed an Unchecked account for test.account-hoster directly so we can assert no login occurs.
     let seeded = store
         .insert_account("acc-iso", "test.account-hoster", "good", "pw-iso", 1)
         .await
@@ -207,7 +204,6 @@ async fn account_for_one_hoster_is_never_passed_to_another_plugin() {
     cfg.default_download_dir = dl_dir.display().to_string();
     core.update_config(cfg).await.expect("config");
 
-    // Download a URL handled by test.hoster (not test.account-hoster).
     let mut events = core.subscribe();
     core.add_links(&format!("{base}/file"))
         .await
@@ -251,7 +247,6 @@ async fn transient_login_error_leaves_account_unchecked_and_invalid_login_marks_
     core.shutdown().await;
 }
 
-/// Core over a persistent store in `dir` (a fresh plugin host, as after a restart).
 async fn open_core(dir: &Path) -> CoreClient {
     let store = QueueStore::open_local(&dir.join("queue.db"))
         .await
@@ -299,7 +294,6 @@ async fn session_survives_restart_and_skips_login() {
     core.shutdown().await;
     drop(core);
 
-    // Restart: the fresh host has run no login, yet the plugin gets the stored session.
     let core = open_core(&dir).await;
     download(&core, &format!("{base}/acct/item.bin?2")).await;
     assert!(dir.join("dl/session-s1-l0.bin").is_file());
@@ -365,7 +359,6 @@ async fn invalid_status_and_remove_clear_the_session() {
         Some(Some("tok-bad-1".to_owned()))
     );
 
-    // After restart `bad` uses its stored session, is rejected twice and turns Invalid.
     let core = open_core(&dir).await;
     download(&core, &format!("{base}/acct/item.bin")).await;
     let accounts = core.accounts().await.expect("accounts");
@@ -380,7 +373,6 @@ async fn invalid_status_and_remove_clear_the_session() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// Adds a `test.multihost` account whose direct links point at the mock server `base`.
 async fn add_multihost(core: &CoreClient, user: &str, base: &str) -> AccountView {
     let view = core
         .add_account("test.multihost", user, base)
@@ -434,13 +426,11 @@ async fn multihost_host_unavailable_parks_and_moves_on() {
     let busy = add_multihost(&core, "busy", &base).await;
     let bob = add_multihost(&core, "bob", &base).await;
 
-    // `busy` is unavailable for its first resolve, so `bob` serves the download.
     download(&core, &format!("{base}/acct/item.bin?p1")).await;
     assert!(dir.join("dl/mh-bob.bin").is_file());
     core.set_account_enabled(&bob.id, false)
         .await
         .expect("disable bob");
-    // `busy` would now succeed, but its parked domain skips it: free fallback.
     download(&core, &format!("{base}/acct/item.bin?p2")).await;
     assert!(dir.join("dl/free.bin").is_file());
     assert!(!dir.join("dl/mh-busy.bin").exists());
@@ -458,7 +448,6 @@ async fn multihost_generic_failure_falls_through_to_free() {
     let dir = temp_dir("mh_broken");
     let core = open_core(&dir).await;
     add_multihost(&core, "broken", &base).await;
-    // A plain error from the service must not fail the item when the free path works.
     download(&core, &format!("{base}/acct/item.bin?b1")).await;
     assert!(dir.join("dl/free.bin").is_file());
     core.shutdown().await;
@@ -471,7 +460,6 @@ async fn multihost_resolves_plugin_less_subdomain_url() {
     let dir = temp_dir("mh_subdomain");
     let core = open_core(&dir).await;
     add_multihost(&core, "carol", &base).await;
-    // No hoster plugin handles covered.test; `www.` is a subdomain of a covered host.
     download(&core, "http://www.covered.test/movie.bin").await;
     assert_eq!(
         std::fs::read(dir.join("dl/mh-carol.bin")).expect("read"),
@@ -487,7 +475,6 @@ async fn link_grabber_accepts_covered_plugin_less_url_without_probe() {
     let dir = temp_dir("mh_grabber");
     let core = open_core(&dir).await;
     add_multihost(&core, "dave", &base).await;
-    // test.hoster refuses URLs ending in `/unhandled`, so this one has no hoster plugin.
     let url = format!("{base}/mh-only/unhandled");
     let report = core.add_links(&url).await.expect("add links");
     let link = &report.packages[0].links[0];

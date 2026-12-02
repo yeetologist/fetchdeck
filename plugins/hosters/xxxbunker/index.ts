@@ -6,7 +6,6 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-// Site pages that are not videos.
 const EXCLUDES_RE =
   /^https?:\/\/[^/]+\/(?:terms-of-service|contact-us|privacy-policy|search|javascript|tos|flash|footer|display|videoList|embedcode_|categories|newest|toprated|mostviewed|pornstars|forgotpassword|ourfavorites|signup|contactus|community|tags)/i;
 const URL_PATTERN = `^https?://(?:www\\.)?xxxbunker\\.com/(?:(?:embed|player)/\\d+|[a-z0-9_\\-]+)/?$`;
@@ -26,7 +25,6 @@ async function page(ctx: HostContext, url: string) {
   return resp;
 }
 
-// shortcut: only self-hosted videos; pages embedding other tubes are reported as missing, add a crawler if users ask.
 async function fetchVideo(ctx: HostContext, url: string) {
   const resp = await page(ctx, url);
   const id = resp && /xxxbunker\.com\/(?:embed|player)\/(\d+)/.exec(resp.text)?.[1];

@@ -25,7 +25,6 @@ fn temp_dir(tag: &str) -> PathBuf {
     std::env::temp_dir().join(format!("fetchdeck_updater_{tag}_{nanos}"))
 }
 
-/// Serves whatever is currently in `files` by request path; 404 otherwise.
 async fn server(files: Files) -> String {
     let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
     let base = format!("http://{}", listener.local_addr().expect("addr"));
@@ -78,7 +77,6 @@ impl MockChannel {
         }
     }
 
-    /// Publishes `bundles` (file, body, minHostApi) plus a signed index with `sequence`.
     fn publish(&self, sequence: u64, bundles: &[(&str, &str, u32)]) {
         let mut files = self.files.lock().expect("lock");
         files.clear();

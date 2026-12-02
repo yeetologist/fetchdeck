@@ -122,7 +122,6 @@ export default defineHosterPlugin({
       throw new Error("video not found on doodstream");
     }
     const { filename } = fileInfo(page);
-    // The /d/ download page only wraps the /e/ player in an iframe.
     const embed = /<iframe[^>]*src="(\/e\/[a-z0-9]+)"/i.exec(page.html)?.[1];
     if (embed) {
       const embedUrl = resolveRelativeUrl(page.finalUrl, embed);
@@ -131,7 +130,6 @@ export default defineHosterPlugin({
         throw new Error("doodstream embed not found");
       }
     }
-    // shortcut: the reCAPTCHA / Turnstile validate gate is not solved, add a captcha step if it becomes mandatory.
     if (/op=validate&gc_response=/.test(page.html)) {
       throw blockedError();
     }

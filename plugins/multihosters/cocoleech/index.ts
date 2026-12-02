@@ -9,7 +9,6 @@ import { defineMultihostPlugin, type HttpResponse } from "../../sdk/index.ts";
 
 const API = "https://members.cocoleech.com/auth/api";
 
-// Lower-cased `message` strings from the API; every answer also carries status "100".
 const CODES: ErrorCodes<string> = {
   invalid: ["incorrect api key.", "incorrect log-in or password."],
   hostDown: [],
@@ -20,7 +19,6 @@ interface Reply {
   message?: string;
 }
 
-/** The API occasionally prefixes its JSON with a stray byte, so parsing starts at the first brace. */
 function check<T>(resp: HttpResponse): T {
   const start = resp.text.indexOf("{");
   const body = parseJson<T & Reply>(start < 0 ? resp.text : resp.text.slice(start));
@@ -46,7 +44,6 @@ export default defineMultihostPlugin({
     urlPatterns: [],
   },
 
-  // The password field holds the API key from members.cocoleech.com/settings.
   login(ctx, account) {
     return loginOrInvalid(async () => {
       const key = encodeURIComponent(account.password);
@@ -56,7 +53,6 @@ export default defineMultihostPlugin({
       const status = check<{ result?: { host?: string; status?: string }[] }>(
         await apiFetch(ctx, `${API}/hosts-status`),
       );
-      // `expire_date` is "yyyy-MM-dd HH:mm:ss" on the service clock; read it as UTC.
       const until = info.expire_date
         ? Date.parse(`${info.expire_date.replace(" ", "T")}Z`)
         : Number.NaN;

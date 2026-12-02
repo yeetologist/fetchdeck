@@ -89,7 +89,6 @@ function accountInfo(info: AccountPage, session: string) {
       premium && typeof avl === "number" && typeof cons === "number"
         ? Math.max(0, avl - cons)
         : undefined,
-    // Free accounts only mirror anonymous downloads, so they keep the free web path.
     session: premium ? session : undefined,
   };
 }
@@ -150,7 +149,6 @@ export default defineHosterPlugin({
     return URL_RE.test(url);
   },
 
-  // JSON sign-in; the four returned keys are replayed as the `__*` cookie session.
   login(ctx, account) {
     return loginOrInvalid(async () => {
       if (account.session !== undefined) {
@@ -174,7 +172,6 @@ export default defineHosterPlugin({
         throw new Error(`jumploads login page returned HTTP ${page.status}`);
       }
       const ts = Date.now();
-      // `_tm` cache-buster query is dropped: the anti-bot value is `___uctmp` in the body.
       const resp = await ctx.http.fetch(`${HOST}/app/user/signin`, {
         method: "POST",
         headers: {
@@ -203,7 +200,6 @@ export default defineHosterPlugin({
       }
       const html = await fetchDrive(ctx, session);
       if (!/\/user\/logout/i.test(html)) {
-        // The sign-in was accepted, so a page without logout is a site change, not a bad password.
         throw new Error("jumploads login did not establish a session");
       }
       return accountInfo(parseAccountPage(html), session);
@@ -224,10 +220,8 @@ export default defineHosterPlugin({
 
   async resolveDownload(ctx, url, account) {
     if (account?.session !== undefined) {
-      // Premium: the file page answers with the direct link, no countdown and no captcha.
       const drive = await fetchDrive(ctx, account.session);
       if (!/\/user\/logout/i.test(drive)) {
-        // A stored session the site no longer honours: log in once more instead of looping.
         throw accountError("invalid", "jumploads session is stale");
       }
       const resp = await ctx.http.fetch(url, { headers: { Cookie: account.session } });

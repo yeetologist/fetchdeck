@@ -45,7 +45,6 @@ function jsNumber(value: string): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-/** Best mp4 entry by the numeric part of its quality key (`720p` -> 720). */
 function pickBest(mp4: Readonly<Record<string, string>>): [string, string] | null {
   const entries = Object.entries(mp4).filter(([, url]) => url.length > 0);
   if (entries.length === 0) {

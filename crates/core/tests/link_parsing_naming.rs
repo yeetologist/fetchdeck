@@ -67,7 +67,6 @@ fn filename_normalizer_derives_and_cleans_package_names() {
     );
     assert_eq!(FilenameNormalizer::derive_package_name(""), None);
 
-    // Collapses dots, underscores, and double spaces cleanly (LinknameCleaner.cleanPackagename)
     assert_eq!(
         FilenameNormalizer::clean_package_name("My..Cool__Release. .2026", true),
         "My Cool Release 2026"
@@ -77,13 +76,11 @@ fn filename_normalizer_derives_and_cleans_package_names() {
         "Keep.Dots_Here"
     );
 
-    // OS-forbidden characters and Windows trailing dots/spaces
     assert_eq!(
         FilenameNormalizer::clean_filename("bad:file*name?.mkv. "),
         "bad_file_name_.mkv"
     );
 
-    // UTF-8 safe shortening + multipart refusal
     let unicode = ParsedFilename::parse("日本語ファイル名テスト.mkv");
     assert_eq!(
         FilenameNormalizer::shorten_filename(&unicode, 8).as_deref(),
@@ -195,14 +192,12 @@ fn link_filter_engine_evaluates_size_type_wildcard_regex_and_exceptions() {
         }
     );
 
-    // Exception rule overrides drop rule for vip.example.org
     let vip_ctx = FilterContext {
         host: "vip.example.org",
         ..sample_ctx
     };
     assert_eq!(engine.evaluate(&vip_ctx), FilterDecision::Accept);
 
-    // Larger than 50 MiB is not dropped
     let large_ctx = FilterContext {
         file_size: Some(100 * 1024 * 1024),
         ..sample_ctx
@@ -212,7 +207,6 @@ fn link_filter_engine_evaluates_size_type_wildcard_regex_and_exceptions() {
 
 #[test]
 fn packagizer_variables_and_multipart_package_grouping() {
-    // Direct variable expansion check
     let ctx = RuleEvalContext {
         org_filename: "Show.S01E02.mkv",
         org_filename_without_ext: "Show.S01E02",
@@ -237,7 +231,6 @@ fn packagizer_variables_and_multipart_package_grouping() {
         "/downloads/Show/S01/Show S01"
     );
 
-    // Group multipart RAR parts into one package with subfolder-by-package rule
     let rules = vec![PackageRule {
         name: "Subfolder by package".to_owned(),
         enabled: true,

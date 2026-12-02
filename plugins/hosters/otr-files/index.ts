@@ -6,8 +6,6 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-// Both link shapes end in an `.otrkey`/`.otr2` file: `?file=` short links and the
-// `index.php?option=com_content…&f=` form the site itself links to.
 const URL_PATTERN =
   "^https?://(?:www\\.)?otr-files\\.de/(?:(?:index\\.php)?\\?(?:[^#]*&)?(?:file|getFile|f)=[^&#]+\\.otr(?:key|2))(?:[&#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");

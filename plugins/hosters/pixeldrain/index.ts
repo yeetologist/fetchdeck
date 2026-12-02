@@ -50,13 +50,10 @@ function parseJson<T>(text: string): T {
     if (parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)) {
       return parsed as T;
     }
-  } catch {
-    // Handled below as an invalid API response.
-  }
+  } catch {}
   throw new Error("pixeldrain returned invalid JSON");
 }
 
-/** API keys go in the password field and authenticate with HTTP basic auth (`:key`). */
 function basicAuth(key: string): string {
   return `Basic ${bytesToBase64(Uint8Array.from(`:${key}`, (c) => c.charCodeAt(0)))}`;
 }
@@ -131,7 +128,6 @@ export default defineHosterPlugin({
     return extractFileId(url) !== null;
   },
 
-  // The API key in the password field is sent with every call, so no session is stored.
   login(ctx, account) {
     return loginOrInvalid(async () => {
       const user = await fetchUser(ctx, account.password);
@@ -172,8 +168,6 @@ export default defineHosterPlugin({
 
     let downloadUrl = `${API_BASE}/file/${fileId}?download`;
     if (account && account.password.length > 0) {
-      // A signed-in account (free or paid) skips the rate-limit captcha; the key travels as a header.
-      // shortcut: a key revoked after login is only noticed by the host, not per download.
       return {
         url: downloadUrl,
         filename: info.filename,

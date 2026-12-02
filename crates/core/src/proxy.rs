@@ -1,5 +1,3 @@
-//! HTTP / SOCKS5 proxies, optionally per domain (ADR-032), edited as one line per rule.
-
 use std::sync::{Arc, RwLock};
 
 use serde::{Deserialize, Serialize};
@@ -7,7 +5,6 @@ use url::Url;
 
 use crate::linkgrabber::domain_covers;
 
-/// A proxy URL and the domains that must use it; no domains makes it the default proxy.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ProxyRule {
     pub proxy: String,
@@ -15,10 +12,8 @@ pub struct ProxyRule {
     pub domains: Vec<String>,
 }
 
-/// Picks the proxy URL for a request URL at call time, so edits apply without new clients.
 pub(crate) type Selector = Arc<dyn Fn(&Url) -> Option<Url> + Send + Sync>;
 
-/// Parses `<proxy-url> [domain ...]` lines; blank lines and `#` comments are skipped.
 pub fn parse_proxy_rules(text: &str) -> Result<Vec<ProxyRule>, String> {
     let mut rules: Vec<ProxyRule> = Vec::new();
     for (index, raw) in text.lines().enumerate() {
@@ -64,7 +59,6 @@ pub fn parse_proxy_rules(text: &str) -> Result<Vec<ProxyRule>, String> {
     Ok(rules)
 }
 
-/// Inverse of [`parse_proxy_rules`], for showing the saved rules in the Settings form.
 #[must_use]
 pub fn format_proxy_rules(rules: &[ProxyRule]) -> String {
     let mut lines = Vec::with_capacity(rules.len());
@@ -79,7 +73,6 @@ pub fn format_proxy_rules(rules: &[ProxyRule]) -> String {
     lines.join("\n")
 }
 
-/// The proxy covering `host` (longest domain wins), else the default proxy, else direct.
 #[must_use]
 pub(crate) fn select<'a>(rules: &'a [ProxyRule], host: &str) -> Option<&'a str> {
     let host = host.to_ascii_lowercase();
@@ -97,7 +90,6 @@ pub(crate) fn select<'a>(rules: &'a [ProxyRule], host: &str) -> Option<&'a str> 
         })
 }
 
-/// A live selector over `rules`, shared by the download engine and the plugin host.
 pub(crate) fn selector(rules: Arc<RwLock<Vec<ProxyRule>>>) -> Selector {
     Arc::new(move |url: &Url| {
         let host = url.host_str()?;

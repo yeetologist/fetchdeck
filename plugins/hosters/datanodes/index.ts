@@ -136,9 +136,7 @@ function extractDirectUrl(
       if (/^https%3A%2F/i.test(url)) {
         try {
           url = decodeURIComponent(url);
-        } catch {
-          // Keep raw url when percent-decoding fails.
-        }
+        } catch {}
       }
       url = url.replace(/[\r\n]/g, "");
       if (/^https?:\/\//i.test(url)) {

@@ -9,7 +9,6 @@ import { defineMultihostPlugin, type HttpResponse } from "../../sdk/index.ts";
 
 const API = "https://cooldebrid.com/api/v1";
 
-// Codes from the service's API error table.
 const CODES: ErrorCodes<string> = {
   invalid: [
     "AUTH_MISSING_TOKEN",
@@ -20,7 +19,6 @@ const CODES: ErrorCodes<string> = {
     "AUTH_NOT_PREMIUM",
   ],
   hostDown: ["HOST_NOT_SUPPORTED", "HOST_OFFLINE", "HOST_DAILY_LIMIT", "HOST_COUNT_LIMIT"],
-  // DAILY_LINK_LIMIT / DAILY_BW_LIMIT are account-wide daily caps: waiting clears them, a recheck does not.
   quota: [],
 };
 
@@ -58,7 +56,6 @@ export default defineMultihostPlugin({
     urlPatterns: [],
   },
 
-  // The password field holds the API key from cooldebrid.com/api.html.
   login(ctx, account) {
     return loginOrInvalid(async () => {
       const key = account.password;

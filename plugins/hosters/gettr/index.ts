@@ -80,7 +80,6 @@ export default defineHosterPlugin({
       return { state: "offline" };
     }
     if (broadcast.isLive) {
-      // shortcut: live streams not supported; treat as offline for now.
       return { state: "offline" };
     }
     if (!broadcast.url) {
@@ -139,7 +138,6 @@ export default defineHosterPlugin({
       throw new Error("no stream url found");
     }
 
-    // HLS master playlist
     const ttl = data.result?.postData?.ttl?.trim();
     const ts = data.result?.timestamp;
     let filename: string | undefined;

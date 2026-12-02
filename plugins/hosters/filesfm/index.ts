@@ -67,9 +67,7 @@ function extractPageInfo(
       try {
         const parsed = parseJsonObject<MainShareParams>(shareJson, "files.fm share params");
         filename = parsed.one_file?.item_info?.file_name;
-      } catch {
-        // Ignore non-JSON share params.
-      }
+      } catch {}
     }
   }
   if (!filename) {

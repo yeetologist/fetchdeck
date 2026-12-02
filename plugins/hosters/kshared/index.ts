@@ -60,7 +60,6 @@ function parsePayload<T extends { readonly error?: boolean }>(text: string, labe
   try {
     return parseJsonObject<T>(text, label);
   } catch {
-    // The API answers offline files with truncated JSON.
     throw new Error("file not found on kshared");
   }
 }

@@ -10,7 +10,6 @@ const VOD_URL_RE = /^https?:\/\/(?:www\.|m\.)?twitch\.tv\/videos\/(\d+)/i;
 const CLIP_URL_RE =
   /^https?:\/\/(?:clips\.twitch\.tv\/([A-Za-z0-9_-]+)|(?:www\.|m\.)?twitch\.tv\/[^/]+\/clip\/([A-Za-z0-9_-]+))/i;
 
-/** Public web client id; the player sends the same value. */
 const CLIENT_ID = "kimne78kx3ncx6brgo4mv6wki5h1ko";
 const GQL_URL = "https://gql.twitch.tv/gql";
 const VOD_QUERY =
@@ -39,7 +38,6 @@ function nested(value: unknown, ...keys: readonly string[]): unknown {
   return current;
 }
 
-/** The usher playlist needs the signed playback token of the requested VOD. */
 async function vod(ctx: HostContext, id: string): Promise<Media | null> {
   const resp = await ctx.http.fetch(GQL_URL, {
     method: "POST",
@@ -64,7 +62,6 @@ async function vod(ctx: HostContext, id: string): Promise<Media | null> {
   return { url: `https://usher.ttvnw.net/vod/${id}.m3u8?${query}`, filename: `${title}.mp4` };
 }
 
-/** Clips expose their mp4 in the page metadata; no signed token is needed for that file. */
 async function clip(ctx: HostContext, slug: string, pageUrl: string): Promise<Media | null> {
   const resp = await ctx.http.fetch(pageUrl);
   if (isChallenge(resp)) {
@@ -95,7 +92,6 @@ async function probe(ctx: HostContext, url: string): Promise<Media | null> {
   if (slug) {
     return clip(ctx, slug, `https://clips.twitch.tv/${slug}`);
   }
-  // Live channels have no finite stream; only VODs and clips are downloadable.
   throw new Error("needs a vod or clip url");
 }
 

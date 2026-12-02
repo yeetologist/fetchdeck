@@ -308,7 +308,6 @@ fn classify_pass_fail_blocked_and_unsupported() {
     assert_eq!(classify(&StepOutcome::Unsupported), Verdict::Unsupported);
 }
 
-/// Error text for the report, with URLs removed (logs are public) and length capped.
 fn redact(message: &str) -> String {
     let re = regex::Regex::new(r"https?://\S+").expect("static regex");
     let clean = re.replace_all(message, "<url>");

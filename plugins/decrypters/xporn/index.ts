@@ -35,7 +35,6 @@ export default defineDecrypterPlugin({
     const packageName = rawTitle
       ? decodeHtmlEntities(rawTitle).trim()
       : slug.replace(/-/g, " ").trim();
-    // shortcut: emits the embedded player URLs (mostly xtremestream); no plugin resolves those yet.
     const links = [
       ...new Set(
         [...resp.text.matchAll(/<iframe[^>]*src="(https?:\/\/[^"]+)"/g)].map((m) =>

@@ -42,7 +42,6 @@ export default defineHosterPlugin({
     if (!v) throw new Error("video not found");
     const resp = await ctx.http.fetch(`https://www.drtuber.com/player_config_json/?vid=${v.id}`);
     const files = /files":(.*?\}),/.exec(resp.text)?.[1] ?? "";
-    // shortcut: skips the md5-keyed /player_config/ XML route and account downloads; the JSON config and <source> cover current pages.
     const raw =
       /"hq":"(http[^"]+)"/.exec(files)?.[1] ??
       /"lq":"(http[^"]+)"/.exec(files)?.[1] ??

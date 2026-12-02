@@ -85,7 +85,6 @@ async function readVideo(ctx: HostContext, url: string): Promise<VideoInfo | nul
       title = jsonTitle;
     }
     if (videoUrl) {
-      // Keep the progressive URL when the page had one.
     } else if (src) {
       videoUrl = src;
     }
@@ -127,7 +126,6 @@ export default defineHosterPlugin({
     if (!info) {
       throw new Error("bundestag video not found");
     }
-    // A `.m3u8` path is downloaded as HLS by the host; progressive MP4 is preferred.
     return { url: info.url, filename: `${info.title}.mp4` };
   },
 });

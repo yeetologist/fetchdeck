@@ -15,7 +15,6 @@ import {
 
 export interface KvsSite extends SiteEntry {
   readonly name?: string;
-  /** Extra path regex (after "host/"); capture group 1 is the video id. */
   readonly extraPath?: string;
 }
 
@@ -41,7 +40,6 @@ export const KVS_SITES: readonly KvsSite[] = [
   { host: "xxbrits.com" },
 ];
 
-// Sites that also exist on yt-dlp; served by the kvs-ytdlp hoster.
 export const KVS_YTDLP_SITES: readonly KvsSite[] = [
   { host: "3movs.com" },
   { host: "adultdeepfakes.com" },
@@ -139,7 +137,6 @@ export const KVS_YTDLP_SITES: readonly KvsSite[] = [
   { host: "sunporno.com", extraPath: "v/(\\d+)/[a-z0-9-]+/?" },
   { host: "tabootube.xxx" },
   { host: "theclassicporn.com" },
-  // shortcut: theyarehuge's 720p "?download=true" link is not preferred, add it if streams cap lower.
   { host: "theyarehuge.com", aliases: ["tryboobs.com"], extraPath: "v/([^/?#]+)/?" },
   { host: "thothub.org", aliases: ["thothub.to"] },
   { host: "tubewolf.com", extraPath: "movies/([a-z0-9-]+)/?" },
@@ -176,7 +173,6 @@ const NON_VIDEO_SEGMENTS = new Set([
 const KVS_URL_RE =
   /^https?:\/\/(?:www\.)?([^/?#]+)\/(?:(?:tube\/)?(videos?)\/([^/?#]+)(?:\/([^/?#]+))?|(embed)\/(\d+))\/?(?:[?#].*)?$/i;
 
-// Turns a "function/0/" KVS url into the real one: the license code shuffles the 32-char hash.
 export function kvsRealUrl(raw: string, license: string): string {
   if (!raw.startsWith("function/0/")) {
     return raw;
@@ -270,7 +266,6 @@ function parseKvsUrl(
   };
 }
 
-// Height guess from a quality label or a media url ("720p", "_hq", "Low Quality").
 function qualityScore(label: string, url: string): number {
   const n = /(\d{3,4})/.exec(label)?.[1] ?? /_(\d{3,4})p?\.mp4/i.exec(url)?.[1];
   if (n) {
@@ -286,7 +281,6 @@ function extractFlashvarMedia(html: string): string | null {
   const license = /license_code:\s*'([^']+)'/.exec(html)?.[1];
   let best: string | null = null;
   let bestScore = -1;
-  // Later keys win ties, keeping the old alt_url2 > alt_url > video_url preference.
   for (const key of [
     "video_url",
     "video_alt_url",
@@ -302,7 +296,6 @@ function extractFlashvarMedia(html: string): string | null {
     if (decoded.startsWith("function/0/")) {
       decoded = license ? kvsRealUrl(decoded, license) : "";
     }
-    // Guests get a login/signup link in place of the HD rendition.
     if (!/^https?:\/\//i.test(decoded) || /[?&]login|signup\.php|login\.php/i.test(decoded)) {
       continue;
     }
@@ -316,7 +309,6 @@ function extractFlashvarMedia(html: string): string | null {
   return best;
 }
 
-// `720 : 'https://.../get_file/...'` quality maps in inline player config.
 function extractQualityMapMedia(html: string): string | null {
   let best: string | null = null;
   let bestScore = -1;
@@ -329,7 +321,6 @@ function extractQualityMapMedia(html: string): string | null {
   return best;
 }
 
-// Reverses the per-site "unfash" shuffle of the hash path segment.
 export function kvsUnfurl(url: string, magic: string): string {
   const seg = /\/[0-9]+\/([^/]+)\//.exec(url)?.[1];
   if (!seg) {
@@ -403,7 +394,6 @@ export interface KvsPluginOptions {
   readonly version: string;
   readonly sites: readonly KvsSite[];
   readonly preferYtdlp?: boolean;
-  /** Follow a self-hosted `/embed/<id>` iframe when the page itself has no media. */
   readonly followEmbed?: boolean;
 }
 

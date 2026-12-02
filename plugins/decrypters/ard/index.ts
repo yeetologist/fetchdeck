@@ -53,7 +53,6 @@ function addUrl(found: Found, raw: unknown, height: number) {
   }
 }
 
-/** Walks every media-collection shape the ARD players use (2024 `streams/media`, `_mediaArray`, WDR `mediaResource`). */
 function walk(node: unknown, found: Found) {
   if (Array.isArray(node)) {
     for (const v of node) {
@@ -65,7 +64,6 @@ function walk(node: unknown, found: Found) {
     return;
   }
   const o = node as Record<string, unknown>;
-  // Sign-language (DGS) and audio-description streams are alternates of the main one.
   if (
     o.kindName === "DGS" ||
     (Array.isArray(o.audios) && /audio-desc/i.test(JSON.stringify(o.audios)))
@@ -94,7 +92,6 @@ function walk(node: unknown, found: Found) {
   }
 }
 
-/** `-avCustom.xml` / `~playerXml.xml` assets of MDR and Das Erste. */
 function parseAssetXml(xml: string, found: Found) {
   const normal = /<assets>([\s\S]*?)<\/assets>/.exec(xml)?.[1] ?? xml;
   for (const asset of normal.match(/<asset[\s\S]*?<\/asset>/g) ?? []) {
@@ -147,7 +144,6 @@ async function sitePage(ctx: HostContext, url: string, found: Found) {
   }
   const page = (await get(ctx, url)).text;
   const og = /<meta[^>]+property="og:title"[^>]+content="([^"]+)"/i.exec(page)?.[1];
-  // Players embed their media collection as (HTML-escaped) JSON in a data attribute.
   for (const m of page.matchAll(/data-(?:config|v|ctrl-player)\s*=\s*(["'])(\{[\s\S]*?\})\1/g)) {
     walk(parseJson(decodeHtmlEntities(m[2])), found);
   }

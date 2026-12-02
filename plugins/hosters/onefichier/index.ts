@@ -118,7 +118,6 @@ interface ApiAnswer {
 }
 
 interface ApiUserInfo extends ApiAnswer {
-  /** 0 = free, 1 = premium, 2 = access, 3 = gold. */
   readonly offer?: number | string;
   readonly subscription_end?: string;
 }
@@ -127,7 +126,6 @@ interface ApiToken extends ApiAnswer {
   readonly url?: string;
 }
 
-/** Posts one JSON API call authenticated with the account's API key. */
 async function apiPost<T extends ApiAnswer>(
   ctx: HostContext,
   path: string,
@@ -158,7 +156,6 @@ async function apiPost<T extends ApiAnswer>(
   return data;
 }
 
-/** Only a rejected API key is `invalid`; flood control, IP locks and bans stay plain errors. */
 function checkApiError(data: ApiAnswer): void {
   if (data.status?.toUpperCase() !== "KO") {
     return;
@@ -183,7 +180,6 @@ export default defineHosterPlugin({
     return URL_RE.test(url);
   },
 
-  // API-key login only (no website form): the paid API hands out direct links.
   login(ctx, account) {
     return loginOrInvalid(async () => {
       const info = await apiPost<ApiUserInfo>(ctx, "user/info.cgi", account.password, "");
@@ -193,7 +189,6 @@ export default defineHosterPlugin({
         valid: true,
         premium,
         expiresAt: premium ? parseUtcDateTime(info.subscription_end) : undefined,
-        // The API key doubles as the premium marker: only paid keys may download via the API.
         session: premium ? account.password : undefined,
       };
     });
@@ -254,7 +249,6 @@ export default defineHosterPlugin({
       throw new Error("invalid 1fichier url");
     }
     if (account?.session !== undefined) {
-      // Premium: the API trades the file for a direct link, no countdown and no captcha.
       const token = await apiPost<ApiToken>(
         ctx,
         "download/get_token.cgi",

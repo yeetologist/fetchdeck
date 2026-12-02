@@ -27,7 +27,6 @@ export default defineDecrypterPlugin({
     if (!mediaId) {
       throw new Error("invalid reddit media embed url");
     }
-    // The bare domain redirects to the front page, so the www. host is required.
     const resp = await ctx.http.fetch(`https://www.redditmedia.com/mediaembed/${mediaId}`);
     if (isChallenge(resp)) {
       throw blockedError();
@@ -48,7 +47,6 @@ export default defineDecrypterPlugin({
       return [resolved];
     }
 
-    // Externally hosted posts: every other link on the embed page is the content.
     const links = extractLinks(resp.text).filter(
       (link) => !link.includes("redditmedia.com/mediaembed/"),
     );

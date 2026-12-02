@@ -32,14 +32,12 @@ interface DownloadLink {
   readonly url?: string;
 }
 
-/** API error codes: 8 = rejected login, 12 = captcha gate; a daily cap clears by itself, so it stays plain. */
 function apiFailure(data: ApiEnvelope<unknown>, action: string): Error {
   const message = data.message ?? `nitroflare ${action} failed`;
   if (data.code === 8) {
     return accountError("invalid", message);
   }
   if (data.code === 12) {
-    // shortcut: the API captcha is a site-side bot gate; report it instead of solving it here.
     return new Error("nitroflare api demands a captcha");
   }
   return new Error(message);
@@ -169,7 +167,6 @@ export default defineHosterPlugin({
     return URL_RE.test(url);
   },
 
-  // Email + premium key through the API; only a paid, unexpired key keeps the session.
   login(ctx, account) {
     return loginOrInvalid(async () => {
       const data = await apiGet<KeyInfo>(
@@ -225,7 +222,6 @@ export default defineHosterPlugin({
       throw new Error("invalid nitroflare url");
     }
     if (account?.session !== undefined) {
-      // Premium: the API trades user + key for a direct link, no timer and no captcha.
       const data = await apiGet<DownloadLink>(
         ctx,
         `getDownloadLink?user=${encodeURIComponent(account.username)}&premiumKey=${encodeURIComponent(account.session)}&file=${encodeURIComponent(fileId)}`,

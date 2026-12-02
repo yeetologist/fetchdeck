@@ -10,7 +10,6 @@ const VIDEO_URL_RE =
   /^https?:\/\/(?:www\.)?n-tv\.de\/mediathek\/(?:videos|sendungen|magazine)\/([^/?#]+?\/[^/?#]+)\.html(?:[?#].*)?$/i;
 const HLS_HOST = "http://video.n-tv.de";
 
-/** Value of a JSON-ish `"key": "value"` pair as written into the page state. */
 function stringValue(page: string, key: string): string | undefined {
   const match = new RegExp(`"?${key}"?\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)"`).exec(page);
   return match ? unescapeJson(match[1]) : undefined;
@@ -31,11 +30,9 @@ interface Stream {
   readonly hls: boolean;
 }
 
-/** Best stream: progressive MP4 first, then the HLS master. */
 function streamOf(page: string): Stream | null {
   const progressive = stringValue(page, "progressive") ?? stringValue(page, "web-prog");
   if (progressive) {
-    // The core cannot use the site's recode filter, so ask the plain file.
     return { url: progressive.replace(/\?filter=.*$/, ""), hls: false };
   }
   const relative = /videoM3u8\s*:\s*"(\/apple\/[^"]+\.m3u8)"/.exec(page)?.[1];
@@ -69,7 +66,6 @@ function buildFilename(page: string, slug: string): string {
   return `${date ? `${date}_` : ""}_n-tv_${title}.mp4`;
 }
 
-/** Some articles only redirect to a DRM-only platform. */
 function isDrmOnly(page: string): boolean {
   return page.includes("sec-mediathek_sendungen_tvnow") && streamOf(page) === null;
 }

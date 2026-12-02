@@ -41,7 +41,6 @@ export default defineHosterPlugin({
     if (resp.status < 200 || resp.status >= 300) {
       throw new Error(`player.bfi.org.uk returned HTTP ${resp.status}`);
     }
-    // No `data-video` means paid content, but the page itself exists.
     return { state: "online", filename: filenameFor(pageTitle(resp.text, url)) };
   },
 
@@ -71,7 +70,6 @@ export default defineHosterPlugin({
       throw new Error("bfi player returned no mobile player url");
     }
     const mobile = await ctx.http.fetch(`${mobilePrefix}unknown`);
-    // The player embeds its stream map in a JavaScript eval; backslashes only quote the JSON.
     const streams = /var streams=window\.oo_testEnv\?\[\]:eval\((.*?)"\);/.exec(mobile.text)?.[1];
     if (!streams) {
       throw new Error("bfi player returned no stream map");

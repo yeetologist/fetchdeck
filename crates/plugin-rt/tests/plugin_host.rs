@@ -30,7 +30,6 @@ fn temp_dir(tag: &str) -> PathBuf {
     dir
 }
 
-/// Tiny HTTP/1.1 server: `/file` (needs the cookie set by `/redirect` for GET), `/gone`, `/folder`.
 async fn mock_server() -> String {
     let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
     let base = format!("http://{}", listener.local_addr().expect("addr"));
@@ -322,7 +321,6 @@ async fn account_errors_are_parsed_and_credentials_debug_redacts_password() {
         "{err_quota:?}"
     );
 
-    // Account for another hoster is not passed to test.account-hoster (falls back to free).
     let free = host
         .resolve_download_as(url, Some(("other.hoster", "acc-3", &bad)))
         .await
@@ -446,7 +444,6 @@ async fn multihost_bundle_logs_in_with_hosts_and_maps_host_unavailable() {
     assert_eq!(info.hosts, ["covered.test", "127.0.0.1"]);
 
     let url = "http://www.covered.test/file.bin";
-    // A multihost never answers as the hoster for a URL.
     assert!(host.find(url, PluginKind::Hoster).await.is_none());
     let busy = host
         .resolve_download_with("test.multihost", url, "mh-1", &creds("busy"))
@@ -481,7 +478,6 @@ async fn same_plugin_calls_execute_concurrently_without_wait_blocking() {
     assert!(a.is_ok(), "{a:?}");
     assert!(b.is_ok(), "{b:?}");
     assert!(c.is_ok(), "{c:?}");
-    // Sequential execution would take >= 1.2s; concurrent pool finishes well under 1.0s.
     assert!(
         elapsed < Duration::from_millis(1000),
         "expected concurrent execution under 1s, took {elapsed:?}"
@@ -501,7 +497,6 @@ async fn manifest_cache_persists_and_lazy_loads_on_restart() {
     let first_ids: Vec<String> = first.list().await.into_iter().map(|m| m.id).collect();
     assert!(cache_path.exists(), "manifest cache file should be written");
 
-    // Second host reads manifests from cache and lazily instantiates QuickJS on first call.
     let second = QuickJsHost::new(fixtures(), config).await;
     let second_ids: Vec<String> = second.list().await.into_iter().map(|m| m.id).collect();
     assert_eq!(first_ids, second_ids);

@@ -40,7 +40,6 @@ function nested(
   return isObject(current) ? current : undefined;
 }
 
-/** `12345@N04` style ids are already the API id; names need one lookup call. */
 function looksLikeInternalId(value: string): boolean {
   return /^\d+@N\d+$/i.test(value);
 }
@@ -110,7 +109,6 @@ function pageOf(entries: JsonObject, mapName: string): Page {
   return { photos, pages: Number.isFinite(pages) && pages > 0 ? pages : 1 };
 }
 
-/** Every page of one listing; `first` already holds page 1 when it was fetched together with the info call. */
 async function allPages(
   ctx: HostContext,
   params: Readonly<Record<string, string>>,
@@ -168,7 +166,6 @@ function parseListing(url: string): Listing | null {
     return { kind: "group", name: group[1] };
   }
   const user = USER_URL_RE.exec(url);
-  // `/photos/<user>/<numeric id>` is a single photo and belongs to the hoster plugin.
   return user && !/^\d+$/.test(user[1]) ? { kind: "user", name: user[1] } : null;
 }
 
@@ -197,7 +194,6 @@ async function crawlGallery(
     gallery_id: listing.id,
     per_page: String(PER_PAGE),
   };
-  // The info flag is only valid on the first request; later pages must not repeat it.
   const first = await apiCall(ctx, { ...params, get_gallery_info: "1" });
   const gallery = nested(first, "gallery");
   const title =
@@ -258,7 +254,6 @@ export default defineDecrypterPlugin({
     if (!listing) {
       throw new Error("invalid flickr url");
     }
-    // shortcut: favorites and the per-user album index (`/photos/<user>/albums/`) are not crawled yet.
     const crawled =
       listing.kind === "set"
         ? await crawlSet(ctx, listing)

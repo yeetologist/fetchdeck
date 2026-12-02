@@ -72,7 +72,6 @@ fn run_decode(path: &Path) -> ExitCode {
     }
 }
 
-/// Same data dir as the app and `fetchdeckd`.
 fn data_dir() -> PathBuf {
     env::var_os("FETCHDECK_DATA_DIR")
         .map(PathBuf::from)
@@ -80,7 +79,6 @@ fn data_dir() -> PathBuf {
         .unwrap_or_else(|| PathBuf::from("FetchDeck"))
 }
 
-/// Updates `<data>/plugins` from the signed channel once (ADR-029).
 fn run_plugins_update() -> ExitCode {
     let result = tokio::runtime::Runtime::new()
         .map_err(|err| err.to_string())
@@ -118,8 +116,6 @@ fn run_plugins_update() -> ExitCode {
     }
 }
 
-/// Local account management on the same data dir; `add` reads the password from stdin (ADR-030).
-// shortcut: opens the database directly (startup recovery included), so run it while the app and daemon are stopped; add `--connect` if users need it live.
 fn run_accounts(args: &[String]) -> ExitCode {
     let result = tokio::runtime::Runtime::new()
         .map_err(|err| err.to_string())
@@ -252,7 +248,6 @@ fn parse_get_args(args: &[String]) -> Result<GetArgs<'_>, String> {
     })
 }
 
-/// Adds every URL / container, downloads everything and waits for auto-extraction.
 fn run_get(args: &[String]) -> ExitCode {
     let parsed = match parse_get_args(args) {
         Ok(parsed) => parsed,
@@ -310,7 +305,6 @@ async fn get(
     if total == 0 {
         return Ok(false);
     }
-    // Track expected archive extractions per package; a failed item cancels extraction for its package.
     let mut package_archives: std::collections::HashMap<String, usize> = snapshot
         .iter()
         .map(|p| {
@@ -324,7 +318,6 @@ async fn get(
         .collect();
     let mut pending_archives: usize = package_archives.values().sum();
     let (mut finished, mut ok) = (0usize, true);
-    // Completed / Skipped is reported again after extraction restores the status; count once.
     let mut seen = std::collections::HashSet::new();
     core.start_all().await?;
     while finished < total || pending_archives > 0 {

@@ -29,7 +29,6 @@ function walk(obj: unknown, path: string): unknown {
   return cur;
 }
 
-/** Hosts ending in `-h` must be swapped for the per-quality host listed in `hostMap`. */
 function rewriteHost(
   url: string,
   sourcePath: string,
@@ -95,7 +94,6 @@ async function pickStream(ctx: HostContext, html: string, page: string): Promise
     }
   }
   found.sort((a, b) => b.height - a.height);
-  // shortcut: always the best progressive height (no quality preference), HLS only when none.
   return found[0]?.url ?? hls;
 }
 
@@ -104,9 +102,7 @@ function titleOf(html: string, url: string): string {
   if (entity) {
     try {
       return JSON.parse(entity) as string;
-    } catch {
-      // fall through to the page title
-    }
+    } catch {}
   }
   const t =
     /class="video__title">\s*([^<]+?)\s*<\/h1>/.exec(html)?.[1] ??
@@ -144,12 +140,10 @@ async function inspect(ctx: HostContext, rawUrl: string): Promise<Inspected> {
     throw new Error(`xhamster returned HTTP ${resp.status}`);
   if (/>\s*This video was deleted\s*</.test(html)) return { state: "offline" };
   if (/<div class="text">\s*In order to watch this video please prove you are a human/.test(html)) {
-    // shortcut: reCAPTCHA gate not solved; upgrade once the host offers recaptcha tokens here.
     throw new Error("xhamster: captcha required");
   }
   const title = titleOf(html, resp.finalUrl);
   if (PREMIUM_RE.test(url)) {
-    // shortcut: premium (faphouse) full videos need the paid API; free users get the trailer like the site.
     const trailer =
       /id="video-trailer"[^<]*data-fallback="(http[^<>"]+)"/.exec(html)?.[1] ??
       /id="video-trailer"[^<]*src="(http[^"]+)"/.exec(html)?.[1] ??
@@ -216,14 +210,12 @@ export default defineHosterPlugin({
       throw accountError("invalid", "xhamster: two-factor login is not supported");
     }
     if (/showCaptcha":true/.test(resp.text)) {
-      // shortcut: login reCAPTCHA (v3 enterprise) not solved; log in via the website/cookies until supported.
       throw accountError("invalid", "xhamster: login needs a captcha");
     }
     const check = await fetchPage(ctx, "https://xhamster.com/", "xhamster", XH_HEADERS);
     if (!check || !/class\s*=\s*"user-section-row"/.test(check.text)) {
       throw accountError("invalid", "xhamster: wrong username or password");
     }
-    // shortcut: faphouse premium subscription is not detected; account counts as free.
     return { valid: true, premium: false };
   },
   async checkOnline(ctx, url) {

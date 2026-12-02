@@ -79,7 +79,6 @@ export default defineDecrypterPlugin({
     if (!vpid) {
       throw new Error("invalid bbc video url");
     }
-    // `iptv-all` carries the best streams; `pc` is the fallback for items without an iPlayer set.
     let selection = await select(ctx, "iptv-all", vpid);
     if (!selection.media || selection.media.length === 0) {
       selection = await select(ctx, "pc", vpid);
@@ -98,7 +97,6 @@ export default defineDecrypterPlugin({
     if (!stream?.href) {
       throw new Error("bbc video has no HLS stream");
     }
-    // shortcut: the HLS *master* playlist is returned; the core picks the variant it wants.
     links.push({ url: stream.href, filename: `${vpid}.mp4` });
     const caption = captionConnections(selection)[0];
     if (caption?.href) {

@@ -15,6 +15,7 @@ Waves 1–12 (Phases 1–9 + the UNSUPPORTED.md port) are done; nothing is in pr
 
 ## Standing Rules
 - **Ponytail:** smallest complete diff, reuse existing modules, no speculative abstractions; end each turn with 1–2 lines on what was skipped and any risk.
+- **No comments:** do not write code comments (`//`, `///`, `//!`, `/* */`, `#`) anywhere in the repo (Rust, TypeScript, configs, scripts — except `#!` shebangs and generated `bun run build` fixture headers). Comments drift and mislead agents.
 - **Never hand-write `.js`:** plugins are TypeScript under `plugins/` (`biome`, `bun run build`). Test-plugin bundles in `crates/plugin-rt/tests/fixtures/` are committed; rebuild after editing (CI fails on drift).
 - **Rust:** zero `unsafe`, zero production `.unwrap()` / `.expect()` / `panic!()`, zero pedantic warnings, functions < 100 lines.
 - **Git:** each wave runs on its own branch + worktree; one commit per unit after the gates pass, with a `MAP.md` row. At wave end the agent merges into `main` and pushes `origin/main` without asking; update `HANDOFF.md` then. Small docs-only changes go straight to `main`.

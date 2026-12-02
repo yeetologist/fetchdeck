@@ -10,8 +10,6 @@ import { defineMultihostPlugin, type HttpResponse } from "../../sdk/index.ts";
 
 const API = "https://api.mydebrid.com/v1";
 
-// `error` strings from the API: bad credentials → invalid, per-host limit or a host that cannot be
-// fetched right now → host-unavailable. Dead or unsupported links stay plain errors.
 const CODES: ErrorCodes<string> = {
   invalid: ["INVALID_CREDENTIALS"],
   hostDown: ["LIMIT_EXCEEDED", "HOST_UNAVAILABLE"],
@@ -38,12 +36,10 @@ function check(resp: HttpResponse): Reply {
   throw apiError(CODES, error, `mydebrid: ${error ?? `HTTP ${resp.status}`}`);
 }
 
-/** A session token the API no longer accepts: the credentials still work, so a fresh login replaces it. */
 function isRejectedSession(e: unknown): boolean {
   return e instanceof Error && /^mydebrid: (TOKEN_EXPIRED|INVALID_TOKEN)$/.test(e.message);
 }
 
-/** `MM-dd-yyyy`; `expired` and anything else mean no running plan. */
 function expiresAt(raw: string | undefined): number | undefined {
   const m = /^(\d{2})-(\d{2})-(\d{4})$/.exec(raw ?? "");
   return m === null ? undefined : Date.UTC(Number(m[3]), Number(m[1]) - 1, Number(m[2]));
@@ -74,7 +70,6 @@ export default defineMultihostPlugin({
     urlPatterns: [],
   },
 
-  // Username + password trade for a session token, kept sealed and reused while the API accepts it.
   login(ctx, account) {
     return loginOrInvalid(async () => {
       let token = account.session;

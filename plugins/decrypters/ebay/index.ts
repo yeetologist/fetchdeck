@@ -8,7 +8,6 @@ const ZOOM_IMAGE_RE = /"ZOOM_GUID","URL":"(https?:\/\/[^"]+)"/g;
 const CAROUSEL_IMAGE_RE =
   /<div\s*class\s*=\s*"ux-image-carousel-item[^>]*>\s*<img[^>]*src\s*=\s*(https?[^" >]+)/g;
 
-/** Media URLs inside the page JSON arrive escaped (`\/` and `\u002F`). */
 function unescapeUrl(raw: string): string {
   return raw
     .replace(/\\u([0-9a-fA-F]{4})/g, (_, hex: string) =>
@@ -21,7 +20,6 @@ function firstColumn(text: string, pattern: RegExp): string[] {
   return [...text.matchAll(pattern)].map((match) => match[1]);
 }
 
-/** Carousel slides list the same image in up to four sizes; the size is the trailing height. */
 function bestImageLinks(page: string): string[] {
   let links = firstColumn(page, MAX_IMAGE_RE);
   if (links.length === 0) {
@@ -52,7 +50,6 @@ function pageTitle(page: string): string | undefined {
   if (!raw) {
     return undefined;
   }
-  // The tail names the marketplace ("| eBay Germany"), never part of the listing title.
   const title = decodeHtmlEntities(raw)
     .trim()
     .replace(/\s*\| eBay\.\w+$/, "")
@@ -95,7 +92,6 @@ export default defineDecrypterPlugin({
       throw new Error("listing not found");
     }
 
-    // shortcut: numbered suffixes instead of a hash of the URL; rename only if order stability matters.
     const links = images.map((image, index) => ({
       url: image,
       filename: `${articleId}_${index + 1}.jpg`,

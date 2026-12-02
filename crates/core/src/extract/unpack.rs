@@ -1,5 +1,3 @@
-//! Post-download archive extraction: ZIP / 7z in pure Rust, RAR (and other formats) via 7-Zip.
-
 use std::ffi::OsString;
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, BufReader, Read, Seek, SeekFrom, Write};
@@ -40,20 +38,14 @@ pub enum ExtractError {
     },
 }
 
-/// Outcome of one successful archive-set extraction.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ExtractReport {
-    /// Directory the entries were written into (smart subfolder when one was needed).
     pub dest: PathBuf,
     pub extracted: Vec<PathBuf>,
-    /// Entries left alone: target already existed, or a link / special file.
     pub skipped: Vec<PathBuf>,
-    /// The candidate password that opened the archive (`None` = no password needed).
     pub password: Option<String>,
 }
 
-/// Extracts `set` (whose `parts` are file paths) under `dest`, trying no password first and
-/// then each of `passwords` in order. Source archives are never modified or deleted.
 pub fn extract_set(
     set: &ArchiveSet,
     dest: &Path,
@@ -62,7 +54,6 @@ pub fn extract_set(
     extract_set_with_subfolder(set, dest, passwords, true)
 }
 
-/// Same as [`extract_set`], with `smart_subfolder = false` extracting directly into `dest`.
 pub fn extract_set_with_subfolder(
     set: &ArchiveSet,
     dest: &Path,
@@ -101,7 +92,6 @@ pub fn extract_set_with_subfolder(
             Err(err) => {
                 sink.rollback();
                 match err {
-                    // Corrupt data under a guessed password usually means the guess was wrong.
                     ExtractError::WrongPassword => {}
                     ExtractError::Decode(_) if password.is_some() => {}
                     err => return Err(err),
@@ -122,12 +112,10 @@ enum Backend {
 struct Entry {
     name: String,
     is_dir: bool,
-    /// Symlink, hardlink or other special file: never materialized.
     is_link: bool,
     size: Option<u64>,
 }
 
-/// Tracks what one extraction attempt wrote so a failed attempt can be undone.
 struct Sink {
     smart_subfolder: bool,
     root: PathBuf,
@@ -147,7 +135,6 @@ impl Sink {
         }
     }
 
-    /// Refuses the whole archive on any unsafe entry, then picks the (smart subfolder) root.
     fn plan(
         &mut self,
         entries: &[Entry],
@@ -163,7 +150,6 @@ impl Sink {
         for e in entries {
             let path = sanitize_entry_path(&e.name)
                 .ok_or_else(|| ExtractError::UnsafeEntry(e.name.clone()))?;
-            // An entry below a link entry would be written through that link.
             if links.iter().any(|l| path != *l && path.starts_with(l)) {
                 return Err(ExtractError::UnsafeEntry(e.name.clone()));
             }
@@ -222,7 +208,6 @@ impl Sink {
         }
     }
 
-    /// Best-effort removal of everything this attempt created (pre-existing files are untouched).
     fn rollback(&mut self) {
         for file in self.created.drain(..) {
             let _ = fs::remove_file(file);
@@ -234,7 +219,6 @@ impl Sink {
     }
 }
 
-/// Presents ordered split volumes (`.001`, `.002`, ...) as one seekable stream.
 struct Volumes {
     files: Vec<File>,
     ends: Vec<u64>,
@@ -325,7 +309,6 @@ fn extract_zip(
 
 fn sevenz_entry(f: &ArchiveEntry) -> Entry {
     let attrs = f.windows_attributes;
-    // High 16 bits carry the unix mode when bit 0x8000 is set; 0x400 = Windows reparse point.
     let unix_special =
         attrs & 0x8000 != 0 && !matches!((attrs >> 16) & 0o170_000, 0 | 0o100_000 | 0o040_000);
     Entry {
@@ -382,14 +365,12 @@ fn extract_7z(
     result.map_err(sevenz_err)
 }
 
-/// RAR, old-style spanned zips and every other format go through 7-Zip (ADR-008).
 fn has_7z() -> bool {
     let exe = format!("7z{}", std::env::consts::EXE_SUFFIX);
     std::env::var_os("PATH")
         .is_some_and(|path| std::env::split_paths(&path).any(|dir| dir.join(&exe).is_file()))
 }
 
-/// The volume 7-Zip must be pointed at (`.rar` / `.zip` for old-style splits).
 fn main_part(set: &ArchiveSet) -> Option<&Path> {
     let ext = match set.kind {
         ArchiveKind::RarMultiOld => ".rar",
@@ -409,7 +390,6 @@ fn os(parts: &[&dyn AsRef<std::ffi::OsStr>]) -> OsString {
     })
 }
 
-/// Runs `7z` with stdin closed (an empty `-p` then fails instead of prompting).
 fn run_7z(args: &[OsString]) -> Result<String, ExtractError> {
     let out = Command::new("7z")
         .args(args)
@@ -437,7 +417,6 @@ fn value<'a>(kv: &[(&str, &'a str)], k: &str) -> &'a str {
     kv.iter().find(|(key, _)| *key == k).map_or("", |(_, v)| *v)
 }
 
-/// Parses `7z l -slt`: entry blocks follow the `----------` line (the block above it is the archive).
 fn parse_listing(text: &str) -> Vec<Entry> {
     let text = text.replace("\r\n", "\n");
     let body = text.split_once("\n----------\n").map_or("", |(_, b)| b);
@@ -448,7 +427,6 @@ fn parse_listing(text: &str) -> Vec<Entry> {
                 .filter_map(|l| l.trim().split_once(" = "))
                 .collect();
             let attrs = value(&kv, "Attributes");
-            // Unix mode string (`lrwxrwxrwx`, `crw-...`) of anything that is not a file or dir.
             let special = attrs.split_whitespace().any(|t| {
                 t.len() == 10
                     && !t.starts_with(['-', 'd'])
@@ -478,7 +456,6 @@ fn extract_cli(
     );
     let entries = parse_listing(&run_7z(&["l".into(), "-slt".into(), p.clone(), a.clone()])?);
     sink.plan(&entries, dest, base_name)?;
-    // Pre-create directories so rollback tracks them; remember which files are new.
     let mut targets = Vec::new();
     for entry in &entries {
         let path = sink

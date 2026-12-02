@@ -22,7 +22,6 @@ export function stringField(source: JsonObject | undefined, key: string): string
   return typeof value === "string" && value.length > 0 ? value : undefined;
 }
 
-/** RFC 3986 percent-encoding, as OAuth 1.0 requires (`encodeURIComponent` leaves four extras). */
 function rfc3986(value: string): string {
   return encodeURIComponent(value).replace(
     /[!'()*]/g,
@@ -39,10 +38,6 @@ function nonce(): string {
   return out;
 }
 
-/**
- * Signed API url: OAuth 1.0 HMAC-SHA1 over the final query string, in the site's parameter order.
- * `singleSong` adds the `hq`/`section` parameters its player sends for the play endpoint.
- */
 function signedUrl(
   params: readonly (readonly [string, string])[],
   url: string,
@@ -139,7 +134,6 @@ interface MediaPage {
   readonly slug?: string;
 }
 
-/** Fetch a media page and read the canonical kind/artist/slug from its `og:url` head. */
 export async function fetchMediaPage(ctx: HostContext, url: string): Promise<MediaPage> {
   const resp = await ctx.http.fetch(url);
   if (isChallenge(resp)) {
@@ -174,7 +168,6 @@ export async function fetchMediaPage(ctx: HostContext, url: string): Promise<Med
   return { found: false, kind: "song" };
 }
 
-/** Album/playlist or single-song metadata; `results` of the API response. */
 export async function fetchResults(
   ctx: HostContext,
   media: MediaPage,

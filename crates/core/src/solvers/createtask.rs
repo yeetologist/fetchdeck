@@ -1,6 +1,3 @@
-//! `createTask` / `getTaskResult` / `getBalance` JSON API shared by anti-captcha,
-//! `CapMonster` and `CapSolver`; only the task type names and the answer field differ.
-
 use std::time::{Duration, Instant};
 
 use reqwest::Client;
@@ -8,7 +5,6 @@ use serde_json::{Value, json};
 
 use super::{SolverError, Task, TokenKind, poll_wait, transport};
 
-/// Task type names a service expects.
 struct Names {
     image: &'static str,
     recaptcha: &'static str,
@@ -138,7 +134,6 @@ async fn call(
     ))
 }
 
-/// All three services use the same `errorCode` vocabulary.
 fn classify(error: &str) -> SolverError {
     if error.contains("KEY") {
         SolverError::InvalidKey

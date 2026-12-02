@@ -1,8 +1,3 @@
-//! Replay tests for catalog hoster accounts (ADR-033); fixtures are anonymised per ADR-026.
-//!
-//! Every premium path must resolve without a wait or a captcha, a free account must keep the
-//! plugin's free path, and only a definite credential rejection may report `invalid`.
-
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -58,7 +53,6 @@ async fn hoster_host(id: &str, responses: Vec<RecordedResponse>) -> QuickJsHost 
     host
 }
 
-/// Keeps the replay entries whose text holds `marker` (a good / bad / free answer of one endpoint).
 fn only(entries: Vec<RecordedResponse>, marker: &str) -> Vec<RecordedResponse> {
     entries
         .into_iter()
@@ -66,7 +60,6 @@ fn only(entries: Vec<RecordedResponse>, marker: &str) -> Vec<RecordedResponse> {
         .collect()
 }
 
-/// Keeps the replay entries whose URL holds `marker`.
 fn only_url(entries: Vec<RecordedResponse>, marker: &str) -> Vec<RecordedResponse> {
     entries
         .into_iter()
@@ -74,7 +67,6 @@ fn only_url(entries: Vec<RecordedResponse>, marker: &str) -> Vec<RecordedRespons
         .collect()
 }
 
-/// Keeps the replay entries whose recorded POST body holds `marker`.
 fn only_body(entries: Vec<RecordedResponse>, marker: &str) -> Vec<RecordedResponse> {
     entries
         .into_iter()
@@ -110,8 +102,6 @@ async fn resolve_kind(
     }
 }
 
-// ── pixeldrain: API key in the password field, HTTP basic auth on every call ──────────────
-
 const PIXELDRAIN_URL: &str = "https://pixeldrain.com/u/AAAAAAAA";
 
 #[tokio::test]
@@ -133,7 +123,6 @@ async fn pixeldrain_login_reports_premium() {
 #[tokio::test]
 async fn pixeldrain_premium_resolves_direct() {
     let host = hoster_host("pixeldrain", account_replay("pixeldrain")).await;
-    // The replayed file info demands a captcha; the account key must skip it without a solver.
     let resolved = host
         .resolve_download_with("pixeldrain", PIXELDRAIN_URL, "acc-1", &creds("FAKEKEY0000"))
         .await
@@ -192,8 +181,6 @@ async fn pixeldrain_free_account_uses_free_path() {
     );
 }
 
-// ── pcloud: username + password trade for an auth token, premium only ─────────────────────
-
 const PCLOUD_URL: &str = "https://pcloud.com/publink/show?code=SAMPLE01&fileid=1001";
 const PCLOUD_DL: &str = "https://cdn1.example.invalid/dl/abc/doc.pdf";
 
@@ -251,7 +238,6 @@ async fn pcloud_bad_credentials_are_invalid() {
         .await
         .expect("login");
     assert!(!info.valid);
-    // A stored auth token the API no longer knows is `invalid`, so the core logs in once more.
     assert_eq!(
         resolve_kind(
             &host,
@@ -282,15 +268,12 @@ async fn pcloud_free_account_uses_free_path() {
     assert_eq!(info.premium, Some(false));
     assert_eq!(info.session, None);
 
-    // No session: the free public-link download runs without the auth parameter.
     let resolved = host
         .resolve_download_with("pcloud", PCLOUD_URL, "acc-1", &creds("freepass000"))
         .await
         .expect("resolve");
     assert_eq!(resolved.url, PCLOUD_DL);
 }
-
-// ── rapidgator: API v2 login, token in the session ────────────────────────────────────────
 
 const RAPIDGATOR_URL: &str =
     "https://rapidgator.net/file/0123456789abcdef0123456789abcdef/sample-archive.zip.html";
@@ -312,7 +295,6 @@ async fn rapidgator_login_reports_premium() {
         .expect("login");
     assert!(info.valid);
     assert_eq!(info.premium, Some(true));
-    // The API date is seconds at the end of the paid day.
     assert_eq!(info.expires_at, Some(1_798_848_000_000));
     assert_eq!(info.traffic_left_bytes, Some(1_610_612_736));
     assert_eq!(info.session.as_deref(), Some("FAKETOKEN0000"));
@@ -386,15 +368,11 @@ async fn rapidgator_free_account_uses_free_path() {
     assert_eq!(info.premium, Some(false));
     assert_eq!(info.session, None);
 
-    // The free web path still runs its timer and captcha; the API path would instead have no
-    // recorded `file/download` answer.
     let err = host
         .resolve_download_with("rapidgator", RAPIDGATOR_URL, "acc-1", &creds("freepass000"))
         .await;
     assert!(matches!(err, Err(PluginError::Captcha(_))), "{err:?}");
 }
-
-// ── wetransfer: exported token JSON in the password field ─────────────────────────────────
 
 const WETRANSFER_URL: &str = "https://wetransfer.com/downloads/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/12345678?file=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 const WETRANSFER_DL: &str = "https://download.example.invalid/files/sample-file.bin?sig=xyz";
@@ -479,7 +457,6 @@ async fn wetransfer_free_account_uses_free_path() {
     assert!(info.valid);
     assert_eq!(info.premium, Some(false));
 
-    // A free account still signs the anonymous transfer download; nothing waits, no captcha.
     let resolved = host
         .resolve_download_with(
             "wetransfer",
@@ -491,8 +468,6 @@ async fn wetransfer_free_account_uses_free_path() {
         .expect("resolve");
     assert_eq!(resolved.url, WETRANSFER_DL);
 }
-
-// ── onefichier: API key in the password field, paid keys download through the API ─────────
 
 const ONEFICHIER_URL: &str = "https://1fichier.com/?samplefile01";
 const ONEFICHIER_DL: &str = "https://download.example.invalid/dl/AAAAAAAA/sample-archive.zip";
@@ -561,15 +536,12 @@ async fn onefichier_free_account_uses_free_path() {
     assert_eq!(info.premium, Some(false));
     assert_eq!(info.session, None);
 
-    // No session: the website path still trades the page form for the host link.
     let resolved = host
         .resolve_download_with("onefichier", ONEFICHIER_URL, "acc-1", &creds("FREEKEY0000"))
         .await
         .expect("resolve");
     assert_eq!(resolved.url, "https://a-1.example.invalid/c1234567890");
 }
-
-// ── sankakucomplex: OIDC login traded for an API token, premium posts need it ─────────────
 
 const SANSAKU_PREMIUM_URL: &str = "https://chan.sankakucomplex.com/post/show/900001";
 
@@ -657,7 +629,6 @@ async fn sankakucomplex_free_account_uses_free_path() {
     assert_eq!(info.premium, Some(false));
     assert_eq!(info.session, None);
 
-    // No session: the post API is called anonymously and free posts still resolve.
     let resolved = host
         .resolve_download_with(
             "sankakucomplex",
@@ -672,8 +643,6 @@ async fn sankakucomplex_free_account_uses_free_path() {
         "https://s.example.invalid/data/samplePost1.png"
     );
 }
-
-// ── depositfiles: website API login, Gold tokens resolve through the API ──────────────────
 
 const DEPOSITFILES_URL: &str = "https://depositfiles.com/en/files/sample01";
 
@@ -731,7 +700,6 @@ async fn depositfiles_bad_credentials_are_invalid() {
         .await
         .expect("login");
     assert!(!info.valid);
-    // A login captcha is not a credential problem: it must surface as a plain error.
     let captcha = host
         .login("depositfiles", "acc-1", &creds("CAPTCHAPASS"))
         .await;
@@ -752,7 +720,6 @@ async fn depositfiles_free_account_uses_free_path() {
     assert_eq!(info.premium, Some(false));
     assert_eq!(info.session, None);
 
-    // The free path still runs its timer and captcha; no solver is configured here.
     let err = host
         .resolve_download_with(
             "depositfiles",
@@ -763,8 +730,6 @@ async fn depositfiles_free_account_uses_free_path() {
         .await;
     assert!(matches!(err, Err(PluginError::Captcha(_))), "{err:?}");
 }
-
-// ── model-kartei: website form login, VIP session cookies unlock the media ────────────────
 
 const MODELKARTEI_PREMIUM_URL: &str = "https://www.model-kartei.de/photos/photo/54321/";
 
@@ -856,8 +821,6 @@ async fn model_kartei_free_account_uses_free_path() {
     assert_eq!(resolved.url, "https://cdn.example.invalid/photos/12345.jpg");
 }
 
-// ── nitroflare: API key login, premium API downloads without timer or captcha ─────────────
-
 const NITROFLARE_URL: &str = "https://nitroflare.com/view/SAMPLEFILE123";
 
 #[tokio::test]
@@ -902,7 +865,6 @@ async fn nitroflare_premium_resolves_direct() {
         "https://download.example.invalid/dl/AAAAAAAA/sample-archive.zip"
     );
 
-    // The daily volume cap clears by itself, so it is a plain error, not an account state.
     let capped = host
         .resolve_download_with(
             "nitroflare",
@@ -932,7 +894,6 @@ async fn nitroflare_bad_credentials_are_invalid() {
         .await
         .expect("login");
     assert!(!info.valid);
-    // A stale premium key is `invalid` during a download, so the core logs in once more.
     assert_eq!(
         resolve_kind(
             &host,
@@ -959,14 +920,11 @@ async fn nitroflare_free_account_uses_free_path() {
     assert_eq!(info.premium, Some(false));
     assert_eq!(info.session, None);
 
-    // The free path still runs its timer and captcha; no solver is configured here.
     let err = host
         .resolve_download_with("nitroflare", NITROFLARE_URL, "acc-1", &creds("FREEKEY0000"))
         .await;
     assert!(matches!(err, Err(PluginError::Captcha(_))), "{err:?}");
 }
-
-// ── uploadhaven: website form login, a Premium account skips the countdown ───────────────
 
 const UPLOADHAVEN_URL: &str = "https://uploadhaven.com/download/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 
@@ -993,7 +951,6 @@ async fn uploadhaven_login_reports_premium() {
 
 #[tokio::test]
 async fn uploadhaven_premium_resolves_direct() {
-    // The replayed page carries a 900 s countdown: only the Premium path can skip it.
     let mut entries = only(account_replay("uploadhaven"), "value=\"premium\"");
     entries.extend(only_body(account_replay("uploadhaven"), "type=premium"));
     let host = hoster_host("uploadhaven", entries).await;
@@ -1036,7 +993,6 @@ async fn uploadhaven_bad_credentials_are_invalid() {
         .await
         .expect("login");
     assert!(!info.valid);
-    // A stored session the site no longer honours is `invalid`, so the core logs in once more.
     assert_eq!(
         resolve_kind(
             &host,
@@ -1071,7 +1027,6 @@ async fn uploadhaven_free_account_uses_free_path() {
     assert_eq!(info.premium, Some(false));
     assert_eq!(info.session, None);
 
-    // No session: the free path still runs its countdown, then submits the free form.
     let resolved = host
         .resolve_download_with(
             "uploadhaven",
@@ -1086,8 +1041,6 @@ async fn uploadhaven_free_account_uses_free_path() {
         "https://dl1.example.invalid/get/sample-release.zip?key=free123"
     );
 }
-
-// ── filestore.to: website form login, a Premium account skips the countdown ──────────────
 
 const FILESTORE_URL: &str = "https://filestore.to/?d=AAAAAAAA";
 
@@ -1115,7 +1068,6 @@ async fn filestore_login_reports_premium() {
 
 #[tokio::test]
 async fn filestore_premium_resolves_direct() {
-    // The replayed second page demands a 900 s wait: only the Premium path can skip it.
     let host = hoster_host(
         "filestore",
         only_url(account_replay("filestore"), "d=AAAAAAAA"),
@@ -1183,7 +1135,6 @@ async fn filestore_free_account_uses_free_path() {
     assert_eq!(info.premium, Some(false));
     assert_eq!(info.session, None);
 
-    // No session: the free path still runs its countdown.
     let resolved = host
         .resolve_download_with(
             "filestore",
@@ -1198,8 +1149,6 @@ async fn filestore_free_account_uses_free_path() {
         "https://dl1.example.invalid/free/SAMPLE1234/sample-pack.zip"
     );
 }
-
-// ── cyberfile: website form login, a Premium account gets the tokenised link ─────────────
 
 const CYBERFILE_URL: &str = "https://cyberfile.me/AAAAAAAA";
 const CYBERFILE_DL: &str =
@@ -1270,7 +1219,6 @@ async fn cyberfile_bad_credentials_are_invalid() {
         .await
         .expect("login");
     assert!(!info.valid);
-    // A stored session the site no longer honours is `invalid`, so the core logs in once more.
     assert_eq!(
         resolve_kind(
             &host,
@@ -1282,7 +1230,6 @@ async fn cyberfile_bad_credentials_are_invalid() {
         AccountErrorKind::Invalid
     );
 
-    // A login captcha is not a credential problem: it must surface as a plain error.
     let captcha_host = hoster_host(
         "cyberfile",
         only(account_replay("cyberfile"), "g-recaptcha")
@@ -1318,7 +1265,6 @@ async fn cyberfile_free_account_uses_free_path() {
     assert_eq!(info.premium, Some(false));
     assert_eq!(info.session, None);
 
-    // No session: the free page plus its file_details call still resolve.
     let resolved = host
         .resolve_download_with("cyberfile", CYBERFILE_URL, "acc-1", &creds("freepass000"))
         .await
@@ -1326,8 +1272,6 @@ async fn cyberfile_free_account_uses_free_path() {
     assert_eq!(resolved.url, CYBERFILE_DL);
     assert_eq!(resolved.filename.as_deref(), Some("sample-file.bin"));
 }
-
-// ── emload: website form login, the `doz` value becomes the `userdata` cookie ───────────
 
 const EMLOAD_URL: &str = "https://www.emload.com/file/SAMPLE123";
 const EMLOAD_PREMIUM_URL: &str = "https://www.emload.com/file/ACCOUNT123";
@@ -1382,7 +1326,6 @@ async fn emload_bad_credentials_are_invalid() {
         .await
         .expect("login");
     assert!(!info.valid);
-    // A stored session the site no longer honours is `invalid`, so the core logs in once more.
     assert_eq!(
         resolve_kind(
             &host,
@@ -1413,7 +1356,6 @@ async fn emload_free_account_uses_free_path() {
     assert_eq!(info.premium, Some(false));
     assert_eq!(info.session, None);
 
-    // No session: the free page still yields its own token link.
     let resolved = host
         .resolve_download_with("emload", EMLOAD_URL, "acc-1", &creds("freepass000"))
         .await
@@ -1424,8 +1366,6 @@ async fn emload_free_account_uses_free_path() {
     );
     assert_eq!(resolved.filename.as_deref(), Some("sample-report.pdf"));
 }
-
-// ── alfafile: API v1 login token, `/file/download` for Premium ───────────────────────────
 
 const ALFAFILE_URL: &str = "https://alfafile.net/file/SAMPLEID";
 const ALFAFILE_DL: &str = "https://dl.example.invalid/alfafile/SAMPLEID/sample-image.iso";
@@ -1517,14 +1457,11 @@ async fn alfafile_free_account_uses_free_path() {
     assert_eq!(info.premium, Some(false));
     assert_eq!(info.session, None);
 
-    // No session: the free path still waits, then demands its captcha.
     let err = host
         .resolve_download_with("alfafile", ALFAFILE_URL, "acc-1", &creds("freepass000"))
         .await;
     assert!(matches!(err, Err(PluginError::Captcha(_))), "{err:?}");
 }
-
-// ── oldgames: premium access code as the `acc` cookie, no expiry ────────────────────────
 
 const OLDGAMES_URL: &str = "https://www.old-games.com/getfile/4242";
 const OLDGAMES_STALE_URL: &str = "https://www.old-games.com/getfile/4243";
@@ -1581,7 +1518,6 @@ async fn oldgames_bad_credentials_are_invalid() {
 
 #[tokio::test]
 async fn oldgames_free_account_uses_free_path() {
-    // There are no free accounts here: without a stored code the free flow must still run.
     let host = hoster_host("oldgames", free_replay("oldgames")).await;
     let resolved = host
         .resolve_download_with("oldgames", OLDGAMES_URL, "acc-1", &creds("FAKECODE0000"))
@@ -1590,8 +1526,6 @@ async fn oldgames_free_account_uses_free_path() {
     assert_eq!(resolved.url, OLDGAMES_DL);
     assert_eq!(resolved.filename.as_deref(), Some("4242_Sample Game"));
 }
-
-// ── filer: HTTP Basic login, `/api/dl` redirect for Premium ─────────────────────────────
 
 const FILER_URL: &str = "https://filer.net/get/abcdefabcdef1234";
 const FILER_AUTH: &str = "Basic c2FtcGxlLXVzZXI6c2FtcGxlLXBhc3M=";
@@ -1662,14 +1596,11 @@ async fn filer_free_account_uses_free_path() {
     assert_eq!(info.premium, Some(false));
     assert_eq!(info.session, None);
 
-    // No session: the free path still asks for its hCaptcha token.
     let err = host
         .resolve_download_with("filer", FILER_URL, "acc-1", &creds("freepass000"))
         .await;
     assert!(matches!(err, Err(PluginError::Captcha(_))), "{err:?}");
 }
-
-// ── jumploads: JSON sign-in, `__*` cookie session ──────────────────────────────────────
 
 const JUMPLOADS_URL: &str = "https://www.jumploads.com/file/SAMPLEID";
 const JUMPLOADS_PREMIUM_URL: &str = "https://www.jumploads.com/file/ACCOUNT123";
@@ -1750,7 +1681,6 @@ async fn jumploads_free_account_uses_free_path() {
     assert_eq!(info.premium, Some(false));
     assert_eq!(info.session, None);
 
-    // No session: the free page still yields its own token link.
     let resolved = host
         .resolve_download_with("jumploads", JUMPLOADS_URL, "acc-1", &creds("freepass000"))
         .await
@@ -1761,8 +1691,6 @@ async fn jumploads_free_account_uses_free_path() {
     );
     assert_eq!(resolved.filename.as_deref(), Some("sample-file.zip"));
 }
-
-// ── extmatrix: JSON API login with session cookie; premium account required to download ──
 
 const EXTMATRIX_URL: &str = "https://www.extmatrix.com/v2/files/SAMPLE01/sample-archive.zip.html";
 const EXTMATRIX_DL: &str = "https://cdn.example.invalid/dl/SAMPLE01/sample-archive.zip";
@@ -1859,8 +1787,6 @@ async fn extmatrix_free_account_cannot_resolve() {
         .expect_err("free account cannot resolve extmatrix");
     assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
 }
-
-// ── livemixtapes: REST v3 auth/login + bearer token for member-only mixtapes ────────────
 
 const LIVEMIXTAPES_MEMBER_URL: &str = "https://livemixtapes.com/mixtape/members-only-tape";
 const LIVEMIXTAPES_STALE_URL: &str = "https://livemixtapes.com/mixtape/stale-session-tape";
@@ -1959,8 +1885,6 @@ async fn livemixtapes_free_account_keeps_session() {
     );
 }
 
-// ── savetv: OAuth2 password grant + API v3 records download ─────────────────────────────
-
 const SAVETV_URL: &str =
     "https://www.save.tv/STV/M/obj/archive/VideoArchiveDetails.cfm?TelecastID=12345678";
 const SAVETV_STALE_URL: &str =
@@ -2051,8 +1975,6 @@ async fn savetv_free_account_cannot_resolve() {
     assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
 }
 
-// ── makinamania: SMF forum login2, session cookie unlocks member downloads ───────────────
-
 const MAKINAMANIA_URL: &str = "https://www.makinamania.net/descargar-Member_Track";
 
 #[tokio::test]
@@ -2107,8 +2029,6 @@ async fn makinamania_account_resolves_download() {
     );
     assert_eq!(resolved.filename.as_deref(), Some("Member_Track.mp3"));
 }
-
-// ── fast2share: API v1 bearer token login, premium downloads via /v1/files/{uuid}/download ─
 
 const FAST2SHARE_URL: &str = "https://fast2share.com/f/3f1c0000-0000-4000-8000-000000000001";
 const FAST2SHARE_DL: &str = "https://cdn.example.invalid/dl/3f1c0000/sample-report.pdf?sig=abc";
@@ -2209,8 +2129,6 @@ async fn fast2share_free_account_cannot_resolve() {
     assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
 }
 
-// ── datahu: API check_login_data + get_direct_link ───────────────────────────────────────
-
 const DATAHU_URL: &str = "https://data.hu/get/123456/sample-archive.zip";
 const DATAHU_DL: &str = "https://ddl2.data.hu/get/123456/888/sample-archive.zip";
 
@@ -2277,8 +2195,6 @@ async fn datahu_bad_or_non_premium_rejected() {
         AccountErrorKind::Invalid
     );
 }
-
-// ── twojplik: JSON session API + premium directlink ─────────────────────────────────────
 
 const TWOJPLIK_URL: &str = "https://twojplik.to/download/SAMPLEFILECODE123456/sample-archive.zip";
 
@@ -2352,8 +2268,6 @@ async fn twojplik_free_account_cannot_resolve() {
         .expect_err("free account cannot resolve twojplik");
     assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
 }
-
-// ── icerbox: Bearer token API login, premium downloads via /api/v1/dl/ticket ────────────
 
 const ICERBOX_URL: &str = "https://icerbox.com/SAMPLE01";
 const ICERBOX_DL: &str = "https://cdn.example.invalid/dl/SAMPLE01/sample-archive.zip";
@@ -2447,8 +2361,6 @@ async fn icerbox_free_account_cannot_resolve() {
         .expect_err("free account cannot resolve icerbox");
     assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
 }
-
-// ── ironfiles: /api/auth PHPSESSID login, premium cookie unlocks /download/file/id/ ─────
 
 const IRONFILES_URL: &str = "https://ironfiles.net/file/download/id/10001/key/abc123";
 

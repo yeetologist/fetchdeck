@@ -82,9 +82,7 @@ export default defineDecrypterPlugin({
             }
           }
         }
-      } catch {
-        // Fall through to HTML attribute extraction.
-      }
+      } catch {}
     }
 
     if (links.length === 0) {

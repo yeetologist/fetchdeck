@@ -86,7 +86,6 @@ export default defineHosterPlugin({
     ]);
     const siteKey = SITEKEY_RE.exec(page.text)?.[1];
     if (/"\/captcha\/[^<>"]*"/.test(page.text)) {
-      // shortcut: the captcha image is binary and ctx.http only returns text, upgrade when the host can fetch bytes
       throw new Error("flyfiles image captcha is not supported");
     }
     if (siteKey) {
@@ -116,7 +115,6 @@ export default defineHosterPlugin({
     if (/#downlink\|#/.test(resp.text)) {
       throw new Error("flyfiles connection limit reached, retry in 10 minutes");
     }
-    // A redirect to the file host is followed by fetch, so finalUrl is then the link.
     const link =
       LINK_RE.exec(resp.text)?.[1] ??
       (resp.finalUrl !== BASE && /^https?:\/\//.test(resp.finalUrl) ? resp.finalUrl : undefined);

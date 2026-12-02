@@ -27,7 +27,6 @@ export default defineDecrypterPlugin({
     urlPatterns: [URL_PATTERN],
   },
   canHandle: (url) => URL_RE.test(url),
-  // shortcut: uploaded videos only; quickies/shorts, favourites and photo galleries are not crawled.
   async decryptLinks(ctx, url) {
     const user = URL_RE.exec(url)?.[1] ?? "";
     const api = `${BASE}/channels/${user}/videos/new`;

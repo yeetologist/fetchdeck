@@ -28,7 +28,6 @@ function stringArray(source: JsonObject | undefined, key: string): string[] {
   return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
 }
 
-/** Walk a dotted path of object keys. */
 function walk(source: unknown, path: readonly string[]): JsonObject | undefined {
   let current: unknown = source;
   for (const key of path) {
@@ -101,8 +100,6 @@ async function fetchWatch(ctx: HostContext, url: string, id: string): Promise<Wa
     throw new Error(`nicovideo returned HTTP ${resp.status}`);
   }
 
-  // Keep the raw HTML: `data-api-data` is one `&quot;`-escaped attribute, so decoding it here
-  // would split the attribute at the first real quote and hide the title.
   const html = resp.text;
   const errorCode = /"errorCode"\s*:\s*"([^"]*)"/.exec(html)?.[1];
   const reasonCode = /"reasonCode"\s*:\s*"([^"]*)"/.exec(html)?.[1];
@@ -193,7 +190,6 @@ export default defineHosterPlugin({
     const apiInfo = Array.isArray(session?.urls) ? asObject(session.urls[0]) : undefined;
     const apiUrl = stringField(apiInfo, "url");
     if (!movie || !session || !apiUrl) {
-      // Newer watch pages only expose split audio/video streams under `media.domand`.
       throw new Error("video stream needs DASH (audio and video are split)");
     }
     const audio = bestMedia(Array.isArray(movie.audios) ? movie.audios.filter(isObject) : []);

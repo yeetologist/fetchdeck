@@ -1,6 +1,5 @@
 import { defineHosterPlugin } from "../../sdk/index.ts";
 
-// Test-only hoster exercising the host contract: fetch, redirects, cookies, errors, limits.
 export default defineHosterPlugin({
   manifest: {
     id: "test.hoster",

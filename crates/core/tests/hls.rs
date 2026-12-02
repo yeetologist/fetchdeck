@@ -1,5 +1,3 @@
-//! End-to-end HLS download against a loopback HTTP server (master playlist, AES-128 segments).
-
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;

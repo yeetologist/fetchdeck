@@ -33,7 +33,6 @@ async function info(ctx: HostContext, url: string): Promise<Info> {
   if (isChallenge(resp)) {
     throw blockedError();
   }
-  // Private and deleted items answer 403 with CanCan::AccessDenied.
   if (resp.status === 403 || resp.status === 404) {
     return { found: false };
   }
@@ -42,7 +41,6 @@ async function info(ctx: HostContext, url: string): Promise<Info> {
   }
   const coub = parseJsonObject<Coub>(resp.text, "coub");
   const date = /^\d{4}-\d{2}-\d{2}/.exec(coub.created_at ?? "")?.[0];
-  // The share file is a plain mp4; the html5 variant is the muted fallback.
   const media =
     coub.file_versions?.share?.default ?? coub.file_versions?.html5?.video?.high?.url ?? "";
   if (!media) {

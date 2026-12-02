@@ -33,7 +33,6 @@ async function paginate(
       if (!r.id || seen.has(r.id)) continue;
       seen.add(r.id);
       fresh++;
-      // Externally hosted entries point straight at their host.
       links.push({ url: r.embedUrl || `https://www.${host}/video/${r.id}` });
     }
     if (fresh === 0 || (data.count ?? 0) < (data.limit ?? 0)) break;

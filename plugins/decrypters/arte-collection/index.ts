@@ -61,7 +61,6 @@ export default defineDecrypterPlugin({
       throw new Error(`arte collection returned HTTP ${collectionResp.status}`);
     }
     const collection = parseJsonObject<Collection>(collectionResp.text, "arte collection");
-    // Every season is a sub-collection ("<collection>_<season>") with its own playlist.
     const playlistIds: string[] = [];
     for (const zone of collection.zones ?? []) {
       if (zone.name !== "collection_subcollection" || !zone.id) {
@@ -85,7 +84,6 @@ export default defineDecrypterPlugin({
       if (resp.status < 200 || resp.status >= 300) {
         throw new Error(`arte playlist returned HTTP ${resp.status}`);
       }
-      // Playlists repeat items across seasons, so dedupe by provider id.
       for (const item of parseJsonObject<Playlist>(resp.text, "arte playlist").data?.attributes
         ?.items ?? []) {
         const target = item.link?.url;

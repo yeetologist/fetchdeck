@@ -1,5 +1,3 @@
-//! A `parallel=1` hoster rule keeps two downloads of the same host from running together.
-
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -27,7 +25,6 @@ fn body(len: usize, seed: u8) -> Vec<u8> {
         .collect()
 }
 
-/// Serves `files` with Range support; `/slow/...` trickles 1 KiB per 10 ms.
 async fn file_server(files: HashMap<String, Vec<u8>>) -> String {
     let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
     let base = format!("http://{}", listener.local_addr().expect("addr"));
@@ -140,7 +137,6 @@ async fn parallel_rule_serialises_downloads_of_one_host() {
         .collect();
     let base = file_server(files.clone()).await;
     let dir = temp_dir("parallel");
-    // The global limit allows three downloads; the rule is what serialises them.
     let rules = parse_hoster_rules("127.0.0.1 parallel=1").expect("rules");
     let core = open_core(&dir.join("q.db"), &dir.join("out"), &rules, 1).await;
     assert!(

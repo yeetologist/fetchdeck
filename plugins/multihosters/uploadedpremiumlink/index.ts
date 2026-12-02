@@ -10,10 +10,6 @@ import { defineMultihostPlugin, type HttpResponse, hostUnavailableError } from "
 
 const API = "https://api.uploadedpremiumlink.net/wp-json/api";
 
-// `category_error` from the public API docs: only the two API-key rejections are definite credential
-// failures, so a banned user or IP, a rate/daily cap or a fault stays a plain error. HOSTER_* /
-// UNSUPPORTED_HOSTER / SERVER_TRAFFIC_LIMIT_REACHED mean this host cannot deliver right now;
-// TRAFFIC_LIMIT_EXCEEDED is the account's paid traffic running out.
 const CODES: ErrorCodes<string> = {
   invalid: ["AUTH_BAD_APIKEY", "AUTH_MISSING_APIKEY"],
   hostDown: [
@@ -46,7 +42,6 @@ interface Data {
   error_category?: string;
 }
 
-/** Auth errors carry `category_error`, link errors `error_category`; the docs use both. */
 function errorCode(data: Data | undefined): string | undefined {
   return data?.category_error ?? data?.error_category;
 }
@@ -71,7 +66,6 @@ export default defineMultihostPlugin({
     urlPatterns: [],
   },
 
-  // The password field holds the API key from the account page.
   login(ctx, account) {
     return loginOrInvalid(async () => {
       const data = check(
@@ -83,7 +77,6 @@ export default defineMultihostPlugin({
         expiresAt:
           data.expire_date_timestamp === undefined ? undefined : data.expire_date_timestamp * 1000,
         trafficLeftBytes: data.daily_traffic_left,
-        // Only hosts the API reports online: offline ones are broken or repairing.
         hosts: [
           ...new Set(
             (data.hosters ?? []).flatMap((host) =>
@@ -112,7 +105,6 @@ export default defineMultihostPlugin({
     if (data.link) {
       return data.filename ? { url: data.link, filename: data.filename } : { url: data.link };
     }
-    // shortcut: no delayed-link polling; a file their side still has to fetch parks the host.
     if (data.delayed !== undefined) {
       throw hostUnavailableError("uploadedpremiumlink: file is still being fetched on their side");
     }

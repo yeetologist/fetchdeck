@@ -25,7 +25,6 @@ export default defineDecrypterPlugin({
     urlPatterns: [URL_PATTERN],
   },
   canHandle: (url) => URL_RE.test(url),
-  // shortcut: store videos only (no thumbnails, no purchased-history crawl without an account).
   async decryptLinks(ctx, url) {
     const [, id = "", slug] = URL_RE.exec(url) ?? [];
     const links: { url: string; filename: string }[] = [];

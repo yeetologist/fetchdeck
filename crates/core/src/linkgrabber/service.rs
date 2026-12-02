@@ -53,7 +53,6 @@ pub enum LinkGrabberError {
     MissingDlcResolver,
 }
 
-/// Current phase of an in-progress `LinkGrabber` crawl.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CrawlPhase {
@@ -62,7 +61,6 @@ pub enum CrawlPhase {
     Checking,
 }
 
-/// Snapshot of `LinkGrabber` crawl activity across active and queued jobs.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CrawlerStatus {
     pub active: bool,
@@ -73,14 +71,12 @@ pub struct CrawlerStatus {
 }
 
 impl CrawlerStatus {
-    /// Returns `true` when a crawl is running or additional crawl jobs are queued.
     #[must_use]
     pub const fn is_busy(&self) -> bool {
         self.active || self.queued > 0
     }
 }
 
-/// Progress update emitted during a single crawl job.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CrawlProgress {
     pub phase: CrawlPhase,
@@ -88,18 +84,13 @@ pub struct CrawlProgress {
     pub total: usize,
 }
 
-/// Incremental `LinkGrabber` update emitted while a crawl is in progress.
 #[derive(Debug, Clone)]
 pub enum CrawlStreamEvent {
-    /// Newly discovered links grouped into packages (staged immediately, before online checks).
     Discovered(Vec<GrabbedPackage>),
-    /// Updated metadata for a previously staged link after its online check completed.
     Checked(GrabbedLink),
-    /// A previously staged link was dropped by a `LinkFilter` rule after its online check.
     Dropped { url: String },
 }
 
-/// Progress reporter and generation-based cancel handle for a single crawl job.
 pub struct CrawlControl<'a> {
     on_progress: &'a (dyn Fn(CrawlProgress) + Send + Sync),
     cancel_rx: watch::Receiver<u64>,
@@ -122,7 +113,6 @@ impl<'a> CrawlControl<'a> {
         }
     }
 
-    /// Attaches a channel that receives incremental `Discovered` / `Checked` / `Dropped` events.
     #[must_use]
     pub fn with_stream(mut self, tx: mpsc::UnboundedSender<CrawlStreamEvent>) -> Self {
         self.stream_tx = Some(tx);
@@ -142,8 +132,6 @@ impl<'a> CrawlControl<'a> {
         let _ = self.cancel_rx.wait_for(|&g| g > baseline).await;
     }
 
-    /// Advances the cancel baseline to the current generation so a Stop during `Expanding`
-    /// transitions into `Checking` while a subsequent Stop aborts `Checking`.
     fn advance_phase_cancel(&mut self) {
         self.cancel_gen = *self.cancel_rx.borrow();
     }
@@ -155,7 +143,6 @@ impl<'a> CrawlControl<'a> {
     }
 }
 
-/// Summary returned after ingesting raw text or a container file into `LinkGrabber`.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct IngestReport {
     pub packages: Vec<GrabbedPackage>,
@@ -165,8 +152,6 @@ pub struct IngestReport {
     pub warnings: Vec<String>,
 }
 
-/// Orchestrates link extraction, container decoding, deduplication, concurrent online
-/// availability checks, filtering, and Packagizer grouping.
 pub struct LinkGrabberService {
     engine: HttpDownloadEngine,
     filter: LinkFilterEngine,
@@ -221,12 +206,10 @@ impl LinkGrabberService {
         self
     }
 
-    /// Folder given to new packages (follows `AppConfig.default_download_dir`).
     pub fn set_default_download_dir(&mut self, dir: impl Into<String>) {
         self.default_download_dir = dir.into();
     }
 
-    /// Folder template new packages get: the default dir, plus `<fd:packagename>` when enabled.
     #[must_use]
     pub fn effective_default_dir(&self) -> String {
         if self.subfolder_by_package && !contains_package_name_var(&self.default_download_dir) {
@@ -239,40 +222,33 @@ impl LinkGrabberService {
         }
     }
 
-    /// When enabled, new packages inherit `<default_download_dir>/<fd:packagename>` as a template.
     pub const fn set_subfolder_by_package(&mut self, enabled: bool) {
         self.subfolder_by_package = enabled;
     }
 
-    /// When enabled, unrecognized URLs serving HTML are automatically deep-analyzed.
     pub const fn set_deep_analyze_unknown_html(&mut self, enabled: bool) {
         self.deep_analyze_unknown_html = enabled;
     }
 
-    /// Whether unrecognized HTML pages are automatically deep-analyzed.
     #[must_use]
     pub const fn deep_analyze_unknown_html(&self) -> bool {
         self.deep_analyze_unknown_html
     }
 
-    /// Plain default download directory (without `<fd:packagename>`), used by special packages.
     #[must_use]
     pub fn plain_default_dir(&self) -> &str {
         &self.default_download_dir
     }
 
-    /// Configures `"Various Files"` and `"Offline Files"` grouping.
     pub const fn set_special_packages(&mut self, options: SpecialPackageOptions) {
         self.special_packages = options;
     }
 
-    /// Current `"Various Files"` and `"Offline Files"` grouping settings.
     #[must_use]
     pub const fn special_packages(&self) -> SpecialPackageOptions {
         self.special_packages
     }
 
-    /// Configures or clears the remote HTTP/S DLC key service URL (ADR-007).
     pub fn set_dlc_key_service_url(&mut self, url: Option<String>) {
         self.dlc_key_service_url = url.and_then(|u| {
             let trimmed = u.trim();
@@ -280,14 +256,12 @@ impl LinkGrabberService {
         });
     }
 
-    /// Decrypter plugins expand matching URLs; hoster plugins answer online checks.
     #[must_use]
     pub fn with_plugins(mut self, plugins: Arc<QuickJsHost>) -> Self {
         self.plugins = Some(plugins);
         self
     }
 
-    /// Plugin-less links on these domains skip the online probe (a multihost resolves them).
     #[must_use]
     pub fn with_covered_domains(mut self, covered: CoveredDomains) -> Self {
         self.covered = covered;
@@ -300,13 +274,11 @@ impl LinkGrabberService {
         self
     }
 
-    /// Shared handle to the deduplication set so callers can forget URLs without blocking on a crawl.
     #[must_use]
     pub fn seen_urls_handle(&self) -> Arc<Mutex<HashSet<String>>> {
         Arc::clone(&self.seen_urls)
     }
 
-    /// Seeds deduplication state with URLs already in the active download queue or staged table.
     pub fn seed_known_urls<I, S>(&mut self, urls: I)
     where
         I: IntoIterator<Item = S>,
@@ -321,7 +293,6 @@ impl LinkGrabberService {
         }
     }
 
-    /// Removes URLs from the deduplication set so removed downloads can be re-added.
     pub fn forget_urls<I, S>(&mut self, urls: I)
     where
         I: IntoIterator<Item = S>,
@@ -336,18 +307,11 @@ impl LinkGrabberService {
         }
     }
 
-    /// Extracts URLs from raw text (e.g. clipboard or paste dialog) and runs the full
-    /// deduplication, optional online check, filter, and Packagizer pipeline.
     pub async fn ingest_text(&mut self, text: &str, check_online: bool) -> IngestReport {
         self.ingest_text_with_options(text, check_online, false)
             .await
     }
 
-    /// Like [`Self::ingest_text`], with explicit control over deep HTML link analysis.
-    ///
-    /// When `deep_analyze` is `true`, each pasted URL is fetched and scanned for embedded links
-    /// before decrypter plugins run on the discovered URLs. When `false`, deep analysis only runs
-    /// on unrecognized HTML pages if `deep_analyze_unknown_html` is enabled.
     pub async fn ingest_text_with_options(
         &mut self,
         text: &str,
@@ -358,9 +322,6 @@ impl LinkGrabberService {
             .await
     }
 
-    /// Like [`Self::ingest_text_with_options`], with optional live progress reporting,
-    /// incremental streaming, and two-stage cancellation (first cancel stops expansion and
-    /// checks already-discovered links; a second cancel stops online checks).
     pub async fn ingest_text_controlled(
         &mut self,
         text: &str,
@@ -382,8 +343,6 @@ impl LinkGrabberService {
         .await
     }
 
-    /// Decodes a `.ccf`, `.rsdf`, or `.dlc` container file and runs its links through the
-    /// `LinkGrabber` pipeline while preserving container package names and metadata.
     pub async fn ingest_container_file(
         &mut self,
         path: &Path,
@@ -393,8 +352,6 @@ impl LinkGrabberService {
             .await
     }
 
-    /// Like [`Self::ingest_container_file`], with optional live progress reporting,
-    /// incremental streaming, and cancellation.
     pub async fn ingest_container_controlled(
         &mut self,
         path: &Path,
@@ -471,9 +428,6 @@ impl LinkGrabberService {
         Ok(Some(doc))
     }
 
-    /// Extracts URLs from `text` and expands them concurrently (deep HTML on initial URLs only,
-    /// plus recursive decrypter expansion up to `MAX_DECRYPTER_DEPTH`), streaming newly
-    /// discovered links as each task completes.
     async fn expand_input_urls(
         &self,
         text: &str,
@@ -754,7 +708,6 @@ async fn expand_task(ctx: ExpandContext, task: ExpandTask) -> ExpandOutcome {
         return outcome;
     }
 
-    // Child URLs whose decrypter failed (e.g. non-video site pages) are only kept if downloadable.
     if task.depth == 0
         || is_direct_downloadable_url(&task.url)
         || has_hoster_or_multihost(ctx.plugins.as_deref(), &ctx.covered, &task.url, &task.host)
@@ -1058,7 +1011,6 @@ async fn check_links_online(
     let mut host_sems: HashMap<String, Arc<Semaphore>> = HashMap::new();
     let mut join_set = JoinSet::new();
     let total = links.len();
-    // Keep originals in place so aborting mid-flight preserves unchecked links as `Unknown`.
     let mut ordered = links.clone();
     let mut done = 0usize;
 
@@ -1079,7 +1031,6 @@ async fn check_links_online(
             )
         });
         join_set.spawn(async move {
-            // Acquire per-host permit before global permit so one busy host cannot starve others.
             let _host_permit = match host_sem {
                 Some(sem) => match sem.acquire_owned().await {
                     Ok(permit) => Some(permit),
@@ -1128,8 +1079,6 @@ async fn check_links_online(
     ordered
 }
 
-/// Hoster plugin if one matches; a multihost-covered domain stays `Unknown` unprobed;
-/// otherwise an HTTP probe, handing web pages to `yt-dlp`.
 async fn check_one(
     engine: &HttpDownloadEngine,
     plugins: Option<&QuickJsHost>,
@@ -1238,7 +1187,6 @@ async fn probe_media_size(
         .and_then(|p| p.content_length)
 }
 
-/// `text/html` answers are web pages (media sites), not downloadable files.
 #[must_use]
 pub fn is_html(content_type: Option<&str>) -> bool {
     content_type.is_some_and(|ct| {
@@ -1261,10 +1209,6 @@ fn apply_check(link: &mut GrabbedLink, result: OnlineCheckResult) {
     }
 }
 
-/// Spawns a background OS clipboard monitor backed by `arboard` (ADR-015).
-///
-/// Each poll runs inside `spawn_blocking` so platform clipboard handles never cross thread
-/// boundaries. Emits newly observed non-empty clipboard text on `tx` whenever `enabled` is `true`.
 #[must_use]
 pub fn spawn_clipboard_watcher(
     poll_interval: Duration,
@@ -1283,7 +1227,6 @@ pub fn spawn_clipboard_watcher(
     })
 }
 
-/// Spawns a clipboard monitor with an injected async reader (for deterministic tests).
 #[must_use]
 pub fn spawn_clipboard_watcher_with<F, Fut>(
     poll_interval: Duration,

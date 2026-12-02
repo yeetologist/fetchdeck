@@ -37,7 +37,6 @@ function lastSegment(path: string): string {
   return segments[segments.length - 1];
 }
 
-/** Thumbnails, torrent/xml descriptors and superseded versions are not part of the item. */
 function isWantedFile(file: ItemFile): boolean {
   if (file.old_version === "true") {
     return false;
@@ -87,7 +86,6 @@ export default defineDecrypterPlugin({
     }
     const identifier = match[1];
     if (identifier.startsWith("@")) {
-      // shortcut: uploader profile pages, upgrade to the profile listing once someone asks for it.
       throw new Error("archive.org uploader profiles are not crawled yet");
     }
     const subpath = match[2] ? decodeURIComponent(match[2]).replace(/\/+$/, "") : "";
@@ -98,7 +96,6 @@ export default defineDecrypterPlugin({
       throw new Error("archive.org item not found");
     }
     if ((metadata.metadata?.mediatype ?? "").toLowerCase() === "collection") {
-      // shortcut: collections are crawled through the site search API, upgrade when a collection item is requested.
       throw new Error("archive.org collections are not crawled yet");
     }
 

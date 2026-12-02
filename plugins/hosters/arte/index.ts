@@ -79,7 +79,6 @@ async function info(ctx: HostContext, url: string): Promise<Found> {
   const programs =
     parseJsonObject<{ programs?: readonly Program[] }>(programsResp.text, "arte programs")
       .programs ?? [];
-  // A program can carry several parts; the first one with a video is the main one.
   const program = programs.find((p) => p.mainVideo && (p.availability?.hasVideoStreams ?? true));
   const video = program?.mainVideo;
   if (!program || !video?.programId) {
@@ -100,7 +99,6 @@ async function info(ctx: HostContext, url: string): Promise<Found> {
   if (attributes?.live) {
     throw new Error("arte livestreams are not supported");
   }
-  // XQ is the highest quality tier; other tiers only appear for older items.
   const streams = attributes?.streams ?? [];
   const stream = streams.find((s) => s.url?.includes("/XQ+")) ?? streams[0];
   if (!stream?.url) {
@@ -139,8 +137,6 @@ export default defineHosterPlugin({
     if (!r.found) {
       throw new Error("arte video not found");
     }
-    // The player delivers one HLS master whose audio tracks are separate renditions,
-    // so a single stream cannot be expressed as a direct mp4.
     return { url: r.url, filename: r.filename, hls: !/\.m3u8(?:$|\?)/i.test(r.url) };
   },
 });

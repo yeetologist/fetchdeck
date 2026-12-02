@@ -1,7 +1,6 @@
 import { decodeHtmlEntities, resolveRelativeUrl } from "../../lib/common.ts";
 import { blockedError, defineHosterPlugin, isChallenge } from "../../sdk/index.ts";
 
-// Viewer modes (`/info.dos/`, `/invert.info/`) serve the same page as `/info/`.
 const URL_PATTERN =
   "^https?://(?:www\\.)?nfomation\\.net/(?:invert\\.)?info(?:\\.[a-z]+)?/(\\d+)\\.([A-Za-z0-9_.%\\-]+\\.nfo)(?:[?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");

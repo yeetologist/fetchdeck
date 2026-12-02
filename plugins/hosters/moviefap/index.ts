@@ -30,7 +30,6 @@ async function findMedia(ctx: HostContext, v: { text: string; embed: boolean }) 
     /flashvars\.config = escape\("(https?:\/\/[^<>"]*?)"\);/.exec(v.text)?.[1] ??
     /id="config1" name="config1" value="(http[^<>"]+)"/.exec(v.text)?.[1];
   if (!config) return undefined;
-  // The query separators are URL-encoded; the secure token is lost unless decoded.
   if (/%[0-9a-f]{2}/i.test(config)) config = decodeURIComponent(config);
   const xml = (await ctx.http.fetch(decodeHtmlEntities(config))).text;
   if (xml.length < 30) return null;

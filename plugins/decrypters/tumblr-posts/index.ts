@@ -21,7 +21,6 @@ function textField(source: JsonObject | undefined, key: string): string | undefi
   return typeof value === "string" && value.trim().length > 0 ? value.trim() : undefined;
 }
 
-/** Posts on the page, newest first, from the inlined initial-state JSON. */
 function pagePosts(page: string): JsonObject[] {
   const raw = STATE_SCRIPT_RE.exec(page)?.[1];
   if (!raw) {
@@ -42,7 +41,6 @@ function pagePosts(page: string): JsonObject[] {
   return isObject(objects) ? Object.values(objects).filter(isObject) : [];
 }
 
-/** Tumblr's transcoded copies carry the file id in the last path segment; the HD file lives on `vt.`. */
 export function hdVideoUrl(url: string): string {
   if (/^https?:\/\/vt\.tumblr\.com\//i.test(url)) {
     return url;
@@ -77,7 +75,6 @@ function itemLink(item: JsonObject): DecryptedLink | null {
     if (!url) {
       return null;
     }
-    // shortcut: `.gifv` renditions stay as-is; add the `.mp4` swap when a player refuses webp.
     return { url };
   }
   return null;

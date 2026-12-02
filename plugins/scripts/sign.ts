@@ -1,7 +1,6 @@
 import { createPrivateKey, createPublicKey, sign, verify } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 
-// Signs dist/index.json for the plugin update channel (ADR-029).
 const pem = process.env.PLUGIN_SIGNING_KEY;
 if (!pem) {
   console.error("PLUGIN_SIGNING_KEY is not set (Ed25519 private key, PKCS#8 PEM).");

@@ -10,10 +10,6 @@ import { defineMultihostPlugin, type HttpResponse, hostUnavailableError } from "
 
 const API = "https://api.fakirdebrid.net";
 
-// CODE1/2/3/34 = bad PIN, 5/10 = suspended/banned, 35 = VIP only.
-// CODE6/7 = paid transfer exhausted -> quota; CODE8/9 are account-wide daily caps (plain errors).
-// CODE13–16 = per-host daily/weekly caps, 17–21/23/26/27/29 = unsupported or unavailable, 30 = host unsupported.
-// CODE11/12 = invalid link, 32/33 = file removed: plain errors.
 const CODES: ErrorCodes<string> = {
   invalid: ["CODE1", "CODE2", "CODE3", "CODE34", "CODE5", "CODE10", "CODE35"],
   hostDown: [
@@ -74,7 +70,6 @@ export default defineMultihostPlugin({
     urlPatterns: [],
   },
 
-  // The password field holds the API PIN from fakirdebrid.net; the API takes it in the URL.
   login(ctx, account) {
     return loginOrInvalid(async () => {
       const key = encodeURIComponent(account.password);
@@ -112,7 +107,6 @@ export default defineMultihostPlugin({
     const result = check<{ state?: string; link?: string }>(await apiFetch(ctx, apiLink));
     const state = result.data?.state;
     if (state !== "completed" || !result.data?.link) {
-      // shortcut: no polling of the server-side copy, park the host and retry later.
       throw hostUnavailableError(`fakirdebrid: link not ready (${state ?? "unknown state"})`);
     }
     return { url: result.data.link };

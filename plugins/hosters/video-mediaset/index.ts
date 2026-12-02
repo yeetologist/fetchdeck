@@ -29,7 +29,6 @@ function streamId(url: string): string | null {
   return STREAM_ID_RE.exec(url)?.[1] ?? HTML_ID_RE.exec(url)?.[1] ?? null;
 }
 
-// dd/MM/yyyy -> yyyy-MM-dd, leaving unknown formats untouched.
 function formatDate(input: string | undefined): string | null {
   if (!input) {
     return null;
@@ -75,7 +74,6 @@ async function pickStream(ctx: HostContext, id: string): Promise<string> {
   if (usable.length === 0) {
     throw new Error("mediaset returned no video streams");
   }
-  // The list is ordered lowest to highest; prefer the third entry when present.
   return usable.length >= 3 ? usable[2] : usable[usable.length - 1];
 }
 
@@ -97,7 +95,6 @@ export default defineHosterPlugin({
   },
 
   async checkOnline(ctx, url) {
-    // The embedded player page is not supported by the site itself.
     if (EMBED_RE.test(url)) {
       return { state: "offline" };
     }

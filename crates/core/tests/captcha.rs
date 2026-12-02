@@ -25,7 +25,6 @@ fn temp_dir(tag: &str) -> PathBuf {
     dir
 }
 
-/// Tiny HTTP/1.1 mock server serving `/files/...` and recording requested paths+queries.
 async fn mock_server() -> (String, Arc<Mutex<Vec<String>>>) {
     let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
     let base = format!("http://{}", listener.local_addr().expect("addr"));
@@ -139,7 +138,6 @@ async fn captcha_solve_after_call_timeout_completes_download() {
         CaptchaChallenge::Image { ref mime, .. } if mime == "image/png"
     ));
 
-    // Sleep longer than QuickJsHost call_timeout (300 ms) to prove deadline is disarmed.
     tokio::time::sleep(Duration::from_secs(1)).await;
     core.solve_captcha(&pending[0].id, Some("abc".to_owned()))
         .await
