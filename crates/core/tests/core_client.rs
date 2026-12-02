@@ -774,6 +774,9 @@ async fn reorder_packages_persists_sort_order() {
     .await;
     let dir = temp_dir("reorder");
     let core = open_core(&dir.join("q.db"), &dir.join("out"), None).await;
+    let mut cfg = core.config().await;
+    cfg.various_package_enabled = false;
+    core.update_config(cfg).await.expect("disable various");
     core.add_links(&format!(
         "{base}/f/one.bin\n{base}/f/two.bin\n{base}/f/three.bin"
     ))
@@ -822,6 +825,7 @@ async fn subfolder_by_package_keeps_template_in_grabber_and_expands_on_confirm()
     let core = open_core(&dir.join("q.db"), &out, None).await;
     let mut cfg = core.config().await;
     cfg.subfolder_by_package = true;
+    cfg.various_package_enabled = false;
     core.update_config(cfg).await.expect("enable subfolder");
 
     core.add_links(&format!("{base}/f/clip.mp4"))
@@ -935,4 +939,111 @@ async fn subfolder_toggle_retargets_staged_default_folders() {
     let plain = out.display().to_string();
     assert_eq!(folder_of(&staged, "clip.part1.rar"), plain);
     assert_eq!(folder_of(&staged, "other.mp4"), "/custom");
+}
+
+#[tokio::test]
+async fn various_and_offline_packages_promote_across_ingests_and_restarts() {
+    use fetchdeck_core::linkgrabber::rules::PACKAGE_NAME_VAR;
+    use fetchdeck_core::linkgrabber::{OFFLINE_PACKAGE_NAME, VARIOUS_PACKAGE_NAME};
+
+    let base = file_server(HashMap::from([
+        ("/f/movie.part1.rar".to_owned(), body(32, 1)),
+        ("/f/movie.part2.rar".to_owned(), body(32, 2)),
+        ("/f/solo.mp4".to_owned(), body(32, 3)),
+    ]))
+    .await;
+    let dir = temp_dir("various-promote");
+    let db = dir.join("q.db");
+    let out = dir.join("out");
+    let out_str = out.display().to_string();
+
+    {
+        let core = open_core(&db, &out, None).await;
+        let mut cfg = core.config().await;
+        cfg.subfolder_by_package = true;
+        core.update_config(cfg).await.expect("enable subfolder");
+
+        for file in ["movie.part1.rar", "movie.part3.rar", "solo.mp4"] {
+            core.add_links(&format!("{base}/f/{file}"))
+                .await
+                .expect("add");
+        }
+        let staged = core.link_grabber().await.expect("staged before restart");
+        assert_eq!(staged.len(), 3);
+        assert!(staged.iter().all(|r| r.download_folder == out_str));
+        let count = |pkg: &str| staged.iter().filter(|r| r.package_name == pkg).count();
+        assert_eq!(count(VARIOUS_PACKAGE_NAME), 2);
+        assert_eq!(count(OFFLINE_PACKAGE_NAME), 1);
+    }
+
+    // Reopen CoreClient (simulating restart) and add part2 -> promotes part1 + offline part3 into "movie".
+    let core = open_core(&db, &out, None).await;
+    let report = core
+        .add_links(&format!("{base}/f/movie.part2.rar"))
+        .await
+        .expect("add part2");
+    assert_eq!(report.packages.len(), 1);
+    assert_eq!(report.packages[0].name, "movie");
+
+    // Another offline link matching existing real package "movie" joins "movie" directly.
+    core.add_links(&format!("{base}/f/movie.part4.rar"))
+        .await
+        .expect("add offline part4");
+
+    let staged = core.link_grabber().await.expect("staged after promote");
+    let by_pkg = |pkg: &str| {
+        staged
+            .iter()
+            .filter(|r| r.package_name == pkg)
+            .collect::<Vec<_>>()
+    };
+    let movie = by_pkg("movie");
+    assert_eq!(movie.len(), 4);
+    assert!(
+        movie
+            .iter()
+            .all(|r| r.download_folder.contains(PACKAGE_NAME_VAR))
+    );
+    let various = by_pkg(VARIOUS_PACKAGE_NAME);
+    assert_eq!(various.len(), 1);
+    assert_eq!(various[0].link.filename, "solo.mp4");
+    assert_eq!(various[0].download_folder, out_str);
+    assert!(
+        staged
+            .iter()
+            .all(|r| r.package_name != OFFLINE_PACKAGE_NAME)
+    );
+
+    // Retargeting default download folder updates both real and special packages.
+    let new_out = dir.join("out2");
+    let new_out_str = new_out.display().to_string();
+    let mut cfg = core.config().await;
+    cfg.default_download_dir.clone_from(&new_out_str);
+    core.update_config(cfg).await.expect("retarget dir");
+    let staged = core.link_grabber().await.expect("staged after retarget");
+    assert_eq!(
+        staged
+            .iter()
+            .find(|r| r.package_name == VARIOUS_PACKAGE_NAME)
+            .expect("various")
+            .download_folder,
+        new_out_str
+    );
+    assert_eq!(
+        staged
+            .iter()
+            .find(|r| r.package_name == "movie")
+            .expect("movie")
+            .download_folder,
+        new_out.join(PACKAGE_NAME_VAR).display().to_string()
+    );
+
+    // Confirming Various Files keeps the package name and uses the plain folder.
+    core.confirm(&[VARIOUS_PACKAGE_NAME.to_owned()])
+        .await
+        .expect("confirm various");
+    let dl = core.downloads().await.expect("downloads");
+    assert_eq!(dl.len(), 1);
+    assert_eq!(dl[0].package.name, VARIOUS_PACKAGE_NAME);
+    assert_eq!(dl[0].package.download_folder, new_out_str);
 }

@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
 
 use regex::Regex;
@@ -8,7 +8,9 @@ use crate::linkgrabber::filter::{
     CompiledRuleCriteria, FilesizeFilter, FiletypeFilter, FilterContext, FilterError, RegexFilter,
 };
 use crate::linkgrabber::naming::{FilenameNormalizer, ParsedFilename};
-use crate::linkgrabber::{GrabbedLink, GrabbedPackage};
+use crate::linkgrabber::{
+    Availability, GrabbedLink, GrabbedPackage, OFFLINE_PACKAGE_NAME, VARIOUS_PACKAGE_NAME,
+};
 
 /// Template placeholder expanded to a sanitized package name in download folder paths.
 pub const PACKAGE_NAME_VAR: &str = "<fd:packagename>";
@@ -204,6 +206,7 @@ impl PackageRuleEngine {
                 let cleaned = FilenameNormalizer::clean_package_name(&expanded, false);
                 if !cleaned.is_empty() {
                     link.desired_package = Some(cleaned);
+                    link.ignore_special_packages = true;
                 }
             }
 
@@ -218,6 +221,7 @@ impl PackageRuleEngine {
                 let expanded = expand_variables(tpl, &eval_ctx);
                 if !expanded.trim().is_empty() {
                     link.download_folder = Some(expanded);
+                    link.ignore_special_packages = true;
                 }
             }
             if let Some(tpl) = &rule.filename {
@@ -240,6 +244,40 @@ impl PackageRuleEngine {
     }
 }
 
+/// Settings controlling `"Various Files"` and `"Offline Files"` special package grouping.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SpecialPackageOptions {
+    pub various_enabled: bool,
+    pub various_limit: usize,
+    pub offline_enabled: bool,
+}
+
+impl Default for SpecialPackageOptions {
+    fn default() -> Self {
+        Self {
+            various_enabled: true,
+            various_limit: 1,
+            offline_enabled: true,
+        }
+    }
+}
+
+impl SpecialPackageOptions {
+    #[must_use]
+    pub const fn disabled() -> Self {
+        Self {
+            various_enabled: false,
+            various_limit: 0,
+            offline_enabled: false,
+        }
+    }
+
+    #[must_use]
+    pub const fn various_active(self) -> bool {
+        self.various_enabled && self.various_limit > 0
+    }
+}
+
 /// Derives package names, applies `PackageRuleEngine`, and deterministically groups links
 /// sharing `(package_name, download_folder)` in first-seen package order.
 #[must_use]
@@ -248,31 +286,55 @@ pub fn group_into_packages(
     default_download_dir: &str,
     engine: &PackageRuleEngine,
 ) -> Vec<GrabbedPackage> {
+    group_into_packages_with_options(
+        links,
+        default_download_dir,
+        default_download_dir,
+        engine,
+        SpecialPackageOptions::default(),
+    )
+}
+
+/// Groups links with `"Various Files"` and `"Offline Files"` rules applied.
+///
+/// Special packages use `plain_download_dir` (without `<fd:packagename>`), while real packages
+/// inherit `default_download_dir` unless overridden by a rule.
+#[must_use]
+pub fn group_into_packages_with_options(
+    mut links: Vec<GrabbedLink>,
+    default_download_dir: &str,
+    plain_download_dir: &str,
+    engine: &PackageRuleEngine,
+    options: SpecialPackageOptions,
+) -> Vec<GrabbedPackage> {
+    for link in &mut links {
+        if link.desired_package.is_none() {
+            link.desired_package = FilenameNormalizer::derive_package_name(&link.filename)
+                .map(|raw| FilenameNormalizer::clean_package_name(&raw, true))
+                .filter(|s| !s.is_empty());
+        }
+        engine.apply(link, default_download_dir);
+        if link
+            .download_folder
+            .as_deref()
+            .is_some_and(|s| !s.trim().is_empty())
+        {
+            link.ignore_special_packages = true;
+        }
+    }
+
+    let real_packages = collect_real_packages(&links, options);
     let mut index_by_key: HashMap<(String, String), usize> = HashMap::new();
     let mut packages: Vec<GrabbedPackage> = Vec::new();
 
-    for mut link in links {
-        if link.desired_package.is_none() {
-            let derived = FilenameNormalizer::derive_package_name(&link.filename)
-                .map(|raw| FilenameNormalizer::clean_package_name(&raw, true))
-                .filter(|s| !s.is_empty())
-                .unwrap_or_else(|| "Various".to_owned());
-            link.desired_package = Some(derived);
-        }
-
-        engine.apply(&mut link, default_download_dir);
-
-        let pkg_name = link
-            .desired_package
-            .clone()
-            .filter(|s| !s.is_empty())
-            .unwrap_or_else(|| "Various".to_owned());
-        let folder = link
-            .download_folder
-            .clone()
-            .filter(|s| !s.is_empty())
-            .unwrap_or_else(|| default_download_dir.to_owned());
-
+    for link in links {
+        let (pkg_name, folder) = resolve_package_slot(
+            &link,
+            &real_packages,
+            default_download_dir,
+            plain_download_dir,
+            options,
+        );
         let key = (pkg_name.clone(), folder.clone());
         if let Some(&idx) = index_by_key.get(&key) {
             packages[idx].links.push(link);
@@ -288,4 +350,79 @@ pub fn group_into_packages(
     }
 
     packages
+}
+
+fn collect_real_packages(links: &[GrabbedLink], options: SpecialPackageOptions) -> HashSet<String> {
+    let mut real: HashSet<String> = HashSet::new();
+    let mut eligible_counts: HashMap<String, usize> = HashMap::new();
+
+    for link in links {
+        let Some(candidate) = link.desired_package.as_deref().filter(|s| !s.is_empty()) else {
+            continue;
+        };
+        if link.ignore_special_packages {
+            real.insert(candidate.to_owned());
+            continue;
+        }
+        let is_offline = matches!(link.availability, Availability::Offline { .. });
+        if is_offline && options.offline_enabled {
+            continue;
+        }
+        if options.various_active() {
+            *eligible_counts.entry(candidate.to_owned()).or_insert(0) += 1;
+        } else {
+            real.insert(candidate.to_owned());
+        }
+    }
+
+    for (name, count) in eligible_counts {
+        if count > options.various_limit {
+            real.insert(name);
+        }
+    }
+    real
+}
+
+fn resolve_package_slot(
+    link: &GrabbedLink,
+    real_packages: &HashSet<String>,
+    default_download_dir: &str,
+    plain_download_dir: &str,
+    options: SpecialPackageOptions,
+) -> (String, String) {
+    let candidate = link.desired_package.as_deref().filter(|s| !s.is_empty());
+    let default_folder = || {
+        link.download_folder
+            .clone()
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| default_download_dir.to_owned())
+    };
+
+    if link.ignore_special_packages {
+        let name = candidate.unwrap_or(VARIOUS_PACKAGE_NAME).to_owned();
+        return (name, default_folder());
+    }
+
+    if let Some(name) = candidate
+        && real_packages.contains(name)
+    {
+        return (name.to_owned(), default_folder());
+    }
+
+    if matches!(link.availability, Availability::Offline { .. }) && options.offline_enabled {
+        return (
+            OFFLINE_PACKAGE_NAME.to_owned(),
+            plain_download_dir.to_owned(),
+        );
+    }
+
+    if candidate.is_none() || options.various_active() {
+        return (
+            VARIOUS_PACKAGE_NAME.to_owned(),
+            plain_download_dir.to_owned(),
+        );
+    }
+
+    let name = candidate.unwrap_or(VARIOUS_PACKAGE_NAME).to_owned();
+    (name, default_folder())
 }

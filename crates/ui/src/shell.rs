@@ -96,6 +96,7 @@ pub struct Shell {
     open_captcha_id: Option<String>,
     links: Entity<TextareaState>,
     dir: Entity<InputState>,
+    various_limit: Entity<InputState>,
     max_concurrent: Entity<InputState>,
     max_chunks: Entity<InputState>,
     passwords: Entity<TextareaState>,
@@ -174,18 +175,7 @@ impl Shell {
             window,
             cx,
         );
-        subscriptions.push(cx.observe_window_appearance(window, |this, window, cx| {
-            if this.ui_prefs.theme_mode == ThemePreference::System {
-                apply_theme(&this.ui_prefs, Some(window), cx);
-            }
-        }));
-        subscriptions.push(
-            cx.observe_global_in::<ThemeRegistry>(window, |this, window, cx| {
-                register_builtin_themes(cx);
-                apply_theme(&this.ui_prefs, Some(window), cx);
-                cx.notify();
-            }),
-        );
+        subscriptions.extend(Self::subscribe_theme_observers(window, cx));
         apply_theme(&ui_prefs, Some(window), cx);
         let mut shell = Self {
             downloads,
@@ -200,6 +190,7 @@ impl Shell {
             open_captcha_id: None,
             links: cx.new(|cx| TextareaState::new(window, cx).rows(10)),
             dir: cx.new(|cx| InputState::new(window, cx)),
+            various_limit: cx.new(|cx| InputState::new(window, cx)),
             max_concurrent: cx.new(|cx| InputState::new(window, cx)),
             max_chunks: cx.new(|cx| InputState::new(window, cx)),
             passwords: cx.new(|cx| TextareaState::new(window, cx).rows(4)),
@@ -238,6 +229,21 @@ impl Shell {
         shell.refresh(cx);
         shell.check_app_release(cx);
         shell
+    }
+
+    fn subscribe_theme_observers(window: &mut Window, cx: &mut Context<Self>) -> [Subscription; 2] {
+        [
+            cx.observe_window_appearance(window, |this, window, cx| {
+                if this.ui_prefs.theme_mode == ThemePreference::System {
+                    apply_theme(&this.ui_prefs, Some(window), cx);
+                }
+            }),
+            cx.observe_global_in::<ThemeRegistry>(window, |this, window, cx| {
+                register_builtin_themes(cx);
+                apply_theme(&this.ui_prefs, Some(window), cx);
+                cx.notify();
+            }),
+        ]
     }
 
     fn subscribe_controls(
@@ -1275,6 +1281,7 @@ impl Shell {
     fn fill_form(&mut self, form: SettingsForm, window: &mut Window, cx: &mut Context<Self>) {
         for (input, value) in [
             (&self.dir, &form.download_dir),
+            (&self.various_limit, &form.various_package_limit),
             (&self.max_concurrent, &form.max_concurrent),
             (&self.max_chunks, &form.max_chunks),
             (&self.dlc_url, &form.dlc_key_service_url),
@@ -1301,6 +1308,7 @@ impl Shell {
     fn read_form(&self, cx: &Context<Self>) -> SettingsForm {
         let mut form = self.form.clone();
         form.download_dir = self.dir.read(cx).value().to_string();
+        form.various_package_limit = self.various_limit.read(cx).value().to_string();
         form.max_concurrent = self.max_concurrent.read(cx).value().to_string();
         form.max_chunks = self.max_chunks.read(cx).value().to_string();
         form.passwords = self.passwords.read(cx).value().to_string();
@@ -2271,6 +2279,7 @@ impl Shell {
                         cx.notify();
                     })),
             )
+            .child(self.special_packages_section(cx))
             .child(field("Max concurrent downloads", &self.max_concurrent))
             .child(field("Max chunks per download", &self.max_chunks))
             .child(
@@ -2321,6 +2330,35 @@ impl Shell {
             .size_full()
             .overflow_y_scroll()
             .child(view)
+    }
+
+    fn special_packages_section(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        v_flex()
+            .gap_2()
+            .child(
+                Checkbox::new("various-package-enabled")
+                    .label("Group small packages into \"Various Files\"")
+                    .checked(self.form.various_package_enabled)
+                    .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                        this.form.various_package_enabled = *checked;
+                        cx.notify();
+                    })),
+            )
+            .child(
+                v_flex()
+                    .gap_1()
+                    .child(Label::new("Various Files link limit (0 disables)"))
+                    .child(Input::new(&self.various_limit)),
+            )
+            .child(
+                Checkbox::new("offline-package-enabled")
+                    .label("Group unmatched offline links into \"Offline Files\"")
+                    .checked(self.form.offline_package_enabled)
+                    .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                        this.form.offline_package_enabled = *checked;
+                        cx.notify();
+                    })),
+            )
     }
 
     fn status_bar(&self, cx: &mut Context<Self>) -> impl IntoElement {

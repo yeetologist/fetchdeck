@@ -22,7 +22,8 @@ use crate::linkgrabber::extract::{ExtractedLink, extract_urls};
 use crate::linkgrabber::filter::{FilterContext, FilterDecision, LinkFilterEngine};
 use crate::linkgrabber::naming::ParsedFilename;
 use crate::linkgrabber::rules::{
-    PACKAGE_NAME_VAR, PackageRuleEngine, contains_package_name_var, group_into_packages,
+    PACKAGE_NAME_VAR, PackageRuleEngine, SpecialPackageOptions, contains_package_name_var,
+    group_into_packages_with_options,
 };
 use crate::linkgrabber::{
     Availability, CoveredDomains, GrabbedLink, GrabbedPackage, domain_covers,
@@ -62,6 +63,7 @@ pub struct LinkGrabberService {
     rules: PackageRuleEngine,
     default_download_dir: String,
     subfolder_by_package: bool,
+    special_packages: SpecialPackageOptions,
     max_concurrent_checks: usize,
     dlc_resolver: Option<Arc<dyn DlcKeyResolver + Send + Sync>>,
     dlc_key_service_url: Option<String>,
@@ -79,6 +81,7 @@ impl LinkGrabberService {
             rules: PackageRuleEngine::default(),
             default_download_dir: default_download_dir.into(),
             subfolder_by_package: false,
+            special_packages: SpecialPackageOptions::default(),
             max_concurrent_checks: DEFAULT_MAX_CONCURRENT_CHECKS,
             dlc_resolver: None,
             dlc_key_service_url: None,
@@ -127,6 +130,23 @@ impl LinkGrabberService {
     /// When enabled, new packages inherit `<default_download_dir>/<fd:packagename>` as a template.
     pub const fn set_subfolder_by_package(&mut self, enabled: bool) {
         self.subfolder_by_package = enabled;
+    }
+
+    /// Plain default download directory (without `<fd:packagename>`), used by special packages.
+    #[must_use]
+    pub fn plain_default_dir(&self) -> &str {
+        &self.default_download_dir
+    }
+
+    /// Configures `"Various Files"` and `"Offline Files"` grouping.
+    pub const fn set_special_packages(&mut self, options: SpecialPackageOptions) {
+        self.special_packages = options;
+    }
+
+    /// Current `"Various Files"` and `"Offline Files"` grouping settings.
+    #[must_use]
+    pub const fn special_packages(&self) -> SpecialPackageOptions {
+        self.special_packages
     }
 
     /// Configures or clears the remote HTTP/S DLC key service URL (ADR-007).
@@ -310,7 +330,13 @@ impl LinkGrabberService {
             }
         }
 
-        let packages = group_into_packages(accepted, &self.effective_default_dir(), &self.rules);
+        let packages = group_into_packages_with_options(
+            accepted,
+            &self.effective_default_dir(),
+            self.plain_default_dir(),
+            &self.rules,
+            self.special_packages,
+        );
         IngestReport {
             packages,
             filtered_out,
@@ -360,6 +386,7 @@ fn build_grabbed_link(
     link.file_size = size;
     if let Some(pkg_name) = desired_package.filter(|s| !s.trim().is_empty()) {
         link.desired_package = Some(pkg_name.to_owned());
+        link.ignore_special_packages = true;
     }
     link
 }

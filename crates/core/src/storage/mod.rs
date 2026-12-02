@@ -111,6 +111,10 @@ const fn default_true() -> bool {
     true
 }
 
+const fn default_various_package_limit() -> usize {
+    1
+}
+
 fn default_hidden_columns() -> Vec<String> {
     vec!["Priority".to_owned()]
 }
@@ -137,6 +141,15 @@ pub struct AppConfig {
     /// Append `<fd:packagename>` to the default download folder for new staged packages.
     #[serde(default)]
     pub subfolder_by_package: bool,
+    /// Group small filename-derived packages (`<= various_package_limit` links) into `"Various Files"`.
+    #[serde(default = "default_true")]
+    pub various_package_enabled: bool,
+    /// Maximum links in a filename-derived package before it leaves `"Various Files"` (`0` disables).
+    #[serde(default = "default_various_package_limit")]
+    pub various_package_limit: usize,
+    /// Group unmatched offline links into `"Offline Files"`.
+    #[serde(default = "default_true")]
+    pub offline_package_enabled: bool,
     /// Column names hidden in the Downloads table.
     #[serde(default = "default_hidden_columns")]
     pub hidden_download_columns: Vec<String>,
@@ -182,6 +195,9 @@ impl Default for AppConfig {
             captcha_timeout_secs: default_captcha_timeout(),
             plugin_auto_update: true,
             subfolder_by_package: false,
+            various_package_enabled: true,
+            various_package_limit: default_various_package_limit(),
+            offline_package_enabled: true,
             hidden_download_columns: default_hidden_columns(),
             hidden_grabber_columns: default_hidden_columns(),
             clicknload_enabled: true,

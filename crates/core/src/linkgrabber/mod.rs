@@ -10,6 +10,18 @@ use serde::{Deserialize, Serialize};
 
 use crate::linkgrabber::naming::{FileType, ParsedFilename};
 
+/// Special package collecting small filename-derived packages (`<= various_package_limit`).
+pub const VARIOUS_PACKAGE_NAME: &str = "Various Files";
+
+/// Special package collecting unmatched offline links.
+pub const OFFLINE_PACKAGE_NAME: &str = "Offline Files";
+
+/// Returns `true` when `name` is one of the special collector packages.
+#[must_use]
+pub fn is_special_package_name(name: &str) -> bool {
+    name == VARIOUS_PACKAGE_NAME || name == OFFLINE_PACKAGE_NAME
+}
+
 /// Domains covered by usable multihost accounts; the core refreshes it on every account change.
 pub type CoveredDomains = Arc<RwLock<Vec<String>>>;
 
@@ -54,6 +66,10 @@ pub struct GrabbedLink {
     /// Archive passwords from the source container (package + link level).
     #[serde(default)]
     pub passwords: Vec<String>,
+    /// True when the package or folder was set explicitly (decrypter, container, or rule),
+    /// bypassing `"Various Files"` and `"Offline Files"`.
+    #[serde(default)]
+    pub ignore_special_packages: bool,
 }
 
 impl GrabbedLink {
@@ -74,6 +90,7 @@ impl GrabbedLink {
             enabled: true,
             priority: 0,
             passwords: Vec::new(),
+            ignore_special_packages: false,
         }
     }
 }

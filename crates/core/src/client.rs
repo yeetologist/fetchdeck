@@ -32,10 +32,13 @@ use crate::extract::detect::group_archive_sets;
 use crate::extract::unpack::{ExtractReport, extract_set_with_subfolder};
 use crate::folderwatch::{FolderWatchConfig, spawn as spawn_folder_watch_task};
 use crate::hosterrules::{parallel_limit_reached, rule_for};
+use crate::linkgrabber::rules::SpecialPackageOptions;
 use crate::linkgrabber::service::{
     IngestReport, LinkGrabberError, LinkGrabberService, is_html, spawn_clipboard_watcher,
 };
-use crate::linkgrabber::{CoveredDomains, domain_covers};
+use crate::linkgrabber::{
+    CoveredDomains, GrabbedPackage, VARIOUS_PACKAGE_NAME, domain_covers, is_special_package_name,
+};
 use crate::power;
 use crate::proxy::{ProxyRule, selector};
 use crate::solvers;
@@ -258,6 +261,7 @@ impl CoreClient {
         let mut grabber =
             LinkGrabberService::new(engine.clone(), config.default_download_dir.clone());
         grabber.set_subfolder_by_package(config.subfolder_by_package);
+        grabber.set_special_packages(special_options(&config));
         grabber.set_dlc_key_service_url(config.dlc_key_service_url.clone());
         if let Some(host) = &plugins {
             grabber = grabber.with_plugins(Arc::clone(host));
@@ -357,8 +361,16 @@ impl CoreClient {
             Inner::Remote(remote) => return remote.add_links(text).await,
             Inner::Local(local) => local,
         };
-        let report = local.grabber.lock().await.ingest_text(text, true).await;
-        local.stage(&report).await?;
+        let (mut report, effective_dir, options) = {
+            let mut grabber = local.grabber.lock().await;
+            let report = grabber.ingest_text(text, true).await;
+            (
+                report,
+                grabber.effective_default_dir(),
+                grabber.special_packages(),
+            )
+        };
+        local.stage(&mut report, &effective_dir, options).await?;
         Ok(report)
     }
 
@@ -367,13 +379,16 @@ impl CoreClient {
             Inner::Remote(remote) => return remote.add_container(path).await,
             Inner::Local(local) => local,
         };
-        let report = local
-            .grabber
-            .lock()
-            .await
-            .ingest_container_file(path, true)
-            .await?;
-        local.stage(&report).await?;
+        let (mut report, effective_dir, options) = {
+            let mut grabber = local.grabber.lock().await;
+            let report = grabber.ingest_container_file(path, true).await?;
+            (
+                report,
+                grabber.effective_default_dir(),
+                grabber.special_packages(),
+            )
+        };
+        local.stage(&mut report, &effective_dir, options).await?;
         Ok(report)
     }
 
@@ -667,16 +682,24 @@ impl CoreClient {
         let auto = config.plugin_auto_update;
         core.plugin_auto
             .send_if_modified(|v| std::mem::replace(v, auto) != auto);
-        let (old_dir, new_dir) = {
+        let (old_dir, new_dir, old_plain, new_plain) = {
             let mut grabber = core.grabber.lock().await;
             let old_dir = grabber.effective_default_dir();
+            let old_plain = grabber.plain_default_dir().to_owned();
             grabber.set_default_download_dir(config.default_download_dir.clone());
             grabber.set_subfolder_by_package(config.subfolder_by_package);
+            grabber.set_special_packages(special_options(&config));
             grabber.set_dlc_key_service_url(config.dlc_key_service_url.clone());
-            (old_dir, grabber.effective_default_dir())
+            (
+                old_dir,
+                grabber.effective_default_dir(),
+                old_plain,
+                grabber.plain_default_dir().to_owned(),
+            )
         };
-        if old_dir != new_dir {
-            core.retarget_staged_folders(&old_dir, &new_dir).await?;
+        if old_dir != new_dir || old_plain != new_plain {
+            core.retarget_staged_folders(&old_dir, &new_dir, &old_plain, &new_plain)
+                .await?;
         }
         core.keep_awake_setting
             .store(config.keep_awake_while_downloading, Ordering::Relaxed);
@@ -1352,8 +1375,18 @@ impl LocalCore {
         Ok(())
     }
 
-    async fn stage(&self, report: &IngestReport) -> Result<(), CoreError> {
+    async fn stage(
+        &self,
+        report: &mut IngestReport,
+        effective_dir: &str,
+        options: SpecialPackageOptions,
+    ) -> Result<(), CoreError> {
         let store = self.store.lock().await;
+        let existing = store.list_staged_links().await?;
+        let promoted = reconcile_staged_packages(existing, report, effective_dir, options);
+        for record in &promoted {
+            store.upsert_staged_link(record).await?;
+        }
         for package in &report.packages {
             for link in &package.links {
                 store
@@ -1367,6 +1400,7 @@ impl LocalCore {
                     .await?;
             }
         }
+        drop(store);
         self.emit(CoreEvent::LinkGrabberChanged);
         Ok(())
     }
@@ -1435,10 +1469,21 @@ impl LocalCore {
     }
 
     /// Moves staged links still on the old default folder to the new one; custom folders stay.
-    async fn retarget_staged_folders(&self, old: &str, new: &str) -> Result<(), CoreError> {
+    async fn retarget_staged_folders(
+        &self,
+        old_effective: &str,
+        new_effective: &str,
+        old_plain: &str,
+        new_plain: &str,
+    ) -> Result<(), CoreError> {
         let store = self.store.lock().await;
         for mut record in store.list_staged_links().await? {
-            if record.download_folder != old {
+            let (old, new) = if is_special_package_name(&record.package_name) {
+                (old_plain, new_plain)
+            } else {
+                (old_effective, new_effective)
+            };
+            if old == new || record.download_folder != old {
                 continue;
             }
             new.clone_into(&mut record.download_folder);
@@ -2518,6 +2563,135 @@ fn queued_item(package_id: &str, record: &StagedLinkRecord) -> DownloadItemRecor
         created_at: now(),
         updated_at: now(),
     }
+}
+
+const fn special_options(config: &AppConfig) -> SpecialPackageOptions {
+    SpecialPackageOptions {
+        various_enabled: config.various_package_enabled,
+        various_limit: config.various_package_limit,
+        offline_enabled: config.offline_package_enabled,
+    }
+}
+
+/// Promotes matching staged links out of `"Various Files"` / `"Offline Files"` when a real
+/// package already exists or the combined count exceeds `options.various_limit`, and rewrites
+/// `report.packages` to match. Returns the existing records whose package/folder changed.
+fn reconcile_staged_packages(
+    existing: Vec<StagedLinkRecord>,
+    report: &mut IngestReport,
+    effective_dir: &str,
+    options: SpecialPackageOptions,
+) -> Vec<StagedLinkRecord> {
+    let mut real_folders: HashMap<String, String> = HashMap::new();
+    let mut existing_various_counts: HashMap<String, usize> = HashMap::new();
+    let mut existing_special: HashMap<String, Vec<StagedLinkRecord>> = HashMap::new();
+
+    for rec in existing {
+        if !is_special_package_name(&rec.package_name) {
+            real_folders
+                .entry(rec.package_name)
+                .or_insert(rec.download_folder);
+            continue;
+        }
+        let Some(candidate) = rec
+            .link
+            .desired_package
+            .as_deref()
+            .filter(|s| !s.is_empty())
+            .map(ToOwned::to_owned)
+        else {
+            continue;
+        };
+        if rec.package_name == VARIOUS_PACKAGE_NAME {
+            *existing_various_counts
+                .entry(candidate.clone())
+                .or_insert(0) += 1;
+        }
+        existing_special.entry(candidate).or_default().push(rec);
+    }
+
+    let mut incoming_various_counts: HashMap<String, usize> = HashMap::new();
+    for pkg in &report.packages {
+        if !is_special_package_name(&pkg.name) {
+            real_folders
+                .entry(pkg.name.clone())
+                .or_insert_with(|| pkg.download_folder.clone());
+            continue;
+        }
+        if pkg.name == VARIOUS_PACKAGE_NAME {
+            for link in &pkg.links {
+                if let Some(candidate) = link.desired_package.as_deref().filter(|s| !s.is_empty()) {
+                    *incoming_various_counts
+                        .entry(candidate.to_owned())
+                        .or_insert(0) += 1;
+                }
+            }
+        }
+    }
+
+    if options.various_active() {
+        for (candidate, in_count) in incoming_various_counts {
+            if real_folders.contains_key(&candidate) {
+                continue;
+            }
+            let existing_count = existing_various_counts
+                .get(&candidate)
+                .copied()
+                .unwrap_or(0);
+            if in_count + existing_count > options.various_limit {
+                real_folders.insert(candidate, effective_dir.to_owned());
+            }
+        }
+    }
+
+    let mut promoted = Vec::new();
+    for (candidate, target_folder) in &real_folders {
+        if let Some(records) = existing_special.remove(candidate) {
+            for mut rec in records {
+                rec.package_name.clone_from(candidate);
+                rec.download_folder.clone_from(target_folder);
+                promoted.push(rec);
+            }
+        }
+    }
+
+    report.packages = rebuild_report_packages(std::mem::take(&mut report.packages), &real_folders);
+    promoted
+}
+
+fn rebuild_report_packages(
+    packages: Vec<GrabbedPackage>,
+    real_folders: &HashMap<String, String>,
+) -> Vec<GrabbedPackage> {
+    let mut index_by_key: HashMap<(String, String), usize> = HashMap::new();
+    let mut out: Vec<GrabbedPackage> = Vec::new();
+
+    for pkg in packages {
+        let special = is_special_package_name(&pkg.name);
+        for link in pkg.links {
+            let (name, folder) = if special
+                && let Some(candidate) = link.desired_package.as_deref().filter(|s| !s.is_empty())
+                && let Some(target_folder) = real_folders.get(candidate)
+            {
+                (candidate.to_owned(), target_folder.clone())
+            } else {
+                (pkg.name.clone(), pkg.download_folder.clone())
+            };
+            let key = (name.clone(), folder.clone());
+            if let Some(&idx) = index_by_key.get(&key) {
+                out[idx].links.push(link);
+            } else {
+                let idx = out.len();
+                index_by_key.insert(key, idx);
+                out.push(GrabbedPackage {
+                    name,
+                    download_folder: folder,
+                    links: vec![link],
+                });
+            }
+        }
+    }
+    out
 }
 
 #[cfg(test)]

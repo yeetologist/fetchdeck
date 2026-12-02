@@ -1510,6 +1510,9 @@ enum ConnectionMode {
 pub struct SettingsForm {
     pub download_dir: String,
     pub subfolder_by_package: bool,
+    pub various_package_enabled: bool,
+    pub various_package_limit: String,
+    pub offline_package_enabled: bool,
     pub max_concurrent: String,
     pub max_chunks: String,
     pub collision: CollisionPolicy,
@@ -1533,6 +1536,9 @@ impl SettingsForm {
         Self {
             download_dir: config.default_download_dir.clone(),
             subfolder_by_package: config.subfolder_by_package,
+            various_package_enabled: config.various_package_enabled,
+            various_package_limit: config.various_package_limit.to_string(),
+            offline_package_enabled: config.offline_package_enabled,
             max_concurrent: config.max_concurrent_downloads.to_string(),
             max_chunks: config.max_chunks_per_download.to_string(),
             collision: config.collision_policy,
@@ -1582,6 +1588,10 @@ impl SettingsForm {
         }
         dir.clone_into(&mut fresh.default_download_dir);
         fresh.subfolder_by_package = self.subfolder_by_package;
+        fresh.various_package_enabled = self.various_package_enabled;
+        fresh.various_package_limit =
+            non_negative(&self.various_package_limit, "Various Files link limit")?;
+        fresh.offline_package_enabled = self.offline_package_enabled;
         fresh.max_concurrent_downloads =
             positive(&self.max_concurrent, "Max concurrent downloads")?;
         fresh.max_chunks_per_download = positive(&self.max_chunks, "Max chunks per download")?;
@@ -1629,6 +1639,13 @@ fn positive(value: &str, field: &str) -> Result<usize, String> {
         Ok(n) if n >= 1 => Ok(n),
         _ => Err(format!("{field} must be a whole number of at least 1")),
     }
+}
+
+fn non_negative(value: &str, field: &str) -> Result<usize, String> {
+    value
+        .trim()
+        .parse::<usize>()
+        .map_err(|_| format!("{field} must be a whole number (0 or greater)"))
 }
 
 fn parse_optional_http_url(value: &str, field: &str) -> Result<Option<String>, String> {
@@ -2604,9 +2621,21 @@ mod tests {
 
         let mut form = SettingsForm::from_config(&AppConfig::default());
         assert!(!form.subfolder_by_package);
+        assert!(form.various_package_enabled);
+        assert_eq!(form.various_package_limit, "1");
+        assert!(form.offline_package_enabled);
         form.subfolder_by_package = true;
+        form.various_package_enabled = false;
+        form.various_package_limit = "0".to_owned();
+        form.offline_package_enabled = false;
         let merged = form.merge(AppConfig::default()).expect("merge");
         assert!(merged.subfolder_by_package);
+        assert!(!merged.various_package_enabled);
+        assert_eq!(merged.various_package_limit, 0);
+        assert!(!merged.offline_package_enabled);
+
+        form.various_package_limit = "-1".to_owned();
+        assert!(form.merge(AppConfig::default()).is_err());
     }
 
     #[test]

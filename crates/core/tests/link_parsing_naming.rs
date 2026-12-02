@@ -276,3 +276,88 @@ fn packagizer_variables_and_multipart_package_grouping() {
     assert_eq!(packages[1].download_folder, "/downloads/notes");
     assert_eq!(packages[1].links.len(), 1);
 }
+
+#[test]
+fn special_packages_group_small_and_offline_links_while_exempting_explicit_packages() {
+    use fetchdeck_core::linkgrabber::rules::{
+        SpecialPackageOptions, group_into_packages_with_options,
+    };
+    use fetchdeck_core::linkgrabber::{Availability, OFFLINE_PACKAGE_NAME, VARIOUS_PACKAGE_NAME};
+
+    let engine = PackageRuleEngine::default();
+    let mut offline_orphan = GrabbedLink::new(
+        "https://cdn.example.org/dead.zip".to_owned(),
+        "cdn.example.org".to_owned(),
+        "dead.zip".to_owned(),
+    );
+    offline_orphan.availability = Availability::Offline { status: Some(404) };
+
+    let mut offline_for_show = GrabbedLink::new(
+        "https://cdn.example.org/Show.part03.rar".to_owned(),
+        "cdn.example.org".to_owned(),
+        "Show.part03.rar".to_owned(),
+    );
+    offline_for_show.availability = Availability::Offline { status: Some(404) };
+
+    let mut explicit = GrabbedLink::new(
+        "https://cdn.example.org/one.bin".to_owned(),
+        "cdn.example.org".to_owned(),
+        "one.bin".to_owned(),
+    );
+    explicit.desired_package = Some("FromContainer".to_owned());
+    explicit.ignore_special_packages = true;
+
+    let links = vec![
+        GrabbedLink::new(
+            "https://cdn.example.org/Show.part01.rar".to_owned(),
+            "cdn.example.org".to_owned(),
+            "Show.part01.rar".to_owned(),
+        ),
+        GrabbedLink::new(
+            "https://cdn.example.org/Show.part02.rar".to_owned(),
+            "cdn.example.org".to_owned(),
+            "Show.part02.rar".to_owned(),
+        ),
+        offline_for_show,
+        GrabbedLink::new(
+            "https://cdn.example.org/solo.mp4".to_owned(),
+            "cdn.example.org".to_owned(),
+            "solo.mp4".to_owned(),
+        ),
+        offline_orphan,
+        explicit,
+    ];
+
+    let packages = group_into_packages_with_options(
+        links,
+        "/downloads/<fd:packagename>",
+        "/downloads",
+        &engine,
+        SpecialPackageOptions::default(),
+    );
+
+    assert_eq!(packages.len(), 4);
+    assert_eq!(packages[0].name, "Show");
+    assert_eq!(packages[0].download_folder, "/downloads/<fd:packagename>");
+    assert_eq!(packages[0].links.len(), 3);
+
+    assert_eq!(packages[1].name, VARIOUS_PACKAGE_NAME);
+    assert_eq!(packages[1].download_folder, "/downloads");
+    assert_eq!(packages[1].links.len(), 1);
+    assert_eq!(
+        packages[1].links[0].desired_package.as_deref(),
+        Some("solo")
+    );
+
+    assert_eq!(packages[2].name, OFFLINE_PACKAGE_NAME);
+    assert_eq!(packages[2].download_folder, "/downloads");
+    assert_eq!(packages[2].links.len(), 1);
+    assert_eq!(
+        packages[2].links[0].desired_package.as_deref(),
+        Some("dead")
+    );
+
+    assert_eq!(packages[3].name, "FromContainer");
+    assert_eq!(packages[3].download_folder, "/downloads/<fd:packagename>");
+    assert_eq!(packages[3].links.len(), 1);
+}
