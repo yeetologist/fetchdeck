@@ -1,0 +1,39 @@
+[
+  {
+    "method": "GET",
+    "url": "https://yadi.sk/a/SAMPLEALBUM/5fffffce1939c0c46ffffffe",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body><script>var config = {\"public_key\":\"PUBKEY123\",\"sk\":\"sampleSk\"};</script><script id=\"models-client\" type=\"application/json\">[{\"model\":\"resources\",\"data\":{\"resources\":[{\"item_id\":\"5fffffce1939c0c46ffffffe\",\"name\":\"sunset.jpg\",\"meta\":{\"size\":482133,\"sizes\":[{\"name\":\"XXXL\",\"url\":\"//cdn.example.invalid/album/sunset_xxxl.jpg\"},{\"name\":\"ORIGINAL\",\"url\":\"//cdn.example.invalid/album/sunset_original.jpg\"}]}},{\"item_id\":\"5fffffce1939c0c47000000\",\"name\":\"other.jpg\",\"meta\":{\"size\":1024,\"sizes\":[{\"name\":\"ORIGINAL\",\"url\":\"//cdn.example.invalid/album/other.jpg\"}]}}]}}]</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://yadi.sk/a/SAMPLEALBUM/aaaaaaaaaaaaaaaaaaaaaaaa",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body><script>var config = {\"public_key\":\"PUBKEY123\",\"sk\":\"sampleSk\"};</script><script id=\"models-client\" type=\"application/json\">[{\"model\":\"resources\",\"data\":{\"resources\":[{\"item_id\":\"aaaaaaaaaaaaaaaaaaaaaaaa\",\"name\":\"clip.mp4\",\"meta\":{\"size\":7340032}}]}}]</script></body></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://disk.yandex.ru/album-models/?_m=do-get-resource-url",
+    "bodyContains": ["do-get-resource-url", "%2Falbum%2FPUBKEY123%3Aaaaaaaaaaaaaaaaaaaaaaaaa"],
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"file\":\"//cdn.example.invalid/album/clip.mp4\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://yadi.sk/a/MISSING/bbbbbbbbbbbbbbbbbbbbbbbb",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body><div class=\"not-found-public__caption\">Nothing found</div></body></html>"
+  }
+]

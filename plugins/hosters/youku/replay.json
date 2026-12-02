@@ -1,0 +1,30 @@
+[
+  {
+    "method": "GET",
+    "url": "https://log.mmstat.com/eg.js",
+    "status": 200,
+    "headers": { "content-type": "application/javascript" },
+    "text": "window.goldlog=(window.goldlog||{});goldlog.Etag=\"SampleCnaToken\";goldlog.stag=1;"
+  },
+  {
+    "method": "GET",
+    "url": "https://ups.youku.com/ups/get.json?vid=XNTAAAAAAA%3D%3D&ccode=0401&client_ip=192.168.1.1&utid=SampleCnaToken",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"data\":{\"video\":{\"title\":\"Sample Youku Clip\"},\"stream\":[{\"width\":640,\"height\":360,\"size\":1000,\"m3u8_url\":\"https://pl.example.invalid/playlist/360.m3u8\",\"segs\":[{\"cdn_url\":\"https://cdn.example.invalid/360.mp4\"}]},{\"width\":1920,\"height\":1080,\"size\":5000,\"m3u8_url\":\"https://pl.example.invalid/playlist/1080.m3u8\",\"segs\":[{\"cdn_url\":\"https://cdn.example.invalid/1080_a.mp4\"},{\"cdn_url\":\"https://cdn.example.invalid/1080_b.mp4\"}]}]}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://ups.youku.com/ups/get.json?vid=XGONEGONE&ccode=0402&client_ip=192.168.1.1&utid=SampleCnaToken",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"data\":{\"error\":{\"code\":-6001,\"note\":\"video not found\"}}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://ups.youku.com/ups/get.json?vid=XGEOBLOCK&ccode=0401&client_ip=192.168.1.1&utid=SampleCnaToken",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"data\":{\"error\":{\"code\":-4001,\"note\":\"region restricted\"}}}"
+  }
+]

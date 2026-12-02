@@ -1,0 +1,30 @@
+[
+  {
+    "method": "GET",
+    "url": "https://apiq.iwara.tv/video/AbCdEf123",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"id\":\"AbCdEf123\",\"title\":\"Sample Dance \",\"private\":false,\"embedUrl\":null,\"user\":{\"name\":\"sampleuser\"},\"file\":{\"size\":1000},\"fileUrl\":\"https://files.iwara.tv/file/abc-123?expires=1796140000&hash=x\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://files.iwara.tv/file/abc-123?expires=1796140000&hash=x",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "[{\"name\":\"360\",\"src\":{\"view\":\"//cdn.example.invalid/view/360.mp4?filename=a.mp4\"}},{\"name\":\"Source\",\"src\":{\"view\":\"//cdn.example.invalid/view/source.mp4?filename=a.mp4\"}},{\"name\":\"preview\",\"src\":{\"view\":\"//cdn.example.invalid/view/preview.mp4\"}}]"
+  },
+  {
+    "method": "GET",
+    "url": "https://apiq.iwara.tv/image/Img456",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"id\":\"Img456\",\"title\":\"Sample Pic\",\"user\":{\"name\":\"sampleuser\"},\"files\":[{\"id\":\"f-1\",\"name\":\"pic one.png\",\"size\":10}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://apiq.iwara.tv/video/Gone000",
+    "status": 404,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"message\":\"errors.notFound\"}"
+  }
+]

@@ -1,0 +1,23 @@
+[
+  {
+    "method": "POST",
+    "url": "https://api.na-backend.odysee.com/api/v1/proxy?m=resolve",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"result\":{\"lbry://@sample-video#abc123def456\":{\"claim_id\":\"abc123def456\",\"name\":\"sample-video\",\"timestamp\":1735689600,\"value\":{\"title\":\"Sample Odysee Video\",\"stream_type\":\"video\",\"source\":{\"sd_hash\":\"abc123\",\"size\":50000000,\"media_type\":\"video/mp4\",\"name\":\"sample.mp4\"}}}}}"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.na-backend.odysee.com/api/v1/proxy?m=get",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"result\":{\"streaming_url\":\"https://cdn.example.invalid/odysee/abc123/master.m3u8\"}}"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.na-backend.odysee.com/api/v1/proxy?m=resolve",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"result\":{\"lbry://@gone-video#zzz999\":{\"error\":\"not found\"}}}"
+  }
+]

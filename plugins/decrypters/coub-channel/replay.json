@@ -1,0 +1,12 @@
+[
+  {
+    "url": "https://coub.com/api/v2/timeline/channel/amigo.crn?per_page=100&permalink=amigo.crn&order_by=newest&page=1",
+    "status": 200,
+    "text": "{\"total_pages\":1,\"coubs\":[{\"type\":\"Coub::Simple\",\"permalink\":\"abc123\",\"title\":\"First Coub\",\"created_at\":\"2020-01-02T03:04:05Z\"},{\"type\":\"Coub::Recoub\",\"permalink\":\"rep000\",\"title\":\"Repost\"}]}"
+  },
+  {
+    "url": "https://coub.com/api/v2/timeline/channel/gone-channel?per_page=100&permalink=gone-channel&order_by=newest&page=1",
+    "status": 404,
+    "text": ""
+  }
+]

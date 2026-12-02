@@ -1,0 +1,56 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.bilibili.com/video/BV1xx411c7mD",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Sample video_哔哩哔哩_bilibili</title></head><body><script>window.__INITIAL_STATE__={\"aid\":123456789,\"videoData\":{\"title\":\"Sample video\",\"pages\":[{\"cid\":111,\"page\":1,\"part\":\"Part A\"},{\"cid\":222,\"page\":2,\"part\":\"Part B\"}]},\"error\":{\"code\":0}};(function(){var s;(s=document.currentScript||document.scripts[document.scripts.length-1]).parentNode.removeChild(s);}());</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.bilibili.com/x/player/playurl?cid=111&aid=123456789&qn=120&fnval=1&fourk=0",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"code\":0,\"data\":{\"quality\":80,\"format\":\"mp4720\",\"accept_quality\":[80,64,32],\"durl\":[{\"order\":1,\"size\":2048,\"url\":\"https://upos-sz-mirrorcoso1.bilivideo.com/upgcxcode/sample-1.mp4\"}]}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.bilibili.com/x/player/playurl?cid=222&aid=123456789&qn=120&fnval=1&fourk=0",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"code\":0,\"data\":{\"quality\":80,\"format\":\"mp4720\",\"accept_quality\":[80,64,32],\"durl\":[{\"order\":1,\"size\":4096,\"url\":\"https://upos-sz-mirrorcoso1.bilivideo.com/upgcxcode/sample-2.mp4\"}]}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.bilibili.com/video/BV1dashonly1",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>DASH only_哔哩哔哩_bilibili</title></head><body><script>window.__INITIAL_STATE__={\"aid\":987654321,\"videoData\":{\"title\":\"DASH only\",\"pages\":[{\"cid\":333,\"page\":1,\"part\":\"DASH only\"}]},\"error\":{\"code\":0}};</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.bilibili.com/x/player/playurl?cid=333&aid=987654321&qn=120&fnval=1&fourk=0",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"code\":0,\"data\":{\"quality\":80,\"accept_quality\":[80],\"dash\":{\"duration\":120,\"video\":[{\"id\":80,\"baseUrl\":\"https://upos-sz-mirrorcoso1.bilivideo.com/upgcxcode/dash-v.m4s\"}]}}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.bilibili.com/video/BV1missing99",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>404 Not Found</title></head><body>视频不见了</body></html>"
+  }
+]

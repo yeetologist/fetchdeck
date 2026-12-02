@@ -1,0 +1,51 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.srf.ch/play/tv/rec-/video/sample-clip",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><head><title>Sample Clip - Play SRF</title></head><body><script>window.__remixContext = {\"state\":{\"videoDetail\":{\"id\":\"3b2056e5\",\"urn\":\"urn:srf:video:3b2056e5-a4da-4b54-9edd-15f0e6c64578\"}}};</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://il.srgssr.ch/integrationlayer/2.0/mediaComposition/byUrn/urn:srf:video:3b2056e5-a4da-4b54-9edd-15f0e6c64578.json?onlyChapters=false&vector=portalplay",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"show\":{\"title\":\"rec.\"},\"chapterList\":[{\"id\":\"3b2056e5-a4da-4b54-9edd-15f0e6c64578\",\"urn\":\"urn:srf:video:3b2056e5-a4da-4b54-9edd-15f0e6c64578\",\"title\":\"Sample Clip\",\"date\":\"2026-11-30T17:00:00+01:00\",\"vendor\":\"SRF\",\"mediaType\":\"VIDEO\",\"blockReason\":null,\"podcastHdUrl\":\"https://media.example.invalid/rec/sample_q50.mp4\",\"podcastSdUrl\":\"https://media.example.invalid/rec/sample_q30.mp4\",\"resourceList\":[{\"quality\":\"HD\",\"protocol\":\"HLS\",\"url\":\"https://vod.example.invalid/rec/sample.mp4.csmil/master.m3u8\"}]}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://il.srgssr.ch/integrationlayer/2.0/mediaComposition/byUrn/urn:rts:video:aaaa1111.json?onlyChapters=false&vector=portalplay",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"show\":{\"title\":\"Show\"},\"chapterList\":[{\"urn\":\"urn:rts:video:aaaa1111\",\"title\":\"HLS Only\",\"date\":\"2026-11-01T10:00:00+01:00\",\"vendor\":\"RTS\",\"mediaType\":\"VIDEO\",\"resourceList\":[{\"quality\":\"HD\",\"protocol\":\"HLS\",\"url\":\"https://vod.example.invalid/hls/clip.mp4.csmil/master.m3u8\"}]}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://player.rts.ch/akahd/token?acl=/hls/clip.mp4.csmil/*",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"token\":{\"authparams\":\"hdnts=exp=1~acl=/hls/*~hmac=abc\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://vod.example.invalid/hls/clip.mp4.csmil/master.m3u8?hdnts=exp%3D1~acl%3D%2Fhls%2F%2A~hmac%3Dabc",
+    "status": 200,
+    "headers": { "content-type": "application/vnd.apple.mpegurl" },
+    "text": "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=800000,RESOLUTION=640x360\nindex_1.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=3500000,RESOLUTION=1280x720\nindex_4.m3u8\n"
+  },
+  {
+    "method": "GET",
+    "url": "https://il.srgssr.ch/integrationlayer/2.0/mediaComposition/byUrn/urn:rsi:video:bbbb2222.json?onlyChapters=false&vector=portalplay",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"show\":{\"title\":\"Show\"},\"chapterList\":[{\"urn\":\"urn:rsi:video:bbbb2222\",\"title\":\"Blocked\",\"vendor\":\"RSI\",\"mediaType\":\"VIDEO\",\"blockReason\":\"GEOBLOCK\"}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.srf.ch/play/tv/gone/video/missing",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "<html>not found</html>"
+  }
+]

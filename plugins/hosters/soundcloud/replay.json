@@ -1,0 +1,38 @@
+[
+  {
+    "method": "GET",
+    "url": "https://soundcloud.com/forss/flickermood",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<!DOCTYPE html><html><head><title>Flickermood by Forss</title></head><body><script>window.__sc_hydration = [{\"hydratable\":\"apiClient\",\"data\":{\"id\":\"CLIENTID0000000000000000000000AA\",\"isExpiring\":true}},{\"hydratable\":\"sound\",\"data\":{\"kind\":\"track\",\"id\":293,\"title\":\"Flickermood\",\"state\":\"finished\",\"policy\":\"ALLOW\",\"duration\":171173,\"user\":{\"username\":\"Forss\"},\"media\":{\"transcodings\":[{\"preset\":\"aac_160k\",\"url\":\"https://api-v2.soundcloud.com/media/soundcloud:tracks:293/aaaa/stream/hls\"}]}}}];</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://api-v2.soundcloud.com/tracks/293?client_id=CLIENTID0000000000000000000000AA",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"kind\":\"track\",\"id\":293,\"title\":\"Flickermood\",\"state\":\"finished\",\"duration\":171173,\"user\":{\"username\":\"Forss\"},\"media\":{\"transcodings\":[{\"url\":\"https://api-v2.soundcloud.com/media/soundcloud:tracks:293/aaaa/stream/progressive\",\"preset\":\"mp3_128\",\"protocol\":\"progressive\",\"quality\":\"sq\",\"format\":{\"protocol\":\"progressive\",\"mime_type\":\"audio/mpeg\"}},{\"url\":\"https://api-v2.soundcloud.com/media/soundcloud:tracks:293/bbbb/stream/hls\",\"preset\":\"abr_sq\",\"protocol\":\"hls\",\"quality\":\"sq\",\"format\":{\"protocol\":\"hls\",\"mime_type\":\"audio/mpegurl\"}}]}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api-v2.soundcloud.com/media/soundcloud:tracks:293/aaaa/stream/progressive?client_id=CLIENTID0000000000000000000000AA",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"url\":\"https://playback.example.invalid/media/CLIENTID/flickermood.mp3\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://soundcloud.com/nobody/deleted-track",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<!DOCTYPE html><html><head><title>SoundCloud</title></head><body></body></html>"
+  }
+]

@@ -1,0 +1,24 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.drtuber.com/video/4278865",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<title>Sample Drtuber Clip @ DrTuber</title><h1 class=\"title\">Sample Drtuber Clip</h1>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.drtuber.com/player_config_json/?vid=4278865",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"files\":{\"hq\":\"https:\\/\\/cdn.example.invalid\\/4278865_hq.mp4?k=1\",\"lq\":\"https:\\/\\/cdn.example.invalid\\/4278865_lq.mp4?k=1\"},\"duration\":682}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.drtuber.com/video/1",
+    "status": 200,
+    "finalUrl": "https://www.drtuber.com/?missing=true",
+    "headers": { "content-type": "text/html" },
+    "text": "home"
+  }
+]

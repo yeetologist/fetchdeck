@@ -1,0 +1,30 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.pornhub.com/view_video.php?viewkey=ph5abc123def",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<title>Sample Clip - Pornhub.com</title><script>var flashvars_1 = {\"mediaDefinitions\":[{\"format\":\"hls\",\"videoUrl\":\"https://hls.example.invalid/720P_4000K/master.m3u8\",\"quality\":\"720\"},{\"format\":\"mp4\",\"videoUrl\":\"https://www.pornhub.com/video/get_media?s=abc\",\"quality\":[]}],\"isVertical\":\"false\"};</script>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.pornhub.com/video/get_media?s=abc",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "[{\"format\":\"mp4\",\"quality\":\"480\",\"videoUrl\":\"https://cdn.example.invalid/480.mp4\"},{\"format\":\"mp4\",\"quality\":\"1080\",\"videoUrl\":\"https://cdn.example.invalid/1080.mp4\"}]"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.pornhub.com/view_video.php?viewkey=ph0gone",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<div class=\"removed\"><span>This video has been removed</span></div>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.pornhub.com/photo/1003",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<div id=\"photoImageSection\"><img src=\"https://img.example.invalid/1003.jpg\" alt=\"\"></div>"
+  }
+]

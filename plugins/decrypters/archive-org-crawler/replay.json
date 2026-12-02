@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://archive.org/metadata/BigBuckBunny_124",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"server\":\"ia.example.invalid\",\"dir\":\"/0/items/BigBuckBunny_124\",\"is_collection\":false,\"metadata\":{\"identifier\":\"BigBuckBunny_124\",\"mediatype\":\"movies\",\"title\":\"Big Buck Bunny\"},\"files\":[{\"name\":\"BigBuckBunny_124.thumbs/Content/big_buck_bunny_720p_surround_000001.jpg\",\"source\":\"derivative\",\"format\":\"Thumbnail\",\"size\":\"7199\"},{\"name\":\"BigBuckBunny_124_files.xml\",\"source\":\"metadata\",\"format\":\"Metadata\",\"size\":\"2246\"},{\"name\":\"Content/big_buck_bunny_720p_surround.mp4\",\"source\":\"derivative\",\"format\":\"h.264\",\"size\":\"61878609\",\"md5\":\"be69379f0ef1f9bfb7bbcd533b55c627\"},{\"name\":\"Content/big_buck_bunny_720p_surround.ogv\",\"source\":\"original\",\"format\":\"Ogg Video\",\"size\":\"84561486\"},{\"name\":\"Content/big_buck_bunny_720p_surround.old.mp4\",\"source\":\"derivative\",\"format\":\"h.264\",\"old_version\":\"true\",\"size\":\"5111\"}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://archive.org/metadata/thisitemdoesnotexist",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{}"
+  }
+]

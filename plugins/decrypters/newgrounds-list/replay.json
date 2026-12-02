@@ -1,0 +1,23 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.newgrounds.com/art/view/sample-artist/sample-art",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body><div data-image=\"https://art.ngfiles.com/images/123/sample-art.jpg\"></div><div data-full=\"https://art.ngfiles.com/medium_views/456/sample-art-medium.jpg\"></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://sample-artist.newgrounds.com/art/view/sample-artist/sample-art",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body><div data-image=\"https://art.ngfiles.com/images/123/sample-art.jpg\"></div><div data-full=\"https://art.ngfiles.com/medium_views/456/sample-art-medium.jpg\"></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://sample-artist.newgrounds.com/art?page=1&isAjaxRequest=1",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"url\":\"https://sample-artist.newgrounds.com/art\",\"load_more\":\"\",\"items\":{\"0\":[\"<a href=\\\"https://sample-artist.newgrounds.com/art/view/sample-artist/sample-art\\\" title=\\\"Sample Art\\\">Sample Art</a>\"]}}"
+  }
+]

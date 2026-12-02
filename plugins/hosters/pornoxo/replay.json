@@ -1,0 +1,16 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.pornoxo.com/videos/123456/sample-clip/",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<meta property=\"og:title\" content=\"Sample Oxo Clip\"><script>var player = new Player({ sources: {\"hlsAuto\":\"https://hls.example.invalid/123456/master.m3u8?media=hls\"} });</script>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.pornoxo.com/videos/999/gone-clip/",
+    "status": 410,
+    "headers": { "content-type": "text/html" },
+    "text": "<p>Sorry, we couldn't find that video</p>"
+  }
+]

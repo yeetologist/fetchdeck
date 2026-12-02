@@ -1,0 +1,16 @@
+[
+  {
+    "method": "GET",
+    "url": "https://thisvid.com/albums/sample-album/",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<div class=\"photo-holder\">\n<img src=\"https://media.thisvid.com/contents/albums/main/1280x960/1000/1001/5001.jpg\"></div><a class=\"tumbpu\"> <img src=\"https://media.thisvid.com/contents/albums/main/200x150/1000/1001/5001.jpg\"></a><a class=\"tumbpu\"> <img src=\"https://media.thisvid.com/contents/albums/main/200x150/1000/1001/5002.jpg\"></a>"
+  },
+  {
+    "method": "GET",
+    "url": "https://thisvid.com/albums/gone-album/",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": ""
+  }
+]

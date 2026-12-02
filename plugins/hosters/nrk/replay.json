@@ -1,0 +1,22 @@
+[
+  {
+    "url": "https://tv.nrk.no/serie/sample-serie/sesong/1/episode/2",
+    "status": 200,
+    "text": "<div data-program-id=\"KMTE50001219\" data-psapi-base-url=\"https://psapi.nrk.no\"></div>"
+  },
+  {
+    "url": "https://psapi.nrk.no/programs/KMTE50001219?apiKey=d1381d92278a47c09066460f2522a67d",
+    "status": 200,
+    "text": "{\"seriesTitle\":\"Sample Serie\",\"title\":\"Episode Two\",\"availability\":{\"status\":\"available\"}}"
+  },
+  {
+    "url": "https://psapi.nrk.no/playback/manifest/program/KMTE50001219?eea-portability=true",
+    "status": 200,
+    "text": "{\"playable\":{\"assets\":[{\"format\":\"HLS\",\"encrypted\":false,\"url\":\"https://nrk.example.invalid/open/ps/kmte5000/master.m3u8?bw_low=10\"}]}}"
+  },
+  {
+    "url": "https://tv.nrk.no/serie/gone-serie/sesong/1/episode/1",
+    "status": 404,
+    "text": ""
+  }
+]

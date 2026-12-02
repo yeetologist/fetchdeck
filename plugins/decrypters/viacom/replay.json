@@ -1,0 +1,65 @@
+[
+  {
+    "method": "GET",
+    "url": "https://southpark.cc.com/episodes/abc123/south-park-sample-episode-season-1-ep-1",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><script>window.__DATA__ = {\"children\":[{\"type\":\"VideoPlayer\",\"props\":{\"media\":{\"video\":{\"config\":{\"uri\":\"mgid:arc:episode:southparkstudios.com:aaaa-1111\",\"autoplay\":true}}}}}]};\n</script></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://media.mtvnservices.com/pmt/e1/access/index.html?uri=mgid%3Aarc%3Aepisode%3Asouthparkstudios.com%3Aaaaa-1111&configtype=edge&ref=https%3A%2F%2Fsouthpark.cc.com%2Fepisodes%2Fabc123%2Fsouth-park-sample-episode-season-1-ep-1",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"feed\": {\"title\": \"Sample Episode\", \"items\": [{\"group\": {\"content\": \"https://media-utils.example.invalid/services/MediaGenerator/mgid:arc:video:sp:p1?device={device}&format=xml&acceptMethods=fms\"}}, {\"group\": {\"content\": \"https://media-utils.example.invalid/services/MediaGenerator/mgid:arc:video:sp:p2?device={device}&format=xml\"}}]}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://media-utils.example.invalid/services/MediaGenerator/mgid:arc:video:sp:p1?acceptMethods=hls&tveprovider=null&format=json",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"package\": {\"video\": {\"item\": [{\"rendition\": [{\"method\": \"hls\", \"src\": \"https://hls.example.invalid/p1/master.m3u8\"}]}]}}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://media-utils.example.invalid/services/MediaGenerator/mgid:arc:video:sp:p2?acceptMethods=hls&tveprovider=null&format=json",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"package\": {\"video\": {\"item\": [{\"rendition\": [{\"method\": \"hls\", \"src\": \"https://hls.example.invalid/p2/master.m3u8\"}]}]}}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://hls.example.invalid/p1/master.m3u8",
+    "status": 200,
+    "headers": {
+      "content-type": "application/vnd.apple.mpegurl"
+    },
+    "text": "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=700000,RESOLUTION=640x360\nlow.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=5500000,RESOLUTION=1920x1080\nhigh.m3u8\n"
+  },
+  {
+    "method": "GET",
+    "url": "https://hls.example.invalid/p2/master.m3u8",
+    "status": 200,
+    "headers": {
+      "content-type": "application/vnd.apple.mpegurl"
+    },
+    "text": "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=700000,RESOLUTION=640x360\nlow.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=5500000,RESOLUTION=1920x1080\nhigh.m3u8\n"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.cc.com/video/gone/missing-clip",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html>404</html>"
+  }
+]

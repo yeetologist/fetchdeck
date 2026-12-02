@@ -1,0 +1,44 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.artstation.com/projects/abc123.json",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"title\":\"Sample Project\",\"user\":{\"full_name\":\"Sample Artist\",\"username\":\"sampleartist\"},\"assets\":[{\"id\":123,\"image_url\":\"https://cdna.artstation.com/p/assets/images/images/012/345/678/large/sample-artist-sample-project.jpg\",\"width\":1920,\"height\":1080,\"has_image\":true,\"asset_type\":\"image\"}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.artstation.com/projects/gone999.json",
+    "status": 404,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"error\":\"Not Found\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.artstation.com/users/sampleartist.json",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"full_name\":\"Sample Artist\",\"title\":\"Portfolio\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.artstation.com/users/sampleartist/projects.json?randomize=false&page=1",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"total_count\":2,\"data\":[{\"hash_id\":\"proj1\",\"title\":\"First\"},{\"hash_id\":\"proj2\",\"title\":\"Second\"}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.artstation.com/projects/proj1.json",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"title\":\"First\",\"user\":{\"full_name\":\"Sample Artist\"},\"assets\":[{\"id\":11,\"image_url\":\"https://cdna.artstation.com/p/assets/images/images/111/first.jpg\",\"width\":1280,\"height\":720,\"has_image\":true,\"asset_type\":\"image\"}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.artstation.com/projects/proj2.json",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"title\":\"Second\",\"user\":{\"full_name\":\"Sample Artist\"},\"assets\":[{\"id\":22,\"image_url\":\"https://cdna.artstation.com/p/assets/images/images/222/second.jpg\",\"width\":1280,\"height\":720,\"has_image\":true,\"asset_type\":\"image\"}]}"
+  }
+]

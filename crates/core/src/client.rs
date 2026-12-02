@@ -1757,7 +1757,7 @@ impl LocalCore {
         control: watch::Receiver<DownloadControl>,
     ) -> Finish {
         let mut wait_control = control.clone();
-        let (url, filename, headers, raw_cipher) = tokio::select! {
+        let (url, filename, headers, raw_cipher, hls) = tokio::select! {
             resolved = self.resolve(item) => match resolved {
                 Ok(resolved) => resolved,
                 Err(error) => return Finish::Failed(error),
@@ -1828,10 +1828,15 @@ impl LocalCore {
                 tokio::time::sleep(PROGRESS_INTERVAL).await;
             }
         });
-        let result = self
-            .engine
-            .download(request, control, Some(progress_tx))
-            .await;
+        let result = if hls {
+            self.engine
+                .download_hls(request, control, Some(progress_tx))
+                .await
+        } else {
+            self.engine
+                .download(request, control, Some(progress_tx))
+                .await
+        };
         forward.abort();
         // Wait until the forwarder is gone so a late checkpoint cannot overwrite the final state.
         let _ = forward.await;
@@ -1842,9 +1847,10 @@ impl LocalCore {
         }
     }
 
-    /// Own hoster accounts, then covering multihost accounts, then the hoster plugin free;
+    /// Own hoster accounts, then covering multihost accounts, then the hoster plugin free
+    /// (`yt-dlp` before it when the plugin sets `preferYtdlp` and yt-dlp is installed);
     /// with no hoster plugin, covering multihost accounts, then `yt-dlp` for web pages (an error
-    /// without it), else the URL as-is.
+    /// without it), else the URL as-is. The last tuple element marks an HLS (`.m3u8`) stream.
     async fn resolve(
         &self,
         item: &DownloadItemRecord,
@@ -1854,6 +1860,7 @@ impl LocalCore {
             Option<String>,
             Vec<(String, String)>,
             Option<ContentCipher>,
+            bool,
         ),
         String,
     > {
@@ -1865,6 +1872,17 @@ impl LocalCore {
                 .await?
             {
                 Some(resolved) => Some(resolved),
+                None if hoster.as_ref().is_some_and(|m| m.prefer_ytdlp) && ytdlp::available() => {
+                    // yt-dlp first for media sites; the ported plugin is the fallback.
+                    match ytdlp::resolve_download(&item.url).await {
+                        Ok(r) => Some(r),
+                        Err(_) => Some(
+                            host.resolve_download(&item.url)
+                                .await
+                                .map_err(|e| e.to_string())?,
+                        ),
+                    }
+                }
                 None if hoster.is_some() => Some(
                     host.resolve_download(&item.url)
                         .await
@@ -1873,11 +1891,13 @@ impl LocalCore {
                 None => None,
             };
             if let Some(resolved) = resolved {
+                let hls = resolved.hls || is_hls_url(&resolved.url);
                 return Ok((
                     resolved.url,
                     resolved.filename,
                     resolved.headers.into_iter().collect(),
                     resolved.cipher,
+                    hls,
                 ));
             }
         }
@@ -1897,9 +1917,17 @@ impl LocalCore {
             let r = ytdlp::resolve_download(&item.url)
                 .await
                 .map_err(|e| e.to_string())?;
-            return Ok((r.url, r.filename, r.headers.into_iter().collect(), None));
+            let hls = r.hls || is_hls_url(&r.url);
+            return Ok((
+                r.url,
+                r.filename,
+                r.headers.into_iter().collect(),
+                None,
+                hls,
+            ));
         }
-        Ok((item.url.clone(), None, Vec::new(), None))
+        let hls = is_hls_url(&item.url);
+        Ok((item.url.clone(), None, Vec::new(), None, hls))
     }
 
     async fn account_hosters(&self) -> Vec<String> {
@@ -2454,6 +2482,11 @@ fn parse_content_cipher(cipher: &ContentCipher) -> Result<CtrCipher, &'static st
         .and_then(|v| v.try_into().ok())
         .ok_or("invalid content cipher")?;
     Ok(CtrCipher::new(key, iv))
+}
+
+/// A resolved URL is an HLS playlist when its path ends in `.m3u8` (the plugin flag wins too).
+fn is_hls_url(url: &str) -> bool {
+    Url::parse(url).is_ok_and(|u| u.path().to_ascii_lowercase().ends_with(".m3u8"))
 }
 
 /// Enabled and not known to be broken (ADR-021).

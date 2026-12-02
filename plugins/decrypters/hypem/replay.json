@@ -1,0 +1,13 @@
+[
+  {
+    "url": "https://hypem.com/track/2abcd",
+    "status": 200,
+    "text": "<script type=\"application/json\" id=\"displayList-data\">{\"tracks\":[{\"song\":\"Sample Song\",\"artist\":\"Sample Artist\",\"key\":\"k3y\"}]}</script>"
+  },
+  {
+    "url": "https://hypem.com/serve/source/2abcd/k3y",
+    "status": 200,
+    "text": "{\"url\":\"https://media.example.invalid/sample.mp3\"}"
+  },
+  { "url": "https://hypem.com/track/gone1", "status": 404, "text": "Not found" }
+]

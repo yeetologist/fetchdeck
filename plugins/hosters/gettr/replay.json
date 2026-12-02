@@ -1,0 +1,16 @@
+[
+  {
+    "method": "POST",
+    "url": "https://api.gettr.com/u/live/join/abc123def456",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"result\":{\"timestamp\":1735689600,\"postData\":{\"ttl\":\"Sample Post Title\",\"dsc\":\"Sample description.\"},\"broadcast\":{\"url\":\"https://hls.example.invalid/gettr/abc123/master.m3u8\",\"isLive\":false,\"isRemoved\":false}}}"
+  },
+  {
+    "method": "POST",
+    "url": "https://api.gettr.com/u/live/join/gone00000001",
+    "status": 400,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"error\":\"not found\"}"
+  }
+]

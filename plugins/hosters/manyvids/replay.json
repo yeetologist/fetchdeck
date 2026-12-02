@@ -1,0 +1,37 @@
+[
+  {
+    "method": "GET",
+    "url": "https://video-player-bff.estore.kiwi.manyvids.com/vercel/videos/1013813",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"statusCode\":200,\"data\":{\"id\":\"1013813\",\"size\":\"94.96 MB\",\"price\":{\"free\":false},\"title\":\"Sample Teaser\",\"model\":{\"displayName\":\"Sample_Model\"}}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://video-player-bff.estore.kiwi.manyvids.com/vercel/videos/1013813/private",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"statusCode\":200,\"data\":{\"teaser\":{\"filepath\":\"https://cdn.example.invalid/preview/1013813_720.mp4\"},\"isDownloadable\":false}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://video-player-bff.estore.kiwi.manyvids.com/vercel/videos/2000001",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"statusCode\":200,\"data\":{\"id\":\"2000001\",\"price\":{\"free\":true},\"title\":\"Free Clip\",\"model\":{\"displayName\":\"Sample_Model\"}}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://video-player-bff.estore.kiwi.manyvids.com/vercel/videos/2000001/private",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"statusCode\":200,\"data\":{\"filepath\":\"https://cdn.example.invalid/orig/2000001.mp4\",\"transcodedFilepath\":\"https://cdn.example.invalid/tc/2000001.mp4?Signature=x\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://video-player-bff.estore.kiwi.manyvids.com/vercel/videos/9",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"statusCode\":404,\"statusMessage\":\"404 Error\"}"
+  }
+]

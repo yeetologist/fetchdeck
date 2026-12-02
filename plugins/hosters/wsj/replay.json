@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://video-api.wsj.com/api-video/find_all_videos.asp?type=guid&count=1&query=3B86D721-7315-494C-BB6A-44A0B13DDAEE&fields=video174kMP4Url,video320kMP4Url,video664kMP4Url,video1264kMP4Url,video1864kMP4Url,video2564kMP4Url,hls,guid,name,description,formattedCreationDate",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"items\":[{\"guid\":\"3B86D721-7315-494C-BB6A-44A0B13DDAEE\",\"name\":\"Mossberg Reviews the Roku 3\",\"description\":\"A look at the streaming box.\",\"formattedCreationDate\":\"03/05/2013 09:00:00 AM\",\"hls\":\"https://wsjvod.example.invalid/i/video/master.m3u8\",\"video174kMP4Url\":\"https://m.example.invalid/video/174.mp4\",\"video664kMP4Url\":\"https://m.example.invalid/video/664.mp4\",\"video2564kMP4Url\":\"https://m.example.invalid/video/2564.mp4\"}],\"total\":1}"
+  },
+  {
+    "method": "GET",
+    "url": "https://video-api.wsj.com/api-video/find_all_videos.asp?type=guid&count=1&query=00000000-0000-0000-0000-000000000000&fields=video174kMP4Url,video320kMP4Url,video664kMP4Url,video1264kMP4Url,video1864kMP4Url,video2564kMP4Url,hls,guid,name,description,formattedCreationDate",
+    "status": 404,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":\"not found\"}"
+  }
+]

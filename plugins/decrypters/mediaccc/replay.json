@@ -1,0 +1,13 @@
+[
+  {
+    "url": "https://media.ccc.de/v/sample-talk",
+    "status": 200,
+    "text": "<meta content=\"Sample Talk\" property=\"og:title\"><a class=\"btn download\" href=\"https://cdn.example.invalid/talk-hd.mp4\" title=\"hd\"><span class=\"size\">512 MB</span></a><a class=\"btn download\" href=\"https://cdn.example.invalid/talk.mp3\"><span class=\"size\">40 MB</span></a>"
+  },
+  {
+    "url": "https://media.ccc.de/c/sample-conf",
+    "status": 200,
+    "text": "<a href=\"/v/talk-one\">One</a><a href=\"/v/talk-two\">Two</a>"
+  },
+  { "url": "https://media.ccc.de/v/gone", "status": 404, "text": "" }
+]

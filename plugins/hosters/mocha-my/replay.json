@@ -1,0 +1,16 @@
+[
+  {
+    "method": "GET",
+    "url": "https://api.mocha.my/api/shares/AbCdEf012345",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"share\":{\"isActive\":true,\"passwordProtected\":false,\"originalName\":\"sample-file.zip\",\"fileSize\":1048576}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.mocha.my/api/shares/Gone000000001",
+    "status": 404,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"error\":\"not found\"}"
+  }
+]

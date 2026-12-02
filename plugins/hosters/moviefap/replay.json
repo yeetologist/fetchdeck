@@ -1,0 +1,23 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.moviefap.com/videos/0af67bccbb342d45754d/sample-fap-clip.html",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<div id=\"view_title\"><h1>Sample Fap Clip</h1></div><input type=\"hidden\" id=\"config1\" name=\"config1\" value=\"https://www.moviefap.com/cdn.php?file=0af67bccbb342d45754d.flv%26key=abc%26VID=290901\" />"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.moviefap.com/cdn.php?file=0af67bccbb342d45754d.flv&key=abc&VID=290901",
+    "status": 200,
+    "headers": { "content-type": "text/xml" },
+    "text": "<?xml version=\"1.0\" encoding=\"UTF-8\" ?><flixV2><quality><item><res>240p</res><videoLink>https://cdn.example.invalid/290901-240p.mp4?rs=1&amp;secure=x</videoLink></item><item><res>720p</res>\n<videoLink>https://cdn.example.invalid/290901-720p.mp4?rs=1&amp;secure=x</videoLink></item></quality></flixV2>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.moviefap.com/videos/ffff/gone.html",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": ""
+  }
+]

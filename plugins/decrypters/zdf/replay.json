@@ -1,0 +1,51 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.zdf.de/video/filme/sample-film-100",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><head><meta property=\"og:title\" content=\"Sample Film\"></head><body><script>self.__next_f.push([1,\"{\\\"ptmdTemplate\\\":\\\"/tmd/2/{playerId}/vod/ptmd/mediathek/261201_sample/1\\\",\\\"vodMediaType\\\":\\\"DEFAULT\\\"}\"])</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.zdf.de/tmd/2/android_native_5/vod/ptmd/mediathek/261201_sample/1",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"priorityList\":[{\"formitaeten\":[{\"isAdaptive\":false,\"type\":\"vp9_opus_webm_http_na_na\",\"qualities\":[{\"quality\":\"fhd\",\"audio\":{\"tracks\":[{\"class\":\"main\",\"language\":\"deu\",\"uri\":\"https://dl.example.invalid/261201_sample_4328k.webm\"}]}},{\"quality\":\"hd\",\"audio\":{\"tracks\":[{\"class\":\"main\",\"language\":\"deu\",\"uri\":\"https://dl.example.invalid/261201_sample_2128k.webm\"}]}}]},{\"isAdaptive\":false,\"type\":\"h264_aac_mp4_http_na_na\",\"qualities\":[{\"quality\":\"fhd\",\"audio\":{\"tracks\":[{\"class\":\"ad\",\"language\":\"deu\",\"uri\":\"https://dl.example.invalid/261201_sample_ad.mp4\"},{\"class\":\"main\",\"language\":\"deu\",\"uri\":\"https://dl.example.invalid/261201_sample_3360k.mp4\"}]}}]},{\"isAdaptive\":true,\"type\":\"h264_aac_ts_http_m3u8_http\",\"qualities\":[{\"quality\":\"auto\",\"audio\":{\"tracks\":[{\"class\":\"main\",\"language\":\"deu\",\"uri\":\"https://vod.example.invalid/sample.mp4.csmil/master.m3u8\"}]}}]}]}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.3sat.de/kultur/sample-doku-102.html",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><script>var zdfplayer = {\"apiToken\": \"SAMPLETOKEN\", \"content\": \"https://api.3sat.de/content/documents/sample-doku-102.json?profile=player2\"};</script></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.3sat.de/content/documents/sample-doku-102.json?profile=player2",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"title\":\"Sample Doku\",\"editorialDate\":\"2026-11-20T20:15:00.000+01:00\",\"mainVideoContent\":{\"http://zdf.de/rels/target\":{\"streams\":{\"default\":{\"http://zdf.de/rels/streams/ptmd-template\":\"/tmd/2/{playerId}/3sat/261120_sample_doku/1\"}}}}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.zdf.de/tmd/2/android_native_5/3sat/261120_sample_doku/1",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"priorityList\":[{\"formitaeten\":[{\"isAdaptive\":true,\"type\":\"h264_aac_ts_http_m3u8_http\",\"qualities\":[{\"quality\":\"auto\",\"audio\":{\"tracks\":[{\"class\":\"main\",\"language\":\"deu\",\"uri\":\"https://vod.example.invalid/doku.mp4.csmil/master.m3u8\"}]}}]}]}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://vod.example.invalid/doku.mp4.csmil/master.m3u8",
+    "status": 200,
+    "headers": { "content-type": "application/vnd.apple.mpegurl" },
+    "text": "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=900000,RESOLUTION=640x360\nindex_0_av.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=6800000,RESOLUTION=1920x1080\nindex_4_av.m3u8\n"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.zdfheute.de/video/gone-100.html",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "<html>Seite nicht gefunden</html>"
+  }
+]

@@ -1,0 +1,31 @@
+[
+  {
+    "method": "HEAD",
+    "url": "https://sampleblog.media.tumblr.com/abc123/photo.jpg",
+    "status": 200,
+    "headers": {
+      "content-type": "image/jpeg",
+      "content-length": "204800"
+    },
+    "text": ""
+  },
+  {
+    "method": "HEAD",
+    "url": "https://vt.tumblr.com/tumblr_abcdef123.mp4",
+    "status": 200,
+    "headers": {
+      "content-type": "video/mp4",
+      "content-length": "5242880"
+    },
+    "text": ""
+  },
+  {
+    "method": "HEAD",
+    "url": "https://sampleblog.media.tumblr.com/deleted/photo.jpg",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": ""
+  }
+]

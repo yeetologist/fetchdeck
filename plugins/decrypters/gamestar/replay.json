@@ -1,0 +1,16 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.gamestar.de/videos/sample-game-review,123456.html",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><head><meta property=\"og:title\" content=\"Sample Game Review\"/></head><body><script>var src='/videos/media/sample-video.mp4';</script><content url=\"https://video.example.invalid/gs/sample-720p.mp4\" type=\"video\"/><script>window.__data={\"dmId\":\"x8abc12\"}</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.gamestar.de/videos/gone-video,999999.html",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body>404 Not Found</body></html>"
+  }
+]

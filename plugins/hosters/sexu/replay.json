@@ -1,0 +1,29 @@
+[
+  {
+    "method": "GET",
+    "url": "https://sexu.com/21235113/",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><title>Sample Clip</title></html>"
+  },
+  {
+    "method": "POST",
+    "url": "https://sexu.com/api/video-info",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"success\": true, \"downloadUrl\": \"//v.example.invalid/sexu/88/21235113-720p-x.mp4\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://sexu.com/99999999/",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<div class=\"container page404\"></div>"
+  }
+]

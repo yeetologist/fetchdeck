@@ -1,0 +1,44 @@
+[
+  {
+    "method": "GET",
+    "url": "https://apiq.iwara.tv/profile/sampleuser",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"user\":{\"id\":\"u-1\",\"name\":\"Sample User\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://apiq.iwara.tv/videos?sort=date&user=u-1&page=0",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"count\":3,\"limit\":2,\"results\":[{\"id\":\"Vid1\"},{\"id\":\"Vid2\",\"embedUrl\":\"https://www.youtube.com/watch?v=sample\"}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://apiq.iwara.tv/videos?sort=date&user=u-1&page=1",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"count\":3,\"limit\":2,\"results\":[{\"id\":\"Vid3\"}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://apiq.iwara.tv/videos?sort=date&user=u-1&page=2",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"count\":3,\"limit\":2,\"results\":[]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://apiq.iwara.tv/playlist/0a1b-2c3d?page=0",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"count\":1,\"limit\":32,\"playlist\":{\"title\":\"Sample List\"},\"results\":[{\"id\":\"Vid9\"}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://apiq.iwara.tv/profile/nobody",
+    "status": 404,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"message\":\"errors.notFound\"}"
+  }
+]

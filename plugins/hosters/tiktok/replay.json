@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.tiktok.com/@i/video/6718335390845095173",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<!doctype html><html><head><script id=\"__UNIVERSAL_DATA_FOR_REHYDRATION__\" type=\"application/json\">{\"__DEFAULT_SCOPE__\":{\"webapp.video-detail\":{\"statusCode\":0,\"itemInfo\":{\"itemStruct\":{\"id\":\"6718335390845095173\",\"desc\":\"Sample clip #test\",\"createTime\":\"1564234358\",\"author\":{\"uniqueId\":\"scout2015\"},\"video\":{\"duration\":15,\"size\":1234567,\"playAddr\":\"https://cdn.example.invalid/video/play.mp4\",\"downloadAddr\":\"https://cdn.example.invalid/video/download.mp4\",\"bitrateInfo\":[{\"GearName\":\"normal_540_0\",\"PlayAddr\":{\"Width\":576,\"Height\":1024,\"UrlList\":[\"https://cdn.example.invalid/video/540.mp4\"]}},{\"GearName\":\"adapt_lower_720_1\",\"PlayAddr\":{\"Width\":720,\"Height\":1280,\"UrlList\":[\"https://cdn.example.invalid/video/720.mp4\"]}}]}}}}}}</script></head><body></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.tiktok.com/@i/video/1111111111111111111",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<!doctype html><html><head><script id=\"__UNIVERSAL_DATA_FOR_REHYDRATION__\" type=\"application/json\">{\"__DEFAULT_SCOPE__\":{\"webapp.video-detail\":{\"statusCode\":10204,\"statusMsg\":\"item doesn't exist\"}}}</script></head><body></body></html>"
+  }
+]

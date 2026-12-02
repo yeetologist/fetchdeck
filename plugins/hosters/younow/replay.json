@@ -1,0 +1,17 @@
+[
+  {
+    "url": "https://cdn2.younow.com/php/api/broadcast/videoPath/broadcastId=111222333",
+    "status": 200,
+    "text": "{\"videoAvailable\":true,\"profileUrlString\":\"sampleuser\",\"broadcastTitle\":\"Hello\",\"hls\":\"https://hls.example.invalid/111222333/master.m3u8\"}"
+  },
+  {
+    "url": "https://cdn2.younow.com/php/api/broadcast/videoPath/broadcastId=999",
+    "status": 200,
+    "text": "{\"errorCode\":263,\"errorMsg\":\"Replay no longer exists\"}"
+  },
+  {
+    "url": "https://cdn2.younow.com/php/api/broadcast/videoPath/broadcastId=777",
+    "status": 200,
+    "text": "{\"errorCode\":247,\"errorMsg\":\"Broadcast is private\"}"
+  }
+]

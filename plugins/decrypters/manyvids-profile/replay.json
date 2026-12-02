@@ -1,0 +1,23 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.manyvids.com/bff/store/videos/52750/?page=1",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"statusCode\":200,\"data\":[{\"id\":\"291097\",\"title\":\"First Clip\",\"slug\":\"first-clip\",\"creator\":{\"slug\":\"sample_model\"}}],\"pagination\":{\"total\":2,\"currentPage\":1,\"nextPage\":2}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.manyvids.com/bff/store/videos/52750/?page=2",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"statusCode\":200,\"data\":[{\"id\":\"291098\",\"title\":\"Second Clip\",\"slug\":\"second-clip\",\"creator\":{\"slug\":\"sample_model\"}}],\"pagination\":{\"total\":2,\"currentPage\":2}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.manyvids.com/bff/store/videos/1/?page=1",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"statusCode\":200,\"data\":[],\"pagination\":{\"total\":0,\"currentPage\":1,\"totalPages\":0}}"
+  }
+]

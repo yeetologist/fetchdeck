@@ -1,0 +1,30 @@
+[
+  {
+    "method": "GET",
+    "url": "https://t.co/AbCdEf1234",
+    "status": 301,
+    "finalUrl": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>Redirecting to https://www.youtube.com/watch?v=dQw4w9WgXcQ</body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://t.co/Refresh01",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><meta http-equiv=\"refresh\" content=\"0;URL=https://example.invalid/page?x=1#_=_\"></head></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://t.co/Gone1234",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>Sorry, that page doesn't exist!</body></html>"
+  }
+]

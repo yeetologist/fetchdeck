@@ -1,0 +1,21 @@
+[
+  {
+    "method": "HEAD",
+    "url": "https://upos-sz-mirrorcoso1.bilivideo.com/upgcxcode/sample-1.mp4",
+    "status": 200,
+    "headers": {
+      "content-type": "video/mp4",
+      "content-length": "2048"
+    },
+    "text": ""
+  },
+  {
+    "method": "HEAD",
+    "url": "https://upos-sz-mirrorcoso1.bilivideo.com/upgcxcode/gone-1.mp4",
+    "status": 403,
+    "headers": {
+      "content-type": "text/plain"
+    },
+    "text": ""
+  }
+]

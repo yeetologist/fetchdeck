@@ -1,0 +1,16 @@
+[
+  {
+    "method": "GET",
+    "url": "https://myspace.com/sampleuser/video/sample-video/123456789",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><head><meta property=\"og:title\" content=\"Sample Video Video by SampleUser\" /></head><body><script>var config={\"mp4StreamUrl\":\"https://media.example.invalid/vid/sample.mp4\"};</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://myspace.com/sampleuser/video/gone-video/999999999",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body>Not found</body></html>"
+  }
+]

@@ -1,0 +1,16 @@
+[
+  {
+    "method": "GET",
+    "url": "http://music.163.com/api/song/detail/?id=1234567&ids=%5B1234567%5D",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"songs\":[{\"id\":1234567,\"name\":\"Sample Song\",\"artists\":[{\"name\":\"Sample Artist\"}],\"album\":{\"name\":\"Sample Album\",\"publishTime\":1700000000000},\"mp3Url\":\"https://m7.music.126.net/20240101123456/abc123.mp3\",\"hMusic\":{\"extension\":\"mp3\",\"size\":10000000,\"dfsId\":987654321},\"mMusic\":{\"extension\":\"mp3\",\"size\":5000000},\"lMusic\":{\"extension\":\"mp3\",\"size\":2500000},\"bMusic\":{\"extension\":\"mp3\",\"size\":1000000}}]}"
+  },
+  {
+    "method": "GET",
+    "url": "http://music.163.com/api/song/detail/?id=9999999&ids=%5B9999999%5D",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"songs\":[]}"
+  }
+]

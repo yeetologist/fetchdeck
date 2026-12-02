@@ -1,0 +1,48 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.spiegel.de/kultur/sample-article-a-1234567.html",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Sample article</title></head><body><div data-settings=\"{&quot;apiUrl&quot;:&quot;https://media.example.invalid/api&quot;,&quot;mediaId&quot;:&quot;abcdef&quot;,&quot;autoPlay&quot;:true}\" class=\"videoplayer\"></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://media.example.invalid/api/v2/media/abcdef",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"playlist\":[{\"mediaid\":\"abcdef\",\"title\":\"Sample clip\",\"description\":\"A sample description\",\"pubdate\":1700000000,\"sources\":[{\"type\":\"video/mp4\",\"file\":\"https://cdn.example.invalid/v1.mp4\",\"label\":\"hoch\"},{\"type\":\"video/mp4\",\"file\":\"https://cdn.example.invalid/v2.mp4\",\"label\":\"mittel\"},{\"type\":\"application/x-mpegurl\",\"file\":\"https://cdn.example.invalid/master.m3u8\",\"label\":\"auto\"}]}]}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.spiegel.de/fotostrecke/sample-gallery-123456.html",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Sample gallery</title></head><body><img data-image-el=\"1\" class=\"w-full mx-auto\" src=\"https://media.example.invalid/g1.jpg\"><img data-image-el=\"2\" class=\"w-full mx-auto\" src=\"https://media.example.invalid/g2.jpg\"></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://spon.de/abC12",
+    "status": 302,
+    "finalUrl": "https://www.spiegel.de/kultur/sample-article-a-1234567.html",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": ""
+  },
+  {
+    "method": "GET",
+    "url": "https://www.spiegel.de/kultur/gone-a-9999999.html",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>404</title></head><body>Seite nicht gefunden</body></html>"
+  }
+]

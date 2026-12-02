@@ -1,0 +1,16 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.xvideos.com/video.olpbevlecbe/59911963/0/sample_clip",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<title>Sample Clip - XVIDEOS.COM</title><script>\"video_title\":\"Sample Clip\"; html5player = new HTML5Player('html5video', '92716696');\nhtml5player.setVideoTitle('Sample Clip');\nhtml5player.setVideoUrlLow('https://mp4.example.invalid/mp4_sd.mp4?secure=x');\nhtml5player.setVideoUrlHigh('https://mp4.example.invalid/mp4_sd.mp4?secure=x');\nhtml5player.setVideoHLS('https://hls.example.invalid/abc/6/hls.m3u8');</script>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.xvideos.com/video.zzzzzzzz/1/0/gone",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "<h1>Sorry but the page you requested was not found</h1>"
+  }
+]

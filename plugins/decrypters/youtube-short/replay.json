@@ -1,0 +1,21 @@
+[
+  {
+    "method": "GET",
+    "url": "https://youtu.be/dQw4w9WgXcQ",
+    "status": 303,
+    "finalUrl": "https://www.youtube.com/watch?v=dQw4w9WgXcQ&feature=youtu.be",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>Redirecting...</body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://youtu.be/aaaaaaaaaaa?t=42",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>410 Gone</body></html>"
+  }
+]

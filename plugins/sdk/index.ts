@@ -8,6 +8,8 @@ export interface PluginManifest {
   readonly urlPatterns: readonly string[];
   /** Lowest host API level this plugin needs (default 1); older hosts refuse to load it. */
   readonly minHostApi?: number;
+  /** Media site: the host tries yt-dlp first when installed and falls back to this plugin. */
+  readonly preferYtdlp?: boolean;
 }
 
 export interface HttpRequestOptions {
@@ -92,6 +94,8 @@ export interface ResolvedDownload {
   readonly filename?: string;
   readonly headers?: Readonly<Record<string, string>>;
   readonly cipher?: ContentCipher;
+  /** `url` is an HLS (`.m3u8`) playlist: the host downloads and decrypts the stream itself. */
+  readonly hls?: boolean;
 }
 
 export interface AccountCredentials {

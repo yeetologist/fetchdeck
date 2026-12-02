@@ -1,0 +1,47 @@
+[
+  {
+    "method": "GET",
+    "url": "https://xhamster.com/photos/gallery/sample-gallery-1234",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<title >Sample Gallery: 3 Nude Pics | xHamster</title><a href=\"https://xhamster.com/photos/gallery/sample-gallery-1234/2\" rel=\"next\"><script>window.initials={\"galleryPage\":{\"photosCount\":3,\"photoItems\":[{\"id\":201,\"imgSrc\":\"https://ic-ph.example.invalid/a/x/webp/000/520/535/201_1000.jpg\"},{\"id\":202,\"imgSrc\":\"https://ic-ph.example.invalid/a/x/webp/000/520/535/202_1000.jpg\"}]}};</script>"
+  },
+  {
+    "method": "GET",
+    "url": "https://xhamster.com/photos/gallery/sample-gallery-1234/2",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<title >Sample Gallery: 3 Nude Pics | xHamster</title><script>window.initials={\"galleryPage\":{\"photosCount\":3,\"photoItems\":[{\"id\":203,\"imgSrc\":\"https://ic-ph.example.invalid/a/x/webp/000/520/535/203_1000.jpg\"}]}};</script>"
+  },
+  {
+    "method": "GET",
+    "url": "https://xhamster.com/photos/gallery/gone-gallery-999",
+    "status": 410,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "gone"
+  },
+  {
+    "method": "GET",
+    "url": "https://xhamster.com/channels/samplechannel",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<title >Sample Channel Porn Videos | xHamster</title><a href=\"https://xhamster.com/channels/samplechannel/2\" rel=\"next\"><script>window.initials={\"layoutPage\":{\"videoListProps\":{\"videoThumbProps\":[{\"pageURL\":\"https://xhamster.com/videos/one-xhOne01\"},{\"pageURL\":\"https://xhamster.com/videos/two-xhTwo02\"}],\"additionalItems\":[{\"props\":{\"videoThumbProps\":[{\"pageURL\":\"https://xhamster.com/videos/related-xhRel01\"}]}}]}}};</script>"
+  },
+  {
+    "method": "GET",
+    "url": "https://xhamster.com/channels/samplechannel/2",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<title >Sample Channel Porn Videos | xHamster</title><script>window.initials={\"layoutPage\":{\"videoListProps\":{\"videoThumbProps\":[{\"pageURL\":\"https://xhamster.com/videos/three-xhThr03\"}],\"additionalItems\":[{\"props\":{\"videoThumbProps\":[{\"pageURL\":\"https://xhamster.com/videos/related-xhRel01\"}]}}]}}};</script>"
+  }
+]

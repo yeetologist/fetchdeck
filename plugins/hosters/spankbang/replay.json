@@ -1,0 +1,16 @@
+[
+  {
+    "method": "GET",
+    "url": "https://spankbang.com/8abcd/video/",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<script type=\"application/ld+json\">{\"@type\": \"VideoObject\", \"name\": \"Sample Bang\"}</script><script>var stream_data = {'4k': [], '1080p': ['https://cdn.example.invalid/1080p.mp4?d=1'], '720p': ['https://cdn.example.invalid/720p.mp4?d=1'], 'm3u8': ['https://hls.example.invalid/master.m3u8']};</script>"
+  },
+  {
+    "method": "GET",
+    "url": "https://spankbang.com/9gone/video/",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "<div class=\"video_removed_page\">This video is no longer available</div>"
+  }
+]

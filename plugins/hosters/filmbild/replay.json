@@ -1,0 +1,12 @@
+[
+  {
+    "url": "https://www.bild.de/video/clip/news/sample-clip-12345678.bild.html",
+    "status": 200,
+    "text": "<script>window._videoJSON = {\"title\":\"Sample Clip\",\"headline\":\"Part One\",\"clipList\":[{\"srces\":[{\"src\":\"https://media.example.invalid/clip.mp4\",\"type\":\"video/mp4\"}]}]};</script>"
+  },
+  {
+    "url": "https://www.bild.de/video/clip/news/gone-87654321.bild.html",
+    "status": 404,
+    "text": ""
+  }
+]

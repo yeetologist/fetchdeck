@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "url": "https://www.nicovideo.jp/mylist/12345678",
+    "status": 200,
+    "text": "<html><body><script>MylistGroup.preloadSingle(1, {id: 12345678, name: \"Sample list\", description: \"\"});</script><a href=\"https://www.nicovideo.jp/watch/sm9\">a</a><a href=\"https://www.nicovideo.jp/watch/sm10\">b</a><a href=\"https://www.nicovideo.jp/watch/sm9\">dup</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "url": "https://www.nicovideo.jp/mylist/99999999",
+    "status": 200,
+    "text": "<html><body><h1>This My List is set as private</h1></body></html>"
+  }
+]

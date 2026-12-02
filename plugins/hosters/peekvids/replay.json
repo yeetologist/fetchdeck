@@ -1,0 +1,23 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.peekvids.com/v/sample-peek-clip/30mEZ0G6iSm",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<title>\n  Sample Peek Clip - PeekVids\n</title><video id=\"player\"><source src=\"https://hls.example.invalid/uls2/,699/a.mp4,.urlset/master.m3u8?seclink=x&amp;sectime=1\" type=\"application/x-mpegURL\"/></video>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.peekvids.com/watch?v=AbC123",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<title>Old Peek Clip - PeekVids</title><video data-hls-src720=\"https://cdn.example.invalid/720.m3u8\" data-src1080=\"https://cdn.example.invalid/1080.mp4\"></video>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.peekvids.com/v/gone/zzzz",
+    "status": 410,
+    "headers": { "content-type": "text/html" },
+    "text": "Video not found<"
+  }
+]

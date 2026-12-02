@@ -1,0 +1,37 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.tvigle.ru/api/bff/updateAppToken",
+    "status": 200,
+    "headers": { "content-type": "application/json; charset=utf-8" },
+    "text": "{\"token\":\"sample-token\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.tvigle.ru/video/sample-film/",
+    "status": 200,
+    "headers": { "content-type": "text/html; charset=utf-8" },
+    "text": "<html><body><div class=\"video-preview current_playing\" id=\"46952\"></div><script>window.__DATA__ = {\"first_video_id\":46952};</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.tvigle.ru/api/video/46952/",
+    "status": 200,
+    "headers": { "content-type": "application/json; charset=utf-8" },
+    "text": "{\"id\":46952,\"name\":\"Sample film\",\"content_id\":5360818,\"description\":\"sample\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://cloud.tvigle.ru/api/play/video/5360818/",
+    "status": 200,
+    "headers": { "content-type": "application/json; charset=utf-8" },
+    "text": "{\"playlist\":{\"items\":[{\"isGeoBlocked\":false,\"videos\":{\"mp4\":{\"720p\":\"//distribution.example.invalid/2016/clip-720.mp4?quality=720\",\"480p\":\"//distribution.example.invalid/2016/clip-480.mp4?quality=480\",\"360p\":\"//distribution.example.invalid/2016/clip-360.mp4?quality=360\"}},\"video_files_size\":{\"mp4\":{\"720p\":1024358515,\"480p\":621733377,\"360p\":463553452}}}]}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.tvigle.ru/video/gone-film/",
+    "status": 404,
+    "headers": { "content-type": "text/html; charset=utf-8" },
+    "text": "<html><body>Not Found</body></html>"
+  }
+]

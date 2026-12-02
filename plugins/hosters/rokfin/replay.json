@@ -1,0 +1,17 @@
+[
+  {
+    "url": "https://prod-api-v2.production.rokfin.com/api/v2/public/post/12345",
+    "status": 200,
+    "text": "{\"premiumPlan\":0,\"content\":{\"contentType\":\"video\",\"contentTitle\":\"Sample Post\",\"contentUrl\":\"https://stream.example.invalid/12345/master.m3u8\"}}"
+  },
+  {
+    "url": "https://prod-api-v2.production.rokfin.com/api/v2/public/stream/777",
+    "status": 200,
+    "text": "{\"title\":\"Sample Stream\",\"premium\":true,\"vodUrl\":\"https://stream.example.invalid/777.m3u8\"}"
+  },
+  {
+    "url": "https://prod-api-v2.production.rokfin.com/api/v2/public/post/404",
+    "status": 404,
+    "text": "{}"
+  }
+]

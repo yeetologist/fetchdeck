@@ -1,0 +1,30 @@
+[
+  {
+    "method": "GET",
+    "url": "https://store.externulls.com/facts/file/1093125839",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"fc_facts\":[{\"fc_start\":null,\"fc_end\":null}],\"file\":{\"stuff\":{\"sf_name\":\"Sample Beeg Clip\"},\"data\":[{\"cd_value\":\"Fallback\"}],\"resources\":{\"fl_cdn_480\":\"media/480.mp4?x=1\",\"fl_cdn_720\":\"media/720.mp4?x=1\"},\"hls_resources\":{\"fl_cdn_1080\":\"media/1080.m3u8?x=1\"}}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://store.externulls.com/facts/file/2000000001",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"fc_facts\":[{\"fc_start\":null}],\"file\":{\"data\":[{\"cd_value\":\"Only Master Clip\"}],\"padding\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://store.externulls.com/video/play_url/2000000001",
+    "status": 200,
+    "headers": { "content-type": "text/plain" },
+    "text": "key=abc/master.m3u8\n"
+  },
+  {
+    "method": "GET",
+    "url": "https://store.externulls.com/facts/file/1",
+    "status": 404,
+    "headers": { "content-type": "application/json" },
+    "text": "{}"
+  }
+]

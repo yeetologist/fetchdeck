@@ -1,0 +1,38 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.dw.com/en/sample-topic/av-12345678",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><meta property=\"og:title\" content=\"Sample documentary\"></head><body><video><source src=\"https://hls.example.invalid/dw/sample/master.m3u8\" type=\"application/x-mpegURL\"></video></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.dw.com/en/legacy-topic/video-87654321",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><meta content=\"Legacy report\" property=\"og:title\"></head><body><div class=\"player\"></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.dw.com/playersources/v-87654321",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body><source src=\"https://vod.example.invalid/dw/legacy_avc_1500.mp4\"><source src=\"https://vod.example.invalid/dw/legacy_avc_640.mp4\"></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.dw.com/en/old-topic/av-11111111",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body>404 - Page not found</body></html>"
+  }
+]

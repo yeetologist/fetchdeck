@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.dropbox.com/sh/abc123/def456",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<!DOCTYPE html><html><head><title>Sample Folder - Dropbox</title></head><body><script>window[\"__PAYLOAD__\"][\"REGISTER_SHARED_LINK_FOLDER_PRELOAD_HANDLER\"].responseReceived(\"{\\\"folder\\\":{\\\"filename\\\":\\\"Sample Folder\\\"},\\\"entries\\\":[{\\\"filename\\\":\\\"first.jpg\\\",\\\"is_dir\\\":false,\\\"href\\\":\\\"https://www.dropbox.com/sh/abc123/def456/first.jpg?dl=0\\\",\\\"bytes\\\":2048},{\\\"filename\\\":\\\"second.mp4\\\",\\\"is_dir\\\":false,\\\"href\\\":\\\"https://www.dropbox.com/sh/abc123/def456/second.mp4?dl=0\\\",\\\"bytes\\\":1048576},{\\\"filename\\\":\\\"Subfolder\\\",\\\"is_dir\\\":true,\\\"href\\\":\\\"https://www.dropbox.com/sh/abc123/def456/subfolder\\\"}],\\\"has_more_entries\\\":false,\\\"total_num_entries\\\":3}\");</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.dropbox.com/sh/gone000/zzz999",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<!DOCTYPE html><html><body>shared_link_deleted</body></html>"
+  }
+]

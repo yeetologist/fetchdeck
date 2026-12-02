@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.blogger.com/video.g?token=AD6v5sampleToken_-123",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><script>var VIDEO_CONFIG = {\"iframe_id\":\"Sample video\",\"streams\":[{\"play_url\":\"https://video.example.invalid/v/720.mp4\",\"format_id\":18,\"format_name\":\"360p\"},{\"play_url\":\"https://video.example.invalid/v/1080.mp4\",\"format_id\":22,\"format_name\":\"720p\"}]};</script></head><body></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.blogger.com/video.g?token=AD6v5expiredToken",
+    "status": 400,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><body>Bad Request</body></html>"
+  }
+]

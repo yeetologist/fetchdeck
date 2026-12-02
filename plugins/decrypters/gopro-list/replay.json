@@ -1,0 +1,16 @@
+[
+  {
+    "method": "GET",
+    "url": "https://gopro.com/v/AbCdEf01",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><head><title>Sample Collection</title></head><body><script>window.__reflectData = {\"collectionTitle\":\"Sample GoPro Collection\",\"collectionMedia\":[{\"id\":\"media001\",\"type\":\"Photo\",\"filename\":\"photo1.jpg\"},{\"id\":\"media002\",\"type\":\"Video\",\"filename\":\"video1.mp4\"}]};</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://gopro.com/v/Gone00001",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body>404 Not Found</body></html>"
+  }
+]

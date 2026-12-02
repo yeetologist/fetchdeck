@@ -1,0 +1,16 @@
+[
+  {
+    "method": "GET",
+    "url": "https://massengeschmack.tv/play/fktv100",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><head><title>Fernsehkritik-TV Folge 100</title></head><body><h4>Fernsehkritik-TV</h4><small>15. Januar 2025</small><a href=\"/mag-cover.php?id=123\">Fernsehkritik-TV</a><p>Description here.</p><li class=\"active\"><span>Folge 100: Sample Episode Title</span></li><script>MEDIA = [{\"src\":\"https://dl.example.invalid/fktv100-1080p.webm\",\"type\":\"video/webm\"},{\"src\":\"https://dl.example.invalid/fktv100-720p.mp4\",\"type\":\"video/mp4\"}]</script><ul><li><a href=\"/dl/fktv100/hd.mp4\"><strong>HD 720p</strong> <em><small>1280x720 (875 MiB)</small></em></a></li></ul></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://massengeschmack.tv/play/gone999",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body>Error 404</body></html>"
+  }
+]

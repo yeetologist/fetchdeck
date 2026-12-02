@@ -1,0 +1,17 @@
+[
+  {
+    "url": "https://www.tf1.fr/sample-show/videos/sample-episode.html",
+    "status": 200,
+    "text": "<html><head><meta name=\"name\" content=\"Sample Episode\"><meta property=\"og:title\" content=\"Sample Episode\"></head><body><div data-watid=\"1234567\"></div></body></html>"
+  },
+  {
+    "url": "https://www.tf1.fr/get/webhtml/1234567",
+    "status": 200,
+    "text": "{\"hls\":\"https://tf1.example.invalid/stream/master.m3u8\"}"
+  },
+  {
+    "url": "https://www.tf1.fr/gone-show/videos/gone-episode.html",
+    "status": 404,
+    "text": ""
+  }
+]

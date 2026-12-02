@@ -1,0 +1,16 @@
+[
+  {
+    "method": "GET",
+    "url": "https://cdnapisec.kaltura.com/html5/html5lib/v2.89/mwEmbedFrame.php/p/123456/uiconf_id/789/entry_id/1_abc123",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body><script>var kalturaIframePackageData = {\"entryResult\":{\"meta\":{\"name\":\"Sample Kaltura Video\",\"dataUrl\":\"https://cdnapisec.kaltura.com/p/123456/sp/123400/playManifest/entryId/1_abc123/format/url/protocol/http/a.mp4\"},\"contextData\":{\"flavorAssets\":[{\"id\":\"1_flv1\",\"size\":100000,\"width\":1280,\"height\":720,\"bitrate\":2000,\"fileExt\":\"mp4\"},{\"id\":\"1_flv2\",\"size\":200000,\"width\":1920,\"height\":1080,\"bitrate\":4000,\"fileExt\":\"mp4\"}]}}};</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://cdnapisec.kaltura.com/html5/html5lib/v2.89/mwEmbedFrame.php/p/123456/uiconf_id/789/entry_id/1_gone999",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body>Not Found</body></html>"
+  }
+]

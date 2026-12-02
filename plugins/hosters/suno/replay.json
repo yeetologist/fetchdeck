@@ -1,0 +1,29 @@
+[
+  {
+    "method": "GET",
+    "url": "https://suno.com/song/11111111-2222-4333-8444-555555555555",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Sample Song | Suno</title><meta property=\"og:audio\" content=\"https://cdn1.example.invalid/audio/sample-song.mp3\"><meta property=\"og:title\" content=\"Sample Song\"></head><body><h1>Sample Song</h1></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://suno.com/song/aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>Fallback Song | Suno</title></head><body><h1>Fallback Song</h1></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://suno.com/song/99999999-8888-4777-8666-555555555555",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><body>Song not found</body></html>"
+  }
+]

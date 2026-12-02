@@ -1,0 +1,17 @@
+[
+  {
+    "url": "https://api.arte.tv/api/emac/v3/de/web/collections/RC-028047/",
+    "status": 200,
+    "text": "{\"title\":\"Sample Collection\",\"zones\":[{\"name\":\"collection_subcollection\",\"id\":\"RC-028047_RC-028048\"}]}"
+  },
+  {
+    "url": "https://api.arte.tv/api/player/v2/playlist/de/RC-028048",
+    "status": 200,
+    "text": "{\"data\":{\"attributes\":{\"metadata\":{\"title\":\"Sample Collection\"},\"items\":[{\"providerId\":\"120933-001-A\",\"link\":{\"url\":\"https://www.arte.tv/de/videos/120933-001-A/sample-one/\"}},{\"providerId\":\"120933-002-A\",\"link\":{\"url\":\"https://www.arte.tv/de/videos/120933-002-A/sample-two/\"}}]}}}"
+  },
+  {
+    "url": "https://api.arte.tv/api/emac/v3/de/web/collections/RC-000000/",
+    "status": 404,
+    "text": ""
+  }
+]

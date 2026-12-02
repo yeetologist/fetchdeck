@@ -1,0 +1,16 @@
+[
+  {
+    "method": "GET",
+    "url": "https://public-api.wordpress.com/rest/v1.1/videos/AbCd1234",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"title\":\"Sample &amp; clip\",\"original\":\"https://cdn.example.invalid/v/video.mp4\"}"
+  },
+  {
+    "method": "GET",
+    "url": "https://public-api.wordpress.com/rest/v1.1/videos/Missing9",
+    "status": 404,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"error\":\"unknown_media\",\"message\":\"The specified video was not found.\"}"
+  }
+]

@@ -1,0 +1,12 @@
+[
+  {
+    "url": "https://www.mojevideo.sk/video/3a1b2/sample_video.html",
+    "status": 200,
+    "text": "<title>Sample Video</title><script>var rvid=123456; vHash=['abcdef0123']; vEx='1700000000';</script>"
+  },
+  {
+    "url": "https://www.mojevideo.sk/video/3a1b3/gone_video.html",
+    "status": 404,
+    "text": "<title></title>"
+  }
+]

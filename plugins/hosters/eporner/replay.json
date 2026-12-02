@@ -1,0 +1,23 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.eporner.com/video-8u0Ba1VGkGH/",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<title>Sample Morning - EPORNER</title><script>EP.video.player.vid = '8u0Ba1VGkGH';\nEP.video.player.hash = 'ed32f7e5b7a5935958cc671ac6054f49';</script><a href=\"/dload/8u0Ba1VGkGH/720/18938278-720p-av1.mp4\" onclick=\"x\">Download MP4 (720p, AV1, 211.75 MB)</a><a href=\"/dload/8u0Ba1VGkGH/720/18938278-720p.mp4\" onclick=\"x\"> MP4 (720p, h264, 403.68 MB)</a><a href=\"/dload/8u0Ba1VGkGH/1080/18938278-1080p.mp4\" onclick=\"x\"> MP4 (1080p, h264, 803.68 MB)</a>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.eporner.com/xhr/video/8u0Ba1VGkGH?hash=1ttbd2d1eye9uhomzdwa1ixz2a1&domain=www.eporner.com&pixelRatio=1&playerWidth=0&playerHeight=0&fallback=false&embed=false&supportedFormats=hls,dash,h265,vp9,av1,mp4",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"vid\":\"8u0Ba1VGkGH\",\"available\":true,\"sources\":{\"mp4\":{\"720p HD\":{\"labelShort\":\"720p\",\"src\":\"https://cdn.example.invalid/18938278-720p.mp4\"},\"1080p HD\":{\"labelShort\":\"1080p\",\"src\":\"https://cdn.example.invalid/18938278-1080p.mp4\"}}}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.eporner.com/video-zzzzzzzzzzz/",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "Not found"
+  }
+]

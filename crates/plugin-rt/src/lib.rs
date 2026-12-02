@@ -72,6 +72,9 @@ pub struct PluginManifest {
     /// Populated by the host from `typeof plugin.login === "function"` at load time.
     #[serde(default)]
     pub supports_accounts: bool,
+    /// Media-site plugin: `yt-dlp` resolves first when installed, this plugin is the fallback.
+    #[serde(default)]
+    pub prefer_ytdlp: bool,
 }
 
 /// Plaintext account credentials passed transiently to a matching hoster plugin (ADR-021).
@@ -186,6 +189,9 @@ pub struct ResolvedDownload {
     pub headers: BTreeMap<String, String>,
     #[serde(default)]
     pub cipher: Option<ContentCipher>,
+    /// The URL is an HLS playlist (`.m3u8`); the core downloads the stream itself.
+    #[serde(default)]
+    pub hls: bool,
 }
 
 /// Single link returned by a decrypter plugin, with optional metadata (ADR-025).

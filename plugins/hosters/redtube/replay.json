@@ -1,0 +1,29 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.redtube.com/12345678",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<meta property=\"og:title\" content=\"Sample Clip\"><script>page_params.video = {\n playervars: {\"mediaDefinitions\": [{\"format\": \"hls\", \"videoUrl\": \"https://hls.example.invalid/a/master.m3u8\", \"quality\": []}, {\"format\": \"mp4\", \"videoUrl\": \"/media/mp4?s=abc\"}]},\n</script>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.redtube.com/media/mp4?s=abc",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "[{\"videoUrl\": \"https://cdn.example.invalid/480.mp4\", \"quality\": \"480\", \"videoSize\": 100}, {\"videoUrl\": \"https://cdn.example.invalid/1080.mp4\", \"quality\": \"1080\", \"videoSize\": 300}]"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.redtube.com/87654321",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<div class=\"video-deleted-info\">This video has been removed</div>"
+  }
+]

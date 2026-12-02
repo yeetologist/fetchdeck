@@ -1,0 +1,16 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.bundestag.de/mediathek?videoid=1234567",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body><h2><span class=\"datum\">01.02.2024</span><br />Sample Bundestag Video</h2><meta name=\"data-downloadUrl\" value=\"https://webtv.bundestag.de/ondemand/sample.mp4\"></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.bundestag.de/mediathek?videoid=999",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body>Not Found</body></html>"
+  }
+]

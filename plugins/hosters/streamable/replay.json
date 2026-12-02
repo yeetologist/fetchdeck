@@ -1,0 +1,23 @@
+[
+  {
+    "method": "GET",
+    "url": "https://streamable.com/abc123",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><head><script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"name\":\"Sample Video | Streamable\",\"contentUrl\":\"https://cdn.example.invalid/video/abc123.mp4\"}</script></head><body></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://streamable.com/structured1",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body><script>self.__next_f.push([1,\"{\\\"title\\\":\\\"Structured Video\\\",\\\"shortcode\\\":\\\"structured1\\\",\\\"width\\\":1280,\\\"height\\\":720,\\\"files\\\":{\\\"mp4\\\":{\\\"url\\\":\\\"https://cdn.example.invalid/video/structured1.mp4\\\",\\\"size\\\":5000000}}}\"])</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://streamable.com/gone123",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body>Not Found</body></html>"
+  }
+]

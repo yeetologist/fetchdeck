@@ -1,0 +1,16 @@
+[
+  {
+    "method": "GET",
+    "url": "http://music.163.com/api/album/12345/",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"album\":{\"id\":12345,\"name\":\"Sample Album\",\"artist\":{\"name\":\"Sample Artist\"},\"publishTime\":1700000000000,\"songs\":[{\"id\":111,\"name\":\"First Song\"},{\"id\":222,\"name\":\"Second Song\"}]}}"
+  },
+  {
+    "method": "GET",
+    "url": "http://music.163.com/api/album/99999/",
+    "status": 404,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"code\":404}"
+  }
+]

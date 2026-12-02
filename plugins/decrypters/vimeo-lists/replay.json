@@ -1,0 +1,20 @@
+[
+  {
+    "method": "GET",
+    "url": "https://vimeo.com/samplestaff/videos",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<!DOCTYPE html><html><head><title>Videos of samplestaff on Vimeo</title></head><body><div id=\"clip_11111111\"><a href=\"https://vimeo.com/11111111\">One</a></div><div id=\"clip_222222222\"><a href=\"https://vimeo.com/222222222\">Two</a></div><div id=\"clip_222222222\"><a href=\"https://vimeo.com/222222222\">Two again</a></div></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://vimeo.com/emptychannel/videos",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<!DOCTYPE html><html><head><title>Videos of emptychannel on Vimeo</title></head><body><p>Here are all of the videos that emptychannel has uploaded to Vimeo.</p></body></html>"
+  }
+]

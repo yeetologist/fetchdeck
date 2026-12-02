@@ -1,0 +1,16 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.worldstarhiphop.com/videos/v/abc123/sample-video-title",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><head><title>Sample Video Title</title></head><body><script>addVariable(\"file\",\"https://media.example.invalid/vid/sample.mp4\")</script></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.worldstarhiphop.com/videos/v/gone999/gone-video",
+    "status": 404,
+    "headers": { "content-type": "text/html" },
+    "text": "<html><body>Not found</body></html>"
+  }
+]

@@ -1,0 +1,23 @@
+[
+  {
+    "method": "GET",
+    "url": "https://wcps.t-online.de/cvss/magentamusic/vodclient/v2/player/58935/9208205928595568946/Main%20Movie?referrer=https%3A%2F%2Fwcps.t-online.de%2Fcvss%2Fmagentamusic%2Fvodclient%2Fv2%2Fassetdetails%2F58938%2FDMM_MOVIE_9208205928595568946",
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"content\":{\"feature\":{\"metadata\":{\"title\":\"Sample Concert\",\"originalTitle\":\"Concert from: 31.07.2026 22:45\"},\"representations\":[{\"type\":\"HlsStreaming\",\"quality\":\"HD\",\"contentPackages\":[{\"media\":{\"href\":\"https://wcps.example.invalid/cmrs/media/v1/hlsstreaming/movie/9208205928595568946/9221438342942227915\"}}]}]}}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://wcps.example.invalid/cmrs/media/v1/hlsstreaming/movie/9208205928595568946/9221438342942227915",
+    "status": 200,
+    "headers": { "content-type": "application/smil+xml; charset=utf-8" },
+    "text": "<?xml version=\"1.0\" encoding=\"utf-8\"?><smil version=\"3.0\" baseProfile=\"Mediaroom\"><body><seq><media id=\"9221438342942227915\" clipBegin=\"\" src=\"https://streaming.example.invalid/vod/WW/Sample/hd/index.m3u8\"><param name=\"subsystem\" value=\"HLS\" /></media></seq></body></smil>"
+  },
+  {
+    "method": "GET",
+    "url": "https://wcps.t-online.de/cvss/magentamusic/vodclient/v2/player/58935/1111111111/Main%20Movie?referrer=https%3A%2F%2Fwcps.t-online.de%2Fcvss%2Fmagentamusic%2Fvodclient%2Fv2%2Fassetdetails%2F58938%2FDMM_MOVIE_1111111111",
+    "status": 404,
+    "headers": { "content-type": "application/json" },
+    "text": "{\"error\":\"not found\"}"
+  }
+]

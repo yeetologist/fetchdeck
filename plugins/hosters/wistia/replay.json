@@ -1,0 +1,16 @@
+[
+  {
+    "method": "GET",
+    "url": "https://fast.wistia.com/embed/medias/abc123.jsonp",
+    "status": 200,
+    "headers": { "content-type": "application/javascript" },
+    "text": "window.__wistia_media = {\"media\":{\"name\":\"Sample Video\",\"seoDescription\":\"Sample\",\"assets\":[{\"type\":\"video/mp4\",\"url\":\"https://embed.example.invalid/abc123/360.mp4\",\"size\":1000000,\"ext\":\"mp4\"},{\"type\":\"video/mp4\",\"url\":\"https://embed.example.invalid/abc123/720.mp4\",\"size\":4000000,\"ext\":\"mp4\"},{\"type\":\"application/x-mpegURL\",\"url\":\"https://embed.example.invalid/abc123/master.m3u8\",\"size\":0}]}};"
+  },
+  {
+    "method": "GET",
+    "url": "https://fast.wistia.com/embed/medias/gone404.jsonp",
+    "status": 404,
+    "headers": { "content-type": "text/plain" },
+    "text": "Not Found"
+  }
+]

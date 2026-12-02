@@ -1,0 +1,57 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.dailymotion.com/player/metadata/video/x8abc12?embedder=https%3A%2F%2Fwww.dailymotion.com%2Fvideo%2Fx8abc12&is_native_app=0&app=com.dailymotion.neon&client_type=website&section_type=player&component_style=_",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"title\":\"Sample clip\",\"created_time\":1700000000,\"owner\":{\"username\":\"sampler\"},\"qualities\":{\"auto\":[{\"type\":\"application/x-mpegURL\",\"url\":\"https://cdn.example.invalid/hls/master.m3u8\"}],\"720\":[{\"type\":\"video/mp4\",\"url\":\"https://cdn.example.invalid/720.mp4\"}]}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://dai.ly/x8abc12",
+    "status": 301,
+    "finalUrl": "https://www.dailymotion.com/video/x8abc12",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": ""
+  },
+  {
+    "method": "GET",
+    "url": "https://www.dailymotion.com/playlist/x7sample",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "text": "<html><head><title>Sample playlist</title></head><body><a href=\"/video/x8abc12\">One</a><a href=\"/video/x8def34\">Two</a><a href=\"/video/x8abc12\">One again</a></body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.dailymotion.com/player/metadata/video/x8abc12?embedder=https%3A%2F%2Fwww.dailymotion.com%2Fplaylist%2Fx7sample&is_native_app=0&app=com.dailymotion.neon&client_type=website&section_type=player&component_style=_",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"title\":\"Sample clip\",\"qualities\":{\"auto\":[{\"type\":\"application/x-mpegURL\",\"url\":\"https://cdn.example.invalid/hls/master.m3u8\"}]}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.dailymotion.com/player/metadata/video/x8def34?embedder=https%3A%2F%2Fwww.dailymotion.com%2Fplaylist%2Fx7sample&is_native_app=0&app=com.dailymotion.neon&client_type=website&section_type=player&component_style=_",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"title\":\"Second clip\",\"qualities\":{\"auto\":[{\"type\":\"application/x-mpegURL\",\"url\":\"https://cdn.example.invalid/hls/second.m3u8\"}]}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://www.dailymotion.com/player/metadata/video/x8gone99?embedder=https%3A%2F%2Fwww.dailymotion.com%2Fvideo%2Fx8gone99&is_native_app=0&app=com.dailymotion.neon&client_type=website&section_type=player&component_style=_",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"error\":{\"code\":\"DM004\",\"title\":\"Video not found.\",\"status_code\":404}}"
+  }
+]
