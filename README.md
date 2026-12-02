@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/icon-256.png" width="128" height="128" alt="FetchDeck icon"></p>
+
 # FetchDeck
 
 Standalone GPLv3 pure-Rust multi-chunk download manager with LinkGrabber, container/archive support (DLC/CCF/RSDF + ZIP/RAR/7z), hot-reloadable TypeScript plugins compiled for embedded QuickJS (`rquickjs`) + optional `yt-dlp` fallback, and a native **GPUI** desktop UI.
