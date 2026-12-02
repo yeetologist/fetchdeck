@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 use std::process::Stdio;
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use serde::Deserialize;
 
@@ -10,6 +10,15 @@ use crate::{OnlineCheckResult, OnlineState, PluginError, ResolvedDownload};
 
 /// Media extraction regularly takes longer than a JS plugin call.
 const TIMEOUT: Duration = Duration::from_secs(60);
+/// Upper bound on waiting for a site-required `available_at` timestamp (e.g. pre-roll ad).
+const MAX_AVAILABLE_WAIT: Duration = Duration::from_secs(60);
+/// Extra margin to cover integer-second truncation in `yt-dlp`'s `available_at`.
+const AVAILABLE_AT_BUFFER: Duration = Duration::from_secs(1);
+
+#[derive(Debug, Deserialize)]
+struct RequestedDownload {
+    available_at: Option<f64>,
+}
 
 #[derive(Debug, Deserialize)]
 struct Info {
@@ -18,6 +27,9 @@ struct Info {
     ext: Option<String>,
     filesize: Option<u64>,
     filesize_approx: Option<u64>,
+    available_at: Option<f64>,
+    #[serde(default)]
+    requested_downloads: Vec<RequestedDownload>,
     #[serde(default)]
     http_headers: BTreeMap<String, String>,
 }
@@ -37,6 +49,31 @@ impl Info {
                 .collect(),
         )
     }
+
+    fn available_at(&self) -> Option<f64> {
+        self.available_at.or_else(|| {
+            self.requested_downloads
+                .first()
+                .and_then(|d| d.available_at)
+        })
+    }
+}
+
+fn wait_until_available(
+    available_at: Option<f64>,
+    now_unix: f64,
+) -> Result<Option<Duration>, PluginError> {
+    let Some(ts) = available_at.filter(|ts| ts.is_finite() && *ts > now_unix) else {
+        return Ok(None);
+    };
+    let delta = ts - now_unix;
+    if delta > MAX_AVAILABLE_WAIT.as_secs_f64() {
+        return Err(PluginError::Execution(format!(
+            "yt-dlp: media not available for {delta:.0}s (exceeds {}s limit)",
+            MAX_AVAILABLE_WAIT.as_secs()
+        )));
+    }
+    Ok(Some(Duration::from_secs_f64(delta) + AVAILABLE_AT_BUFFER))
 }
 
 #[must_use]
@@ -88,6 +125,13 @@ pub async fn check_online(url: &str) -> Result<OnlineCheckResult, PluginError> {
 
 pub async fn resolve_download(url: &str) -> Result<ResolvedDownload, PluginError> {
     let info = probe(url).await?;
+    let now_unix = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs_f64();
+    if let Some(wait) = wait_until_available(info.available_at(), now_unix)? {
+        tokio::time::sleep(wait).await;
+    }
     let filename = info.filename();
     Ok(ResolvedDownload {
         url: info.url,
@@ -113,5 +157,56 @@ mod tests {
             Some("UA")
         );
         assert!(parse_info(b"{}").is_err());
+    }
+
+    #[test]
+    fn parses_available_at_top_level_and_fallback() {
+        let top_int =
+            parse_info(br#"{"url":"https://cdn.example/v.mp4","available_at":1700000005}"#)
+                .expect("top int");
+        assert_eq!(top_int.available_at(), Some(1_700_000_005.0));
+
+        let top_float =
+            parse_info(br#"{"url":"https://cdn.example/v.mp4","available_at":1700000005.5}"#)
+                .expect("top float");
+        assert_eq!(top_float.available_at(), Some(1_700_000_005.5));
+
+        let fallback = parse_info(
+            br#"{"url":"https://cdn.example/v.mp4","requested_downloads":[{"available_at":1700000010}]}"#,
+        )
+        .expect("fallback");
+        assert_eq!(fallback.available_at(), Some(1_700_000_010.0));
+
+        let absent = parse_info(br#"{"url":"https://cdn.example/v.mp4"}"#).expect("absent");
+        assert_eq!(absent.available_at(), None);
+    }
+
+    #[test]
+    fn wait_until_available_bounds() {
+        let now = 1_700_000_000.0;
+        assert_eq!(wait_until_available(None, now).expect("none"), None);
+        assert_eq!(
+            wait_until_available(Some(now - 5.0), now).expect("past"),
+            None
+        );
+        assert_eq!(wait_until_available(Some(now), now).expect("equal"), None);
+        assert_eq!(
+            wait_until_available(Some(f64::NAN), now).expect("nan"),
+            None
+        );
+        assert_eq!(
+            wait_until_available(Some(f64::INFINITY), now).expect("inf"),
+            None
+        );
+        assert_eq!(
+            wait_until_available(Some(now + 5.0), now).expect("within cap"),
+            Some(Duration::from_secs(6))
+        );
+        assert_eq!(
+            wait_until_available(Some(now + 60.0), now).expect("at cap"),
+            Some(Duration::from_secs(61))
+        );
+        let err = wait_until_available(Some(now + 61.0), now).expect_err("over cap");
+        assert!(matches!(err, PluginError::Execution(_)), "{err:?}");
     }
 }
