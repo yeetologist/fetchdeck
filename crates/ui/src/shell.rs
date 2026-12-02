@@ -20,10 +20,10 @@ use gpui_kit::component::status_bar::StatusBar;
 use gpui_kit::component::switch::Switch;
 use gpui_kit::component::tab::TabBar;
 use gpui_kit::component::table::{DataTable, TableEvent, TableState};
-use gpui_kit::component::theme::ActiveTheme;
+use gpui_kit::component::theme::{ActiveTheme, ThemeRegistry};
 use gpui_kit::component::{Disableable, Icon, IconName, Sizable, WindowExt, h_flex, v_flex};
 use gpui_kit::{
-    AppContext, ClipboardItem, Context, Entity, ExternalPaths, Image, ImageFormat,
+    App, AppContext, ClipboardItem, Context, Entity, ExternalPaths, Image, ImageFormat,
     InteractiveElement, IntoElement, ParentElement, PathPromptOptions, Render,
     StatefulInteractiveElement, Styled, Subscription, Window, div, img, px,
 };
@@ -43,6 +43,10 @@ use crate::state::{
 };
 use crate::tables::{
     AccountAction, AccountTable, Kind, RowAction, Target, TreeTable, sync_table_lead,
+};
+use crate::theme::{
+    DEFAULT_LIGHT_THEME, THEME_PREFERENCES, ThemePreference, UiPrefs, apply_theme,
+    available_themes, register_builtin_themes, resolve_theme_name,
 };
 
 gpui_kit::actions!(
@@ -114,6 +118,8 @@ pub struct Shell {
     favicon_http: reqwest::Client,
     _subscriptions: Vec<Subscription>,
     token_path: Option<PathBuf>,
+    ui_prefs: UiPrefs,
+    ui_prefs_path: PathBuf,
     /// Settings choices without an input entity; only loaded at start and after Save.
     form: SettingsForm,
 }
@@ -127,6 +133,8 @@ impl Shell {
         remote: bool,
         token_path: Option<PathBuf>,
         favicon_dir: Option<PathBuf>,
+        ui_prefs: UiPrefs,
+        ui_prefs_path: PathBuf,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -160,12 +168,25 @@ impl Shell {
         let prop_filename = cx.new(|cx| InputState::new(window, cx));
         let prop_folder = cx.new(|cx| InputState::new(window, cx));
         let prop_password = cx.new(|cx| InputState::new(window, cx));
-        let subscriptions = Self::subscribe_controls(
+        let mut subscriptions = Self::subscribe_controls(
             [&downloads, &grabber],
             [&prop_package, &prop_filename, &prop_folder, &prop_password],
             window,
             cx,
         );
+        subscriptions.push(cx.observe_window_appearance(window, |this, window, cx| {
+            if this.ui_prefs.theme_mode == ThemePreference::System {
+                apply_theme(&this.ui_prefs, Some(window), cx);
+            }
+        }));
+        subscriptions.push(
+            cx.observe_global_in::<ThemeRegistry>(window, |this, window, cx| {
+                register_builtin_themes(cx);
+                apply_theme(&this.ui_prefs, Some(window), cx);
+                cx.notify();
+            }),
+        );
+        apply_theme(&ui_prefs, Some(window), cx);
         let mut shell = Self {
             downloads,
             grabber,
@@ -201,6 +222,8 @@ impl Shell {
             favicon_http: reqwest::Client::new(),
             _subscriptions: subscriptions,
             token_path,
+            ui_prefs,
+            ui_prefs_path,
             form: initial_form.clone(),
             core,
             rt,
@@ -1426,6 +1449,182 @@ impl Shell {
         );
     }
 
+    fn persist_ui_prefs(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        apply_theme(&self.ui_prefs, Some(window), cx);
+        if let Err(err) = self.ui_prefs.save(&self.ui_prefs_path) {
+            tracing::warn!(
+                path = %self.ui_prefs_path.display(),
+                %err,
+                "failed to save ui.json"
+            );
+        }
+        cx.notify();
+    }
+
+    fn set_theme_mode(
+        &mut self,
+        mode: ThemePreference,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.ui_prefs.theme_mode = mode;
+        self.persist_ui_prefs(window, cx);
+    }
+
+    fn set_dark_theme(&mut self, name: String, window: &mut Window, cx: &mut Context<Self>) {
+        self.ui_prefs.dark_theme = name;
+        self.persist_ui_prefs(window, cx);
+    }
+
+    fn set_light_theme(&mut self, name: String, window: &mut Window, cx: &mut Context<Self>) {
+        self.ui_prefs.light_theme = name;
+        self.persist_ui_prefs(window, cx);
+    }
+
+    fn theme_summary(&self, cx: &App) -> String {
+        match self.ui_prefs.theme_mode {
+            ThemePreference::System => "System".to_owned(),
+            ThemePreference::Dark => resolve_theme_name(cx, &self.ui_prefs.dark_theme, true).into(),
+            ThemePreference::Light => {
+                let name = resolve_theme_name(cx, &self.ui_prefs.light_theme, false);
+                if name.as_ref() == DEFAULT_LIGHT_THEME {
+                    "Light".to_owned()
+                } else {
+                    name.into()
+                }
+            }
+        }
+    }
+
+    fn theme_menu_button(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let entity = cx.entity();
+        let current_mode = self.ui_prefs.theme_mode;
+        let active_dark = resolve_theme_name(cx, &self.ui_prefs.dark_theme, true);
+        let active_light = resolve_theme_name(cx, &self.ui_prefs.light_theme, false);
+        let dark_themes = available_themes(cx, true);
+        let light_themes = available_themes(cx, false);
+        Button::new("theme-menu")
+            .label(format!("Theme: {}", self.theme_summary(cx)))
+            .dropdown_menu(move |mut menu, _, _| {
+                menu = menu.label("Mode");
+                for mode in THEME_PREFERENCES {
+                    let entity = entity.clone();
+                    menu = menu.item(
+                        PopupMenuItem::new(mode.label())
+                            .checked(mode == current_mode)
+                            .on_click(move |_, window, cx| {
+                                entity.update(cx, |this, cx| this.set_theme_mode(mode, window, cx));
+                            }),
+                    );
+                }
+                menu = menu.separator().label("Dark theme");
+                for name in &dark_themes {
+                    let entity = entity.clone();
+                    let picked = name.to_string();
+                    menu = menu.item(
+                        PopupMenuItem::new(name.clone())
+                            .checked(*name == active_dark)
+                            .on_click(move |_, window, cx| {
+                                let picked = picked.clone();
+                                entity
+                                    .update(cx, |this, cx| this.set_dark_theme(picked, window, cx));
+                            }),
+                    );
+                }
+                if light_themes.len() > 1 {
+                    menu = menu.separator().label("Light theme");
+                    for name in &light_themes {
+                        let entity = entity.clone();
+                        let picked = name.to_string();
+                        menu = menu.item(
+                            PopupMenuItem::new(name.clone())
+                                .checked(*name == active_light)
+                                .on_click(move |_, window, cx| {
+                                    let picked = picked.clone();
+                                    entity.update(cx, |this, cx| {
+                                        this.set_light_theme(picked, window, cx);
+                                    });
+                                }),
+                        );
+                    }
+                }
+                menu
+            })
+    }
+
+    fn appearance_section(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let entity = cx.entity();
+        let current_mode = self.ui_prefs.theme_mode;
+        let mode_picker = Button::new("settings-theme-mode")
+            .label(format!("Mode: {}", current_mode.label()))
+            .dropdown_menu(move |mut menu, _, _| {
+                for mode in THEME_PREFERENCES {
+                    let entity = entity.clone();
+                    menu = menu.item(
+                        PopupMenuItem::new(mode.label())
+                            .checked(mode == current_mode)
+                            .on_click(move |_, window, cx| {
+                                entity.update(cx, |this, cx| this.set_theme_mode(mode, window, cx));
+                            }),
+                    );
+                }
+                menu
+            });
+        let entity = cx.entity();
+        let active_dark = resolve_theme_name(cx, &self.ui_prefs.dark_theme, true);
+        let dark_themes = available_themes(cx, true);
+        let dark_picker = Button::new("settings-dark-theme")
+            .label(format!("Dark theme: {active_dark}"))
+            .dropdown_menu(move |mut menu, _, _| {
+                for name in &dark_themes {
+                    let entity = entity.clone();
+                    let picked = name.to_string();
+                    menu = menu.item(
+                        PopupMenuItem::new(name.clone())
+                            .checked(*name == active_dark)
+                            .on_click(move |_, window, cx| {
+                                let picked = picked.clone();
+                                entity
+                                    .update(cx, |this, cx| this.set_dark_theme(picked, window, cx));
+                            }),
+                    );
+                }
+                menu
+            });
+        let mut row = h_flex().gap_2().child(mode_picker).child(dark_picker);
+        let light_themes = available_themes(cx, false);
+        if light_themes.len() > 1 {
+            let entity = cx.entity();
+            let active_light = resolve_theme_name(cx, &self.ui_prefs.light_theme, false);
+            let light_picker = Button::new("settings-light-theme")
+                .label(format!("Light theme: {active_light}"))
+                .dropdown_menu(move |mut menu, _, _| {
+                    for name in &light_themes {
+                        let entity = entity.clone();
+                        let picked = name.to_string();
+                        menu = menu.item(
+                            PopupMenuItem::new(name.clone())
+                                .checked(*name == active_light)
+                                .on_click(move |_, window, cx| {
+                                    let picked = picked.clone();
+                                    entity.update(cx, |this, cx| {
+                                        this.set_light_theme(picked, window, cx);
+                                    });
+                                }),
+                        );
+                    }
+                    menu
+                });
+            row = row.child(light_picker);
+        }
+        v_flex()
+            .gap_1()
+            .child(Label::new(
+                "Appearance (applies immediately; custom JSON themes load from themes/)",
+            ))
+            .child(row)
+    }
+
     fn toolbar(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let entity = cx.entity();
         let current = self.state.speed_limit;
@@ -1480,6 +1679,8 @@ impl Shell {
                     .on_click(cx.listener(|this, _, window, cx| this.open_add_links(window, cx))),
             )
             .child(speed)
+            .child(div().flex_1())
+            .child(self.theme_menu_button(cx))
     }
 
     fn accounts_view(&self, cx: &mut Context<Self>) -> impl IntoElement {
@@ -2054,6 +2255,7 @@ impl Shell {
         let mut view = v_flex()
             .gap_3()
             .max_w(px(560.))
+            .child(self.appearance_section(cx))
             .child(
                 v_flex()
                     .gap_1()
@@ -2231,6 +2433,8 @@ impl Render for Shell {
         };
         v_flex()
             .size_full()
+            .bg(cx.theme().background)
+            .text_color(cx.theme().foreground)
             .on_action(cx.listener(Self::on_remove_key))
             .on_action(cx.listener(Self::on_confirm_key))
             .on_action(cx.listener(Self::on_copy_key))

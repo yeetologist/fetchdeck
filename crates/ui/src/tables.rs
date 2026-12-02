@@ -13,7 +13,7 @@ use gpui_kit::component::{Icon, IconName, Sizable, h_flex};
 use gpui_kit::{
     AnyElement, App, ClickEvent, Context, Div, Focusable, Hsla, InteractiveElement, IntoElement,
     ParentElement, SharedString, Stateful, StatefulInteractiveElement, Styled, WeakEntity, Window,
-    div, px, rgb,
+    div, px,
 };
 
 use crate::favicons::{FaviconMap, host_icon};
@@ -399,9 +399,13 @@ impl TableDelegate for TreeTable {
                     .child(text)
                     .into_any_element()
             }
-            (3, Some(row)) if self.kind == Kind::Grabber => {
-                render_availability_cell(&self.tree, row, cx.theme().muted_foreground)
-            }
+            (3, Some(row)) if self.kind == Kind::Grabber => render_availability_cell(
+                &self.tree,
+                row,
+                cx.theme().green,
+                cx.theme().red,
+                cx.theme().muted_foreground,
+            ),
             _ => text.into_any_element(),
         }
     }
@@ -613,7 +617,13 @@ impl TableDelegate for AccountTable {
     }
 }
 
-fn render_availability_cell(tree: &Tree, row: &Row, muted: Hsla) -> AnyElement {
+fn render_availability_cell(
+    tree: &Tree,
+    row: &Row,
+    online_color: Hsla,
+    offline_color: Hsla,
+    muted: Hsla,
+) -> AnyElement {
     match *row {
         Row::Package(g) => {
             let (online, offline, total) = tree.groups[g].availability_counts();
@@ -621,9 +631,9 @@ fn render_availability_cell(tree: &Tree, row: &Row, muted: Hsla) -> AnyElement {
                 return String::new().into_any_element();
             }
             let (icon, color) = if online == total {
-                (IconName::Check, rgb(0x0022_c55e).into())
+                (IconName::Check, online_color)
             } else if offline == total {
-                (IconName::CircleX, rgb(0x00ef_4444).into())
+                (IconName::CircleX, offline_color)
             } else {
                 (IconName::CircleAlert, muted)
             };
@@ -637,7 +647,7 @@ fn render_availability_cell(tree: &Tree, row: &Row, muted: Hsla) -> AnyElement {
         Row::Item(g, i) => match tree.groups[g].items[i].online {
             Availability::Online => Icon::new(IconName::Check)
                 .size_4()
-                .text_color(rgb(0x0022_c55e))
+                .text_color(online_color)
                 .into_any_element(),
             Availability::Offline { status: Some(code) } => h_flex()
                 .gap_1()
@@ -645,13 +655,13 @@ fn render_availability_cell(tree: &Tree, row: &Row, muted: Hsla) -> AnyElement {
                 .child(
                     Icon::new(IconName::CircleX)
                         .size_4()
-                        .text_color(rgb(0x00ef_4444)),
+                        .text_color(offline_color),
                 )
                 .child(code.to_string())
                 .into_any_element(),
             Availability::Offline { status: None } => Icon::new(IconName::CircleX)
                 .size_4()
-                .text_color(rgb(0x00ef_4444))
+                .text_color(offline_color)
                 .into_any_element(),
             Availability::Unknown => Icon::new(IconName::CircleAlert)
                 .size_4()

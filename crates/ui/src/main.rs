@@ -4,6 +4,7 @@ mod favicons;
 mod shell;
 mod state;
 mod tables;
+mod theme;
 
 use std::error::Error;
 use std::path::{Path, PathBuf};
@@ -14,6 +15,7 @@ use std::time::Duration;
 use fetchdeck_core::client::CoreClient;
 use fetchdeck_core::storage::QueueStore;
 use fetchdeck_plugin_rt::{HostConfig, QuickJsHost};
+use gpui_kit::component::theme::ThemeRegistry;
 use gpui_kit::{
     AppContext, Bounds, KeyBinding, TitlebarOptions, WindowBounds, WindowOptions, px, size,
 };
@@ -142,9 +144,12 @@ fn shutdown(rt: &Handle, core: &CoreClient) {
 
 fn run(mode: LaunchMode) -> Result<(), BoxError> {
     let rt = Runtime::new()?;
+    let data = data_dir();
+    let prefs_path = theme::UiPrefs::file_path(&data);
+    let themes_dir = theme::UiPrefs::themes_dir(&data);
+    let ui_prefs = theme::UiPrefs::load(&prefs_path);
     let (core, remote, token_path, favicon_dir) = match mode {
         LaunchMode::Local => {
-            let data = data_dir();
             let core = rt.block_on(open_core(&data))?;
             let config = rt.block_on(core.config());
             if let Some(addr) = config.api_bind {
@@ -175,7 +180,7 @@ fn run(mode: LaunchMode) -> Result<(), BoxError> {
             // The monitor tokio::spawns, which panics outside the runtime.
             let _rt = rt.enter();
             drop(core.spawn_clipboard_monitor());
-            (core, true, None, Some(data_dir().join("favicons")))
+            (core, true, None, Some(data.join("favicons")))
         }
     };
     let config = rt.block_on(core.config());
@@ -188,6 +193,8 @@ fn run(mode: LaunchMode) -> Result<(), BoxError> {
         .with_assets(gpui_kit::assets::Assets)
         .run(move |cx| {
             gpui_kit::init(cx);
+            theme::register_builtin_themes(cx);
+            theme::apply_theme(&ui_prefs, None, cx);
             cx.bind_keys(key_bindings());
             let (closing_core, closing_rt) = (core.clone(), handle.clone());
             cx.on_window_closed(move |cx, _| {
@@ -213,6 +220,8 @@ fn run(mode: LaunchMode) -> Result<(), BoxError> {
                         remote,
                         token_path,
                         favicon_dir,
+                        ui_prefs,
+                        prefs_path,
                         window,
                         cx,
                     )
@@ -220,6 +229,10 @@ fn run(mode: LaunchMode) -> Result<(), BoxError> {
             }) {
                 tracing::error!("cannot open window: {e}");
                 cx.quit();
+                return;
+            }
+            if let Err(err) = ThemeRegistry::watch_dir(themes_dir, cx, |_| {}) {
+                tracing::warn!(%err, "failed to watch custom themes directory");
             }
         });
     Ok(())
