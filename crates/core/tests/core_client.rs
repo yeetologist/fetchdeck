@@ -1140,3 +1140,187 @@ async fn crawler_status_emits_progress_and_cancel_preserves_partial_links() {
     assert_eq!(r2.packages.len(), 0);
     assert!(!core.crawler_status().await.expect("idle status").is_busy());
 }
+
+#[tokio::test]
+async fn streaming_crawl_stages_mid_crawl_and_first_stop_finishes_online_checks() {
+    use fetchdeck_core::linkgrabber::Availability;
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind");
+    let addr = listener.local_addr().expect("addr");
+    let base = format!("http://{addr}");
+    let (slow_seen_tx, mut slow_seen_rx) = tokio::sync::mpsc::channel::<()>(2);
+
+    tokio::spawn(async move {
+        while let Ok((mut socket, _)) = listener.accept().await {
+            let slow_seen_tx = slow_seen_tx.clone();
+            tokio::spawn(async move {
+                let mut buf = [0u8; 1024];
+                let n = socket.read(&mut buf).await.unwrap_or(0);
+                let req = String::from_utf8_lossy(&buf[..n]);
+                let path = req
+                    .lines()
+                    .next()
+                    .and_then(|l| l.split_whitespace().nth(1))
+                    .unwrap_or("/");
+                if path == "/fast.bin" || path == "/dropme.bin" {
+                    let _ = socket
+                        .write_all(
+                            b"HTTP/1.1 200 OK\r\ncontent-type: application/octet-stream\r\ncontent-length: 12\r\nconnection: close\r\n\r\n0123456789ab",
+                        )
+                        .await;
+                } else {
+                    let _ = slow_seen_tx.send(()).await;
+                    tokio::time::sleep(Duration::from_secs(30)).await;
+                }
+            });
+        }
+    });
+
+    let dir = temp_dir("streaming_crawl");
+    let store = QueueStore::open_local(&dir.join("q.db"))
+        .await
+        .expect("open");
+    let core = CoreClient::new(store, None).await.expect("core");
+
+    // Paste two fast direct links plus one slow HTML page that stalls in Expanding.
+    let c1 = core.clone();
+    let text = format!("{base}/fast.bin\n{base}/dropme.bin\n{base}/slow-page");
+    let handle = tokio::spawn(async move { c1.add_links(&text).await });
+
+    // Wait until the slow HTML page is in flight AND fast links have streamed into LinkGrabber.
+    tokio::time::timeout(Duration::from_secs(5), slow_seen_rx.recv())
+        .await
+        .expect("slow page reached server");
+    let staged_mid = tokio::time::timeout(Duration::from_secs(5), async {
+        loop {
+            let items = core.link_grabber().await.expect("staged");
+            if items.len() == 2 {
+                break items;
+            }
+            tokio::time::sleep(Duration::from_millis(15)).await;
+        }
+    })
+    .await
+    .expect("fast links streamed while crawl still active");
+
+    // Crawl is still busy, links are already staged as Unknown.
+    assert!(core.crawler_status().await.expect("status").is_busy());
+    assert!(
+        staged_mid
+            .iter()
+            .all(|r| r.link.availability == Availability::Unknown)
+    );
+
+    // Deleting a staged link while the crawl is active must not block on the crawl lock.
+    let drop_id = staged_mid
+        .iter()
+        .find(|r| r.link.url.ends_with("/dropme.bin"))
+        .expect("dropme staged")
+        .id
+        .clone();
+    tokio::time::timeout(Duration::from_secs(2), core.remove_staged(&[drop_id]))
+        .await
+        .expect("remove_staged did not block on active crawl")
+        .expect("remove ok");
+
+    // First Stop halts Expanding, then finishes Checking the remaining staged link in-place.
+    core.cancel_crawl().await.expect("stage-1 cancel");
+    let _report = tokio::time::timeout(Duration::from_secs(5), handle)
+        .await
+        .expect("crawl finished after stage-1 stop")
+        .expect("join")
+        .expect("res");
+
+    let final_staged = core.link_grabber().await.expect("final staged");
+    assert_eq!(final_staged.len(), 1);
+    assert!(final_staged[0].link.url.ends_with("/fast.bin"));
+    assert_eq!(final_staged[0].link.availability, Availability::Online);
+    assert_eq!(final_staged[0].link.file_size, Some(12));
+    assert!(!core.crawler_status().await.expect("idle").is_busy());
+}
+
+#[tokio::test]
+async fn recursive_decrypter_expands_nested_folders_without_cycling() {
+    use fetchdeck_core::linkgrabber::Availability;
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind");
+    let addr = listener.local_addr().expect("addr");
+    let base = format!("http://{addr}");
+    let base_srv = base.clone();
+
+    tokio::spawn(async move {
+        while let Ok((mut socket, _)) = listener.accept().await {
+            let base = base_srv.clone();
+            tokio::spawn(async move {
+                let mut buf = [0u8; 1024];
+                let n = socket.read(&mut buf).await.unwrap_or(0);
+                let req = String::from_utf8_lossy(&buf[..n]);
+                let path = req
+                    .lines()
+                    .next()
+                    .and_then(|l| l.split_whitespace().nth(1))
+                    .unwrap_or("/");
+                let resp = match path {
+                    "/folder/root" => {
+                        let html = format!(
+                            r#"<a href="{base}/f/a.bin">a</a><a href="{base}/folder/page2">next</a>"#
+                        );
+                        format!(
+                            "HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{html}",
+                            html.len()
+                        )
+                    }
+                    "/folder/page2" => {
+                        let html = format!(
+                            r#"<a href="{base}/f/b.bin">b</a><a href="{base}/folder/root">back</a>"#
+                        );
+                        format!(
+                            "HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{html}",
+                            html.len()
+                        )
+                    }
+                    "/f/a.bin" | "/f/b.bin" => {
+                        "HTTP/1.1 200 OK\r\ncontent-type: application/octet-stream\r\ncontent-length: 5\r\nconnection: close\r\n\r\nHELLO".to_owned()
+                    }
+                    _ => "HTTP/1.1 404 Not Found\r\ncontent-length: 0\r\nconnection: close\r\n\r\n".to_owned(),
+                };
+                let _ = socket.write_all(resp.as_bytes()).await;
+            });
+        }
+    });
+
+    let plugin_dir = temp_dir("rec_plugins");
+    let fixture =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../plugin-rt/tests/fixtures/test-decrypter.js");
+    std::fs::copy(fixture, plugin_dir.join("test-decrypter.js")).expect("copy fixture");
+    let host = QuickJsHost::new(
+        &plugin_dir,
+        HostConfig {
+            allow_private_network: true,
+            ..HostConfig::default()
+        },
+    )
+    .await;
+    let dir = temp_dir("rec_decrypt");
+    let core = open_core(&dir.join("q.db"), &dir.join("out"), Some(Arc::new(host))).await;
+
+    core.add_links(&format!("{base}/folder/root"))
+        .await
+        .expect("add recursive folder");
+
+    let staged = core.link_grabber().await.expect("staged");
+    let mut urls: Vec<String> = staged.iter().map(|r| r.link.url.clone()).collect();
+    urls.sort();
+    assert_eq!(urls, [format!("{base}/f/a.bin"), format!("{base}/f/b.bin")]);
+    assert!(
+        staged
+            .iter()
+            .all(|r| r.link.availability == Availability::Online && r.link.file_size == Some(5))
+    );
+}

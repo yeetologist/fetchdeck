@@ -35,11 +35,12 @@ use crate::hosterrules::{parallel_limit_reached, rule_for};
 use crate::linkgrabber::rules::SpecialPackageOptions;
 pub use crate::linkgrabber::service::CrawlerStatus;
 use crate::linkgrabber::service::{
-    CrawlControl, CrawlPhase, CrawlProgress, IngestReport, LinkGrabberError, LinkGrabberService,
-    is_html, spawn_clipboard_watcher,
+    CrawlControl, CrawlPhase, CrawlProgress, CrawlStreamEvent, IngestReport, LinkGrabberError,
+    LinkGrabberService, is_html, spawn_clipboard_watcher,
 };
 use crate::linkgrabber::{
-    CoveredDomains, GrabbedPackage, VARIOUS_PACKAGE_NAME, domain_covers, is_special_package_name,
+    Availability, CoveredDomains, GrabbedLink, GrabbedPackage, OFFLINE_PACKAGE_NAME,
+    VARIOUS_PACKAGE_NAME, domain_covers, is_special_package_name,
 };
 use crate::power;
 use crate::proxy::{ProxyRule, selector};
@@ -51,6 +52,7 @@ use crate::storage::{
 use crate::updater::{PluginChannel, UpdateError, UpdateReport};
 
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(250);
+const STREAM_FLUSH_INTERVAL: Duration = Duration::from_millis(150);
 const STATS_INTERVAL: Duration = Duration::from_secs(1);
 const CLIPBOARD_POLL: Duration = Duration::from_secs(1);
 const PLUGIN_UPDATE_INTERVAL: Duration = Duration::from_hours(6);
@@ -200,6 +202,8 @@ struct LocalCore {
     crawl: std::sync::Mutex<CrawlState>,
     /// Broadcasts the latest `cancel_gen` to wake active/queued crawl jobs on cancel.
     crawl_cancel: watch::Sender<u64>,
+    /// Shared deduplication set with `LinkGrabberService` so removals never block on a crawl.
+    seen_urls: Arc<std::sync::Mutex<HashSet<String>>>,
 }
 
 #[derive(Default)]
@@ -338,6 +342,7 @@ impl CoreClient {
         let covered = CoveredDomains::default();
         grabber = grabber.with_covered_domains(Arc::clone(&covered));
         grabber.seed_known_urls(known);
+        let seen_urls = grabber.seen_urls_handle();
         let (events, _) = broadcast::channel(EVENT_CAPACITY);
         let (clipboard, _) = watch::channel(config.clipboard_monitor_enabled);
         let (folder_watch, _) = watch::channel(FolderWatchConfig::from_config(&config));
@@ -373,6 +378,7 @@ impl CoreClient {
             shutdown_action: std::sync::Mutex::new(Arc::new(power::system_shutdown as fn())),
             crawl: std::sync::Mutex::new(CrawlState::default()),
             crawl_cancel,
+            seen_urls,
         });
         if let Some(host) = &inner.plugins {
             let weak = Arc::downgrade(&inner);
@@ -466,20 +472,29 @@ impl CoreClient {
         else {
             return Ok(IngestReport::default());
         };
+        let effective_dir = grabber.effective_default_dir();
+        let plain_dir = grabber.plain_default_dir().to_owned();
+        let options = grabber.special_packages();
+        let (stream_tx, stream_rx) = mpsc::unbounded_channel();
+        let consumer = spawn_crawl_stream_consumer(
+            Arc::clone(local),
+            stream_rx,
+            effective_dir,
+            plain_dir,
+            options,
+        );
         let on_progress = |p| local.update_crawl_progress(p);
-        let mut control = CrawlControl::new(&on_progress, local.crawl_cancel.subscribe(), my_gen);
-        let (mut report, effective_dir, options) = {
-            let report = grabber
-                .ingest_text_controlled(text, true, deep, Some(&mut control))
-                .await;
-            (
-                report,
-                grabber.effective_default_dir(),
-                grabber.special_packages(),
-            )
-        };
+        let mut control = CrawlControl::new(&on_progress, local.crawl_cancel.subscribe(), my_gen)
+            .with_stream(stream_tx);
+        let mut report = grabber
+            .ingest_text_controlled(text, true, deep, Some(&mut control))
+            .await;
+        drop(control);
         drop(grabber);
-        local.stage(&mut report, &effective_dir, options).await?;
+        if let Ok(res) = consumer.await {
+            let placements = res?;
+            apply_staged_placements(&mut report, &placements);
+        }
         Ok(report)
     }
 
@@ -492,20 +507,33 @@ impl CoreClient {
         else {
             return Ok(IngestReport::default());
         };
+        let effective_dir = grabber.effective_default_dir();
+        let plain_dir = grabber.plain_default_dir().to_owned();
+        let options = grabber.special_packages();
+        let (stream_tx, stream_rx) = mpsc::unbounded_channel();
+        let consumer = spawn_crawl_stream_consumer(
+            Arc::clone(local),
+            stream_rx,
+            effective_dir,
+            plain_dir,
+            options,
+        );
         let on_progress = |p| local.update_crawl_progress(p);
-        let mut control = CrawlControl::new(&on_progress, local.crawl_cancel.subscribe(), my_gen);
-        let (mut report, effective_dir, options) = {
-            let report = grabber
-                .ingest_container_controlled(path, true, Some(&mut control))
-                .await?;
-            (
-                report,
-                grabber.effective_default_dir(),
-                grabber.special_packages(),
-            )
-        };
+        let mut control = CrawlControl::new(&on_progress, local.crawl_cancel.subscribe(), my_gen)
+            .with_stream(stream_tx);
+        let report_res = grabber
+            .ingest_container_controlled(path, true, Some(&mut control))
+            .await;
+        drop(control);
         drop(grabber);
-        local.stage(&mut report, &effective_dir, options).await?;
+        let placements = match consumer.await {
+            Ok(res) => Some(res?),
+            Err(_) => None,
+        };
+        let mut report = report_res?;
+        if let Some(placements) = placements {
+            apply_staged_placements(&mut report, &placements);
+        }
         Ok(report)
     }
 
@@ -720,7 +748,7 @@ impl CoreClient {
             store.delete_package(package_id).await?;
             urls
         };
-        core.forget_urls(&urls).await;
+        core.forget_urls(&urls);
         core.emit(CoreEvent::DownloadsChanged);
         Ok(())
     }
@@ -771,7 +799,7 @@ impl CoreClient {
             store.delete_staged_links(ids).await?;
             urls
         };
-        core.forget_urls(&urls).await;
+        core.forget_urls(&urls);
         core.emit(CoreEvent::LinkGrabberChanged);
         Ok(())
     }
@@ -1536,9 +1564,15 @@ impl LocalCore {
         self.refresh_keep_awake(!state.active.is_empty());
     }
 
-    async fn forget_urls(&self, urls: &[String]) {
+    fn forget_urls(&self, urls: &[String]) {
         if !urls.is_empty() {
-            self.grabber.lock().await.forget_urls(urls);
+            let mut seen = self
+                .seen_urls
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            for url in urls {
+                seen.remove(url);
+            }
         }
     }
 
@@ -1569,7 +1603,7 @@ impl LocalCore {
             }
             urls
         };
-        self.forget_urls(&urls).await;
+        self.forget_urls(&urls);
         self.emit(CoreEvent::DownloadsChanged);
         Ok(())
     }
@@ -1593,33 +1627,120 @@ impl LocalCore {
         Ok(())
     }
 
-    async fn stage(
+    async fn stage_discovered(
         &self,
-        report: &mut IngestReport,
+        packages: Vec<GrabbedPackage>,
         effective_dir: &str,
         options: SpecialPackageOptions,
+        url_to_id: &mut HashMap<String, String>,
+        placements: &mut HashMap<String, (String, String)>,
     ) -> Result<(), CoreError> {
+        let mut report = IngestReport {
+            packages,
+            ..IngestReport::default()
+        };
         let store = self.store.lock().await;
         let existing = store.list_staged_links().await?;
-        let promoted = reconcile_staged_packages(existing, report, effective_dir, options);
+        let promoted = reconcile_staged_packages(existing, &mut report, effective_dir, options);
         for record in &promoted {
             store.upsert_staged_link(record).await?;
+            placements.insert(
+                record.link.url.clone(),
+                (record.package_name.clone(), record.download_folder.clone()),
+            );
         }
         for package in &report.packages {
             for link in &package.links {
+                let id = new_id();
                 store
                     .upsert_staged_link(&StagedLinkRecord {
-                        id: new_id(),
+                        id: id.clone(),
                         package_name: package.name.clone(),
                         download_folder: package.download_folder.clone(),
                         link: link.clone(),
                         created_at: now(),
                     })
                     .await?;
+                url_to_id.insert(link.url.clone(), id);
+                placements.insert(
+                    link.url.clone(),
+                    (package.name.clone(), package.download_folder.clone()),
+                );
             }
         }
-        drop(store);
-        self.emit(CoreEvent::LinkGrabberChanged);
+        Ok(())
+    }
+
+    async fn update_staged_checked(
+        &self,
+        id: &str,
+        checked: GrabbedLink,
+        plain_dir: &str,
+        options: SpecialPackageOptions,
+        placements: &mut HashMap<String, (String, String)>,
+    ) -> Result<(), CoreError> {
+        let store = self.store.lock().await;
+        let Some(mut record) = store.get_staged_link(id).await? else {
+            return Ok(());
+        };
+        record.link.availability = checked.availability;
+        record.link.file_size = checked.file_size.or(record.link.file_size);
+        record.link.filename = checked.filename;
+        record.link.file_type = checked.file_type;
+        if options.offline_enabled
+            && matches!(record.link.availability, Availability::Offline { .. })
+            && !record.link.ignore_special_packages
+        {
+            if is_special_package_name(&record.package_name) {
+                OFFLINE_PACKAGE_NAME.clone_into(&mut record.package_name);
+                plain_dir.clone_into(&mut record.download_folder);
+            } else {
+                let peers: Vec<StagedLinkRecord> = store
+                    .list_staged_links()
+                    .await?
+                    .into_iter()
+                    .filter(|r| r.id != record.id && r.package_name == record.package_name)
+                    .collect();
+                let non_offline = peers
+                    .iter()
+                    .filter(|r| !matches!(r.link.availability, Availability::Offline { .. }))
+                    .count();
+                if options.various_active()
+                    && non_offline <= options.various_limit
+                    && peers.iter().all(|r| !r.link.ignore_special_packages)
+                {
+                    OFFLINE_PACKAGE_NAME.clone_into(&mut record.package_name);
+                    plain_dir.clone_into(&mut record.download_folder);
+                    for mut peer in peers {
+                        if matches!(peer.link.availability, Availability::Offline { .. }) {
+                            OFFLINE_PACKAGE_NAME.clone_into(&mut peer.package_name);
+                        } else {
+                            VARIOUS_PACKAGE_NAME.clone_into(&mut peer.package_name);
+                        }
+                        plain_dir.clone_into(&mut peer.download_folder);
+                        store.upsert_staged_link(&peer).await?;
+                        placements.insert(
+                            peer.link.url.clone(),
+                            (peer.package_name, peer.download_folder),
+                        );
+                    }
+                }
+            }
+        }
+        store.upsert_staged_link(&record).await?;
+        placements.insert(
+            record.link.url,
+            (record.package_name, record.download_folder),
+        );
+        Ok(())
+    }
+
+    async fn delete_staged_by_id(&self, id: &str) -> Result<(), CoreError> {
+        self.store
+            .lock()
+            .await
+            .delete_staged_links(&[id.to_owned()])
+            .await?;
         Ok(())
     }
 
@@ -2789,6 +2910,110 @@ const fn special_options(config: &AppConfig) -> SpecialPackageOptions {
         various_limit: config.various_package_limit,
         offline_enabled: config.offline_package_enabled,
     }
+}
+
+type StagedPlacements = HashMap<String, (String, String)>;
+
+/// Streams discovered/checked/dropped `LinkGrabber` updates into SQLite while coalescing
+/// `LinkGrabberChanged` events so large crawls populate the UI smoothly without thrashing.
+fn spawn_crawl_stream_consumer(
+    core: Arc<LocalCore>,
+    mut rx: mpsc::UnboundedReceiver<CrawlStreamEvent>,
+    effective_dir: String,
+    plain_dir: String,
+    options: SpecialPackageOptions,
+) -> tokio::task::JoinHandle<Result<StagedPlacements, CoreError>> {
+    tokio::spawn(async move {
+        let mut url_to_id: HashMap<String, String> = HashMap::new();
+        let mut placements: StagedPlacements = HashMap::new();
+        let mut flush = tokio::time::interval(STREAM_FLUSH_INTERVAL);
+        flush.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+        let mut dirty = false;
+        let mut emitted_first = false;
+
+        loop {
+            tokio::select! {
+                biased;
+                maybe = rx.recv() => {
+                    let Some(event) = maybe else {
+                        break;
+                    };
+                    match event {
+                        CrawlStreamEvent::Discovered(packages) => {
+                            core.stage_discovered(
+                                packages,
+                                &effective_dir,
+                                options,
+                                &mut url_to_id,
+                                &mut placements,
+                            )
+                            .await?;
+                            if emitted_first {
+                                dirty = true;
+                            } else {
+                                core.emit(CoreEvent::LinkGrabberChanged);
+                                emitted_first = true;
+                                dirty = false;
+                            }
+                        }
+                        CrawlStreamEvent::Checked(link) => {
+                            if let Some(id) = url_to_id.get(&link.url) {
+                                core.update_staged_checked(
+                                    id,
+                                    link,
+                                    &plain_dir,
+                                    options,
+                                    &mut placements,
+                                )
+                                .await?;
+                                dirty = true;
+                            }
+                        }
+                        CrawlStreamEvent::Dropped { url } => {
+                            if let Some(id) = url_to_id.remove(&url) {
+                                placements.remove(&url);
+                                core.delete_staged_by_id(&id).await?;
+                                dirty = true;
+                            }
+                        }
+                    }
+                }
+                _ = flush.tick(), if dirty => {
+                    core.emit(CoreEvent::LinkGrabberChanged);
+                    dirty = false;
+                }
+            }
+        }
+        if dirty {
+            core.emit(CoreEvent::LinkGrabberChanged);
+        }
+        Ok(placements)
+    })
+}
+
+fn apply_staged_placements(
+    report: &mut IngestReport,
+    placements: &HashMap<String, (String, String)>,
+) {
+    let mut rebuilt: Vec<GrabbedPackage> = Vec::new();
+    for pkg in std::mem::take(&mut report.packages) {
+        for link in pkg.links {
+            let (name, folder) = placements
+                .get(&link.url)
+                .cloned()
+                .unwrap_or_else(|| (pkg.name.clone(), pkg.download_folder.clone()));
+            if let Some(existing) = rebuilt.iter_mut().find(|p| p.name == name) {
+                existing.links.push(link);
+            } else {
+                rebuilt.push(GrabbedPackage {
+                    name,
+                    download_folder: folder,
+                    links: vec![link],
+                });
+            }
+        }
+    }
+    report.packages = rebuilt;
 }
 
 /// Promotes matching staged links out of `"Various Files"` / `"Offline Files"` when a real

@@ -1,7 +1,7 @@
-use std::collections::HashSet;
+use std::collections::{HashSet, VecDeque};
 use std::future::Future;
 use std::path::Path;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
@@ -21,7 +21,7 @@ use crate::engine::http::{DownloadError, HttpDownloadEngine};
 use crate::linkgrabber::deep::{
     DeepFetchOutcome, fetch_and_extract_page, is_direct_downloadable_url,
 };
-use crate::linkgrabber::extract::{ExtractedLink, extract_urls};
+use crate::linkgrabber::extract::extract_urls;
 use crate::linkgrabber::filter::{FilterContext, FilterDecision, LinkFilterEngine};
 use crate::linkgrabber::naming::ParsedFilename;
 use crate::linkgrabber::rules::{
@@ -36,6 +36,8 @@ use fetchdeck_plugin_rt::{
 };
 
 const DEFAULT_MAX_CONCURRENT_CHECKS: usize = 8;
+const DEFAULT_MAX_CONCURRENT_EXPANDS: usize = 6;
+const MAX_DECRYPTER_DEPTH: usize = 10;
 const FALLBACK_FILENAME: &str = "download.bin";
 
 #[derive(Debug, Error)]
@@ -85,11 +87,23 @@ pub struct CrawlProgress {
     pub total: usize,
 }
 
+/// Incremental `LinkGrabber` update emitted while a crawl is in progress.
+#[derive(Debug, Clone)]
+pub enum CrawlStreamEvent {
+    /// Newly discovered links grouped into packages (staged immediately, before online checks).
+    Discovered(Vec<GrabbedPackage>),
+    /// Updated metadata for a previously staged link after its online check completed.
+    Checked(GrabbedLink),
+    /// A previously staged link was dropped by a `LinkFilter` rule after its online check.
+    Dropped { url: String },
+}
+
 /// Progress reporter and generation-based cancel handle for a single crawl job.
 pub struct CrawlControl<'a> {
     on_progress: &'a (dyn Fn(CrawlProgress) + Send + Sync),
     cancel_rx: watch::Receiver<u64>,
-    start_gen: u64,
+    cancel_gen: u64,
+    stream_tx: Option<mpsc::UnboundedSender<CrawlStreamEvent>>,
 }
 
 impl<'a> CrawlControl<'a> {
@@ -102,8 +116,16 @@ impl<'a> CrawlControl<'a> {
         Self {
             on_progress,
             cancel_rx,
-            start_gen,
+            cancel_gen: start_gen,
+            stream_tx: None,
         }
+    }
+
+    /// Attaches a channel that receives incremental `Discovered` / `Checked` / `Dropped` events.
+    #[must_use]
+    pub fn with_stream(mut self, tx: mpsc::UnboundedSender<CrawlStreamEvent>) -> Self {
+        self.stream_tx = Some(tx);
+        self
     }
 
     fn report(&self, phase: CrawlPhase, done: usize, total: usize) {
@@ -111,12 +133,24 @@ impl<'a> CrawlControl<'a> {
     }
 
     fn is_cancelled(&self) -> bool {
-        *self.cancel_rx.borrow() > self.start_gen
+        *self.cancel_rx.borrow() > self.cancel_gen
     }
 
     async fn cancelled(&mut self) {
-        let start = self.start_gen;
-        let _ = self.cancel_rx.wait_for(|&g| g > start).await;
+        let baseline = self.cancel_gen;
+        let _ = self.cancel_rx.wait_for(|&g| g > baseline).await;
+    }
+
+    /// Advances the cancel baseline to the current generation so a Stop during `Expanding`
+    /// transitions into `Checking` while a subsequent Stop aborts `Checking`.
+    fn advance_phase_cancel(&mut self) {
+        self.cancel_gen = *self.cancel_rx.borrow();
+    }
+
+    fn emit_stream(&self, event: CrawlStreamEvent) {
+        if let Some(tx) = &self.stream_tx {
+            let _ = tx.send(event);
+        }
     }
 }
 
@@ -145,7 +179,7 @@ pub struct LinkGrabberService {
     dlc_key_service_url: Option<String>,
     plugins: Option<Arc<QuickJsHost>>,
     covered: CoveredDomains,
-    seen_urls: HashSet<String>,
+    seen_urls: Arc<Mutex<HashSet<String>>>,
 }
 
 impl LinkGrabberService {
@@ -164,7 +198,7 @@ impl LinkGrabberService {
             dlc_key_service_url: None,
             plugins: None,
             covered: CoveredDomains::default(),
-            seen_urls: HashSet::new(),
+            seen_urls: Arc::new(Mutex::new(HashSet::new())),
         }
     }
 
@@ -265,14 +299,24 @@ impl LinkGrabberService {
         self
     }
 
+    /// Shared handle to the deduplication set so callers can forget URLs without blocking on a crawl.
+    #[must_use]
+    pub fn seen_urls_handle(&self) -> Arc<Mutex<HashSet<String>>> {
+        Arc::clone(&self.seen_urls)
+    }
+
     /// Seeds deduplication state with URLs already in the active download queue or staged table.
     pub fn seed_known_urls<I, S>(&mut self, urls: I)
     where
         I: IntoIterator<Item = S>,
         S: Into<String>,
     {
+        let mut seen = self
+            .seen_urls
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         for url in urls {
-            self.seen_urls.insert(url.into());
+            seen.insert(url.into());
         }
     }
 
@@ -282,8 +326,12 @@ impl LinkGrabberService {
         I: IntoIterator<Item = S>,
         S: AsRef<str>,
     {
+        let mut seen = self
+            .seen_urls
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         for url in urls {
-            self.seen_urls.remove(url.as_ref());
+            seen.remove(url.as_ref());
         }
     }
 
@@ -309,8 +357,9 @@ impl LinkGrabberService {
             .await
     }
 
-    /// Like [`Self::ingest_text_with_options`], with optional live progress reporting and
-    /// cancellation. Cancelling keeps already-discovered links (unchecked ones remain `Unknown`).
+    /// Like [`Self::ingest_text_with_options`], with optional live progress reporting,
+    /// incremental streaming, and two-stage cancellation (first cancel stops expansion and
+    /// checks already-discovered links; a second cancel stops online checks).
     pub async fn ingest_text_controlled(
         &mut self,
         text: &str,
@@ -318,11 +367,18 @@ impl LinkGrabberService {
         deep_analyze: bool,
         mut control: Option<&mut CrawlControl<'_>>,
     ) -> IngestReport {
-        let (links, warnings) = self
+        let expanded = self
             .expand_input_urls(text, deep_analyze, &mut control)
             .await;
-        self.ingest_links(links, check_online, warnings, &mut control)
-            .await
+        advance_phase_cancel(&mut control);
+        self.finalize_discovered_links(
+            expanded.links,
+            expanded.duplicates_skipped,
+            expanded.warnings,
+            check_online,
+            &mut control,
+        )
+        .await
     }
 
     /// Decodes a `.ccf`, `.rsdf`, or `.dlc` container file and runs its links through the
@@ -336,8 +392,8 @@ impl LinkGrabberService {
             .await
     }
 
-    /// Like [`Self::ingest_container_file`], with optional live progress reporting and
-    /// cancellation.
+    /// Like [`Self::ingest_container_file`], with optional live progress reporting,
+    /// incremental streaming, and cancellation.
     pub async fn ingest_container_controlled(
         &mut self,
         path: &Path,
@@ -358,9 +414,20 @@ impl LinkGrabberService {
             return Ok(IngestReport::default());
         };
 
-        let links = links_from_container(&doc);
+        let raw_links = links_from_container(&doc);
+        let mut batch_seen = HashSet::new();
+        let mut duplicates_skipped = 0usize;
+        let unique = self.dedup_batch(raw_links, &mut batch_seen, &mut duplicates_skipped);
+        self.emit_discovered(&unique, &control);
+        advance_phase_cancel(&mut control);
         Ok(self
-            .ingest_links(links, check_online, Vec::new(), &mut control)
+            .finalize_discovered_links(
+                unique,
+                duplicates_skipped,
+                Vec::new(),
+                check_online,
+                &mut control,
+            )
             .await)
     }
 
@@ -403,225 +470,159 @@ impl LinkGrabberService {
         Ok(Some(doc))
     }
 
-    /// Extracts URLs from `text`, applying explicit deep analysis, auto-fallback deep analysis,
-    /// and decrypter plugin expansion.
+    /// Extracts URLs from `text` and expands them concurrently (deep HTML on initial URLs only,
+    /// plus recursive decrypter expansion up to `MAX_DECRYPTER_DEPTH`), streaming newly
+    /// discovered links as each task completes.
     async fn expand_input_urls(
         &self,
         text: &str,
         deep_analyze: bool,
         control: &mut Option<&mut CrawlControl<'_>>,
-    ) -> (Vec<GrabbedLink>, Vec<String>) {
+    ) -> ExpandedBatch {
         let extracted = extract_urls(text);
-        let total = extracted.len();
+        let mut pending = VecDeque::with_capacity(extracted.len());
+        let mut visited_expand = HashSet::with_capacity(extracted.len());
+        for item in extracted {
+            visited_expand.insert(item.url.clone());
+            pending.push_back(ExpandTask {
+                url: item.url,
+                host: item.host,
+                suggested_filename: item.suggested_filename,
+                fallback_package: None,
+                depth: 0,
+                allow_deep_html: true,
+                explicit_deep: deep_analyze,
+            });
+        }
+
+        let mut total = pending.len();
+        let mut done = 0usize;
         report_progress(control, CrawlPhase::Expanding, 0, total);
-        let mut out = Vec::with_capacity(total);
-        let mut warnings = Vec::new();
-        for (idx, item) in extracted.into_iter().enumerate() {
-            if is_cancelled(control) {
-                break;
-            }
-            if !self
-                .expand_one_url(item, deep_analyze, &mut out, &mut warnings, control)
-                .await
-            {
-                break;
-            }
-            report_progress(control, CrawlPhase::Expanding, idx + 1, total);
-        }
-        (out, warnings)
-    }
 
-    async fn expand_one_url(
-        &self,
-        item: ExtractedLink,
-        deep_analyze: bool,
-        out: &mut Vec<GrabbedLink>,
-        warnings: &mut Vec<String>,
-        control: &mut Option<&mut CrawlControl<'_>>,
-    ) -> bool {
-        if deep_analyze {
-            let Some(outcome) = self.deep_analyze_url(&item.url, control).await else {
-                return false;
-            };
-            match outcome {
-                DeepExpandOutcome::Links(links) => {
-                    out.extend(links);
-                    return true;
-                }
-                DeepExpandOutcome::Fallback(warning) => {
-                    if let Some(w) = warning {
-                        warnings.push(w);
-                    }
-                }
-            }
-            let Some(decrypted) =
-                race_cancel(control, self.expand_decrypter_url(&item.url, None)).await
-            else {
-                return false;
-            };
-            if let Some(links) = decrypted {
-                out.extend(links);
-            } else {
-                out.push(grabbed_from_extracted(item));
-            }
-            return true;
-        }
-
-        let Some(decrypted) =
-            race_cancel(control, self.expand_decrypter_url(&item.url, None)).await
-        else {
-            return false;
-        };
-        if let Some(links) = decrypted {
-            out.extend(links);
-            return true;
-        }
-
-        if self.deep_analyze_unknown_html
-            && !is_direct_downloadable_url(&item.url)
-            && !self.has_hoster_or_multihost(&item.url, &item.host).await
-        {
-            let Some(outcome) = self.deep_analyze_url(&item.url, control).await else {
-                return false;
-            };
-            match outcome {
-                DeepExpandOutcome::Links(links) => {
-                    out.extend(links);
-                    return true;
-                }
-                DeepExpandOutcome::Fallback(warning) => {
-                    if let Some(w) = warning {
-                        warnings.push(w);
-                    }
-                }
-            }
-        }
-
-        out.push(grabbed_from_extracted(item));
-        true
-    }
-
-    async fn deep_analyze_url(
-        &self,
-        url: &str,
-        control: &mut Option<&mut CrawlControl<'_>>,
-    ) -> Option<DeepExpandOutcome> {
-        let fetched =
-            race_cancel(control, fetch_and_extract_page(self.engine.client(), url)).await?;
-        let result = match fetched {
-            DeepFetchOutcome::Analyzed(res) => res,
-            DeepFetchOutcome::NotAnalyzable => return Some(DeepExpandOutcome::Fallback(None)),
-            DeepFetchOutcome::Failed(reason) => {
-                return Some(DeepExpandOutcome::Fallback(Some(reason)));
-            }
-        };
-
-        let mut out = Vec::new();
-        for discovered in result.urls {
-            if is_cancelled(control) {
-                break;
-            }
-            let Some(decrypted) =
-                race_cancel(control, self.expand_decrypter_url(&discovered, None)).await
-            else {
-                break;
-            };
-            if let Some(links) = decrypted {
-                out.extend(links);
-                continue;
-            }
-            let host = Url::parse(&discovered)
-                .ok()
-                .and_then(|u| u.host_str().map(str::to_ascii_lowercase))
-                .unwrap_or_default();
-            if self.has_hoster_or_multihost(&discovered, &host).await
-                || is_direct_downloadable_url(&discovered)
-            {
-                out.push(build_grabbed_link(discovered, None, None, None));
-            }
-        }
-        if out.is_empty() {
-            Some(DeepExpandOutcome::Fallback(None))
-        } else {
-            Some(DeepExpandOutcome::Links(out))
-        }
-    }
-
-    async fn expand_decrypter_url(
-        &self,
-        url: &str,
-        fallback_package: Option<&str>,
-    ) -> Option<Vec<GrabbedLink>> {
-        let plugins = self.plugins.as_ref()?;
-        match plugins.decrypt_links(url).await {
-            Ok(decrypted) => {
-                let pkg = decrypted
-                    .package_name
-                    .as_deref()
-                    .filter(|s| !s.trim().is_empty())
-                    .or(fallback_package);
-                let mut out = Vec::with_capacity(decrypted.links.len());
-                for entry in decrypted.links {
-                    let has_name = entry
-                        .filename
-                        .as_deref()
-                        .is_some_and(|s| !s.trim().is_empty());
-                    let mut link = build_grabbed_link(
-                        entry.url,
-                        entry.filename.as_deref(),
-                        entry.size_bytes,
-                        pkg,
-                    );
-                    if has_name {
-                        link.availability = Availability::Online;
-                    }
-                    out.push(link);
-                }
-                Some(out)
-            }
-            Err(PluginError::NoPlugin(_)) => None,
-            Err(err) => {
-                tracing::warn!(%url, %err, "decrypter failed; keeping original link");
-                None
-            }
-        }
-    }
-
-    async fn has_hoster_or_multihost(&self, url: &str, host: &str) -> bool {
-        if let Some(plugins) = &self.plugins
-            && plugins.find(url, PluginKind::Hoster).await.is_some()
-        {
-            return true;
-        }
-        self.covered
-            .read()
-            .is_ok_and(|domains| domains.iter().any(|d| domain_covers(d, host)))
-    }
-
-    async fn ingest_links(
-        &mut self,
-        links: Vec<GrabbedLink>,
-        check_online: bool,
-        warnings: Vec<String>,
-        control: &mut Option<&mut CrawlControl<'_>>,
-    ) -> IngestReport {
-        let mut unique = Vec::with_capacity(links.len());
+        let mut join_set = JoinSet::new();
+        let mut discovered = Vec::with_capacity(total);
         let mut batch_seen = HashSet::new();
         let mut duplicates_skipped = 0usize;
+        let mut warnings = Vec::new();
 
+        while !pending.is_empty() || !join_set.is_empty() {
+            while join_set.len() < DEFAULT_MAX_CONCURRENT_EXPANDS
+                && let Some(task) = pending.pop_front()
+            {
+                if is_cancelled(control) {
+                    pending.clear();
+                    break;
+                }
+                let ctx = ExpandContext {
+                    engine: self.engine.clone(),
+                    plugins: self.plugins.clone(),
+                    covered: Arc::clone(&self.covered),
+                    deep_analyze_unknown_html: self.deep_analyze_unknown_html,
+                };
+                join_set.spawn(async move { expand_task(ctx, task).await });
+            }
+
+            if join_set.is_empty() {
+                break;
+            }
+            match race_cancel(control, join_set.join_next()).await {
+                None => {
+                    join_set.abort_all();
+                    pending.clear();
+                    break;
+                }
+                Some(None) => break,
+                Some(Some(res)) => {
+                    done += 1;
+                    if let Ok(outcome) = res {
+                        warnings.extend(outcome.warnings);
+                        for child in outcome.child_tasks {
+                            if child.depth <= MAX_DECRYPTER_DEPTH
+                                && visited_expand.insert(child.url.clone())
+                            {
+                                pending.push_back(child);
+                                total += 1;
+                            }
+                        }
+                        let unique = self.dedup_batch(
+                            outcome.links,
+                            &mut batch_seen,
+                            &mut duplicates_skipped,
+                        );
+                        if !unique.is_empty() {
+                            self.emit_discovered(&unique, control);
+                            discovered.extend(unique);
+                        }
+                    }
+                    report_progress(control, CrawlPhase::Expanding, done, total);
+                }
+            }
+        }
+
+        ExpandedBatch {
+            links: discovered,
+            duplicates_skipped,
+            warnings,
+        }
+    }
+
+    fn dedup_batch(
+        &self,
+        links: Vec<GrabbedLink>,
+        batch_seen: &mut HashSet<String>,
+        duplicates_skipped: &mut usize,
+    ) -> Vec<GrabbedLink> {
+        let seen = self
+            .seen_urls
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut unique = Vec::with_capacity(links.len());
         for link in links {
-            if self.seen_urls.contains(&link.url) || !batch_seen.insert(link.url.clone()) {
-                duplicates_skipped += 1;
+            if seen.contains(&link.url) || !batch_seen.insert(link.url.clone()) {
+                *duplicates_skipped += 1;
                 continue;
             }
             unique.push(link);
         }
+        unique
+    }
 
+    fn emit_discovered(&self, links: &[GrabbedLink], control: &Option<&mut CrawlControl<'_>>) {
+        if links.is_empty() {
+            return;
+        }
+        let Some(ctrl) = control.as_deref() else {
+            return;
+        };
+        if ctrl.stream_tx.is_none() {
+            return;
+        }
+        let packages = group_into_packages_with_options(
+            links.to_vec(),
+            &self.effective_default_dir(),
+            self.plain_default_dir(),
+            &self.rules,
+            self.special_packages,
+        );
+        if !packages.is_empty() {
+            ctrl.emit_stream(CrawlStreamEvent::Discovered(packages));
+        }
+    }
+
+    async fn finalize_discovered_links(
+        &mut self,
+        mut unique: Vec<GrabbedLink>,
+        duplicates_skipped: usize,
+        warnings: Vec<String>,
+        check_online: bool,
+        control: &mut Option<&mut CrawlControl<'_>>,
+    ) -> IngestReport {
         if check_online && !unique.is_empty() && !is_cancelled(control) {
             unique = check_links_online(
                 &self.engine,
                 self.plugins.clone(),
                 &self.covered,
+                &self.filter,
                 unique,
                 self.max_concurrent_checks,
                 control,
@@ -631,21 +632,22 @@ impl LinkGrabberService {
 
         let mut accepted = Vec::with_capacity(unique.len());
         let mut filtered_out = 0usize;
+        let mut accepted_urls = Vec::with_capacity(unique.len());
         for link in unique {
-            let ctx = FilterContext {
-                url: &link.url,
-                host: &link.host,
-                filename: &link.filename,
-                file_size: link.file_size,
-                file_type: link.file_type,
-            };
-            match self.filter.evaluate(&ctx) {
-                FilterDecision::Accept => {
-                    self.seen_urls.insert(link.url.clone());
-                    accepted.push(link);
-                }
-                FilterDecision::Drop { .. } => filtered_out += 1,
+            if evaluate_filter(&self.filter, &link) {
+                accepted_urls.push(link.url.clone());
+                accepted.push(link);
+            } else {
+                emit_stream(control, CrawlStreamEvent::Dropped { url: link.url });
+                filtered_out += 1;
             }
+        }
+        {
+            let mut seen = self
+                .seen_urls
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            seen.extend(accepted_urls);
         }
 
         let packages = group_into_packages_with_options(
@@ -664,9 +666,246 @@ impl LinkGrabberService {
     }
 }
 
-enum DeepExpandOutcome {
-    Links(Vec<GrabbedLink>),
-    Fallback(Option<String>),
+struct ExpandedBatch {
+    links: Vec<GrabbedLink>,
+    duplicates_skipped: usize,
+    warnings: Vec<String>,
+}
+
+struct ExpandContext {
+    engine: HttpDownloadEngine,
+    plugins: Option<Arc<QuickJsHost>>,
+    covered: CoveredDomains,
+    deep_analyze_unknown_html: bool,
+}
+
+struct ExpandTask {
+    url: String,
+    host: String,
+    suggested_filename: Option<String>,
+    fallback_package: Option<String>,
+    depth: usize,
+    allow_deep_html: bool,
+    explicit_deep: bool,
+}
+
+#[derive(Default)]
+struct ExpandOutcome {
+    links: Vec<GrabbedLink>,
+    child_tasks: Vec<ExpandTask>,
+    warnings: Vec<String>,
+}
+
+async fn expand_task(ctx: ExpandContext, task: ExpandTask) -> ExpandOutcome {
+    let mut outcome = ExpandOutcome::default();
+    if task.explicit_deep {
+        if deep_scan_into(&ctx, &task, &mut outcome).await {
+            return outcome;
+        }
+        if expand_decrypter_into(&ctx, &task, &mut outcome).await {
+            return outcome;
+        }
+        outcome.links.push(grabbed_from_task(&task));
+        return outcome;
+    }
+
+    if expand_decrypter_into(&ctx, &task, &mut outcome).await {
+        return outcome;
+    }
+
+    if task.allow_deep_html
+        && ctx.deep_analyze_unknown_html
+        && !is_direct_downloadable_url(&task.url)
+        && !has_hoster_or_multihost(ctx.plugins.as_deref(), &ctx.covered, &task.url, &task.host)
+            .await
+        && deep_scan_into(&ctx, &task, &mut outcome).await
+    {
+        return outcome;
+    }
+
+    // Child URLs whose decrypter failed (e.g. non-video site pages) are only kept if downloadable.
+    if task.depth == 0
+        || is_direct_downloadable_url(&task.url)
+        || has_hoster_or_multihost(ctx.plugins.as_deref(), &ctx.covered, &task.url, &task.host)
+            .await
+    {
+        outcome.links.push(grabbed_from_task(&task));
+    }
+    outcome
+}
+
+async fn deep_scan_into(
+    ctx: &ExpandContext,
+    task: &ExpandTask,
+    outcome: &mut ExpandOutcome,
+) -> bool {
+    match fetch_and_extract_page(ctx.engine.client(), &task.url).await {
+        DeepFetchOutcome::Analyzed(res) => {
+            let before_links = outcome.links.len();
+            let before_children = outcome.child_tasks.len();
+            for discovered in res.urls {
+                if has_decrypter(ctx.plugins.as_deref(), &discovered).await {
+                    outcome
+                        .child_tasks
+                        .push(child_expand_task(discovered, None, task.depth + 1));
+                    continue;
+                }
+                let host = url_host(&discovered);
+                if has_hoster_or_multihost(ctx.plugins.as_deref(), &ctx.covered, &discovered, &host)
+                    .await
+                    || is_direct_downloadable_url(&discovered)
+                {
+                    outcome
+                        .links
+                        .push(build_grabbed_link(discovered, None, None, None));
+                }
+            }
+            outcome.links.len() > before_links || outcome.child_tasks.len() > before_children
+        }
+        DeepFetchOutcome::NotAnalyzable => false,
+        DeepFetchOutcome::Failed(reason) => {
+            outcome.warnings.push(reason);
+            false
+        }
+    }
+}
+
+async fn expand_decrypter_into(
+    ctx: &ExpandContext,
+    task: &ExpandTask,
+    outcome: &mut ExpandOutcome,
+) -> bool {
+    let Some(decrypted) = expand_decrypter_url(
+        ctx.plugins.as_deref(),
+        &task.url,
+        task.fallback_package.as_deref(),
+    )
+    .await
+    else {
+        return false;
+    };
+    for link in decrypted {
+        if task.depth < MAX_DECRYPTER_DEPTH
+            && has_decrypter(ctx.plugins.as_deref(), &link.url).await
+        {
+            let pkg = link
+                .desired_package
+                .or_else(|| task.fallback_package.clone());
+            outcome
+                .child_tasks
+                .push(child_expand_task(link.url, pkg, task.depth + 1));
+        } else {
+            outcome.links.push(link);
+        }
+    }
+    true
+}
+
+async fn expand_decrypter_url(
+    plugins: Option<&QuickJsHost>,
+    url: &str,
+    fallback_package: Option<&str>,
+) -> Option<Vec<GrabbedLink>> {
+    let plugins = plugins?;
+    match plugins.decrypt_links(url).await {
+        Ok(decrypted) => {
+            let pkg = decrypted
+                .package_name
+                .as_deref()
+                .filter(|s| !s.trim().is_empty())
+                .or(fallback_package);
+            let mut out = Vec::with_capacity(decrypted.links.len());
+            for entry in decrypted.links {
+                let has_name = entry
+                    .filename
+                    .as_deref()
+                    .is_some_and(|s| !s.trim().is_empty());
+                let mut link =
+                    build_grabbed_link(entry.url, entry.filename.as_deref(), entry.size_bytes, pkg);
+                if has_name {
+                    link.availability = Availability::Online;
+                }
+                out.push(link);
+            }
+            Some(out)
+        }
+        Err(PluginError::NoPlugin(_)) => None,
+        Err(err) => {
+            tracing::warn!(%url, %err, "decrypter failed; keeping original link");
+            None
+        }
+    }
+}
+
+async fn has_decrypter(plugins: Option<&QuickJsHost>, url: &str) -> bool {
+    let Some(plugins) = plugins else {
+        return false;
+    };
+    plugins.find(url, PluginKind::Decrypter).await.is_some()
+}
+
+async fn has_hoster_or_multihost(
+    plugins: Option<&QuickJsHost>,
+    covered: &CoveredDomains,
+    url: &str,
+    host: &str,
+) -> bool {
+    if let Some(plugins) = plugins
+        && plugins.find(url, PluginKind::Hoster).await.is_some()
+    {
+        return true;
+    }
+    covered
+        .read()
+        .is_ok_and(|domains| domains.iter().any(|d| domain_covers(d, host)))
+}
+
+fn child_expand_task(url: String, fallback_package: Option<String>, depth: usize) -> ExpandTask {
+    let host = url_host(&url);
+    ExpandTask {
+        url,
+        host,
+        suggested_filename: None,
+        fallback_package,
+        depth,
+        allow_deep_html: false,
+        explicit_deep: false,
+    }
+}
+
+fn url_host(url: &str) -> String {
+    Url::parse(url)
+        .ok()
+        .and_then(|u| u.host_str().map(str::to_ascii_lowercase))
+        .unwrap_or_default()
+}
+
+fn grabbed_from_task(task: &ExpandTask) -> GrabbedLink {
+    let filename = task
+        .suggested_filename
+        .clone()
+        .unwrap_or_else(|| FALLBACK_FILENAME.to_owned());
+    let mut link = GrabbedLink::new(task.url.clone(), task.host.clone(), filename);
+    if let Some(pkg) = task
+        .fallback_package
+        .as_deref()
+        .filter(|s| !s.trim().is_empty())
+    {
+        link.desired_package = Some(pkg.to_owned());
+        link.ignore_special_packages = true;
+    }
+    link
+}
+
+fn evaluate_filter(filter: &LinkFilterEngine, link: &GrabbedLink) -> bool {
+    let ctx = FilterContext {
+        url: &link.url,
+        host: &link.host,
+        filename: &link.filename,
+        file_size: link.file_size,
+        file_type: link.file_type,
+    };
+    matches!(filter.evaluate(&ctx), FilterDecision::Accept)
 }
 
 struct DynDlcResolver<'a>(&'a dyn DlcKeyResolver);
@@ -675,13 +914,6 @@ impl DlcKeyResolver for DynDlcResolver<'_> {
     fn resolve_key(&self, key_block_88: &str) -> Result<[u8; 16], ContainerError> {
         self.0.resolve_key(key_block_88)
     }
-}
-
-fn grabbed_from_extracted(item: ExtractedLink) -> GrabbedLink {
-    let filename = item
-        .suggested_filename
-        .unwrap_or_else(|| FALLBACK_FILENAME.to_owned());
-    GrabbedLink::new(item.url, item.host, filename)
 }
 
 fn build_grabbed_link(
@@ -741,6 +973,18 @@ fn is_cancelled(control: &Option<&mut CrawlControl<'_>>) -> bool {
     control.as_deref().is_some_and(CrawlControl::is_cancelled)
 }
 
+fn advance_phase_cancel(control: &mut Option<&mut CrawlControl<'_>>) {
+    if let Some(ctrl) = control.as_deref_mut() {
+        ctrl.advance_phase_cancel();
+    }
+}
+
+fn emit_stream(control: &Option<&mut CrawlControl<'_>>, event: CrawlStreamEvent) {
+    if let Some(ctrl) = control.as_deref() {
+        ctrl.emit_stream(event);
+    }
+}
+
 fn report_progress(
     control: &Option<&mut CrawlControl<'_>>,
     phase: CrawlPhase,
@@ -773,6 +1017,7 @@ async fn check_links_online(
     engine: &HttpDownloadEngine,
     plugins: Option<Arc<QuickJsHost>>,
     covered: &CoveredDomains,
+    filter: &LinkFilterEngine,
     links: Vec<GrabbedLink>,
     max_concurrent: usize,
     control: &mut Option<&mut CrawlControl<'_>>,
@@ -815,6 +1060,16 @@ async fn check_links_online(
                 if let Ok((idx, link)) = res
                     && let Some(slot) = ordered.get_mut(idx)
                 {
+                    if evaluate_filter(filter, &link) {
+                        emit_stream(control, CrawlStreamEvent::Checked(link.clone()));
+                    } else {
+                        emit_stream(
+                            control,
+                            CrawlStreamEvent::Dropped {
+                                url: link.url.clone(),
+                            },
+                        );
+                    }
                     *slot = link;
                 }
                 done += 1;

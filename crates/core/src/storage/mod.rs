@@ -857,6 +857,31 @@ impl QueueStore {
         Ok(out)
     }
 
+    pub async fn get_staged_link(
+        &self,
+        id: &str,
+    ) -> Result<Option<StagedLinkRecord>, StorageError> {
+        let mut rows = self
+            .conn
+            .query(
+                "SELECT id, package_name, download_folder, link_json, created_at
+                 FROM grabbed_links WHERE id = ?1",
+                params_from_iter([Value::Text(id.to_owned())]),
+            )
+            .await?;
+        let Some(row) = rows.next().await? else {
+            return Ok(None);
+        };
+        let link_json = col_text(&row, 3)?;
+        Ok(Some(StagedLinkRecord {
+            id: col_text(&row, 0)?,
+            package_name: col_text(&row, 1)?,
+            download_folder: col_text(&row, 2)?,
+            link: serde_json::from_str(&link_json)?,
+            created_at: col_i64(&row, 4)?,
+        }))
+    }
+
     pub async fn delete_staged_links(&self, ids: &[String]) -> Result<(), StorageError> {
         for id in ids {
             self.conn
