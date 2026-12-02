@@ -1,4 +1,5 @@
 use std::collections::{BTreeMap, HashMap};
+use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex as StdMutex, RwLock as StdRwLock};
 use std::time::{Duration, Instant, SystemTime};
@@ -16,10 +17,12 @@ use rquickjs::{
 };
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
-use tokio::sync::{Mutex, RwLock};
+use tokio::sync::{OnceCell, RwLock, Semaphore};
+use tokio::task::JoinSet;
 
 #[cfg(feature = "replay")]
 use crate::RecordedResponse;
+use crate::cache::{KindIndex, ManifestCache};
 use crate::{
     AccountErrorKind, AccountInfo, CaptchaChallenge, CaptchaSolver, Credentials, DecryptedLink,
     DecryptedLinks, OnlineCheckResult, PluginError, PluginKind, PluginManifest, ProxySelector,
@@ -39,6 +42,8 @@ const MAX_HTML_RESULT_BYTES: usize = 16 * 1024 * 1024;
 const MAX_CRYPTO_BYTES: usize = 1024 * 1024;
 const MAX_WAIT_SECS: f64 = 600.0;
 const WATCHDOG_POLL: Duration = Duration::from_millis(100);
+const DEFAULT_MAX_CONCURRENT_PER_PLUGIN: usize = 8;
+const DEFAULT_MAX_IDLE_INSTANCES: usize = 3;
 
 type DeadlineSlot = Arc<StdMutex<Option<Instant>>>;
 type CaptchaSlot = Arc<StdRwLock<Option<CaptchaSolver>>>;
@@ -64,6 +69,12 @@ pub struct HostConfig {
     pub memory_limit: usize,
     /// Lets `http.fetch` reach loopback / LAN addresses (tests only).
     pub allow_private_network: bool,
+    /// Maximum concurrent calls executing against a single plugin bundle.
+    pub max_concurrent_per_plugin: usize,
+    /// Maximum idle `QuickJS` instances cached per active plugin for reuse.
+    pub max_idle_instances: usize,
+    /// Optional path to persist extracted plugin manifests across restarts.
+    pub manifest_cache_path: Option<PathBuf>,
 }
 
 impl Default for HostConfig {
@@ -72,15 +83,61 @@ impl Default for HostConfig {
             call_timeout: Duration::from_secs(30),
             memory_limit: 64 * 1024 * 1024,
             allow_private_network: false,
+            max_concurrent_per_plugin: DEFAULT_MAX_CONCURRENT_PER_PLUGIN,
+            max_idle_instances: DEFAULT_MAX_IDLE_INSTANCES,
+            manifest_cache_path: None,
         }
     }
 }
 
-/// Loads every `*.js` bundle in a directory, each into its own `QuickJS` runtime.
+struct PluginRegistry {
+    plugins: Vec<Arc<Loaded>>,
+    hosters: KindIndex,
+    decrypters: KindIndex,
+    multihosts: KindIndex,
+}
+
+impl PluginRegistry {
+    fn empty() -> Self {
+        Self::new(Vec::new())
+    }
+
+    fn new(plugins: Vec<Arc<Loaded>>) -> Self {
+        let manifests: Vec<&PluginManifest> = plugins.iter().map(|p| &p.manifest).collect();
+        let hosters = KindIndex::build(&manifests, PluginKind::Hoster);
+        let decrypters = KindIndex::build(&manifests, PluginKind::Decrypter);
+        let multihosts = KindIndex::build(&manifests, PluginKind::Multihost);
+        Self {
+            plugins,
+            hosters,
+            decrypters,
+            multihosts,
+        }
+    }
+
+    fn candidates(&self, url: &str, kind: PluginKind) -> Vec<Arc<Loaded>> {
+        let index = match kind {
+            PluginKind::Hoster => &self.hosters,
+            PluginKind::Decrypter => &self.decrypters,
+            PluginKind::Multihost => &self.multihosts,
+        };
+        index
+            .candidate_indices(url, |idx| {
+                self.plugins
+                    .get(idx)
+                    .is_some_and(|p| p.patterns.iter().any(|re| re.is_match(url)))
+            })
+            .into_iter()
+            .filter_map(|idx| self.plugins.get(idx).cloned())
+            .collect()
+    }
+}
+
+/// Loads every `*.js` bundle in a directory, lazily pooling `QuickJS` runtimes per plugin.
 pub struct QuickJsHost {
     dir: PathBuf,
     config: HostConfig,
-    plugins: RwLock<Vec<Arc<Loaded>>>,
+    registry: RwLock<PluginRegistry>,
     /// Per-account HTTP clients (and cookie jars), kept in memory only (ADR-021).
     account_clients: RwLock<HashMap<String, Client>>,
     /// Host-supplied async CAPTCHA solver, looked up at call time (ADR-022).
@@ -95,12 +152,25 @@ pub struct QuickJsHost {
 struct Loaded {
     file: PathBuf,
     modified: SystemTime,
-    source: String,
+    size: u64,
+    /// Read from disk lazily on first call so cached startup skips reading all bundles.
+    source: OnceCell<String>,
     manifest: PluginManifest,
     patterns: Vec<Regex>,
-    client: Client,
-    /// `None` after a timeout / OOM / cancelled call: rebuilt from `source` on the next call.
-    instance: Mutex<Option<Instance>>,
+    /// Created lazily on first call; shared across all pooled instances of this plugin.
+    client: OnceCell<Client>,
+    /// Bounds concurrent calls executing against this plugin.
+    permits: Arc<Semaphore>,
+    /// Idle `QuickJS` instances ready for reuse (bounded by `HostConfig::max_idle_instances`).
+    idle: StdMutex<Vec<Instance>>,
+}
+
+struct LoadMiss {
+    idx: usize,
+    file: PathBuf,
+    modified: SystemTime,
+    size: u64,
+    previous: Option<Arc<Loaded>>,
 }
 
 struct Instance {
@@ -738,6 +808,41 @@ fn host_object<'js>(
 }
 
 impl Instance {
+    /// Evaluates the bundle in a disposable runtime only to read its manifest and `has_login`.
+    async fn extract_manifest(
+        name: &str,
+        source: &str,
+        config: &HostConfig,
+    ) -> Result<(String, bool), PluginError> {
+        let exec = |e: rquickjs::Error| PluginError::Execution(e.to_string());
+        let runtime = AsyncRuntime::new().map_err(exec)?;
+        runtime.set_memory_limit(config.memory_limit).await;
+        let deadline = Arc::new(StdMutex::new(Some(Instant::now() + config.call_timeout)));
+        let check = Arc::clone(&deadline);
+        runtime
+            .set_interrupt_handler(Some(Box::new(move || {
+                check
+                    .lock()
+                    .ok()
+                    .and_then(|d| *d)
+                    .is_some_and(|d| Instant::now() >= d)
+            })))
+            .await;
+        let context = AsyncContext::full(&runtime).await.map_err(exec)?;
+        let load = context.async_with(async |ctx| -> Result<(String, bool), PluginError> {
+            let declared = caught(&ctx, Module::declare(ctx.clone(), name, source))?;
+            let (module, promise) = caught(&ctx, declared.eval())?;
+            caught(&ctx, promise.into_future::<()>().await)?;
+            let plugin: Object = caught(&ctx, module.get("default"))?;
+            let has_login = plugin
+                .get::<_, Value>("login")
+                .is_ok_and(|v| v.is_function());
+            let manifest_json = stringify(&ctx, caught(&ctx, plugin.get("manifest"))?)?;
+            Ok((manifest_json, has_login))
+        });
+        bounded(&deadline, load).await
+    }
+
     /// Evaluates the bundle, installs the host object and returns the manifest JSON + `has_login`.
     async fn new(
         name: &str,
@@ -868,7 +973,7 @@ impl QuickJsHost {
         let host = Self {
             dir: dir.into(),
             config,
-            plugins: RwLock::new(Vec::new()),
+            registry: RwLock::new(PluginRegistry::empty()),
             account_clients: RwLock::new(HashMap::new()),
             captcha: Arc::new(StdRwLock::new(None)),
             proxy: Arc::new(StdRwLock::new(None)),
@@ -922,81 +1027,136 @@ impl QuickJsHost {
     /// Re-scans the directory: loads new / changed bundles, drops removed ones. A bundle that
     /// fails to (re)load keeps its previous version; duplicate ids keep the first file by name.
     pub async fn reload(&self) {
-        let current = self.plugins.read().await.clone();
-        let mut next: Vec<Arc<Loaded>> = Vec::new();
-        for (file, modified) in bundle_files(&self.dir) {
-            let old = current.iter().find(|p| p.file == file);
-            let loaded = match old {
-                Some(p) if p.modified == modified => Some(Arc::clone(p)),
-                _ => match self.load(&file, modified).await {
-                    Ok(p) => Some(Arc::new(p)),
-                    // shortcut: a broken bundle is retried (and logged) on every poll, remember failed mtimes if logs get noisy.
-                    Err(err) => {
-                        tracing::warn!(file = %file.display(), %err, "plugin bundle failed to load");
-                        old.cloned()
+        let current = self.registry.read().await.plugins.clone();
+        let files = bundle_files(&self.dir);
+        let cache = self
+            .config
+            .manifest_cache_path
+            .as_deref()
+            .map(ManifestCache::load);
+        let max_concurrent = self.config.max_concurrent_per_plugin.max(1);
+        let mut slots: Vec<Option<Arc<Loaded>>> = vec![None; files.len()];
+        let mut misses: Vec<LoadMiss> = Vec::new();
+        let mut cache_dirty = false;
+
+        for (idx, (file, modified, size)) in files.iter().enumerate() {
+            let old = current.iter().find(|p| p.file == *file);
+            if let Some(p) = old
+                && p.modified == *modified
+                && p.size == *size
+            {
+                slots[idx] = Some(Arc::clone(p));
+                continue;
+            }
+            let key = file_key(file);
+            if let Some(manifest) = cache.as_ref().and_then(|c| c.get(&key, *modified, *size)) {
+                match build_loaded(
+                    file.clone(),
+                    *modified,
+                    *size,
+                    None,
+                    manifest,
+                    max_concurrent,
+                ) {
+                    Ok(loaded) => {
+                        slots[idx] = Some(Arc::new(loaded));
+                        continue;
                     }
-                },
-            };
-            let Some(plugin) = loaded else { continue };
+                    Err(err) => {
+                        tracing::warn!(file = %file.display(), %err, "cached plugin manifest invalid");
+                    }
+                }
+            }
+            cache_dirty = true;
+            misses.push(LoadMiss {
+                idx,
+                file: file.clone(),
+                modified: *modified,
+                size: *size,
+                previous: old.cloned(),
+            });
+        }
+
+        if !misses.is_empty() {
+            self.load_misses(misses, max_concurrent, &mut slots).await;
+        }
+
+        let mut next: Vec<Arc<Loaded>> = Vec::with_capacity(files.len());
+        for plugin in slots.into_iter().flatten() {
             if next.iter().any(|p| p.manifest.id == plugin.manifest.id) {
-                tracing::warn!(file = %file.display(), id = %plugin.manifest.id, "duplicate plugin id ignored");
+                tracing::warn!(
+                    file = %plugin.file.display(),
+                    id = %plugin.manifest.id,
+                    "duplicate plugin id ignored"
+                );
                 continue;
             }
             next.push(plugin);
         }
-        *self.plugins.write().await = next;
+
+        if let Some(cache_path) = &self.config.manifest_cache_path
+            && (cache_dirty || next.len() != current.len())
+        {
+            let mut updated = ManifestCache::empty();
+            for plugin in &next {
+                updated.insert(
+                    file_key(&plugin.file),
+                    plugin.modified,
+                    plugin.size,
+                    plugin.manifest.clone(),
+                );
+            }
+            updated.save(cache_path);
+        }
+
+        *self.registry.write().await = PluginRegistry::new(next);
     }
 
-    async fn load(&self, file: &Path, modified: SystemTime) -> Result<Loaded, PluginError> {
-        let source =
-            std::fs::read_to_string(file).map_err(|e| PluginError::Execution(e.to_string()))?;
-        let client = net::client(self.config.allow_private_network, &self.proxy)
-            .map_err(|e| PluginError::Http(e.to_string()))?;
-        let name = file
-            .file_name()
-            .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
-        let (instance, manifest_json, has_login) = Instance::new(
-            &name,
-            &source,
-            &client,
-            &self.config,
-            &self.captcha,
-            #[cfg(feature = "replay")]
-            &self.replay,
-        )
-        .await?;
-        let mut manifest: PluginManifest = parse(&manifest_json)?;
-        if manifest.min_host_api > crate::HOST_API {
-            return Err(PluginError::Execution(format!(
-                "requires host API {}, this host has {}",
-                manifest.min_host_api,
-                crate::HOST_API
-            )));
+    async fn load_misses(
+        &self,
+        misses: Vec<LoadMiss>,
+        max_concurrent: usize,
+        slots: &mut [Option<Arc<Loaded>>],
+    ) {
+        let workers = std::thread::available_parallelism()
+            .map_or(4, NonZeroUsize::get)
+            .clamp(2, 16);
+        let sem = Arc::new(Semaphore::new(workers));
+        let mut join_set = JoinSet::new();
+        for miss in misses {
+            let sem = Arc::clone(&sem);
+            let config = self.config.clone();
+            join_set.spawn(async move {
+                let Ok(_permit) = sem.acquire_owned().await else {
+                    return (miss.idx, miss.previous);
+                };
+                match extract_loaded(&miss.file, miss.modified, miss.size, &config, max_concurrent)
+                    .await
+                {
+                    Ok(p) => (miss.idx, Some(Arc::new(p))),
+                    // shortcut: a broken bundle is retried (and logged) on every poll, remember failed mtimes if logs get noisy.
+                    Err(err) => {
+                        tracing::warn!(file = %miss.file.display(), %err, "plugin bundle failed to load");
+                        (miss.idx, miss.previous)
+                    }
+                }
+            });
         }
-        manifest.supports_accounts = has_login;
-        let patterns = manifest
-            .url_patterns
-            .iter()
-            .map(|p| {
-                Regex::new(p).map_err(|e| PluginError::InvalidResult(format!("urlPatterns: {e}")))
-            })
-            .collect::<Result<_, _>>()?;
-        Ok(Loaded {
-            file: file.to_path_buf(),
-            modified,
-            source,
-            manifest,
-            patterns,
-            client,
-            instance: Mutex::new(Some(instance)),
-        })
+        while let Some(res) = join_set.join_next().await {
+            if let Ok((idx, plugin)) = res
+                && let Some(slot) = slots.get_mut(idx)
+            {
+                *slot = plugin;
+            }
+        }
     }
 
     #[must_use]
     pub async fn list(&self) -> Vec<PluginManifest> {
-        self.plugins
+        self.registry
             .read()
             .await
+            .plugins
             .iter()
             .map(|p| p.manifest.clone())
             .collect()
@@ -1010,11 +1170,8 @@ impl QuickJsHost {
     }
 
     async fn find_loaded(&self, url: &str, kind: PluginKind) -> Option<Arc<Loaded>> {
-        let plugins = self.plugins.read().await.clone();
-        for plugin in plugins {
-            if plugin.manifest.kind != kind || !plugin.patterns.iter().any(|re| re.is_match(url)) {
-                continue;
-            }
+        let candidates = self.registry.read().await.candidates(url, kind);
+        for plugin in candidates {
             let handles = self
                 .call(&plugin, "canHandle", CallArgs::UrlOnly(url))
                 .await;
@@ -1023,6 +1180,31 @@ impl QuickJsHost {
             }
         }
         None
+    }
+
+    async fn plugin_client(&self, plugin: &Loaded) -> Result<Client, PluginError> {
+        plugin
+            .client
+            .get_or_try_init(|| async {
+                net::client(self.config.allow_private_network, &self.proxy)
+                    .map_err(|e| PluginError::Http(e.to_string()))
+            })
+            .await
+            .cloned()
+    }
+
+    async fn plugin_source<'a>(&self, plugin: &'a Loaded) -> Result<&'a str, PluginError> {
+        let source = plugin
+            .source
+            .get_or_try_init(|| async {
+                let path = plugin.file.clone();
+                tokio::task::spawn_blocking(move || std::fs::read_to_string(&path))
+                    .await
+                    .map_err(|e| PluginError::Execution(e.to_string()))?
+                    .map_err(|e| PluginError::Execution(e.to_string()))
+            })
+            .await?;
+        Ok(source.as_str())
     }
 
     async fn account_client(&self, account_id: &str) -> Result<Client, PluginError> {
@@ -1046,15 +1228,22 @@ impl QuickJsHost {
         method: &str,
         args: CallArgs<'_>,
     ) -> Result<String, PluginError> {
-        let mut slot = plugin.instance.lock().await;
-        let instance = if let Some(instance) = slot.take() {
+        let _permit = plugin
+            .permits
+            .acquire()
+            .await
+            .map_err(|_| PluginError::Execution("plugin semaphore closed".to_owned()))?;
+        let popped = plugin.idle.lock().ok().and_then(|mut pool| pool.pop());
+        let instance = if let Some(instance) = popped {
             instance
         } else {
+            let source = self.plugin_source(plugin).await?;
+            let client = self.plugin_client(plugin).await?;
             let name = plugin.file.display().to_string();
             Instance::new(
                 &name,
-                &plugin.source,
-                &plugin.client,
+                source,
+                &client,
                 &self.config,
                 &self.captcha,
                 #[cfg(feature = "replay")]
@@ -1081,8 +1270,12 @@ impl QuickJsHost {
             )
             .await;
         // `QuickJS` state is unreliable after an interrupt or allocation failure.
-        if !matches!(result, Err(PluginError::Timeout | PluginError::OutOfMemory)) {
-            *slot = Some(instance);
+        if !matches!(result, Err(PluginError::Timeout | PluginError::OutOfMemory))
+            && self.config.max_idle_instances > 0
+            && let Ok(mut pool) = plugin.idle.lock()
+            && pool.len() < self.config.max_idle_instances
+        {
+            pool.push(instance);
         }
         result
     }
@@ -1098,6 +1291,28 @@ impl QuickJsHost {
         }
     }
 
+    /// Runs `checkOnline` directly on a previously matched hoster `plugin_id` without repeating `canHandle`.
+    pub async fn check_online_by_id(
+        &self,
+        plugin_id: &str,
+        url: &str,
+    ) -> Result<OnlineCheckResult, PluginError> {
+        let plugin = self
+            .registry
+            .read()
+            .await
+            .plugins
+            .iter()
+            .find(|p| p.manifest.kind == PluginKind::Hoster && p.manifest.id == plugin_id)
+            .cloned()
+            .ok_or_else(|| PluginError::NoPlugin(url.to_owned()))?;
+        parse(
+            &self
+                .call(&plugin, "checkOnline", CallArgs::HostUrl(url))
+                .await?,
+        )
+    }
+
     pub async fn resolve_download(&self, url: &str) -> Result<ResolvedDownload, PluginError> {
         self.resolve_download_as(url, None).await
     }
@@ -1109,7 +1324,7 @@ impl QuickJsHost {
             return Err(PluginError::NoPlugin(url.to_owned()));
         };
         let args = CallArgs::ProbeUrl {
-            client: plugin.client.clone(),
+            client: self.plugin_client(&plugin).await?,
             url,
         };
         parse(&self.call(&plugin, "resolveDownload", args).await?)
@@ -1174,9 +1389,10 @@ impl QuickJsHost {
     /// Loaded hoster or multihost plugin `id` that implements `login`.
     async fn account_plugin(&self, id: &str) -> Result<Arc<Loaded>, PluginError> {
         let plugin = self
-            .plugins
+            .registry
             .read()
             .await
+            .plugins
             .iter()
             .find(|p| p.manifest.kind != PluginKind::Decrypter && p.manifest.id == id)
             .cloned()
@@ -1255,20 +1471,86 @@ impl From<RawDecryptResult> for DecryptedLinks {
     }
 }
 
-/// `*.js` files in `dir` sorted by path, with their modification times.
-fn bundle_files(dir: &Path) -> Vec<(PathBuf, SystemTime)> {
+fn file_key(path: &Path) -> String {
+    path.file_name()
+        .map_or_else(String::new, |n| n.to_string_lossy().into_owned())
+}
+
+fn build_loaded(
+    file: PathBuf,
+    modified: SystemTime,
+    size: u64,
+    preloaded_source: Option<String>,
+    manifest: PluginManifest,
+    max_concurrent: usize,
+) -> Result<Loaded, PluginError> {
+    if manifest.min_host_api > crate::HOST_API {
+        return Err(PluginError::Execution(format!(
+            "requires host API {}, this host has {}",
+            manifest.min_host_api,
+            crate::HOST_API
+        )));
+    }
+    let patterns = manifest
+        .url_patterns
+        .iter()
+        .map(|p| Regex::new(p).map_err(|e| PluginError::InvalidResult(format!("urlPatterns: {e}"))))
+        .collect::<Result<_, _>>()?;
+    let source = preloaded_source.map_or_else(OnceCell::new, OnceCell::from);
+    Ok(Loaded {
+        file,
+        modified,
+        size,
+        source,
+        manifest,
+        patterns,
+        client: OnceCell::new(),
+        permits: Arc::new(Semaphore::new(max_concurrent.max(1))),
+        idle: StdMutex::new(Vec::new()),
+    })
+}
+
+async fn extract_loaded(
+    file: &Path,
+    modified: SystemTime,
+    size: u64,
+    config: &HostConfig,
+    max_concurrent: usize,
+) -> Result<Loaded, PluginError> {
+    let path = file.to_path_buf();
+    let source = tokio::task::spawn_blocking(move || std::fs::read_to_string(&path))
+        .await
+        .map_err(|e| PluginError::Execution(e.to_string()))?
+        .map_err(|e| PluginError::Execution(e.to_string()))?;
+    let name = file_key(file);
+    let (manifest_json, has_login) = Instance::extract_manifest(&name, &source, config).await?;
+    let mut manifest: PluginManifest = parse(&manifest_json)?;
+    manifest.supports_accounts = has_login;
+    build_loaded(
+        file.to_path_buf(),
+        modified,
+        size,
+        Some(source),
+        manifest,
+        max_concurrent,
+    )
+}
+
+/// `*.js` files in `dir` sorted by path, with their modification times and byte sizes.
+fn bundle_files(dir: &Path) -> Vec<(PathBuf, SystemTime, u64)> {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return Vec::new();
     };
-    let mut files: Vec<(PathBuf, SystemTime)> = entries
+    let mut files: Vec<(PathBuf, SystemTime, u64)> = entries
         .filter_map(Result::ok)
         .map(|e| e.path())
         .filter(|p| p.extension().is_some_and(|ext| ext == "js"))
         .filter_map(|p| {
-            let modified = std::fs::metadata(&p).and_then(|m| m.modified()).ok()?;
-            Some((p, modified))
+            let meta = std::fs::metadata(&p).ok()?;
+            let modified = meta.modified().ok()?;
+            Some((p, modified, meta.len()))
         })
         .collect();
-    files.sort();
+    files.sort_by(|a, b| a.0.cmp(&b.0));
     files
 }

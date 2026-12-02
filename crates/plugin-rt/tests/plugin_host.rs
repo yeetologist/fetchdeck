@@ -17,6 +17,7 @@ fn test_config() -> HostConfig {
         call_timeout: Duration::from_secs(2),
         memory_limit: 16 * 1024 * 1024,
         allow_private_network: true,
+        ..HostConfig::default()
     }
 }
 
@@ -465,4 +466,51 @@ async fn multihost_bundle_logs_in_with_hosts_and_maps_host_unavailable() {
         .await
         .expect("resolve");
     assert_eq!(resolved.url, "http://127.0.0.1:9/premium/item.bin");
+}
+
+#[tokio::test]
+async fn same_plugin_calls_execute_concurrently_without_wait_blocking() {
+    let host = Arc::new(QuickJsHost::new(fixtures(), test_config()).await);
+    let started = std::time::Instant::now();
+    let (a, b, c) = tokio::join!(
+        host.resolve_download("https://wait-fixture.invalid/file?s=0.4"),
+        host.resolve_download("https://wait-fixture.invalid/file?s=0.4"),
+        host.resolve_download("https://wait-fixture.invalid/file?s=0.4"),
+    );
+    let elapsed = started.elapsed();
+    assert!(a.is_ok(), "{a:?}");
+    assert!(b.is_ok(), "{b:?}");
+    assert!(c.is_ok(), "{c:?}");
+    // Sequential execution would take >= 1.2s; concurrent pool finishes well under 1.0s.
+    assert!(
+        elapsed < Duration::from_millis(1000),
+        "expected concurrent execution under 1s, took {elapsed:?}"
+    );
+}
+
+#[tokio::test]
+async fn manifest_cache_persists_and_lazy_loads_on_restart() {
+    let dir = temp_dir("manifest_cache");
+    let cache_path = dir.join("manifests.json");
+    let config = HostConfig {
+        manifest_cache_path: Some(cache_path.clone()),
+        ..test_config()
+    };
+
+    let first = QuickJsHost::new(fixtures(), config.clone()).await;
+    let first_ids: Vec<String> = first.list().await.into_iter().map(|m| m.id).collect();
+    assert!(cache_path.exists(), "manifest cache file should be written");
+
+    // Second host reads manifests from cache and lazily instantiates QuickJS on first call.
+    let second = QuickJsHost::new(fixtures(), config).await;
+    let second_ids: Vec<String> = second.list().await.into_iter().map(|m| m.id).collect();
+    assert_eq!(first_ids, second_ids);
+
+    let resolved = second
+        .resolve_download("https://wait-fixture.invalid/file?s=0.05")
+        .await
+        .expect("lazy call after cache load should succeed");
+    assert_eq!(resolved.url, "https://cdn.invalid/waited.bin");
+
+    let _ = std::fs::remove_dir_all(&dir);
 }

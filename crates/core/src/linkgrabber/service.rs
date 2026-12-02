@@ -1,4 +1,4 @@
-use std::collections::{HashSet, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::future::Future;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
@@ -36,7 +36,8 @@ use fetchdeck_plugin_rt::{
 };
 
 const DEFAULT_MAX_CONCURRENT_CHECKS: usize = 8;
-const DEFAULT_MAX_CONCURRENT_EXPANDS: usize = 6;
+const DEFAULT_MAX_CONCURRENT_EXPANDS: usize = 8;
+const DEFAULT_MAX_CONCURRENT_PER_HOST: usize = 4;
 const MAX_DECRYPTER_DEPTH: usize = 10;
 const FALLBACK_FILENAME: &str = "download.bin";
 
@@ -500,26 +501,29 @@ impl LinkGrabberService {
         report_progress(control, CrawlPhase::Expanding, 0, total);
 
         let mut join_set = JoinSet::new();
+        let mut in_flight_by_host: HashMap<String, usize> = HashMap::new();
         let mut discovered = Vec::with_capacity(total);
         let mut batch_seen = HashSet::new();
         let mut duplicates_skipped = 0usize;
         let mut warnings = Vec::new();
 
         while !pending.is_empty() || !join_set.is_empty() {
-            while join_set.len() < DEFAULT_MAX_CONCURRENT_EXPANDS
-                && let Some(task) = pending.pop_front()
-            {
+            while join_set.len() < DEFAULT_MAX_CONCURRENT_EXPANDS {
                 if is_cancelled(control) {
                     pending.clear();
                     break;
                 }
+                let Some(task) = pop_ready_expand_task(&mut pending, &mut in_flight_by_host) else {
+                    break;
+                };
+                let host = task.host.clone();
                 let ctx = ExpandContext {
                     engine: self.engine.clone(),
                     plugins: self.plugins.clone(),
                     covered: Arc::clone(&self.covered),
                     deep_analyze_unknown_html: self.deep_analyze_unknown_html,
                 };
-                join_set.spawn(async move { expand_task(ctx, task).await });
+                join_set.spawn(async move { (host, expand_task(ctx, task).await) });
             }
 
             if join_set.is_empty() {
@@ -534,7 +538,8 @@ impl LinkGrabberService {
                 Some(None) => break,
                 Some(Some(res)) => {
                     done += 1;
-                    if let Ok(outcome) = res {
+                    if let Ok((host, outcome)) = res {
+                        release_host_slot(&mut in_flight_by_host, &host);
                         warnings.extend(outcome.warnings);
                         for child in outcome.child_tasks {
                             if child.depth <= MAX_DECRYPTER_DEPTH
@@ -670,6 +675,32 @@ struct ExpandedBatch {
     links: Vec<GrabbedLink>,
     duplicates_skipped: usize,
     warnings: Vec<String>,
+}
+
+fn pop_ready_expand_task(
+    pending: &mut VecDeque<ExpandTask>,
+    in_flight: &mut HashMap<String, usize>,
+) -> Option<ExpandTask> {
+    let idx = pending.iter().position(|t| {
+        t.host.is_empty()
+            || in_flight.get(&t.host).copied().unwrap_or(0) < DEFAULT_MAX_CONCURRENT_PER_HOST
+    })?;
+    let task = pending.remove(idx)?;
+    if !task.host.is_empty() {
+        *in_flight.entry(task.host.clone()).or_insert(0) += 1;
+    }
+    Some(task)
+}
+
+fn release_host_slot(in_flight: &mut HashMap<String, usize>, host: &str) {
+    if !host.is_empty()
+        && let Some(count) = in_flight.get_mut(host)
+    {
+        *count = count.saturating_sub(1);
+        if *count == 0 {
+            in_flight.remove(host);
+        }
+    }
 }
 
 struct ExpandContext {
@@ -1022,7 +1053,9 @@ async fn check_links_online(
     max_concurrent: usize,
     control: &mut Option<&mut CrawlControl<'_>>,
 ) -> Vec<GrabbedLink> {
-    let sem = Arc::new(Semaphore::new(max_concurrent.max(1)));
+    let global_sem = Arc::new(Semaphore::new(max_concurrent.max(1)));
+    let per_host_cap = max_concurrent.clamp(1, DEFAULT_MAX_CONCURRENT_PER_HOST);
+    let mut host_sems: HashMap<String, Arc<Semaphore>> = HashMap::new();
     let mut join_set = JoinSet::new();
     let total = links.len();
     // Keep originals in place so aborting mid-flight preserves unchecked links as `Unknown`.
@@ -1037,9 +1070,24 @@ async fn check_links_online(
         let engine = engine.clone();
         let plugins = plugins.clone();
         let covered = Arc::clone(covered);
-        let sem = Arc::clone(&sem);
+        let global_sem = Arc::clone(&global_sem);
+        let host_sem = (!link.host.is_empty()).then(|| {
+            Arc::clone(
+                host_sems
+                    .entry(link.host.clone())
+                    .or_insert_with(|| Arc::new(Semaphore::new(per_host_cap))),
+            )
+        });
         join_set.spawn(async move {
-            let Ok(_permit) = sem.acquire_owned().await else {
+            // Acquire per-host permit before global permit so one busy host cannot starve others.
+            let _host_permit = match host_sem {
+                Some(sem) => match sem.acquire_owned().await {
+                    Ok(permit) => Some(permit),
+                    Err(_) => return (idx, link),
+                },
+                None => None,
+            };
+            let Ok(_global_permit) = global_sem.acquire_owned().await else {
                 return (idx, link);
             };
             check_one(&engine, plugins.as_deref(), &covered, &mut link).await;
@@ -1091,7 +1139,7 @@ async fn check_one(
     if let Some(host) = plugins
         && let Some(manifest) = host.find(&link.url, PluginKind::Hoster).await
     {
-        check_hoster(engine, host, manifest.prefer_ytdlp, link).await;
+        check_hoster(engine, host, &manifest.id, manifest.prefer_ytdlp, link).await;
         return;
     }
     if covered
@@ -1127,10 +1175,11 @@ async fn check_one(
 async fn check_hoster(
     engine: &HttpDownloadEngine,
     host: &QuickJsHost,
+    plugin_id: &str,
     prefer_ytdlp: bool,
     link: &mut GrabbedLink,
 ) {
-    match host.check_online(&link.url).await {
+    match host.check_online_by_id(plugin_id, &link.url).await {
         Ok(result) => {
             apply_check(link, result);
             if link.availability == Availability::Online && link.file_size.is_none() {

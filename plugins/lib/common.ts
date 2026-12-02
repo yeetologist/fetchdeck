@@ -255,3 +255,32 @@ export function extractLinks(text: string): string[] {
     ...new Set((text.match(/https?:\/\/[^\s"'<>]+/gi) ?? []).map((l) => l.replace(/[),.;]+$/, ""))),
   ];
 }
+
+/** Runs `fn` over `items` with at most `concurrency` in-flight promises, preserving input order. */
+export async function mapConcurrent<T, R>(
+  items: readonly T[],
+  concurrency: number,
+  fn: (item: T) => Promise<R>,
+): Promise<R[]> {
+  if (items.length === 0) {
+    return [];
+  }
+  const limit = Math.max(1, Math.min(concurrency, items.length));
+  const results = new Array<R>(items.length);
+  let nextIdx = 0;
+
+  async function worker(): Promise<void> {
+    while (nextIdx < items.length) {
+      const idx = nextIdx;
+      nextIdx += 1;
+      results[idx] = await fn(items[idx]);
+    }
+  }
+
+  const workers: Promise<void>[] = [];
+  for (let i = 0; i < limit; i += 1) {
+    workers.push(worker());
+  }
+  await Promise.all(workers);
+  return results;
+}

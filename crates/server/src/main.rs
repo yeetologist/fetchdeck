@@ -69,7 +69,11 @@ async fn open_core(data: &Path) -> Result<CoreClient, BoxError> {
     let store = QueueStore::open_local(&data.join("fetchdeck.db")).await?;
     let plugin_dir = data.join("plugins");
     tokio::fs::create_dir_all(&plugin_dir).await?;
-    let host = Arc::new(QuickJsHost::new(plugin_dir, HostConfig::default()).await);
+    let host_config = HostConfig {
+        manifest_cache_path: Some(data.join("plugin-manifest-cache.json")),
+        ..HostConfig::default()
+    };
+    let host = Arc::new(QuickJsHost::new(plugin_dir, host_config).await);
     drop(host.watch());
     let core = CoreClient::new(store, Some(host)).await?;
     let mut config = core.config().await;

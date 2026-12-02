@@ -56,6 +56,7 @@ async fn selector_routes_plugin_fetches_and_can_be_changed_live() {
         call_timeout: Duration::from_secs(5),
         memory_limit: 16 * 1024 * 1024,
         allow_private_network: true,
+        ..HostConfig::default()
     };
     let host = QuickJsHost::new(fixtures(), config).await;
     // Port 9 is closed: only the proxy can answer.

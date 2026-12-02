@@ -16,6 +16,7 @@ import {
   decodeHtmlEntities,
   encodeFormBody,
   hostAlternation,
+  mapConcurrent,
   parseHumanSize,
   parseJsonObject,
   resolveRelativeUrl,
@@ -530,11 +531,20 @@ function cleanFolderTitle(
   return cleaned;
 }
 
-function hasNextPage(html: string, expectedNext: number): boolean {
-  const re =
-    /onclick=["']loadImages\('(?:folder|nonaccountshared)',\s*'?\d*'?\s*,\s*(\d+),[^)]*\);\s*return false;["']>\s*<span>\s*Next\s*<\/span>/i;
-  const match = re.exec(html);
-  return match !== null && Number.parseInt(match[1], 10) === expectedNext;
+const FOLDER_CONCURRENCY = 4;
+
+function discoverYetiPages(html: string, minPage: number): number[] {
+  const re = /onclick=["']loadImages\('(?:folder|nonaccountshared)',\s*'?\d*'?\s*,\s*(\d+),/gi;
+  const found = new Set<number>();
+  let match = re.exec(html);
+  while (match !== null) {
+    const num = Number.parseInt(match[1], 10);
+    if (num >= minPage && num <= MAX_PAGES_PER_FOLDER) {
+      found.add(num);
+    }
+    match = re.exec(html);
+  }
+  return [...found].sort((a, b) => a - b);
 }
 
 export function createYetiShareHoster(options: YetiSharePluginOptions): HosterPlugin {
@@ -735,100 +745,154 @@ export function createYetiShareDecrypter(options: YetiSharePluginOptions): Decry
       const seenUrls = new Set<string>();
       const links: DecryptedLink[] = [];
 
+      const fetchFolderPage = async (
+        task: FolderTask,
+        page: number,
+      ): Promise<{ finalUrl: string; data: LoadFilesResponse }> => {
+        const body =
+          `pageType=${encodeURIComponent(task.pageType)}` +
+          `&nodeId=${encodeURIComponent(task.nodeId)}` +
+          "&perPage=100&filterOrderBy=" +
+          "&additionalParams%5BsearchTerm%5D=" +
+          "&additionalParams%5BfilterUploadedDateRange%5D=" +
+          `&pageStart=${page}`;
+
+        const ajaxResp = await fetchPage(ctx, `${parsed.baseUrl}/account/ajax/load_files`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/x-www-form-urlencoded",
+            "X-Requested-With": "XMLHttpRequest",
+            Referer: pageResp.finalUrl,
+          },
+          body,
+        });
+        if (ajaxResp.status < 200 || ajaxResp.status >= 300) {
+          throw new Error(`${options.id} load_files returned HTTP ${ajaxResp.status}`);
+        }
+        const data = parseJsonObject<LoadFilesResponse>(ajaxResp.text, `${options.id} load_files`);
+        return { finalUrl: ajaxResp.finalUrl, data };
+      };
+
+      const ingestFolderHtml = (
+        task: FolderTask,
+        finalUrl: string,
+        data: LoadFilesResponse,
+      ): { empty: boolean; added: boolean; html: string } => {
+        if (typeof data.html !== "string" || data.html.length === 0) {
+          return { empty: true, added: false, html: "" };
+        }
+        if (isPasswordProtected(finalUrl, data.html)) {
+          throw new Error("password protected");
+        }
+        if (!packageName) {
+          packageName = cleanFolderTitle(data.page_title, parsed.site.name, false);
+        }
+        if (!packageName) {
+          for (const crumb of ctx.html.select(data.html, "#folderBreadcrumbs a.btn-white")) {
+            const cleaned = cleanFolderTitle(crumb.text, parsed.site.name, false);
+            if (cleaned) {
+              packageName = cleaned;
+              break;
+            }
+          }
+        }
+
+        const prevCount = links.length;
+        for (const el of ctx.html.select(data.html, "[dtfullurl]")) {
+          const fileUrl = el.attrs.dtfullurl?.trim();
+          if (!fileUrl || seenUrls.has(fileUrl)) {
+            continue;
+          }
+          seenUrls.add(fileUrl);
+          const filename = el.attrs.dtfilename?.trim() || el.attrs.dttitle?.trim() || undefined;
+          const sizeRaw = el.attrs.dtsizeraw?.trim();
+          const sizeBytes =
+            sizeRaw && /^\d+$/.test(sizeRaw) ? Number.parseInt(sizeRaw, 10) : undefined;
+          links.push({ url: fileUrl, filename, sizeBytes });
+        }
+
+        let foundSubfolder = false;
+        for (const folderEl of ctx.html.select(data.html, ".folderIconLi[folderid]")) {
+          const subId = folderEl.attrs.folderid?.trim();
+          if (!subId || !/^\d+$/.test(subId)) {
+            continue;
+          }
+          foundSubfolder = true;
+          if (!packageName) {
+            const subName = ctx.html.select(folderEl.html, ".filename")[0]?.text.trim();
+            if (subName) {
+              packageName = subName;
+            }
+          }
+          queue.push({ pageType: task.pageType, nodeId: subId });
+        }
+
+        return {
+          empty: false,
+          added: links.length > prevCount || foundSubfolder,
+          html: data.html,
+        };
+      };
+
+      const processFolderTask = async (task: FolderTask): Promise<void> => {
+        const first = await fetchFolderPage(task, 1);
+        const firstRes = ingestFolderHtml(task, first.finalUrl, first.data);
+        if (firstRes.empty || !firstRes.added) {
+          return;
+        }
+        const fetchedPages = new Set<number>([1]);
+        let nextBatch = discoverYetiPages(firstRes.html, 2);
+
+        while (nextBatch.length > 0) {
+          for (const p of nextBatch) {
+            fetchedPages.add(p);
+          }
+          const pageResults = await mapConcurrent(nextBatch, FOLDER_CONCURRENCY, (page) =>
+            fetchFolderPage(task, page),
+          );
+          const discoveredNext = new Set<number>();
+          let stop = false;
+          for (const pageRes of pageResults) {
+            const ingested = ingestFolderHtml(task, pageRes.finalUrl, pageRes.data);
+            if (ingested.empty || !ingested.added) {
+              stop = true;
+              break;
+            }
+            for (const p of discoverYetiPages(ingested.html, 2)) {
+              if (!fetchedPages.has(p)) {
+                discoveredNext.add(p);
+              }
+            }
+          }
+          if (stop) {
+            break;
+          }
+          nextBatch = [...discoveredNext].sort((a, b) => a - b);
+        }
+      };
+
       while (queue.length > 0 && visitedNodes.size < MAX_SUBFOLDERS) {
-        const task = queue.shift();
-        if (!task) {
+        const batch: FolderTask[] = [];
+        while (
+          queue.length > 0 &&
+          batch.length < FOLDER_CONCURRENCY &&
+          visitedNodes.size < MAX_SUBFOLDERS
+        ) {
+          const task = queue.shift();
+          if (!task) {
+            break;
+          }
+          const key = `${task.pageType}:${task.nodeId}`;
+          if (visitedNodes.has(key)) {
+            continue;
+          }
+          visitedNodes.add(key);
+          batch.push(task);
+        }
+        if (batch.length === 0) {
           break;
         }
-        const key = `${task.pageType}:${task.nodeId}`;
-        if (visitedNodes.has(key)) {
-          continue;
-        }
-        visitedNodes.add(key);
-
-        for (let page = 1; page <= MAX_PAGES_PER_FOLDER; page += 1) {
-          const body =
-            `pageType=${encodeURIComponent(task.pageType)}` +
-            `&nodeId=${encodeURIComponent(task.nodeId)}` +
-            "&perPage=100&filterOrderBy=" +
-            "&additionalParams%5BsearchTerm%5D=" +
-            "&additionalParams%5BfilterUploadedDateRange%5D=" +
-            `&pageStart=${page}`;
-
-          const ajaxResp = await fetchPage(ctx, `${parsed.baseUrl}/account/ajax/load_files`, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/x-www-form-urlencoded",
-              "X-Requested-With": "XMLHttpRequest",
-              Referer: pageResp.finalUrl,
-            },
-            body,
-          });
-          if (ajaxResp.status < 200 || ajaxResp.status >= 300) {
-            throw new Error(`${options.id} load_files returned HTTP ${ajaxResp.status}`);
-          }
-
-          const data = parseJsonObject<LoadFilesResponse>(
-            ajaxResp.text,
-            `${options.id} load_files`,
-          );
-          if (typeof data.html !== "string" || data.html.length === 0) {
-            break;
-          }
-          if (isPasswordProtected(ajaxResp.finalUrl, data.html)) {
-            throw new Error("password protected");
-          }
-
-          if (!packageName) {
-            packageName = cleanFolderTitle(data.page_title, parsed.site.name, false);
-          }
-          if (!packageName) {
-            for (const crumb of ctx.html.select(data.html, "#folderBreadcrumbs a.btn-white")) {
-              const cleaned = cleanFolderTitle(crumb.text, parsed.site.name, false);
-              if (cleaned) {
-                packageName = cleaned;
-                break;
-              }
-            }
-          }
-
-          const prevCount = links.length;
-          for (const el of ctx.html.select(data.html, "[dtfullurl]")) {
-            const fileUrl = el.attrs.dtfullurl?.trim();
-            if (!fileUrl || seenUrls.has(fileUrl)) {
-              continue;
-            }
-            seenUrls.add(fileUrl);
-            const filename = el.attrs.dtfilename?.trim() || el.attrs.dttitle?.trim() || undefined;
-            const sizeRaw = el.attrs.dtsizeraw?.trim();
-            const sizeBytes =
-              sizeRaw && /^\d+$/.test(sizeRaw) ? Number.parseInt(sizeRaw, 10) : undefined;
-            links.push({ url: fileUrl, filename, sizeBytes });
-          }
-
-          let foundSubfolder = false;
-          for (const folderEl of ctx.html.select(data.html, ".folderIconLi[folderid]")) {
-            const subId = folderEl.attrs.folderid?.trim();
-            if (!subId || !/^\d+$/.test(subId)) {
-              continue;
-            }
-            foundSubfolder = true;
-            if (!packageName) {
-              const subName = ctx.html.select(folderEl.html, ".filename")[0]?.text.trim();
-              if (subName) {
-                packageName = subName;
-              }
-            }
-            queue.push({ pageType: task.pageType, nodeId: subId });
-          }
-
-          if (
-            !hasNextPage(data.html, page + 1) ||
-            (links.length === prevCount && !foundSubfolder)
-          ) {
-            break;
-          }
-        }
+        await Promise.all(batch.map((task) => processFolderTask(task)));
       }
 
       if (links.length === 0) {

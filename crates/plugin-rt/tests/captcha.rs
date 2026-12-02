@@ -14,6 +14,7 @@ fn short_timeout_config() -> HostConfig {
         call_timeout: Duration::from_millis(300),
         memory_limit: 16 * 1024 * 1024,
         allow_private_network: true,
+        ..HostConfig::default()
     }
 }
 

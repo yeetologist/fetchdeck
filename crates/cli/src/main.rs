@@ -142,7 +142,11 @@ async fn accounts(args: &[String]) -> Result<(), String> {
     let store = QueueStore::open_local(&data.join("fetchdeck.db"))
         .await
         .map_err(|err| err.to_string())?;
-    let host = Arc::new(QuickJsHost::new(plugin_dir, HostConfig::default()).await);
+    let host_config = HostConfig {
+        manifest_cache_path: Some(data.join("plugin-manifest-cache.json")),
+        ..HostConfig::default()
+    };
+    let host = Arc::new(QuickJsHost::new(plugin_dir, host_config).await);
     let core = CoreClient::new(store, Some(host))
         .await
         .map_err(|err| err.to_string())?;

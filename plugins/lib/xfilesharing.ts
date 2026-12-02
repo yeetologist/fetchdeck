@@ -15,6 +15,7 @@ import {
   decodeHtmlEntities,
   encodeFormBody,
   hostAlternation,
+  mapConcurrent,
   parseHumanSize,
   resolveRelativeUrl,
   type SiteEntry,
@@ -833,15 +834,57 @@ function buildFolderPageUrl(basePageUrl: string, page: number): string {
   return `${stripped}${sep}page=${page}`;
 }
 
-function hasNextFolderPage(ctx: HostContext, html: string, nextPage: number): boolean {
-  const re = new RegExp(`[?&]page=${nextPage}(?:[&#]|$)`, "i");
+const FOLDER_PAGE_CONCURRENCY = 4;
+
+function discoverFolderPages(ctx: HostContext, html: string, minPage: number): number[] {
+  const found = new Set<number>();
   for (const anchor of ctx.html.select(html, "a[href]")) {
     const href = anchor.attrs.href?.trim();
-    if (href && re.test(href)) {
-      return true;
+    if (!href) {
+      continue;
+    }
+    const match = /[?&]page=(\d+)(?:[&#]|$)/i.exec(href);
+    if (!match) {
+      continue;
+    }
+    const num = Number.parseInt(match[1], 10);
+    if (num >= minPage && num <= MAX_FOLDER_PAGES) {
+      found.add(num);
     }
   }
-  return false;
+  return [...found].sort((a, b) => a - b);
+}
+
+function collectFolderPageLinks(
+  ctx: HostContext,
+  siteMap: ReadonlyMap<string, XfsSite>,
+  expectedHost: string,
+  resp: HttpResponse,
+  seenUrls: Set<string>,
+  links: string[],
+): number {
+  let added = 0;
+  for (const anchor of ctx.html.select(resp.text, "a[href]")) {
+    const href = anchor.attrs.href?.trim();
+    if (!href) {
+      continue;
+    }
+    const resolved = resolveRelativeUrl(resp.finalUrl, decodeHtmlEntities(href));
+    if (!resolved) {
+      continue;
+    }
+    const file = parseFileUrl(siteMap, resolved);
+    if (!file || file.site.host !== expectedHost) {
+      continue;
+    }
+    const canonical = `${file.baseUrl}/${file.fuid}`;
+    if (!seenUrls.has(canonical)) {
+      seenUrls.add(canonical);
+      links.push(canonical);
+      added += 1;
+    }
+  }
+  return added;
 }
 
 export function createXfsDecrypter(options: XfsPluginOptions): DecrypterPlugin {
@@ -872,54 +915,65 @@ export function createXfsDecrypter(options: XfsPluginOptions): DecrypterPlugin {
       const links: string[] = [];
       let packageName = parsed.slug;
 
-      for (let page = 1; page <= MAX_FOLDER_PAGES; page += 1) {
-        const pageUrl = buildFolderPageUrl(baseFolderUrl, page);
-        const resp = await fetchPage(ctx, pageUrl);
-        if (resp.status === 404 || isOfflineMarkup(resp.finalUrl, resp.text)) {
-          if (page === 1) {
-            throw new Error("folder not found");
+      const firstResp = await fetchPage(ctx, buildFolderPageUrl(baseFolderUrl, 1));
+      if (firstResp.status === 404 || isOfflineMarkup(firstResp.finalUrl, firstResp.text)) {
+        throw new Error("folder not found");
+      }
+      if (firstResp.status < 200 || firstResp.status >= 300) {
+        throw new Error(`${options.id} returned HTTP ${firstResp.status}`);
+      }
+
+      const title =
+        ctx.html.select(firstResp.text, "h2")[0]?.text.trim() ||
+        ctx.html.select(firstResp.text, "h1")[0]?.text.trim() ||
+        cleanPageTitle(ctx.html.select(firstResp.text, "title")[0]?.text);
+      if (title) {
+        packageName = title;
+      }
+      collectFolderPageLinks(ctx, siteMap, parsed.site.host, firstResp, seenUrls, links);
+
+      const fetchedPages = new Set<number>([1]);
+      let nextBatch = discoverFolderPages(ctx, firstResp.text, 2);
+
+      while (nextBatch.length > 0) {
+        for (const p of nextBatch) {
+          fetchedPages.add(p);
+        }
+        const responses = await mapConcurrent(nextBatch, FOLDER_PAGE_CONCURRENCY, (page) =>
+          fetchPage(ctx, buildFolderPageUrl(baseFolderUrl, page)),
+        );
+        const discoveredNext = new Set<number>();
+        let stop = false;
+        for (const resp of responses) {
+          if (resp.status === 404 || isOfflineMarkup(resp.finalUrl, resp.text)) {
+            stop = true;
+            break;
           }
+          if (resp.status < 200 || resp.status >= 300) {
+            throw new Error(`${options.id} returned HTTP ${resp.status}`);
+          }
+          const added = collectFolderPageLinks(
+            ctx,
+            siteMap,
+            parsed.site.host,
+            resp,
+            seenUrls,
+            links,
+          );
+          if (added === 0) {
+            stop = true;
+            break;
+          }
+          for (const p of discoverFolderPages(ctx, resp.text, 2)) {
+            if (!fetchedPages.has(p)) {
+              discoveredNext.add(p);
+            }
+          }
+        }
+        if (stop) {
           break;
         }
-        if (resp.status < 200 || resp.status >= 300) {
-          throw new Error(`${options.id} returned HTTP ${resp.status}`);
-        }
-
-        if (page === 1) {
-          const title =
-            ctx.html.select(resp.text, "h2")[0]?.text.trim() ||
-            ctx.html.select(resp.text, "h1")[0]?.text.trim() ||
-            cleanPageTitle(ctx.html.select(resp.text, "title")[0]?.text);
-          if (title) {
-            packageName = title;
-          }
-        }
-
-        let addedThisPage = 0;
-        for (const anchor of ctx.html.select(resp.text, "a[href]")) {
-          const href = anchor.attrs.href?.trim();
-          if (!href) {
-            continue;
-          }
-          const resolved = resolveRelativeUrl(resp.finalUrl, decodeHtmlEntities(href));
-          if (!resolved) {
-            continue;
-          }
-          const file = parseFileUrl(siteMap, resolved);
-          if (!file || file.site.host !== parsed.site.host) {
-            continue;
-          }
-          const canonical = `${file.baseUrl}/${file.fuid}`;
-          if (!seenUrls.has(canonical)) {
-            seenUrls.add(canonical);
-            links.push(canonical);
-            addedThisPage += 1;
-          }
-        }
-
-        if ((page > 1 && addedThisPage === 0) || !hasNextFolderPage(ctx, resp.text, page + 1)) {
-          break;
-        }
+        nextBatch = [...discoveredNext].sort((a, b) => a - b);
       }
 
       return { packageName, links };
