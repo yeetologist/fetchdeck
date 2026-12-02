@@ -47,6 +47,7 @@ async fn in_memory_package_item_and_checksum_roundtrip() {
         url: "https://cdn.example.org/alpha.part01.rar".to_owned(),
         host: "cdn.example.org".to_owned(),
         filename: "alpha.part01.rar".to_owned(),
+        download_folder: Some("/custom/alpha".to_owned()),
         final_size: Some(10_000),
         status: DownloadStatus::Queued,
         priority: 2,
@@ -121,6 +122,7 @@ async fn disk_persistence_reopen_resumes_byte_range_snapshot() {
                 url: "https://example.org/large.bin".to_owned(),
                 host: "example.org".to_owned(),
                 filename: "large.bin".to_owned(),
+                download_folder: None,
                 final_size: Some(1_048_576),
                 status: DownloadStatus::Paused,
                 priority: 0,
@@ -189,6 +191,7 @@ async fn delete_package_cascades_items() {
             url: "https://example.org/a.zip".to_owned(),
             host: "example.org".to_owned(),
             filename: "a.zip".to_owned(),
+            download_folder: None,
             final_size: None,
             status: DownloadStatus::Queued,
             priority: 0,
@@ -267,6 +270,8 @@ fn old_config_without_hidden_columns_hides_priority() {
     let map = json.as_object_mut().expect("config object");
     map.remove("hidden_download_columns");
     map.remove("hidden_grabber_columns");
+    map.remove("expanded_download_packages");
+    map.remove("expanded_grabber_packages");
     map.remove("clicknload_enabled");
     map.remove("folder_watch_enabled");
     map.remove("folder_watch_dir");
@@ -277,6 +282,8 @@ fn old_config_without_hidden_columns_hides_priority() {
     let config: AppConfig = serde_json::from_value(json).expect("old config loads");
     assert_eq!(config.hidden_download_columns, ["Priority"]);
     assert_eq!(config.hidden_grabber_columns, ["Priority"]);
+    assert_eq!(config.expanded_download_packages, Vec::<String>::new());
+    assert_eq!(config.expanded_grabber_packages, Vec::<String>::new());
     assert!(config.clicknload_enabled);
     assert!(!config.folder_watch_enabled);
     assert_eq!(config.folder_watch_dir, None);
@@ -343,6 +350,7 @@ async fn file_order_persists_and_survives_resave() {
         url: format!("https://example.org/{id}"),
         host: "example.org".to_owned(),
         filename: id.to_owned(),
+        download_folder: None,
         final_size: None,
         status: DownloadStatus::Queued,
         priority: 0,

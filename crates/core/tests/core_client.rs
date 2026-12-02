@@ -658,7 +658,11 @@ async fn update_staged_and_download_properties_and_confirm_links() {
 
     let dl = core.downloads().await.expect("downloads after update");
     assert_eq!(dl[0].package.name, "FinalPkg");
-    assert_eq!(dl[0].package.download_folder, new_folder);
+    assert_eq!(
+        dl[0].items[0].download_folder.as_deref(),
+        Some(new_folder.as_str())
+    );
+    assert_eq!(dl[0].items[0].effective_folder(&dl[0].package), new_folder);
     assert_eq!(dl[0].package.passwords, ["pw2"]);
     assert_eq!(dl[0].items[0].filename, "final.mp4");
     assert_eq!(dl[0].items[0].auto_extract, Some(true));
@@ -1296,4 +1300,330 @@ async fn recursive_decrypter_expands_nested_folders_without_cycling() {
             .iter()
             .all(|r| r.link.availability == Availability::Online && r.link.file_size == Some(5))
     );
+}
+
+#[tokio::test]
+async fn confirm_carries_over_expanded_grabber_packages() {
+    let base = file_server(HashMap::from([
+        ("/f/open.part1.rar".to_owned(), body(32, 1)),
+        ("/f/open.part2.rar".to_owned(), body(32, 2)),
+        ("/f/folded.part1.rar".to_owned(), body(32, 3)),
+        ("/f/folded.part2.rar".to_owned(), body(32, 4)),
+    ]))
+    .await;
+    let dir = temp_dir("confirm-expanded-carry");
+    let db = dir.join("q.db");
+    let out = dir.join("out");
+    let core = open_core(&db, &out, None).await;
+    core.add_links(&format!(
+        "{base}/f/open.part1.rar\n{base}/f/open.part2.rar\n{base}/f/folded.part1.rar\n{base}/f/folded.part2.rar"
+    ))
+    .await
+    .expect("add");
+    let staged = core.link_grabber().await.expect("staged");
+    let open_pkg = staged
+        .iter()
+        .find(|r| r.link.filename == "open.part1.rar")
+        .expect("open pkg")
+        .package_name
+        .clone();
+    let mut cfg = core.config().await;
+    cfg.expanded_grabber_packages = vec![open_pkg.clone()];
+    core.update_config(cfg).await.expect("save expanded");
+
+    let all_ids: Vec<String> = staged.iter().map(|r| r.id.clone()).collect();
+    let created = core.confirm_links(&all_ids).await.expect("confirm");
+    assert_eq!(created.len(), 2);
+
+    let downloads = core.downloads().await.expect("downloads");
+    let open_dl_id = downloads
+        .iter()
+        .find(|p| p.package.name == open_pkg)
+        .expect("open download")
+        .package
+        .id
+        .clone();
+    let folded_dl_id = downloads
+        .iter()
+        .find(|p| p.package.name != open_pkg)
+        .expect("folded download")
+        .package
+        .id
+        .clone();
+
+    let cfg = core.config().await;
+    assert_eq!(cfg.expanded_download_packages, vec![open_dl_id.clone()]);
+    assert!(!cfg.expanded_download_packages.contains(&folded_dl_id));
+
+    drop(core);
+    let reopened = open_core(&db, &out, None).await;
+    assert_eq!(
+        reopened.config().await.expanded_download_packages,
+        vec![open_dl_id]
+    );
+}
+
+#[tokio::test]
+async fn file_save_to_relocates_completed_file_and_skips_if_missing_externally() {
+    use fetchdeck_core::client::PropertiesUpdate;
+    use fetchdeck_core::storage::CollisionPolicy;
+
+    let base = file_server(HashMap::from([
+        ("/f/pack.part1.bin".to_owned(), body(64, 1)),
+        ("/f/pack.part2.bin".to_owned(), body(64, 2)),
+    ]))
+    .await;
+    let dir = temp_dir("relocate-completed");
+    let out = dir.join("out");
+    let solo = dir.join("solo");
+    let external = dir.join("external");
+    let pkg_dir = dir.join("pkg-moved");
+    let core = open_core(&dir.join("q.db"), &out, None).await;
+    let mut cfg = core.config().await;
+    cfg.collision_policy = CollisionPolicy::AutoRename;
+    core.update_config(cfg).await.expect("cfg");
+    let mut events = core.subscribe();
+
+    core.add_links(&format!("{base}/f/pack.part1.bin\n{base}/f/pack.part2.bin"))
+        .await
+        .expect("add");
+    core.confirm_all().await.expect("confirm");
+    core.start_all().await.expect("start");
+    for _ in 0..2 {
+        wait_for(&mut events, |e| {
+            matches!(
+                e,
+                CoreEvent::ItemState {
+                    status: DownloadStatus::Completed,
+                    ..
+                }
+            )
+        })
+        .await;
+    }
+
+    let dl = core.downloads().await.expect("downloads");
+    let pkg_id = dl[0].package.id.clone();
+    let pkg_name = dl[0].package.name.clone();
+    let item1 = dl[0]
+        .items
+        .iter()
+        .find(|i| i.filename == "pack.part1.bin")
+        .expect("item1")
+        .id
+        .clone();
+
+    let props = |folder: &Path, filename: Option<&str>| PropertiesUpdate {
+        package_name: pkg_name.clone(),
+        download_folder: folder.display().to_string(),
+        filename: filename.map(str::to_owned),
+        passwords: vec![],
+        auto_extract: None,
+    };
+
+    std::fs::create_dir_all(&solo).expect("solo dir");
+    std::fs::write(solo.join("pack.part1.bin"), b"existing").expect("collision file");
+
+    core.update_download_properties(&pkg_id, Some(&item1), props(&solo, Some("pack.part1.bin")))
+        .await
+        .expect("relocate item1");
+
+    assert!(!out.join("pack.part1.bin").exists());
+    assert!(solo.join("pack.part1 (1).bin").exists());
+    assert!(out.join("pack.part2.bin").exists());
+    let dl = core.downloads().await.expect("downloads after solo");
+    let updated1 = dl[0].items.iter().find(|i| i.id == item1).expect("item1");
+    assert_eq!(updated1.filename, "pack.part1 (1).bin");
+    assert_eq!(
+        updated1.download_folder.as_deref(),
+        Some(solo.display().to_string().as_str())
+    );
+
+    std::fs::remove_file(solo.join("pack.part1 (1).bin")).expect("simulate external move");
+    core.update_download_properties(
+        &pkg_id,
+        Some(&item1),
+        props(&external, Some("pack.part1 (1).bin")),
+    )
+    .await
+    .expect("skip missing file");
+
+    let dl = core.downloads().await.expect("downloads after external");
+    let updated1 = dl[0].items.iter().find(|i| i.id == item1).expect("item1");
+    assert_eq!(
+        updated1.download_folder.as_deref(),
+        Some(external.display().to_string().as_str())
+    );
+
+    core.update_download_properties(&pkg_id, None, props(&pkg_dir, None))
+        .await
+        .expect("relocate package");
+
+    assert!(!out.join("pack.part2.bin").exists());
+    assert!(pkg_dir.join("pack.part2.bin").exists());
+    let dl = core.downloads().await.expect("downloads after pkg move");
+    assert_eq!(dl[0].package.download_folder, pkg_dir.display().to_string());
+    assert!(dl[0].items.iter().all(|i| i.download_folder.is_none()));
+}
+
+#[tokio::test]
+async fn file_save_to_during_active_download_relocates_on_finish() {
+    use fetchdeck_core::client::PropertiesUpdate;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use tokio::sync::Notify;
+
+    let payload = body(1024, 7);
+    let armed = Arc::new(AtomicBool::new(false));
+    let started = Arc::new(Notify::new());
+    let release = Arc::new(Notify::new());
+    let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
+    let base = format!("http://{}", listener.local_addr().expect("addr"));
+    {
+        let payload = payload.clone();
+        let armed = Arc::clone(&armed);
+        let started = Arc::clone(&started);
+        let release = Arc::clone(&release);
+        tokio::spawn(async move {
+            while let Ok((mut socket, _)) = listener.accept().await {
+                let payload = payload.clone();
+                let armed = Arc::clone(&armed);
+                let started = Arc::clone(&started);
+                let release = Arc::clone(&release);
+                tokio::spawn(async move {
+                    let mut buf = vec![0u8; 4096];
+                    let n = socket.read(&mut buf).await.unwrap_or(0);
+                    let req = String::from_utf8_lossy(&buf[..n]);
+                    let head = req.starts_with("HEAD ");
+                    let header = format!(
+                        "HTTP/1.1 200 OK\r\ncontent-length: {}\r\nconnection: close\r\n\r\n",
+                        payload.len()
+                    );
+                    let _ = socket.write_all(header.as_bytes()).await;
+                    if head {
+                        return;
+                    }
+                    if armed.swap(false, Ordering::SeqCst) {
+                        let mid = payload.len() / 2;
+                        let _ = socket.write_all(&payload[..mid]).await;
+                        let _ = socket.flush().await;
+                        started.notify_one();
+                        release.notified().await;
+                        let _ = socket.write_all(&payload[mid..]).await;
+                    } else {
+                        let _ = socket.write_all(&payload).await;
+                    }
+                    let _ = socket.flush().await;
+                });
+            }
+        });
+    }
+
+    let dir = temp_dir("relocate-active");
+    let out = dir.join("out");
+    let moved = dir.join("moved");
+    let core = open_core(&dir.join("q.db"), &out, None).await;
+    let mut events = core.subscribe();
+
+    core.add_links(&format!("{base}/f/live.bin"))
+        .await
+        .expect("add");
+    core.confirm_all().await.expect("confirm");
+    let dl = core.downloads().await.expect("downloads");
+    let pkg_id = dl[0].package.id.clone();
+    let pkg_name = dl[0].package.name.clone();
+    let item_id = dl[0].items[0].id.clone();
+
+    armed.store(true, Ordering::SeqCst);
+    core.start_all().await.expect("start");
+    tokio::time::timeout(Duration::from_secs(5), started.notified())
+        .await
+        .expect("download started");
+
+    core.update_download_properties(
+        &pkg_id,
+        Some(&item_id),
+        PropertiesUpdate {
+            package_name: pkg_name,
+            download_folder: moved.display().to_string(),
+            filename: Some("live.bin".into()),
+            passwords: vec![],
+            auto_extract: None,
+        },
+    )
+    .await
+    .expect("update folder while running");
+
+    release.notify_one();
+    wait_for(&mut events, |e| {
+        matches!(
+            e,
+            CoreEvent::ItemState {
+                status: DownloadStatus::Completed,
+                ..
+            }
+        )
+    })
+    .await;
+
+    assert!(!out.join("live.bin").exists());
+    assert_eq!(
+        std::fs::read(moved.join("live.bin")).expect("moved file"),
+        payload
+    );
+    let dl = core.downloads().await.expect("downloads after finish");
+    assert_eq!(
+        dl[0].items[0].effective_folder(&dl[0].package),
+        moved.display().to_string()
+    );
+}
+
+#[tokio::test]
+async fn file_save_to_relocates_paused_part_and_sidecar() {
+    use fetchdeck_core::client::PropertiesUpdate;
+    use fetchdeck_core::engine::fs_util::{hls_sidecar_path_for, part_path_for};
+
+    let base = file_server(HashMap::from([("/f/stream.ts".to_owned(), body(64, 3))])).await;
+    let dir = temp_dir("relocate-paused");
+    let out = dir.join("out");
+    let moved = dir.join("moved");
+    let core = open_core(&dir.join("q.db"), &out, None).await;
+
+    core.add_links(&format!("{base}/f/stream.ts"))
+        .await
+        .expect("add");
+    core.confirm_all().await.expect("confirm");
+    let dl = core.downloads().await.expect("downloads");
+    let pkg_id = dl[0].package.id.clone();
+    let pkg_name = dl[0].package.name.clone();
+    let item_id = dl[0].items[0].id.clone();
+
+    std::fs::create_dir_all(&out).expect("out dir");
+    let old_part = part_path_for(&out.join("stream.ts"));
+    let old_sidecar = hls_sidecar_path_for(&old_part);
+    std::fs::write(&old_part, b"partial-bytes").expect("write part");
+    std::fs::write(&old_sidecar, b"3 13\n").expect("write sidecar");
+
+    core.update_download_properties(
+        &pkg_id,
+        Some(&item_id),
+        PropertiesUpdate {
+            package_name: pkg_name,
+            download_folder: moved.display().to_string(),
+            filename: Some("stream.ts".into()),
+            passwords: vec![],
+            auto_extract: None,
+        },
+    )
+    .await
+    .expect("relocate paused");
+
+    let new_part = part_path_for(&moved.join("stream.ts"));
+    let new_sidecar = hls_sidecar_path_for(&new_part);
+    assert!(!old_part.exists());
+    assert!(!old_sidecar.exists());
+    assert_eq!(
+        std::fs::read(&new_part).expect("new part"),
+        b"partial-bytes"
+    );
+    assert_eq!(std::fs::read(&new_sidecar).expect("new sidecar"), b"3 13\n");
 }

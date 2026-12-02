@@ -396,6 +396,7 @@ async fn persist_and_reload_snapshot(
                 url: url.to_owned(),
                 host: "127.0.0.1".to_owned(),
                 filename: "archive.iso".to_owned(),
+                download_folder: None,
                 final_size: Some(total_len),
                 status: DownloadStatus::Paused,
                 priority: 0,

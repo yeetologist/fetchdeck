@@ -39,6 +39,8 @@ pub enum RowAction {
     ConfirmAndStart,
     RemoveStaged,
     ClearGrabber,
+    ExpandAll,
+    CollapseAll,
 }
 
 #[derive(Debug, Clone)]
@@ -74,11 +76,12 @@ impl TreeTable {
         kind: Kind,
         remote: bool,
         hidden: Vec<String>,
+        expanded: Vec<String>,
         favicons: FaviconMap,
         shell: WeakEntity<Shell>,
     ) -> Self {
         Self {
-            tree: Tree::new(kind == Kind::Downloads),
+            tree: Tree::with_expanded(kind == Kind::Downloads, expanded),
             own_select_events: 0,
             kind,
             remote,
@@ -183,6 +186,8 @@ impl TreeTable {
                 ("Add to downloads (Enter)", RowAction::Confirm),
                 (ADD_AND_START, RowAction::ConfirmAndStart),
                 (COPY_URLS, RowAction::CopyUrls),
+                ("Expand all", RowAction::ExpandAll),
+                ("Collapse all", RowAction::CollapseAll),
                 ("Remove (Del)", RowAction::RemoveStaged),
                 (CLEAR_GRABBER, RowAction::ClearGrabber),
             ],
@@ -191,6 +196,8 @@ impl TreeTable {
                     (START_SELECTED, RowAction::Start),
                     ("Pause", RowAction::Pause),
                     (COPY_URLS, RowAction::CopyUrls),
+                    ("Expand all", RowAction::ExpandAll),
+                    ("Collapse all", RowAction::CollapseAll),
                 ];
                 if !self.remote {
                     actions.push((OPEN_FOLDER, RowAction::OpenFolder));
@@ -352,6 +359,8 @@ impl TableDelegate for TreeTable {
         match (col_ix, self.tree.rows.get(row_ix)) {
             (0, Some(Row::Package(group))) => {
                 let group = *group;
+                let kind = self.kind;
+                let shell = self.shell.clone();
                 let chevron = if self.tree.is_expanded(group) {
                     "▾"
                 } else {
@@ -368,7 +377,13 @@ impl TableDelegate for TreeTable {
                                 cx.stop_propagation();
                                 let selected = table.selected_row();
                                 let lead = table.delegate_mut().tree.toggle(group, selected);
+                                let expanded = table.delegate().tree.expanded_keys();
                                 sync_table_lead(table, lead, cx);
+                                shell
+                                    .update(cx, |shell, cx| {
+                                        shell.save_expanded_packages(kind, expanded, cx);
+                                    })
+                                    .ok();
                             })),
                     )
                     .child(text)

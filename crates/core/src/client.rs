@@ -21,6 +21,7 @@ use url::Url;
 use self::remote::RemoteCore;
 
 use crate::engine::byte_map::ByteRangeSnapshot;
+use crate::engine::fs_util::{RelocateOutcome, relocate_file, relocate_part_file};
 use crate::engine::http::{
     CtrCipher, DEFAULT_USER_AGENT, DownloadControl, DownloadError, DownloadOutcome,
     DownloadProgress, DownloadRequest, HttpDownloadEngine,
@@ -44,8 +45,8 @@ use crate::power;
 use crate::proxy::{ProxyRule, selector};
 use crate::solvers;
 use crate::storage::{
-    AccountStatus, AccountView, AppConfig, DownloadItemRecord, DownloadPackageRecord,
-    DownloadStatus, QueueStore, StagedLinkRecord, StorageError,
+    AccountStatus, AccountView, AppConfig, CollisionPolicy, DownloadItemRecord,
+    DownloadPackageRecord, DownloadStatus, QueueStore, StagedLinkRecord, StorageError,
 };
 use crate::updater::{PluginChannel, UpdateError, UpdateReport};
 
@@ -1671,6 +1672,7 @@ impl LocalCore {
         &self,
         matches: impl Fn(&StagedLinkRecord) -> bool,
     ) -> Result<Vec<String>, CoreError> {
+        let expanded_grabber = self.config.read().await.expanded_grabber_packages.clone();
         let store = self.store.lock().await;
         let mut groups: Vec<((String, String), Vec<StagedLinkRecord>)> = Vec::new();
         for record in store.list_staged_links().await? {
@@ -1685,6 +1687,7 @@ impl LocalCore {
         }
         let base_order = i64::try_from(store.list_packages().await?.len()).unwrap_or(i64::MAX);
         let mut ids = Vec::new();
+        let mut carried = Vec::new();
         for (offset, ((name, folder), records)) in (0_i64..).zip(groups) {
             let mut passwords: Vec<String> = Vec::new();
             for pw in records.iter().flat_map(|r| &r.link.passwords) {
@@ -1695,6 +1698,9 @@ impl LocalCore {
             let resolved_folder =
                 crate::linkgrabber::rules::resolve_download_folder(&folder, &name);
             let package_id = new_id();
+            if expanded_grabber.contains(&name) {
+                carried.push(package_id.clone());
+            }
             store
                 .upsert_package(&DownloadPackageRecord {
                     id: package_id.clone(),
@@ -1712,6 +1718,15 @@ impl LocalCore {
             let staged: Vec<String> = records.into_iter().map(|r| r.id).collect();
             store.delete_staged_links(&staged).await?;
             ids.push(package_id);
+        }
+        if !carried.is_empty() {
+            let mut cfg = self.config.write().await;
+            for id in carried {
+                if !cfg.expanded_download_packages.contains(&id) {
+                    cfg.expanded_download_packages.push(id);
+                }
+            }
+            store.save_config(&cfg, now()).await?;
         }
         drop(store);
         self.emit(CoreEvent::LinkGrabberChanged);
@@ -1804,10 +1819,15 @@ impl LocalCore {
         update: PropertiesUpdate,
     ) -> Result<(), CoreError> {
         let clean = validate_properties(&update)?;
-        {
+        let policy = self.config.read().await.collision_policy;
+        let resolved_folder = crate::linkgrabber::rules::resolve_download_folder(
+            &clean.download_folder,
+            &clean.package_name,
+        );
+        let jobs = {
             let state = self.state.lock().await;
             let store = self.store.lock().await;
-            let Some(mut package) = store
+            let Some(package) = store
                 .list_packages()
                 .await?
                 .into_iter()
@@ -1817,7 +1837,7 @@ impl LocalCore {
                     "package '{package_id}' not found"
                 )));
             };
-            let mut items = store.list_items_by_package(package_id).await?;
+            let items = store.list_items_by_package(package_id).await?;
             if let Some(id) = item_id
                 && !items.iter().any(|i| i.id == id)
             {
@@ -1830,15 +1850,6 @@ impl LocalCore {
                         DownloadStatus::Running | DownloadStatus::Extracting
                     )
             };
-            let resolved_folder = crate::linkgrabber::rules::resolve_download_folder(
-                &clean.download_folder,
-                &clean.package_name,
-            );
-            if resolved_folder != package.download_folder && items.iter().any(is_active) {
-                return Err(CoreError::InvalidInput(
-                    "cannot change folder while package is active".to_owned(),
-                ));
-            }
             if let Some(id) = item_id
                 && let Some(ref fname) = clean.filename
                 && items
@@ -1849,19 +1860,52 @@ impl LocalCore {
                     "cannot rename an active download".to_owned(),
                 ));
             }
+            collect_move_jobs(
+                &package,
+                &items,
+                item_id,
+                &resolved_folder,
+                clean.filename.as_deref(),
+                is_active,
+            )
+        };
+        let renamed = relocate_jobs(jobs, policy).await?;
+        {
+            let store = self.store.lock().await;
+            let Some(mut package) = store
+                .list_packages()
+                .await?
+                .into_iter()
+                .find(|p| p.id == package_id)
+            else {
+                return Err(CoreError::NotFound(format!(
+                    "package '{package_id}' not found"
+                )));
+            };
+            let mut items = store.list_items_by_package(package_id).await?;
             package.name = clean.package_name;
-            package.download_folder = resolved_folder;
+            if item_id.is_none() {
+                package.download_folder.clone_from(&resolved_folder);
+            }
             package.passwords = clean.passwords;
             store.upsert_package(&package).await?;
             let ts = now();
             for item in &mut items {
                 if item_id.is_none() {
+                    item.download_folder = None;
                     item.auto_extract = clean.auto_extract;
+                    if let Some(name) = renamed.get(&item.id) {
+                        item.filename.clone_from(name);
+                    }
                     item.updated_at = ts;
                     store.upsert_item(item).await?;
                 } else if item_id == Some(item.id.as_str()) {
+                    item.download_folder = (resolved_folder != package.download_folder)
+                        .then(|| resolved_folder.clone());
                     item.auto_extract = clean.auto_extract;
-                    if let Some(ref fname) = clean.filename {
+                    if let Some(name) = renamed.get(&item.id) {
+                        item.filename.clone_from(name);
+                    } else if let Some(ref fname) = clean.filename {
                         item.filename.clone_from(fname);
                     }
                     item.updated_at = ts;
@@ -1934,7 +1978,7 @@ impl LocalCore {
                         host: item.host.clone(),
                     },
                 );
-                let folder = package.download_folder.clone();
+                let folder = item.effective_folder(&package).to_owned();
                 tokio::spawn(Arc::clone(self).run_item(item, folder, rx));
                 self.refresh_keep_awake(true);
             }
@@ -1952,6 +1996,7 @@ impl LocalCore {
         if let Err(err) = self.set_status(&id, DownloadStatus::Running, None).await {
             tracing::warn!(%err, "could not mark item running");
         }
+        let started_folder = folder.clone();
         let finish = self.transfer(&item, folder, control).await;
         if let Ok(mut live) = self.live.lock() {
             live.remove(&id);
@@ -1969,7 +2014,7 @@ impl LocalCore {
             finish,
             Finish::Paused | Finish::Cancelled | Finish::Done(DownloadOutcome::Paused { .. })
         );
-        let finished = match self.record_finish(item, finish).await {
+        let finished = match self.record_finish(item, &started_folder, finish).await {
             Ok(finished) => finished,
             Err(err) => {
                 tracing::warn!(%err, item = %id, "could not record download result");
@@ -1988,9 +2033,17 @@ impl LocalCore {
     async fn record_finish(
         &self,
         mut item: DownloadItemRecord,
+        started_folder: &str,
         finish: Finish,
     ) -> Result<Option<String>, StorageError> {
-        let (path, status, size) = match finish {
+        let (latest_item, target_folder) = self.latest_target_folder(&item, started_folder).await?;
+        if let Some(latest) = latest_item {
+            item.download_folder = latest.download_folder;
+            item.auto_extract = latest.auto_extract;
+            item.priority = latest.priority;
+            item.enabled = latest.enabled;
+        }
+        let (mut path, status, size) = match finish {
             Finish::Done(DownloadOutcome::Completed {
                 final_path,
                 total_bytes,
@@ -2007,10 +2060,14 @@ impl LocalCore {
                     .await?;
                 self.set_status(&item.id, DownloadStatus::Paused, None)
                     .await?;
+                self.relocate_paused_item(&item, started_folder, &target_folder)
+                    .await?;
                 return Ok(None);
             }
             Finish::Paused => {
                 self.set_status(&item.id, DownloadStatus::Paused, None)
+                    .await?;
+                self.relocate_paused_item(&item, started_folder, &target_folder)
                     .await?;
                 return Ok(None);
             }
@@ -2021,6 +2078,9 @@ impl LocalCore {
                 return Ok(None);
             }
         };
+        let relocated = self
+            .relocate_finished_item(&mut item, &mut path, started_folder, &target_folder)
+            .await;
         if let Some(name) = path.file_name() {
             item.filename = name.to_string_lossy().into_owned();
         }
@@ -2035,7 +2095,125 @@ impl LocalCore {
             status,
             error: None,
         });
+        if relocated {
+            self.emit(CoreEvent::DownloadsChanged);
+        }
         Ok(Some(item.package_id))
+    }
+
+    async fn latest_target_folder(
+        &self,
+        item: &DownloadItemRecord,
+        started_folder: &str,
+    ) -> Result<(Option<DownloadItemRecord>, String), StorageError> {
+        let store = self.store.lock().await;
+        let latest_item = store.get_item(&item.id).await?;
+        let pkg = store
+            .list_packages()
+            .await?
+            .into_iter()
+            .find(|p| p.id == item.package_id);
+        let target = match (&latest_item, &pkg) {
+            (Some(li), Some(p)) => li.effective_folder(p).to_owned(),
+            (None, Some(p)) => item.effective_folder(p).to_owned(),
+            _ => started_folder.to_owned(),
+        };
+        Ok((latest_item, target))
+    }
+
+    async fn relocate_finished_item(
+        &self,
+        item: &mut DownloadItemRecord,
+        path: &mut PathBuf,
+        started_folder: &str,
+        target_folder: &str,
+    ) -> bool {
+        if target_folder == started_folder {
+            return false;
+        }
+        let policy = self.config.read().await.collision_policy;
+        let file_name = path.file_name().map_or_else(
+            || item.filename.clone(),
+            |n| n.to_string_lossy().into_owned(),
+        );
+        let src = path.clone();
+        let dst_dir = PathBuf::from(target_folder);
+        match tokio::task::spawn_blocking(move || relocate_file(&src, &dst_dir, &file_name, policy))
+            .await
+        {
+            Ok(Ok(RelocateOutcome::Moved(moved))) => {
+                *path = moved;
+                true
+            }
+            Ok(Ok(RelocateOutcome::SkippedMissing | RelocateOutcome::SkippedExisting)) => false,
+            Ok(Err(err)) => {
+                tracing::warn!(%err, item = %item.id, "could not relocate completed download");
+                item.download_folder = Some(started_folder.to_owned());
+                true
+            }
+            Err(err) => {
+                tracing::warn!(%err, item = %item.id, "relocation task failed");
+                item.download_folder = Some(started_folder.to_owned());
+                true
+            }
+        }
+    }
+
+    async fn relocate_paused_item(
+        &self,
+        item: &DownloadItemRecord,
+        started_folder: &str,
+        target_folder: &str,
+    ) -> Result<(), StorageError> {
+        if target_folder == started_folder {
+            return Ok(());
+        }
+        let policy = self.config.read().await.collision_policy;
+        let old_dir = PathBuf::from(started_folder);
+        let new_dir = PathBuf::from(target_folder);
+        let filename = item.filename.clone();
+        match tokio::task::spawn_blocking(move || {
+            relocate_part_file(&old_dir, &new_dir, &filename, &filename, policy)
+        })
+        .await
+        {
+            Ok(Ok(RelocateOutcome::Moved(new_final))) => {
+                if let Some(name) = new_final.file_name() {
+                    let name = name.to_string_lossy().into_owned();
+                    if name != item.filename {
+                        let store = self.store.lock().await;
+                        if let Some(mut fresh) = store.get_item(&item.id).await? {
+                            fresh.filename = name;
+                            fresh.updated_at = now();
+                            store.upsert_item(&fresh).await?;
+                        }
+                    }
+                }
+                self.emit(CoreEvent::DownloadsChanged);
+            }
+            Ok(Ok(RelocateOutcome::SkippedMissing | RelocateOutcome::SkippedExisting)) => {}
+            Ok(Err(err)) => {
+                tracing::warn!(%err, item = %item.id, "could not relocate paused download");
+                self.revert_item_folder(&item.id, started_folder).await?;
+            }
+            Err(err) => {
+                tracing::warn!(%err, item = %item.id, "paused relocation task failed");
+                self.revert_item_folder(&item.id, started_folder).await?;
+            }
+        }
+        Ok(())
+    }
+
+    async fn revert_item_folder(&self, item_id: &str, folder: &str) -> Result<(), StorageError> {
+        let store = self.store.lock().await;
+        if let Some(mut fresh) = store.get_item(item_id).await? {
+            fresh.download_folder = Some(folder.to_owned());
+            fresh.updated_at = now();
+            store.upsert_item(&fresh).await?;
+        }
+        drop(store);
+        self.emit(CoreEvent::DownloadsChanged);
+        Ok(())
     }
 
     async fn transfer(
@@ -2588,7 +2766,12 @@ impl LocalCore {
             let archive = Path::new(&set.base_name)
                 .file_name()
                 .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
-            let (dest, pw) = (folder.clone(), passwords.clone());
+            let dest = set
+                .parts
+                .first()
+                .and_then(|part| Path::new(part).parent())
+                .map_or_else(|| folder.clone(), Path::to_path_buf);
+            let pw = passwords.clone();
             let parts = set.parts.clone();
             let result = if set.is_complete() {
                 tokio::task::spawn_blocking(move || {
@@ -2640,10 +2823,14 @@ impl LocalCore {
         if items.is_empty() || !items.iter().all(|i| done(i.status)) {
             return Ok(None);
         }
-        let folder = PathBuf::from(&package.download_folder);
         let paths: Vec<String> = items
             .iter()
-            .map(|i| folder.join(&i.filename).display().to_string())
+            .map(|i| {
+                Path::new(i.effective_folder(&package))
+                    .join(&i.filename)
+                    .display()
+                    .to_string()
+            })
             .collect();
         let enabled_by_path: HashMap<&str, bool> = paths
             .iter()
@@ -2765,6 +2952,7 @@ fn queued_item(package_id: &str, record: &StagedLinkRecord) -> DownloadItemRecor
         url: link.url.clone(),
         host: link.host.clone(),
         filename: link.filename.clone(),
+        download_folder: None,
         final_size: link.file_size,
         status: DownloadStatus::Queued,
         priority: link.priority,
@@ -3005,6 +3193,87 @@ fn rebuild_report_packages(
         }
     }
     out
+}
+
+struct MoveJob {
+    item_id: String,
+    status: DownloadStatus,
+    old_folder: String,
+    new_folder: String,
+    old_filename: String,
+    new_filename: String,
+}
+
+fn collect_move_jobs(
+    package: &DownloadPackageRecord,
+    items: &[DownloadItemRecord],
+    item_id: Option<&str>,
+    resolved_folder: &str,
+    new_filename: Option<&str>,
+    is_active: impl Fn(&DownloadItemRecord) -> bool,
+) -> Vec<MoveJob> {
+    let mut jobs = Vec::new();
+    for item in items {
+        if item_id.is_some() && item_id != Some(item.id.as_str()) {
+            continue;
+        }
+        if is_active(item) {
+            continue;
+        }
+        let old_folder = item.effective_folder(package).to_owned();
+        let target_name = if item_id.is_some() {
+            new_filename.unwrap_or(&item.filename)
+        } else {
+            &item.filename
+        };
+        if old_folder != resolved_folder || target_name != item.filename {
+            jobs.push(MoveJob {
+                item_id: item.id.clone(),
+                status: item.status,
+                old_folder,
+                new_folder: resolved_folder.to_owned(),
+                old_filename: item.filename.clone(),
+                new_filename: target_name.to_owned(),
+            });
+        }
+    }
+    jobs
+}
+
+async fn relocate_jobs(
+    jobs: Vec<MoveJob>,
+    policy: CollisionPolicy,
+) -> Result<HashMap<String, String>, CoreError> {
+    let mut renamed = HashMap::new();
+    for job in jobs {
+        let item_id = job.item_id.clone();
+        let outcome = tokio::task::spawn_blocking(move || {
+            if matches!(
+                job.status,
+                DownloadStatus::Completed | DownloadStatus::Skipped
+            ) {
+                let src = Path::new(&job.old_folder).join(&job.old_filename);
+                relocate_file(&src, Path::new(&job.new_folder), &job.new_filename, policy)
+            } else {
+                relocate_part_file(
+                    Path::new(&job.old_folder),
+                    Path::new(&job.new_folder),
+                    &job.old_filename,
+                    &job.new_filename,
+                    policy,
+                )
+            }
+        })
+        .await
+        .map_err(|err| CoreError::InvalidInput(format!("file relocation task failed: {err}")))?
+        .map_err(StorageError::Io)?;
+        if let RelocateOutcome::Moved(path) = outcome
+            && let Some(name) = path.file_name()
+        {
+            renamed.insert(item_id, name.to_string_lossy().into_owned());
+        }
+    }
+    Ok(renamed)
 }
 
 #[cfg(test)]

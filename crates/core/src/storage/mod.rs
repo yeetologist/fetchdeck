@@ -146,6 +146,10 @@ pub struct AppConfig {
     pub hidden_download_columns: Vec<String>,
     #[serde(default = "default_hidden_columns")]
     pub hidden_grabber_columns: Vec<String>,
+    #[serde(default)]
+    pub expanded_download_packages: Vec<String>,
+    #[serde(default)]
+    pub expanded_grabber_packages: Vec<String>,
     #[serde(default = "default_true")]
     pub clicknload_enabled: bool,
     #[serde(default)]
@@ -183,6 +187,8 @@ impl Default for AppConfig {
             offline_package_enabled: true,
             hidden_download_columns: default_hidden_columns(),
             hidden_grabber_columns: default_hidden_columns(),
+            expanded_download_packages: Vec::new(),
+            expanded_grabber_packages: Vec::new(),
             clicknload_enabled: true,
             folder_watch_enabled: false,
             folder_watch_dir: None,
@@ -213,6 +219,8 @@ pub struct DownloadItemRecord {
     pub url: String,
     pub host: String,
     pub filename: String,
+    #[serde(default)]
+    pub download_folder: Option<String>,
     pub final_size: Option<u64>,
     pub status: DownloadStatus,
     pub priority: i8,
@@ -224,6 +232,16 @@ pub struct DownloadItemRecord {
     pub last_error: Option<String>,
     pub created_at: i64,
     pub updated_at: i64,
+}
+
+impl DownloadItemRecord {
+    #[must_use]
+    pub fn effective_folder<'a>(&'a self, package: &'a DownloadPackageRecord) -> &'a str {
+        self.download_folder
+            .as_deref()
+            .filter(|folder| !folder.is_empty())
+            .unwrap_or(&package.download_folder)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -333,44 +351,45 @@ impl QueueStore {
                 params_from_iter([Value::Integer(1), Value::Integer(0)]),
             )
             .await?;
-        self.apply_migration(
-            2,
-            "ALTER TABLE download_packages ADD COLUMN passwords_json TEXT",
-        )
-        .await?;
-        self.apply_migration(
-            3,
-            "CREATE TABLE IF NOT EXISTS accounts (
-                id TEXT PRIMARY KEY,
-                hoster TEXT NOT NULL,
-                username TEXT NOT NULL,
-                enabled INTEGER NOT NULL,
-                status TEXT NOT NULL,
-                premium INTEGER,
-                expires_at INTEGER,
-                traffic_left INTEGER,
-                last_error TEXT,
-                nonce BLOB NOT NULL,
-                sealed_password BLOB NOT NULL,
-                created_at INTEGER NOT NULL
-            )",
-        )
-        .await?;
-        self.apply_migration(4, "ALTER TABLE accounts ADD COLUMN session_nonce BLOB")
-            .await?;
-        self.apply_migration(5, "ALTER TABLE accounts ADD COLUMN sealed_session BLOB")
-            .await?;
-        self.apply_migration(6, "ALTER TABLE accounts ADD COLUMN hosts_json TEXT")
-            .await?;
-        self.apply_migration(7, "ALTER TABLE grabbed_links ADD COLUMN sort_order INTEGER")
-            .await?;
-        self.apply_migration(8, "ALTER TABLE grabbed_links ADD COLUMN item_order INTEGER")
-            .await?;
-        self.apply_migration(
-            9,
-            "ALTER TABLE download_items ADD COLUMN sort_order INTEGER",
-        )
-        .await?;
+        let migrations: &[(i64, &str)] = &[
+            (
+                2,
+                "ALTER TABLE download_packages ADD COLUMN passwords_json TEXT",
+            ),
+            (
+                3,
+                "CREATE TABLE IF NOT EXISTS accounts (
+                    id TEXT PRIMARY KEY,
+                    hoster TEXT NOT NULL,
+                    username TEXT NOT NULL,
+                    enabled INTEGER NOT NULL,
+                    status TEXT NOT NULL,
+                    premium INTEGER,
+                    expires_at INTEGER,
+                    traffic_left INTEGER,
+                    last_error TEXT,
+                    nonce BLOB NOT NULL,
+                    sealed_password BLOB NOT NULL,
+                    created_at INTEGER NOT NULL
+                )",
+            ),
+            (4, "ALTER TABLE accounts ADD COLUMN session_nonce BLOB"),
+            (5, "ALTER TABLE accounts ADD COLUMN sealed_session BLOB"),
+            (6, "ALTER TABLE accounts ADD COLUMN hosts_json TEXT"),
+            (7, "ALTER TABLE grabbed_links ADD COLUMN sort_order INTEGER"),
+            (8, "ALTER TABLE grabbed_links ADD COLUMN item_order INTEGER"),
+            (
+                9,
+                "ALTER TABLE download_items ADD COLUMN sort_order INTEGER",
+            ),
+            (
+                10,
+                "ALTER TABLE download_items ADD COLUMN download_folder TEXT",
+            ),
+        ];
+        for (version, sql) in migrations {
+            self.apply_migration(*version, sql).await?;
+        }
         Ok(())
     }
 
@@ -513,8 +532,8 @@ impl QueueStore {
                 "INSERT OR REPLACE INTO download_items
                  (id, package_id, url, host, filename, final_size, status, priority, enabled,
                   auto_extract, checksum_spec, byte_map_json, retries, last_error, created_at, updated_at,
-                  sort_order)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)",
+                  sort_order, download_folder)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)",
                 params_from_iter([
                     Value::Text(item.id.clone()),
                     Value::Text(item.package_id.clone()),
@@ -533,6 +552,7 @@ impl QueueStore {
                     Value::Integer(item.created_at),
                     Value::Integer(item.updated_at),
                     opt_int(sort_order),
+                    opt_text(item.download_folder.as_deref()),
                 ]),
             )
             .await?;
@@ -548,7 +568,7 @@ impl QueueStore {
             .query(
                 "SELECT id, package_id, url, host, filename, final_size, status, priority,
                         enabled, auto_extract, checksum_spec, byte_map_json, retries,
-                        last_error, created_at, updated_at
+                        last_error, created_at, updated_at, download_folder
                  FROM download_items WHERE id = ?1",
                 params_from_iter([Value::Text(item_id.to_owned())]),
             )
@@ -568,7 +588,7 @@ impl QueueStore {
             .query(
                 "SELECT id, package_id, url, host, filename, final_size, status, priority,
                         enabled, auto_extract, checksum_spec, byte_map_json, retries,
-                        last_error, created_at, updated_at
+                        last_error, created_at, updated_at, download_folder
                  FROM download_items
                  WHERE package_id = ?1
                  ORDER BY priority DESC, COALESCE(sort_order, 9223372036854775807), created_at ASC, id ASC",
@@ -970,6 +990,7 @@ fn row_to_item(row: &Row) -> Result<DownloadItemRecord, StorageError> {
         url: col_text(row, 2)?,
         host: col_text(row, 3)?,
         filename: col_text(row, 4)?,
+        download_folder: col_opt_text(row, 16)?,
         final_size,
         status,
         priority,

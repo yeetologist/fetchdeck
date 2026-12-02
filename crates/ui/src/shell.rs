@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::convert::Infallible;
 use std::fmt::Display;
 use std::future::Future;
@@ -164,18 +165,6 @@ impl Shell {
     ) -> Self {
         let me = cx.weak_entity();
         let favicons = new_favicon_map();
-        let table = |kind, window: &mut Window, cx: &mut Context<Self>| {
-            let hidden = match kind {
-                Kind::Downloads => config.hidden_download_columns.clone(),
-                Kind::Grabber => config.hidden_grabber_columns.clone(),
-            };
-            let delegate = TreeTable::new(kind, remote, hidden, Arc::clone(&favicons), me.clone());
-            cx.new(|cx| {
-                TableState::new(delegate, window, cx)
-                    .col_selectable(false)
-                    .select_on_modifier_click(false)
-            })
-        };
         let initial_form = SettingsForm::from_config(config).with_remote(remote);
         let accounts = {
             let delegate = AccountTable::new(me.clone());
@@ -186,8 +175,9 @@ impl Shell {
             input.set_masked(true, window, cx);
             input
         });
-        let downloads = table(Kind::Downloads, window, cx);
-        let grabber = table(Kind::Grabber, window, cx);
+        let downloads =
+            make_tree_table(Kind::Downloads, config, remote, &favicons, &me, window, cx);
+        let grabber = make_tree_table(Kind::Grabber, config, remote, &favicons, &me, window, cx);
         let prop_package = cx.new(|cx| InputState::new(window, cx));
         let prop_filename = cx.new(|cx| InputState::new(window, cx));
         let prop_folder = cx.new(|cx| InputState::new(window, cx));
@@ -420,6 +410,12 @@ impl Shell {
                 this.state.views.prune(&this.staged);
                 load_table(&this.downloads, download_groups(&downloads), cx);
                 this.reload_grabber(cx);
+                let download_keys: HashSet<String> =
+                    downloads.iter().map(|p| p.package.id.clone()).collect();
+                this.prune_expanded_packages(Kind::Downloads, &download_keys, cx);
+                let grabber_keys: HashSet<String> =
+                    this.staged.iter().map(|r| r.package_name.clone()).collect();
+                this.prune_expanded_packages(Kind::Grabber, &grabber_keys, cx);
                 this.accounts.update(cx, |table, cx| {
                     let selected = table.selected_row();
                     table.delegate_mut().accounts = accounts;
@@ -768,6 +764,22 @@ impl Shell {
             (RowAction::OpenFolder, Some(path)) if item => return cx.reveal_path(&path),
             (RowAction::OpenFolder, Some(path)) => return cx.open_with_system(&path),
             (RowAction::OpenFolder, None) => return,
+            (RowAction::ExpandAll, _) => {
+                self.set_all_expanded(true, cx);
+                return;
+            }
+            (RowAction::CollapseAll, _) => {
+                self.set_all_expanded(false, cx);
+                return;
+            }
+            (RowAction::Confirm, _) => {
+                self.confirm_grabber_links(ids, false, cx);
+                return;
+            }
+            (RowAction::ConfirmAndStart, _) => {
+                self.confirm_grabber_links(ids, true, cx);
+                return;
+            }
             _ => {}
         }
         let core = self.core.clone();
@@ -797,13 +809,6 @@ impl Shell {
                         Ok(())
                     }
                     RowAction::RemoveFinished => core.remove_finished().await,
-                    RowAction::Confirm => core.confirm_links(&ids).await.map(|_| ()),
-                    RowAction::ConfirmAndStart => {
-                        for id in core.confirm_links(&ids).await? {
-                            core.start(&id).await?;
-                        }
-                        Ok(())
-                    }
                     RowAction::RemoveStaged => core.remove_staged(&ids).await,
                     RowAction::ClearGrabber => {
                         let all: Vec<String> = core
@@ -814,7 +819,12 @@ impl Shell {
                             .collect();
                         core.remove_staged(&all).await
                     }
-                    RowAction::CopyUrls | RowAction::OpenFolder => Ok(()),
+                    RowAction::CopyUrls
+                    | RowAction::OpenFolder
+                    | RowAction::ExpandAll
+                    | RowAction::CollapseAll
+                    | RowAction::Confirm
+                    | RowAction::ConfirmAndStart => Ok(()),
                 }
             },
             |_, (), _| {},
@@ -822,11 +832,58 @@ impl Shell {
     }
 
     fn active_tree_table(&self) -> Option<Table> {
+        self.active_tree_kind().map(|(_, table)| table)
+    }
+
+    fn active_tree_kind(&self) -> Option<(Kind, Table)> {
         match self.state.tab {
-            0 => Some(self.downloads.clone()),
-            LINKGRABBER_TAB => Some(self.grabber.clone()),
+            0 => Some((Kind::Downloads, self.downloads.clone())),
+            LINKGRABBER_TAB => Some((Kind::Grabber, self.grabber.clone())),
             _ => None,
         }
+    }
+
+    fn set_all_expanded(&self, expand: bool, cx: &mut Context<Self>) {
+        let Some((kind, table)) = self.active_tree_kind() else {
+            return;
+        };
+        let changed = table.update(cx, |table, cx| {
+            let before = table.delegate().tree.expanded_keys();
+            let lead = if expand {
+                table.delegate_mut().tree.expand_all()
+            } else {
+                table.delegate_mut().tree.collapse_all()
+            };
+            sync_table_lead(table, lead, cx);
+            let after = table.delegate().tree.expanded_keys();
+            (before != after).then_some(after)
+        });
+        if let Some(expanded) = changed {
+            self.save_expanded_packages(kind, expanded, cx);
+        }
+    }
+
+    fn update_active_tree_expansion(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+        op: impl FnOnce(&mut crate::state::Tree) -> Option<usize>,
+    ) {
+        let Some((kind, table)) = self.active_tree_kind() else {
+            return;
+        };
+        let changed = table.update(cx, |table, cx| {
+            let before = table.delegate().tree.expanded_keys();
+            let lead = op(&mut table.delegate_mut().tree);
+            sync_table_lead(table, lead, cx);
+            let after = table.delegate().tree.expanded_keys();
+            (before != after).then_some(after)
+        });
+        if let Some(expanded) = changed {
+            self.save_expanded_packages(kind, expanded, cx);
+        }
+        self.sync_properties_if_needed(window, cx);
+        cx.notify();
     }
 
     fn selected_target(&self, cx: &Context<Self>) -> Option<(bool, Target)> {
@@ -955,11 +1012,11 @@ impl Shell {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.update_active_tree(window, cx, crate::state::Tree::collapse_or_parent);
+        self.update_active_tree_expansion(window, cx, crate::state::Tree::collapse_or_parent);
     }
 
     fn on_tree_expand(&mut self, _: &TreeExpand, window: &mut Window, cx: &mut Context<Self>) {
-        self.update_active_tree(window, cx, crate::state::Tree::expand_selected);
+        self.update_active_tree_expansion(window, cx, crate::state::Tree::expand_selected);
     }
 
     fn on_move_up(&mut self, _: &MovePackagesUp, _: &mut Window, cx: &mut Context<Self>) {
@@ -1496,8 +1553,9 @@ impl Shell {
                     }
                 }
             },
-            move |this, (), _| {
+            move |this, (), cx| {
                 this.state.last_error = None;
+                this.rename_expanded_grabber_package(&target_after, &saved.package_name, cx);
                 if let Some(ref mut current) = this.prop_form {
                     current.package_name.clone_from(&saved.package_name);
                     current.download_folder.clone_from(&saved.download_folder);
@@ -1549,6 +1607,44 @@ impl Shell {
         .detach();
     }
 
+    fn confirm_grabber_links(&self, ids: Vec<String>, start: bool, cx: &mut Context<Self>) {
+        if ids.is_empty() {
+            return;
+        }
+        let core = self.core.clone();
+        self.call(
+            cx,
+            async move {
+                let created = core.confirm_links(&ids).await?;
+                if start {
+                    for id in &created {
+                        core.start(id).await?;
+                    }
+                }
+                let expanded = if created.is_empty() {
+                    Vec::new()
+                } else {
+                    let config = core.config().await;
+                    created
+                        .into_iter()
+                        .filter(|id| config.expanded_download_packages.contains(id))
+                        .collect()
+                };
+                Ok::<_, CoreError>(expanded)
+            },
+            |this, expanded, cx| {
+                if !expanded.is_empty() {
+                    this.downloads.update(cx, |table, cx| {
+                        if table.delegate_mut().tree.expand_keys(expanded) {
+                            let lead = table.delegate().tree.lead_row();
+                            sync_table_lead(table, lead, cx);
+                        }
+                    });
+                }
+            },
+        );
+    }
+
     fn confirm_selected(&mut self, cx: &mut Context<Self>) {
         let grabber = self.grabber.read(cx);
         let tree = &grabber.delegate().tree;
@@ -1563,25 +1659,12 @@ impl Shell {
             cx.notify();
             return;
         }
-        let core = self.core.clone();
-        self.call(
-            cx,
-            async move { core.confirm_links(&ids).await },
-            |_, _, _| {},
-        );
+        self.confirm_grabber_links(ids, false, cx);
     }
 
     fn confirm_visible(&self, cx: &mut Context<Self>) {
         let ids = self.grabber.read(cx).delegate().tree.all_item_ids();
-        if ids.is_empty() {
-            return;
-        }
-        let core = self.core.clone();
-        self.call(
-            cx,
-            async move { core.confirm_links(&ids).await },
-            |_, _, _| {},
-        );
+        self.confirm_grabber_links(ids, false, cx);
     }
 
     fn fill_form(&mut self, form: SettingsForm, window: &mut Window, cx: &mut Context<Self>) {
@@ -1714,6 +1797,80 @@ impl Shell {
             },
             |_, (), _| {},
         );
+    }
+
+    pub fn save_expanded_packages(
+        &self,
+        kind: Kind,
+        expanded: Vec<String>,
+        cx: &mut Context<Self>,
+    ) {
+        let core = self.core.clone();
+        self.call(
+            cx,
+            async move {
+                let mut config = core.config().await;
+                match kind {
+                    Kind::Downloads => config.expanded_download_packages = expanded,
+                    Kind::Grabber => config.expanded_grabber_packages = expanded,
+                }
+                core.update_config(config).await
+            },
+            |_, (), _| {},
+        );
+    }
+
+    fn prune_expanded_packages(
+        &self,
+        kind: Kind,
+        valid_keys: &HashSet<String>,
+        cx: &mut Context<Self>,
+    ) {
+        let table = match kind {
+            Kind::Downloads => &self.downloads,
+            Kind::Grabber => &self.grabber,
+        };
+        let pruned = table.update(cx, |table, _| {
+            if table.delegate_mut().tree.prune_expanded(valid_keys) {
+                Some(table.delegate().tree.expanded_keys())
+            } else {
+                None
+            }
+        });
+        if let Some(expanded) = pruned {
+            self.save_expanded_packages(kind, expanded, cx);
+        }
+    }
+
+    fn rename_expanded_grabber_package(
+        &self,
+        target: &PropertiesTarget,
+        new_name: &str,
+        cx: &mut Context<Self>,
+    ) {
+        let old_name = match target {
+            PropertiesTarget::GrabberPackage { package_name }
+            | PropertiesTarget::GrabberLink { package_name, .. }
+                if package_name != new_name =>
+            {
+                package_name.as_str()
+            }
+            _ => return,
+        };
+        let renamed = self.grabber.update(cx, |table, _| {
+            if table
+                .delegate_mut()
+                .tree
+                .rename_expanded_key(old_name, new_name.to_owned())
+            {
+                Some(table.delegate().tree.expanded_keys())
+            } else {
+                None
+            }
+        });
+        if let Some(expanded) = renamed {
+            self.save_expanded_packages(Kind::Grabber, expanded, cx);
+        }
     }
 
     fn check_plugin_updates(&self, cx: &mut Context<Self>) {
@@ -2090,14 +2247,13 @@ impl Shell {
                 .child(div().w(px(130.)).child(Label::new(label).id(label)))
                 .child(div().flex_1().min_w_0().child(content))
         };
-        let folder_locked = matches!(target, PropertiesTarget::DownloadItem { .. });
         let mut folder_row = h_flex().gap_2().items_center().child(
             div()
                 .flex_1()
                 .min_w_0()
-                .child(Input::new(&self.prop_folder).disabled(folder_locked)),
+                .child(Input::new(&self.prop_folder)),
         );
-        if !self.state.remote && !folder_locked {
+        if !self.state.remote {
             folder_row = folder_row.child(
                 Button::new("prop-browse")
                     .small()
@@ -2914,6 +3070,40 @@ fn decode_captcha_image(mime: &str, data_base64: &str) -> Option<Arc<Image>> {
         .decode(data_base64.trim())
         .ok()?;
     Some(Arc::new(Image::from_bytes(format, bytes)))
+}
+
+fn make_tree_table(
+    kind: Kind,
+    config: &AppConfig,
+    remote: bool,
+    favicons: &FaviconMap,
+    me: &gpui_kit::WeakEntity<Shell>,
+    window: &mut Window,
+    cx: &mut Context<Shell>,
+) -> Table {
+    let (hidden, expanded) = match kind {
+        Kind::Downloads => (
+            config.hidden_download_columns.clone(),
+            config.expanded_download_packages.clone(),
+        ),
+        Kind::Grabber => (
+            config.hidden_grabber_columns.clone(),
+            config.expanded_grabber_packages.clone(),
+        ),
+    };
+    let delegate = TreeTable::new(
+        kind,
+        remote,
+        hidden,
+        expanded,
+        Arc::clone(favicons),
+        me.clone(),
+    );
+    cx.new(|cx| {
+        TableState::new(delegate, window, cx)
+            .col_selectable(false)
+            .select_on_modifier_click(false)
+    })
 }
 
 fn load_table(table: &Table, groups: Vec<Group>, cx: &mut Context<Shell>) {

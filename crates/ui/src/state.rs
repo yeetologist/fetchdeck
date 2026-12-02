@@ -384,7 +384,7 @@ pub struct Tree {
     is_downloads: bool,
     base_groups: Vec<Group>,
     sort: Option<SortSpec>,
-    collapsed: HashSet<String>,
+    expanded: HashSet<String>,
     index: HashMap<String, (usize, usize)>,
     selected: HashSet<RowKey>,
     anchor: Option<RowKey>,
@@ -400,18 +400,54 @@ impl Default for Tree {
 impl Tree {
     #[must_use]
     pub fn new(is_downloads: bool) -> Self {
+        Self::with_expanded(is_downloads, std::iter::empty())
+    }
+
+    #[must_use]
+    pub fn with_expanded(is_downloads: bool, expanded: impl IntoIterator<Item = String>) -> Self {
         Self {
             groups: Vec::new(),
             rows: Vec::new(),
             is_downloads,
             base_groups: Vec::new(),
             sort: None,
-            collapsed: HashSet::new(),
+            expanded: expanded.into_iter().collect(),
             index: HashMap::new(),
             selected: HashSet::new(),
             anchor: None,
             lead: None,
         }
+    }
+
+    #[must_use]
+    pub fn expanded_keys(&self) -> Vec<String> {
+        let mut keys: Vec<String> = self.expanded.iter().cloned().collect();
+        keys.sort();
+        keys
+    }
+
+    pub fn prune_expanded(&mut self, valid_keys: &HashSet<String>) -> bool {
+        let before = self.expanded.len();
+        self.expanded.retain(|key| valid_keys.contains(key));
+        self.expanded.len() != before
+    }
+
+    pub fn expand_keys(&mut self, keys: impl IntoIterator<Item = String>) -> bool {
+        let before = self.expanded.len();
+        self.expanded.extend(keys);
+        let changed = self.expanded.len() != before;
+        if changed {
+            self.rebuild();
+        }
+        changed
+    }
+
+    pub fn rename_expanded_key(&mut self, old: &str, new: String) -> bool {
+        if self.expanded.remove(old) {
+            self.expanded.insert(new);
+            return true;
+        }
+        false
     }
 
     #[must_use]
@@ -446,8 +482,6 @@ impl Tree {
         if let Some(spec) = self.sort {
             sort_groups(&mut self.groups, spec, self.is_downloads);
         }
-        self.collapsed
-            .retain(|key| self.groups.iter().any(|g| &g.key == key));
         self.index = self
             .groups
             .iter()
@@ -467,7 +501,7 @@ impl Tree {
         self.rows.clear();
         for (g, group) in self.groups.iter().enumerate() {
             self.rows.push(Row::Package(g));
-            if !self.collapsed.contains(&group.key) {
+            if self.expanded.contains(&group.key) {
                 self.rows
                     .extend((0..group.items.len()).map(|i| Row::Item(g, i)));
             }
@@ -628,7 +662,7 @@ impl Tree {
             Row::Package(g) => {
                 if self.is_expanded(g) {
                     let key = self.groups[g].key.clone();
-                    self.collapsed.insert(key.clone());
+                    self.expanded.remove(&key);
                     self.rebuild();
                     let pkg_row = self.row_of_key(&RowKey::Package(key))?;
                     self.select_only(pkg_row);
@@ -651,11 +685,49 @@ impl Tree {
             && !self.is_expanded(g)
         {
             let key = self.groups[g].key.clone();
-            self.collapsed.remove(&key);
+            self.expanded.insert(key.clone());
             self.rebuild();
             return self.row_of_key(&RowKey::Package(key));
         }
         Some(row)
+    }
+
+    pub fn expand_all(&mut self) -> Option<usize> {
+        for group in &self.groups {
+            self.expanded.insert(group.key.clone());
+        }
+        self.rebuild();
+        self.lead_row()
+    }
+
+    pub fn collapse_all(&mut self) -> Option<usize> {
+        for g in 0..self.groups.len() {
+            let key = self.groups[g].key.clone();
+            if self.expanded.remove(&key) {
+                self.collapse_selection_for_group(g, &key);
+            }
+        }
+        self.rebuild();
+        self.lead_row()
+    }
+
+    fn collapse_selection_for_group(&mut self, group: usize, key: &str) {
+        let hidden: HashSet<RowKey> = self.groups[group]
+            .items
+            .iter()
+            .map(|i| RowKey::Item(i.id.clone()))
+            .collect();
+        let had_hidden = self.selected.iter().any(|k| hidden.contains(k));
+        self.selected.retain(|k| !hidden.contains(k));
+        if had_hidden {
+            self.selected.insert(RowKey::Package(key.to_owned()));
+        }
+        if self.lead.as_ref().is_some_and(|k| hidden.contains(k)) {
+            self.lead = Some(RowKey::Package(key.to_owned()));
+        }
+        if self.anchor.as_ref().is_some_and(|k| hidden.contains(k)) {
+            self.anchor = Some(RowKey::Package(key.to_owned()));
+        }
     }
 
     #[must_use]
@@ -764,34 +836,19 @@ impl Tree {
     pub fn is_expanded(&self, group: usize) -> bool {
         self.groups
             .get(group)
-            .is_some_and(|g| !self.collapsed.contains(&g.key))
+            .is_some_and(|g| self.expanded.contains(&g.key))
     }
 
     pub fn toggle(&mut self, group: usize, selected: Option<usize>) -> Option<usize> {
         let key = self.groups.get(group)?.key.clone();
         let before = selected.and_then(|s| self.rows.get(s).copied());
-        let collapsing = !self.collapsed.remove(&key);
-        if collapsing {
-            self.collapsed.insert(key.clone());
+        let collapsing = self.expanded.remove(&key);
+        if !collapsing {
+            self.expanded.insert(key.clone());
         }
         self.rebuild();
         if collapsing {
-            let hidden: HashSet<RowKey> = self.groups[group]
-                .items
-                .iter()
-                .map(|i| RowKey::Item(i.id.clone()))
-                .collect();
-            let had_hidden = self.selected.iter().any(|k| hidden.contains(k));
-            self.selected.retain(|k| !hidden.contains(k));
-            if had_hidden {
-                self.selected.insert(RowKey::Package(key.clone()));
-            }
-            if self.lead.as_ref().is_some_and(|k| hidden.contains(k)) {
-                self.lead = Some(RowKey::Package(key.clone()));
-            }
-            if self.anchor.as_ref().is_some_and(|k| hidden.contains(k)) {
-                self.anchor = Some(RowKey::Package(key));
-            }
+            self.collapse_selection_for_group(group, &key);
         }
         let target = match before? {
             Row::Item(g, _) if g == group && !self.is_expanded(group) => Row::Package(g),
@@ -1530,7 +1587,7 @@ pub fn download_groups(packages: &[PackageSnapshot]) -> Vec<Group> {
                     size: i.final_size,
                     done: i.byte_map.as_ref().map_or(0, marked_bytes),
                     status: Some(i.status),
-                    folder: p.package.download_folder.clone(),
+                    folder: i.effective_folder(&p.package).to_owned(),
                     url: i.url.clone(),
                     auto_extract: i.auto_extract,
                     priority: i.priority,
@@ -1980,6 +2037,7 @@ mod tests {
             ],
             None,
         );
+        tree.expand_all();
         tree
     }
 
@@ -1994,6 +2052,7 @@ mod tests {
             url: format!("https://h.example/{id}"),
             host: "h.example".into(),
             filename: format!("{id}.bin"),
+            download_folder: None,
             final_size: None,
             status: DownloadStatus::Queued,
             priority: 0,
@@ -2006,6 +2065,8 @@ mod tests {
             created_at: 0,
             updated_at: 0,
         };
+        let mut second = download("b");
+        second.download_folder = Some("/custom".into());
         let packages = [PackageSnapshot {
             package: DownloadPackageRecord {
                 id: "p1".into(),
@@ -2016,10 +2077,11 @@ mod tests {
                 sort_order: 0,
                 passwords: Vec::new(),
             },
-            items: vec![download("a"), download("b")],
+            items: vec![download("a"), second],
         }];
         let mut tree = Tree::default();
         tree.set_groups(download_groups(&packages), None);
+        tree.expand_all();
         assert_eq!(tree.ids_at(0), ["a", "b"]);
         assert_eq!(
             tree.urls_at(0),
@@ -2028,6 +2090,7 @@ mod tests {
         assert_eq!(tree.ids_at(2), ["b"]);
         assert_eq!(tree.urls_at(2), ["https://h.example/b"]);
         assert_eq!(tree.groups[0].items[0].folder, "/dl");
+        assert_eq!(tree.groups[0].items[1].folder, "/custom");
         assert_eq!(tree.ids_at(9), Vec::<String>::new());
 
         let staged = [StagedLinkRecord {
@@ -2042,6 +2105,7 @@ mod tests {
             created_at: 0,
         }];
         tree.set_groups(grabber_groups(&staged), None);
+        tree.expand_all();
         assert_eq!(tree.ids_at(1), ["s1"]);
         assert_eq!(tree.urls_at(0), ["https://h.example/x"]);
     }
@@ -2196,6 +2260,7 @@ mod tests {
             ],
             None,
         );
+        tree.expand_all();
         assert_eq!(tree.progress(0), Some(1.0));
         assert_eq!(tree.progress(1), Some(1.0));
         assert_eq!(tree.progress(2), None);
@@ -2221,6 +2286,8 @@ mod tests {
             .collect();
         let mut tree = Tree::default();
         tree.set_groups(vec![group("big", items)], None);
+        assert_eq!(tree.rows.len(), 1);
+        assert_eq!(tree.toggle(0, None), None);
         assert_eq!(tree.rows.len(), 10_001);
         assert_eq!(tree.download_cell(10_000, 0), "9999");
         assert_eq!(tree.toggle(0, Some(10_000)), Some(0));
@@ -2540,6 +2607,7 @@ mod tests {
             ],
         };
         tree.set_groups(vec![pkg], None);
+        tree.expand_all();
 
         let (pkg_target, pkg_form) = tree.download_target(0).expect("package row");
         assert_eq!(
@@ -2723,6 +2791,7 @@ mod tests {
         assert_eq!(pkg.availability_counts(), (2, 1, 3));
 
         tree.set_groups(vec![pkg], None);
+        tree.expand_all();
         assert_eq!(tree.grabber_cell(0, 3), "2/3 online");
         assert_eq!(tree.grabber_cell(0, 4), "/dl/Album");
         assert_eq!(tree.grabber_cell(1, 4), "/dl/Album");
@@ -2976,9 +3045,6 @@ mod tests {
         assert_eq!(all.offline, 1);
         assert_eq!(all.unknown_status, 1);
 
-        tree.toggle(0, None);
-        tree.toggle(1, None);
-        tree.toggle(2, None);
         tree.select_only(0);
         tree.step_range(MoveTarget::Down);
         let range = tree.overview();
@@ -3071,5 +3137,59 @@ mod tests {
         assert_eq!(u.remaining_bytes_label(), "—");
         assert_eq!(u.eta, None);
         assert_eq!(u.eta_label(), "—");
+    }
+
+    #[test]
+    fn packages_default_folded_and_persist_expanded_keys() {
+        let groups = vec![
+            group(
+                "p1",
+                vec![
+                    item("a", Some(10), 0, DownloadStatus::Queued),
+                    item("b", Some(10), 0, DownloadStatus::Queued),
+                ],
+            ),
+            group("p2", vec![item("c", Some(10), 0, DownloadStatus::Queued)]),
+        ];
+        let mut tree = Tree::new(true);
+        tree.set_groups(groups.clone(), None);
+        assert!(!tree.is_expanded(0));
+        assert!(!tree.is_expanded(1));
+        assert_eq!(tree.rows, vec![Row::Package(0), Row::Package(1)]);
+        assert_eq!(tree.expanded_keys(), Vec::<String>::new());
+
+        let mut restored = Tree::with_expanded(true, ["p2".to_owned()]);
+        restored.set_groups(groups.clone(), None);
+        assert!(!restored.is_expanded(0));
+        assert!(restored.is_expanded(1));
+        assert_eq!(
+            restored.rows,
+            vec![Row::Package(0), Row::Package(1), Row::Item(1, 0)]
+        );
+
+        restored.set_groups(vec![groups[0].clone()], None);
+        assert_eq!(restored.expanded_keys(), ["p2"]);
+        restored.set_groups(groups.clone(), None);
+        assert!(restored.is_expanded(1));
+
+        restored.expand_all();
+        assert_eq!(restored.expanded_keys(), ["p1", "p2"]);
+        assert_eq!(restored.rows.len(), 5);
+
+        restored.select_only(1);
+        restored.collapse_all();
+        assert_eq!(restored.expanded_keys(), Vec::<String>::new());
+        assert_eq!(restored.rows, vec![Row::Package(0), Row::Package(1)]);
+        assert_eq!(restored.selected_rows(), [0]);
+
+        restored.expand_keys(["p1".to_owned(), "gone".to_owned()]);
+        assert!(restored.rename_expanded_key("p1", "p1-renamed".to_owned()));
+        assert!(!restored.rename_expanded_key("missing", "x".to_owned()));
+        let valid: HashSet<String> = ["p1-renamed".to_owned(), "p2".to_owned()]
+            .into_iter()
+            .collect();
+        assert!(restored.prune_expanded(&valid));
+        assert_eq!(restored.expanded_keys(), ["p1-renamed"]);
+        assert!(!restored.prune_expanded(&valid));
     }
 }
