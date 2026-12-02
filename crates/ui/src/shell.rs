@@ -22,8 +22,8 @@ use gpui_kit::component::table::{DataTable, TableEvent, TableState};
 use gpui_kit::component::theme::{ActiveTheme, ThemeRegistry};
 use gpui_kit::component::{Disableable, Icon, IconName, Sizable, WindowExt, h_flex, v_flex};
 use gpui_kit::{
-    App, AppContext, ClipboardItem, Context, Entity, ExternalPaths, Image, ImageFormat,
-    InteractiveElement, IntoElement, ParentElement, PathPromptOptions, Render,
+    App, AppContext, ClipboardItem, Context, Entity, ExternalPaths, FocusHandle, Image,
+    ImageFormat, InteractiveElement, IntoElement, ParentElement, PathPromptOptions, Render,
     StatefulInteractiveElement, Styled, Subscription, Window, div, img, px,
 };
 use tokio::runtime::Handle;
@@ -53,9 +53,27 @@ gpui_kit::actions!(
     [
         RemoveSelected,
         ConfirmSelected,
+        ConfirmAndStartSelected,
         CopySelectedUrls,
         PasteLinks,
+        PasteLinksDeep,
         SelectAllRows,
+        RenameSelected,
+        OpenSelectedFolder,
+        ClearOrRemoveFinished,
+        OpenAddLinks,
+        OpenContainer,
+        StartAllDownloads,
+        PauseAllDownloads,
+        SwitchToDownloads,
+        SwitchToLinkGrabber,
+        SwitchToAccounts,
+        SwitchToSettings,
+        ToggleClipboardMonitor,
+        ToggleViewsSidebar,
+        TogglePropertiesPanel,
+        CancelActiveCrawl,
+        ShowShortcuts,
         ShiftSelectUp,
         ShiftSelectDown,
         ShiftSelectFirst,
@@ -75,11 +93,18 @@ gpui_kit::actions!(
 );
 
 const PAGE_STEP: usize = 10;
+const SETTINGS_TAB: usize = 3;
+const MOD_LABEL: &str = if cfg!(target_os = "macos") {
+    "Cmd"
+} else {
+    "Ctrl"
+};
 
 type Table = Entity<TableState<TreeTable>>;
 type AccountsTable = Entity<TableState<AccountTable>>;
 
 pub struct Shell {
+    focus_handle: FocusHandle,
     core: CoreClient,
     rt: Handle,
     state: ShellState,
@@ -176,6 +201,7 @@ impl Shell {
         subscriptions.extend(Self::subscribe_theme_observers(window, cx));
         apply_theme(&ui_prefs, Some(window), cx);
         let mut shell = Self {
+            focus_handle: cx.focus_handle(),
             downloads,
             grabber,
             staged: Vec::new(),
@@ -221,6 +247,7 @@ impl Shell {
                 ..ShellState::default()
             },
         };
+        shell.focus_handle.focus(window, cx);
         shell.state.load(config);
         shell.fill_form(initial_form, window, cx);
         shell.listen(cx);
@@ -980,6 +1007,250 @@ impl Shell {
         }
     }
 
+    fn on_paste_deep_key(&mut self, _: &PasteLinksDeep, _: &mut Window, cx: &mut Context<Self>) {
+        if let Some(text) = cx.read_from_clipboard().and_then(|item| item.text()) {
+            self.add_links_deep(text, cx);
+        }
+    }
+
+    fn on_open_add_links(&mut self, _: &OpenAddLinks, window: &mut Window, cx: &mut Context<Self>) {
+        self.open_add_links(window, cx);
+    }
+
+    fn start_all_downloads(&self, cx: &mut Context<Self>) {
+        let core = self.core.clone();
+        self.call(cx, async move { core.start_all().await }, |_, (), _| {});
+    }
+
+    fn pause_all_downloads(&self, cx: &mut Context<Self>) {
+        let core = self.core.clone();
+        self.call(
+            cx,
+            async move {
+                core.pause_all().await;
+                Ok::<_, CoreError>(())
+            },
+            |_, (), _| {},
+        );
+    }
+
+    fn on_start_all(&mut self, _: &StartAllDownloads, _: &mut Window, cx: &mut Context<Self>) {
+        self.start_all_downloads(cx);
+    }
+
+    fn on_pause_all(&mut self, _: &PauseAllDownloads, _: &mut Window, cx: &mut Context<Self>) {
+        self.pause_all_downloads(cx);
+    }
+
+    fn on_confirm_and_start_key(
+        &mut self,
+        _: &ConfirmAndStartSelected,
+        _: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some((grabber, target)) = self.selected_target(cx) {
+            let action = if grabber {
+                RowAction::ConfirmAndStart
+            } else {
+                RowAction::Start
+            };
+            self.row_action(action, target, cx);
+        }
+    }
+
+    fn on_open_folder_key(
+        &mut self,
+        _: &OpenSelectedFolder,
+        _: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if !self.state.remote
+            && let Some((false, target)) = self.selected_target(cx)
+        {
+            self.row_action(RowAction::OpenFolder, target, cx);
+        }
+    }
+
+    fn on_clear_or_remove_finished_key(
+        &mut self,
+        _: &ClearOrRemoveFinished,
+        _: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let action = match self.state.tab {
+            0 => RowAction::RemoveFinished,
+            LINKGRABBER_TAB => RowAction::ClearGrabber,
+            _ => return,
+        };
+        let empty = Target {
+            packages: Vec::new(),
+            remove_packages: Vec::new(),
+            remove_items: Vec::new(),
+            ids: Vec::new(),
+            urls: Vec::new(),
+            path: None,
+            item: false,
+        };
+        self.row_action(action, empty, cx);
+    }
+
+    fn on_rename_key(&mut self, _: &RenameSelected, window: &mut Window, cx: &mut Context<Self>) {
+        if !matches!(self.state.tab, 0 | LINKGRABBER_TAB) {
+            return;
+        }
+        self.show_properties = true;
+        self.sync_properties_if_needed(window, cx);
+        let input = match self.prop_target {
+            Some(PropertiesTarget::DownloadItem { .. } | PropertiesTarget::GrabberLink { .. }) => {
+                self.prop_filename.clone()
+            }
+            Some(
+                PropertiesTarget::DownloadPackage { .. } | PropertiesTarget::GrabberPackage { .. },
+            ) => self.prop_package.clone(),
+            None => return,
+        };
+        window.defer(cx, move |window, cx| {
+            input.update(cx, |state, cx| state.focus(window, cx));
+        });
+        cx.notify();
+    }
+
+    fn switch_tab(&mut self, tab: usize, cx: &mut Context<Self>) {
+        self.state.tab = tab;
+        cx.notify();
+    }
+
+    fn on_switch_downloads(
+        &mut self,
+        _: &SwitchToDownloads,
+        _: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.switch_tab(0, cx);
+    }
+
+    fn on_switch_grabber(
+        &mut self,
+        _: &SwitchToLinkGrabber,
+        _: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.switch_tab(LINKGRABBER_TAB, cx);
+    }
+
+    fn on_switch_accounts(&mut self, _: &SwitchToAccounts, _: &mut Window, cx: &mut Context<Self>) {
+        self.switch_tab(ACCOUNTS_TAB, cx);
+    }
+
+    fn on_switch_settings(&mut self, _: &SwitchToSettings, _: &mut Window, cx: &mut Context<Self>) {
+        self.switch_tab(SETTINGS_TAB, cx);
+    }
+
+    fn on_toggle_clipboard_monitor(
+        &mut self,
+        _: &ToggleClipboardMonitor,
+        _: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.set_clipboard_monitor(!self.state.clipboard_monitor, cx);
+    }
+
+    fn on_toggle_views(&mut self, _: &ToggleViewsSidebar, _: &mut Window, cx: &mut Context<Self>) {
+        self.show_views = !self.show_views;
+        cx.notify();
+    }
+
+    fn on_toggle_properties(
+        &mut self,
+        _: &TogglePropertiesPanel,
+        _: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.show_properties = !self.show_properties;
+        cx.notify();
+    }
+
+    fn on_cancel_crawl(&mut self, _: &CancelActiveCrawl, _: &mut Window, cx: &mut Context<Self>) {
+        if crawler_label(&self.state.crawler).is_some() {
+            self.cancel_crawl(cx);
+        }
+    }
+
+    fn open_shortcuts_dialog(window: &mut Window, cx: &mut Context<Self>) {
+        let m = MOD_LABEL;
+        let groups: Vec<(&'static str, Vec<(String, &'static str)>)> = vec![
+            (
+                "Link Grabbing",
+                vec![
+                    (format!("{m}+V"), "Paste links from clipboard"),
+                    (format!("{m}+Shift+V"), "Deep-analyze links from clipboard"),
+                    (format!("{m}+L"), "Open Add Links dialog"),
+                    (format!("{m}+O"), "Open container (.dlc / .ccf / .rsdf)"),
+                    ("Esc".to_owned(), "Cancel active LinkGrabber crawl"),
+                ],
+            ),
+            (
+                "Downloads & Rows",
+                vec![
+                    (format!("{m}+S / {m}+P"), "Start all / Pause all downloads"),
+                    ("Enter".to_owned(), "Confirm selected (LinkGrabber)"),
+                    (
+                        format!("{m}+Enter"),
+                        "Confirm & start (LinkGrabber) / Start selected",
+                    ),
+                    ("F2".to_owned(), "Rename selected in Properties panel"),
+                    (format!("{m}+C"), "Copy selected URL(s)"),
+                    (format!("{m}+Shift+O"), "Open download folder"),
+                    ("Del".to_owned(), "Remove selected"),
+                    (
+                        format!("{m}+Shift+Del"),
+                        "Remove finished / Clear LinkGrabber",
+                    ),
+                    ("Alt+Up / Down / Home / End".to_owned(), "Reorder packages"),
+                ],
+            ),
+            (
+                "Navigation & Panels",
+                vec![
+                    (format!("{m}+1..4 / {m}+,"), "Switch tabs / Open Settings"),
+                    (format!("{m}+M"), "Toggle Clipboard monitor"),
+                    (format!("{m}+B"), "Toggle LinkGrabber Views sidebar"),
+                    ("Alt+Enter".to_owned(), "Toggle Properties panel"),
+                    (format!("F1 / {m}+?"), "Show Keyboard Shortcuts"),
+                ],
+            ),
+        ];
+        window.open_dialog(cx, move |dialog, _, cx| {
+            let muted = cx.theme().muted_foreground;
+            let mut body = v_flex().gap_3();
+            for (heading, rows) in &groups {
+                let mut section = v_flex().gap_1().child(Label::new(*heading));
+                for (keys, desc) in rows {
+                    section = section.child(
+                        h_flex()
+                            .justify_between()
+                            .gap_4()
+                            .child(div().text_color(muted).child(Label::new(*desc)))
+                            .child(Label::new(keys.clone())),
+                    );
+                }
+                body = body.child(section);
+            }
+            dialog
+                .title("Keyboard Shortcuts")
+                .w(px(520.))
+                .child(body)
+                .footer(
+                    h_flex().justify_end().child(
+                        Button::new("close-shortcuts")
+                            .primary()
+                            .label("Close")
+                            .on_click(|_, window, cx| window.close_dialog(cx)),
+                    ),
+                )
+        });
+    }
+
     fn open_add_links(&self, window: &mut Window, cx: &mut Context<Self>) {
         let text = cx
             .read_from_clipboard()
@@ -1702,33 +1973,31 @@ impl Shell {
                 Button::new("start")
                     .primary()
                     .label("Start")
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        let core = this.core.clone();
-                        this.call(cx, async move { core.start_all().await }, |_, (), _| {});
-                    })),
+                    .tooltip(format!("Start all downloads ({MOD_LABEL}+S)"))
+                    .on_click(cx.listener(|this, _, _, cx| this.start_all_downloads(cx))),
             )
             .child(
                 Button::new("pause")
                     .label("Pause")
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        let core = this.core.clone();
-                        this.call(
-                            cx,
-                            async move {
-                                core.pause_all().await;
-                                Ok::<_, CoreError>(())
-                            },
-                            |_, (), _| {},
-                        );
-                    })),
+                    .tooltip(format!("Pause all downloads ({MOD_LABEL}+P)"))
+                    .on_click(cx.listener(|this, _, _, cx| this.pause_all_downloads(cx))),
             )
             .child(
                 Button::new("add-links")
                     .label("Add Links")
+                    .tooltip(format!("Add Links ({MOD_LABEL}+L)"))
                     .on_click(cx.listener(|this, _, window, cx| this.open_add_links(window, cx))),
             )
             .child(speed)
             .child(div().flex_1())
+            .child(
+                Button::new("shortcuts")
+                    .label("?")
+                    .tooltip(format!("Keyboard Shortcuts (F1 / {MOD_LABEL}+?)"))
+                    .on_click(cx.listener(|_, _, window, cx| {
+                        Self::open_shortcuts_dialog(window, cx);
+                    })),
+            )
             .child(self.theme_menu_button(cx))
     }
 
@@ -2667,13 +2936,34 @@ impl Render for Shell {
         };
         v_flex()
             .size_full()
+            .track_focus(&self.focus_handle)
             .bg(cx.theme().background)
             .text_color(cx.theme().foreground)
             .on_action(cx.listener(Self::on_remove_key))
             .on_action(cx.listener(Self::on_confirm_key))
+            .on_action(cx.listener(Self::on_confirm_and_start_key))
             .on_action(cx.listener(Self::on_copy_key))
             .on_action(cx.listener(Self::on_paste_key))
+            .on_action(cx.listener(Self::on_paste_deep_key))
             .on_action(cx.listener(Self::on_select_all))
+            .on_action(cx.listener(Self::on_rename_key))
+            .on_action(cx.listener(Self::on_open_folder_key))
+            .on_action(cx.listener(Self::on_clear_or_remove_finished_key))
+            .on_action(cx.listener(Self::on_open_add_links))
+            .on_action(cx.listener(|_, _: &OpenContainer, _, cx| Self::pick_containers(cx)))
+            .on_action(cx.listener(Self::on_start_all))
+            .on_action(cx.listener(Self::on_pause_all))
+            .on_action(cx.listener(Self::on_switch_downloads))
+            .on_action(cx.listener(Self::on_switch_grabber))
+            .on_action(cx.listener(Self::on_switch_accounts))
+            .on_action(cx.listener(Self::on_switch_settings))
+            .on_action(cx.listener(Self::on_toggle_clipboard_monitor))
+            .on_action(cx.listener(Self::on_toggle_views))
+            .on_action(cx.listener(Self::on_toggle_properties))
+            .on_action(cx.listener(Self::on_cancel_crawl))
+            .on_action(cx.listener(|_, _: &ShowShortcuts, window, cx| {
+                Self::open_shortcuts_dialog(window, cx);
+            }))
             .on_action(cx.listener(Self::on_shift_up))
             .on_action(cx.listener(Self::on_shift_down))
             .on_action(cx.listener(Self::on_shift_first))

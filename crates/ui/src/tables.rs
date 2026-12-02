@@ -148,25 +148,55 @@ impl TreeTable {
     }
 
     fn actions(&self) -> Vec<(&'static str, RowAction)> {
+        const ADD_AND_START: &str = if cfg!(target_os = "macos") {
+            "Add and start (Cmd+Enter)"
+        } else {
+            "Add and start (Ctrl+Enter)"
+        };
+        const START_SELECTED: &str = if cfg!(target_os = "macos") {
+            "Start (Cmd+Enter)"
+        } else {
+            "Start (Ctrl+Enter)"
+        };
+        const COPY_URLS: &str = if cfg!(target_os = "macos") {
+            "Copy URL(s) (Cmd+C)"
+        } else {
+            "Copy URL(s) (Ctrl+C)"
+        };
+        const OPEN_FOLDER: &str = if cfg!(target_os = "macos") {
+            "Open download folder (Cmd+Shift+O)"
+        } else {
+            "Open download folder (Ctrl+Shift+O)"
+        };
+        const CLEAR_GRABBER: &str = if cfg!(target_os = "macos") {
+            "Clear LinkGrabber (Cmd+Shift+Del)"
+        } else {
+            "Clear LinkGrabber (Ctrl+Shift+Del)"
+        };
+        const REMOVE_FINISHED: &str = if cfg!(target_os = "macos") {
+            "Remove finished (Cmd+Shift+Del)"
+        } else {
+            "Remove finished (Ctrl+Shift+Del)"
+        };
         match self.kind {
             Kind::Grabber => vec![
-                ("Add to downloads", RowAction::Confirm),
-                ("Add and start", RowAction::ConfirmAndStart),
-                ("Copy URL(s)", RowAction::CopyUrls),
-                ("Remove", RowAction::RemoveStaged),
-                ("Clear LinkGrabber", RowAction::ClearGrabber),
+                ("Add to downloads (Enter)", RowAction::Confirm),
+                (ADD_AND_START, RowAction::ConfirmAndStart),
+                (COPY_URLS, RowAction::CopyUrls),
+                ("Remove (Del)", RowAction::RemoveStaged),
+                (CLEAR_GRABBER, RowAction::ClearGrabber),
             ],
             Kind::Downloads => {
                 let mut actions = vec![
-                    ("Start", RowAction::Start),
+                    (START_SELECTED, RowAction::Start),
                     ("Pause", RowAction::Pause),
-                    ("Copy URL(s)", RowAction::CopyUrls),
+                    (COPY_URLS, RowAction::CopyUrls),
                 ];
                 if !self.remote {
-                    actions.push(("Open download folder", RowAction::OpenFolder));
+                    actions.push((OPEN_FOLDER, RowAction::OpenFolder));
                 }
-                actions.push(("Remove", RowAction::Remove));
-                actions.push(("Remove finished", RowAction::RemoveFinished));
+                actions.push(("Remove (Del)", RowAction::Remove));
+                actions.push((REMOVE_FINISHED, RowAction::RemoveFinished));
                 actions
             }
         }

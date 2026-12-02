@@ -21,13 +21,21 @@ use tokio::runtime::{Handle, Runtime};
 use url::Url;
 
 use crate::shell::{
-    ConfirmSelected, CopySelectedUrls, CursorDown, CursorUp, MovePackagesBottom, MovePackagesDown,
-    MovePackagesTop, MovePackagesUp, PasteLinks, RemoveSelected, SelectAllRows, Shell,
-    ShiftSelectDown, ShiftSelectFirst, ShiftSelectLast, ShiftSelectPageDown, ShiftSelectPageUp,
-    ShiftSelectUp, ToggleSelected, TreeCollapseOrParent, TreeExpand,
+    CancelActiveCrawl, ClearOrRemoveFinished, ConfirmAndStartSelected, ConfirmSelected,
+    CopySelectedUrls, CursorDown, CursorUp, MovePackagesBottom, MovePackagesDown, MovePackagesTop,
+    MovePackagesUp, OpenAddLinks, OpenContainer, OpenSelectedFolder, PasteLinks, PasteLinksDeep,
+    PauseAllDownloads, RemoveSelected, RenameSelected, SelectAllRows, Shell, ShiftSelectDown,
+    ShiftSelectFirst, ShiftSelectLast, ShiftSelectPageDown, ShiftSelectPageUp, ShiftSelectUp,
+    ShowShortcuts, StartAllDownloads, SwitchToAccounts, SwitchToDownloads, SwitchToLinkGrabber,
+    SwitchToSettings, ToggleClipboardMonitor, TogglePropertiesPanel, ToggleSelected,
+    ToggleViewsSidebar, TreeCollapseOrParent, TreeExpand,
 };
 
 const TABLE_CONTEXT: &str = "DataTable";
+const WINDOW_CONTEXT: &str = "!Dialog";
+const NON_INPUT_CONTEXT: &str = "!Input && !Dialog";
+const CANCEL_CRAWL_CONTEXT: &str = "!Input && !Dialog && !PopupMenu";
+
 const COPY_KEY: &str = if cfg!(target_os = "macos") {
     "cmd-c"
 } else {
@@ -38,10 +46,95 @@ const PASTE_KEY: &str = if cfg!(target_os = "macos") {
 } else {
     "ctrl-v"
 };
+const PASTE_DEEP_KEY: &str = if cfg!(target_os = "macos") {
+    "cmd-shift-v"
+} else {
+    "ctrl-shift-v"
+};
 const SELECT_ALL_KEY: &str = if cfg!(target_os = "macos") {
     "cmd-a"
 } else {
     "ctrl-a"
+};
+const ADD_LINKS_KEY: &str = if cfg!(target_os = "macos") {
+    "cmd-l"
+} else {
+    "ctrl-l"
+};
+const OPEN_CONTAINER_KEY: &str = if cfg!(target_os = "macos") {
+    "cmd-o"
+} else {
+    "ctrl-o"
+};
+const OPEN_FOLDER_KEY: &str = if cfg!(target_os = "macos") {
+    "cmd-shift-o"
+} else {
+    "ctrl-shift-o"
+};
+const START_ALL_KEY: &str = if cfg!(target_os = "macos") {
+    "cmd-s"
+} else {
+    "ctrl-s"
+};
+const PAUSE_ALL_KEY: &str = if cfg!(target_os = "macos") {
+    "cmd-p"
+} else {
+    "ctrl-p"
+};
+const CONFIRM_AND_START_KEY: &str = if cfg!(target_os = "macos") {
+    "cmd-enter"
+} else {
+    "ctrl-enter"
+};
+const CLEAR_OR_REMOVE_FINISHED_KEY: &str = if cfg!(target_os = "macos") {
+    "cmd-shift-delete"
+} else {
+    "ctrl-shift-delete"
+};
+const TAB_DOWNLOADS_KEY: &str = if cfg!(target_os = "macos") {
+    "cmd-1"
+} else {
+    "ctrl-1"
+};
+const TAB_GRABBER_KEY: &str = if cfg!(target_os = "macos") {
+    "cmd-2"
+} else {
+    "ctrl-2"
+};
+const TAB_ACCOUNTS_KEY: &str = if cfg!(target_os = "macos") {
+    "cmd-3"
+} else {
+    "ctrl-3"
+};
+const TAB_SETTINGS_KEY: &str = if cfg!(target_os = "macos") {
+    "cmd-4"
+} else {
+    "ctrl-4"
+};
+const SETTINGS_COMMA_KEY: &str = if cfg!(target_os = "macos") {
+    "cmd-,"
+} else {
+    "ctrl-,"
+};
+const CLIPBOARD_MONITOR_KEY: &str = if cfg!(target_os = "macos") {
+    "cmd-m"
+} else {
+    "ctrl-m"
+};
+const VIEWS_SIDEBAR_KEY: &str = if cfg!(target_os = "macos") {
+    "cmd-b"
+} else {
+    "ctrl-b"
+};
+const SHORTCUTS_SLASH_KEY: &str = if cfg!(target_os = "macos") {
+    "cmd-/"
+} else {
+    "ctrl-/"
+};
+const SHORTCUTS_QUESTION_KEY: &str = if cfg!(target_os = "macos") {
+    "cmd-shift-/"
+} else {
+    "ctrl-shift-/"
 };
 const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(3);
 const USAGE: &str = "Usage: fetchdeck [--connect <url> [--token <token>]]";
@@ -251,13 +344,24 @@ fn main() -> ExitCode {
     ExitCode::SUCCESS
 }
 
-fn key_bindings() -> [KeyBinding; 20] {
+fn key_bindings() -> [KeyBinding; 41] {
     [
         KeyBinding::new("delete", RemoveSelected, Some(TABLE_CONTEXT)),
         KeyBinding::new("enter", ConfirmSelected, Some(TABLE_CONTEXT)),
+        KeyBinding::new(
+            CONFIRM_AND_START_KEY,
+            ConfirmAndStartSelected,
+            Some(TABLE_CONTEXT),
+        ),
         KeyBinding::new(COPY_KEY, CopySelectedUrls, Some(TABLE_CONTEXT)),
-        KeyBinding::new(PASTE_KEY, PasteLinks, Some(TABLE_CONTEXT)),
         KeyBinding::new(SELECT_ALL_KEY, SelectAllRows, Some(TABLE_CONTEXT)),
+        KeyBinding::new("f2", RenameSelected, Some(TABLE_CONTEXT)),
+        KeyBinding::new(OPEN_FOLDER_KEY, OpenSelectedFolder, Some(TABLE_CONTEXT)),
+        KeyBinding::new(
+            CLEAR_OR_REMOVE_FINISHED_KEY,
+            ClearOrRemoveFinished,
+            Some(TABLE_CONTEXT),
+        ),
         KeyBinding::new("shift-up", ShiftSelectUp, Some(TABLE_CONTEXT)),
         KeyBinding::new("shift-down", ShiftSelectDown, Some(TABLE_CONTEXT)),
         KeyBinding::new("shift-home", ShiftSelectFirst, Some(TABLE_CONTEXT)),
@@ -273,6 +377,28 @@ fn key_bindings() -> [KeyBinding; 20] {
         KeyBinding::new("alt-down", MovePackagesDown, Some(TABLE_CONTEXT)),
         KeyBinding::new("alt-home", MovePackagesTop, Some(TABLE_CONTEXT)),
         KeyBinding::new("alt-end", MovePackagesBottom, Some(TABLE_CONTEXT)),
+        KeyBinding::new(PASTE_KEY, PasteLinks, Some(NON_INPUT_CONTEXT)),
+        KeyBinding::new(PASTE_DEEP_KEY, PasteLinksDeep, Some(NON_INPUT_CONTEXT)),
+        KeyBinding::new(ADD_LINKS_KEY, OpenAddLinks, Some(WINDOW_CONTEXT)),
+        KeyBinding::new(OPEN_CONTAINER_KEY, OpenContainer, Some(WINDOW_CONTEXT)),
+        KeyBinding::new(START_ALL_KEY, StartAllDownloads, Some(WINDOW_CONTEXT)),
+        KeyBinding::new(PAUSE_ALL_KEY, PauseAllDownloads, Some(WINDOW_CONTEXT)),
+        KeyBinding::new(TAB_DOWNLOADS_KEY, SwitchToDownloads, Some(WINDOW_CONTEXT)),
+        KeyBinding::new(TAB_GRABBER_KEY, SwitchToLinkGrabber, Some(WINDOW_CONTEXT)),
+        KeyBinding::new(TAB_ACCOUNTS_KEY, SwitchToAccounts, Some(WINDOW_CONTEXT)),
+        KeyBinding::new(TAB_SETTINGS_KEY, SwitchToSettings, Some(WINDOW_CONTEXT)),
+        KeyBinding::new(SETTINGS_COMMA_KEY, SwitchToSettings, Some(WINDOW_CONTEXT)),
+        KeyBinding::new(
+            CLIPBOARD_MONITOR_KEY,
+            ToggleClipboardMonitor,
+            Some(WINDOW_CONTEXT),
+        ),
+        KeyBinding::new(VIEWS_SIDEBAR_KEY, ToggleViewsSidebar, Some(WINDOW_CONTEXT)),
+        KeyBinding::new("alt-enter", TogglePropertiesPanel, Some(WINDOW_CONTEXT)),
+        KeyBinding::new("f1", ShowShortcuts, Some(WINDOW_CONTEXT)),
+        KeyBinding::new(SHORTCUTS_SLASH_KEY, ShowShortcuts, Some(WINDOW_CONTEXT)),
+        KeyBinding::new(SHORTCUTS_QUESTION_KEY, ShowShortcuts, Some(WINDOW_CONTEXT)),
+        KeyBinding::new("escape", CancelActiveCrawl, Some(CANCEL_CRAWL_CONTEXT)),
     ]
 }
 
@@ -282,7 +408,7 @@ mod tests {
 
     #[test]
     fn key_bindings_parse() {
-        assert_eq!(key_bindings().len(), 20);
+        assert_eq!(key_bindings().len(), 41);
     }
 
     #[test]
