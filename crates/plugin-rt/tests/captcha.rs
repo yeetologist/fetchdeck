@@ -1,4 +1,5 @@
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -96,4 +97,40 @@ async fn deadline_is_rearmed_after_captcha_wait_and_instance_rebuilds() {
         .await
         .expect("rebuilt instance resolves normally");
     assert!(after.url.ends_with("?answer=abc"), "{after:?}");
+}
+
+#[tokio::test]
+async fn probe_mode_rejects_captcha_and_wait_immediately() {
+    let host = QuickJsHost::new(fixtures(), short_timeout_config()).await;
+    let called = Arc::new(AtomicUsize::new(0));
+    let called_clone = Arc::clone(&called);
+    host.set_captcha_solver(Arc::new(move |_plugin, _challenge| {
+        called_clone.fetch_add(1, Ordering::SeqCst);
+        Box::pin(async { Ok("should-not-run".to_owned()) })
+    }));
+
+    let captcha_err = host
+        .resolve_download_probe("http://127.0.0.1:1/captcha/ok")
+        .await
+        .expect_err("probe mode rejects captcha");
+    assert!(
+        matches!(captcha_err, PluginError::Execution(ref m) if m.contains("captcha disabled")),
+        "{captcha_err:?}"
+    );
+    assert_eq!(called.load(Ordering::SeqCst), 0);
+
+    let start = std::time::Instant::now();
+    let wait_err = host
+        .resolve_download_probe("https://wait-fixture.invalid/file?s=30")
+        .await
+        .expect_err("probe mode rejects wait");
+    assert!(
+        matches!(wait_err, PluginError::Execution(ref m) if m.contains("wait disabled")),
+        "{wait_err:?}"
+    );
+    assert!(
+        start.elapsed() < Duration::from_secs(2),
+        "wait should fail fast, took {:?}",
+        start.elapsed()
+    );
 }

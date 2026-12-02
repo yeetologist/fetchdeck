@@ -15,6 +15,13 @@
   },
   {
     "method": "GET",
+    "url": "https://www.eporner.com/video-720only1234/",
+    "status": 200,
+    "headers": { "content-type": "text/html" },
+    "text": "<title>Compact Clip - EPORNER</title><a href=\"/dload/720only1234/720/999-720p.mp4\">Download MP4 (720p, h264, 12.16 MB)</a>"
+  },
+  {
+    "method": "GET",
     "url": "https://www.eporner.com/video-zzzzzzzzzzz/",
     "status": 404,
     "headers": { "content-type": "text/html" },

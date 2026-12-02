@@ -114,13 +114,30 @@ async fn probe(url: &str) -> Result<Info, PluginError> {
     parse_info(&out.stdout)
 }
 
-pub async fn check_online(url: &str) -> Result<OnlineCheckResult, PluginError> {
+/// Result of a `yt-dlp` online check, including the resolved media URL and headers
+/// so callers can `HEAD`-probe non-HLS streams when `filesize` is absent.
+#[derive(Debug, Clone)]
+pub struct OnlineProbe {
+    pub check: OnlineCheckResult,
+    pub url: String,
+    pub headers: BTreeMap<String, String>,
+}
+
+pub async fn probe_online(url: &str) -> Result<OnlineProbe, PluginError> {
     let info = probe(url).await?;
-    Ok(OnlineCheckResult {
-        state: OnlineState::Online,
-        filename: info.filename(),
-        size_bytes: info.filesize.or(info.filesize_approx),
+    Ok(OnlineProbe {
+        check: OnlineCheckResult {
+            state: OnlineState::Online,
+            filename: info.filename(),
+            size_bytes: info.filesize.or(info.filesize_approx),
+        },
+        url: info.url,
+        headers: info.http_headers,
     })
+}
+
+pub async fn check_online(url: &str) -> Result<OnlineCheckResult, PluginError> {
+    Ok(probe_online(url).await?.check)
 }
 
 pub async fn resolve_download(url: &str) -> Result<ResolvedDownload, PluginError> {

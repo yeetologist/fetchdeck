@@ -50,6 +50,7 @@ type ReplaySlot = Arc<StdRwLock<Option<Vec<RecordedResponse>>>>;
 #[derive(Clone)]
 struct HostDeps {
     allow_private: bool,
+    probe: bool,
     deadline: DeadlineSlot,
     captcha: CaptchaSlot,
     #[cfg(feature = "replay")]
@@ -111,6 +112,10 @@ struct Instance {
 enum CallArgs<'a> {
     UrlOnly(&'a str),
     HostUrl(&'a str),
+    ProbeUrl {
+        client: Client,
+        url: &'a str,
+    },
     AccountLogin {
         client: Client,
         creds: &'a Credentials,
@@ -327,6 +332,58 @@ fn wait_function<'js>(ctx: &Ctx<'js>, deadline: DeadlineSlot) -> rquickjs::Resul
             }
         }),
     )
+}
+
+fn disabled_captcha_object<'js>(ctx: &Ctx<'js>) -> rquickjs::Result<Object<'js>> {
+    let solve = Function::new(
+        ctx.clone(),
+        Async(move |ctx: Ctx<'js>, _challenge: Value<'js>| async move {
+            Err::<String, _>(Exception::throw_message(
+                &ctx,
+                "captcha disabled during link probe",
+            ))
+        }),
+    )?;
+    let obj = Object::new(ctx.clone())?;
+    obj.set("solve", solve)?;
+    Ok(obj)
+}
+
+fn disabled_wait_function<'js>(ctx: &Ctx<'js>) -> rquickjs::Result<Function<'js>> {
+    Function::new(
+        ctx.clone(),
+        Async(move |ctx: Ctx<'js>, _seconds: f64| async move {
+            Err::<(), _>(Exception::throw_message(
+                &ctx,
+                "wait disabled during link probe",
+            ))
+        }),
+    )
+}
+
+fn log_object<'js>(ctx: &Ctx<'js>, id: &str) -> rquickjs::Result<Object<'js>> {
+    let log = Object::new(ctx.clone())?;
+    let plugin = id.to_owned();
+    let p = plugin.clone();
+    log.set(
+        "debug",
+        Func::from(move |m: String| tracing::debug!(plugin = %p, "{m}")),
+    )?;
+    let p = plugin.clone();
+    log.set(
+        "info",
+        Func::from(move |m: String| tracing::info!(plugin = %p, "{m}")),
+    )?;
+    let p = plugin.clone();
+    log.set(
+        "warn",
+        Func::from(move |m: String| tracing::warn!(plugin = %p, "{m}")),
+    )?;
+    log.set(
+        "error",
+        Func::from(move |m: String| tracing::error!(plugin = %plugin, "{m}")),
+    )?;
+    Ok(log)
 }
 
 fn parse<T: DeserializeOwned>(json: &str) -> Result<T, PluginError> {
@@ -657,29 +714,17 @@ fn host_object<'js>(
     )?;
     let http = Object::new(ctx.clone())?;
     http.set("fetch", fetch)?;
-    let log = Object::new(ctx.clone())?;
-    let plugin = id.to_owned();
-    let p = plugin.clone();
-    log.set(
-        "debug",
-        Func::from(move |m: String| tracing::debug!(plugin = %p, "{m}")),
-    )?;
-    let p = plugin.clone();
-    log.set(
-        "info",
-        Func::from(move |m: String| tracing::info!(plugin = %p, "{m}")),
-    )?;
-    let p = plugin.clone();
-    log.set(
-        "warn",
-        Func::from(move |m: String| tracing::warn!(plugin = %p, "{m}")),
-    )?;
-    log.set(
-        "error",
-        Func::from(move |m: String| tracing::error!(plugin = %plugin, "{m}")),
-    )?;
-    let captcha_obj = captcha_object(ctx, id, Arc::clone(&deps.deadline), deps.captcha)?;
-    let wait_fn = wait_function(ctx, deps.deadline)?;
+    let log = log_object(ctx, id)?;
+    let captcha_obj = if deps.probe {
+        disabled_captcha_object(ctx)?
+    } else {
+        captcha_object(ctx, id, Arc::clone(&deps.deadline), deps.captcha)?
+    };
+    let wait_fn = if deps.probe {
+        disabled_wait_function(ctx)?
+    } else {
+        wait_function(ctx, deps.deadline)?
+    };
     let html_obj = html_object(ctx)?;
     let crypto_obj = crypto_object(ctx)?;
     let host = Object::new(ctx.clone())?;
@@ -719,6 +764,7 @@ impl Instance {
         let context = AsyncContext::full(&runtime).await.map_err(exec)?;
         let deps = HostDeps {
             allow_private: config.allow_private_network,
+            probe: false,
             deadline: Arc::clone(&deadline),
             captcha: Arc::clone(captcha),
             #[cfg(feature = "replay")]
@@ -770,7 +816,7 @@ impl Instance {
                     PluginError::Execution("failed to serialize credentials".to_owned())
                 })?)
             }
-            CallArgs::UrlOnly(_) | CallArgs::HostUrl(_) => None,
+            CallArgs::UrlOnly(_) | CallArgs::HostUrl(_) | CallArgs::ProbeUrl { .. } => None,
         };
         self.arm(Some(Instant::now() + timeout));
         let run = self
@@ -782,6 +828,12 @@ impl Instance {
                     CallArgs::UrlOnly(url) => caught(&ctx, function.call((This(plugin), url)))?,
                     CallArgs::HostUrl(url) => {
                         let host: Value = caught(&ctx, ctx.globals().get(HOST_GLOBAL))?;
+                        caught(&ctx, function.call((This(plugin), host, url)))?
+                    }
+                    CallArgs::ProbeUrl { client, url } => {
+                        let mut probe_deps = deps;
+                        probe_deps.probe = true;
+                        let host = caught(&ctx, host_object(&ctx, plugin_id, client, probe_deps))?;
                         caught(&ctx, function.call((This(plugin), host, url)))?
                     }
                     CallArgs::AccountLogin { client, .. } => {
@@ -1013,6 +1065,7 @@ impl QuickJsHost {
         };
         let deps = HostDeps {
             allow_private: self.config.allow_private_network,
+            probe: false,
             deadline: Arc::clone(&instance.deadline),
             captcha: Arc::clone(&self.captcha),
             #[cfg(feature = "replay")]
@@ -1047,6 +1100,19 @@ impl QuickJsHost {
 
     pub async fn resolve_download(&self, url: &str) -> Result<ResolvedDownload, PluginError> {
         self.resolve_download_as(url, None).await
+    }
+
+    /// Resolves `url` in non-interactive probe mode (`captcha.solve` and `wait` fail fast)
+    /// so callers can `HEAD`-probe a direct media URL for its file size during link checks.
+    pub async fn resolve_download_probe(&self, url: &str) -> Result<ResolvedDownload, PluginError> {
+        let Some(plugin) = self.find_loaded(url, PluginKind::Hoster).await else {
+            return Err(PluginError::NoPlugin(url.to_owned()));
+        };
+        let args = CallArgs::ProbeUrl {
+            client: plugin.client.clone(),
+            url,
+        };
+        parse(&self.call(&plugin, "resolveDownload", args).await?)
     }
 
     /// Resolves `url` using the matching hoster plugin, optionally passing account credentials

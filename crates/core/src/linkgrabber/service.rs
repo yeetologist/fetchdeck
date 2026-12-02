@@ -435,15 +435,9 @@ async fn check_one(
     link: &mut GrabbedLink,
 ) {
     if let Some(host) = plugins
-        && host.find(&link.url, PluginKind::Hoster).await.is_some()
+        && let Some(manifest) = host.find(&link.url, PluginKind::Hoster).await
     {
-        match host.check_online(&link.url).await {
-            Ok(result) => apply_check(link, result),
-            Err(err) => {
-                tracing::warn!(url = %link.url, %err, "hoster plugin check failed");
-                link.availability = Availability::Unknown;
-            }
-        }
+        check_hoster(engine, host, manifest.prefer_ytdlp, link).await;
         return;
     }
     if covered
@@ -454,9 +448,9 @@ async fn check_one(
     }
     match engine.probe(&link.url, &[]).await {
         Ok(probe) if is_html(probe.content_type.as_deref()) && ytdlp::available() => {
-            match ytdlp::check_online(&link.url).await {
-                Ok(result) => apply_check(link, result),
-                Err(_) => link.availability = Availability::Unknown,
+            match check_ytdlp(engine, &link.url).await {
+                Some(result) => apply_check(link, result),
+                None => link.availability = Availability::Unknown,
             }
         }
         Ok(probe) => {
@@ -474,6 +468,71 @@ async fn check_one(
         }
         Err(_) => link.availability = Availability::Unknown,
     }
+}
+
+async fn check_hoster(
+    engine: &HttpDownloadEngine,
+    host: &QuickJsHost,
+    prefer_ytdlp: bool,
+    link: &mut GrabbedLink,
+) {
+    match host.check_online(&link.url).await {
+        Ok(result) => {
+            apply_check(link, result);
+            if link.availability == Availability::Online && link.file_size.is_none() {
+                if prefer_ytdlp
+                    && ytdlp::available()
+                    && let Some(yt) = check_ytdlp(engine, &link.url).await
+                {
+                    link.file_size = yt.size_bytes.or(link.file_size);
+                }
+                if link.file_size.is_none()
+                    && let Ok(resolved) = host.resolve_download_probe(&link.url).await
+                {
+                    let headers: Vec<(String, String)> = resolved.headers.into_iter().collect();
+                    link.file_size =
+                        probe_media_size(engine, &resolved.url, &headers, resolved.hls).await;
+                }
+            }
+        }
+        Err(err) => {
+            if prefer_ytdlp
+                && ytdlp::available()
+                && let Some(yt) = check_ytdlp(engine, &link.url).await
+            {
+                apply_check(link, yt);
+                return;
+            }
+            tracing::warn!(url = %link.url, %err, "hoster plugin check failed");
+            link.availability = Availability::Unknown;
+        }
+    }
+}
+
+async fn check_ytdlp(engine: &HttpDownloadEngine, url: &str) -> Option<OnlineCheckResult> {
+    let mut probed = ytdlp::probe_online(url).await.ok()?;
+    if probed.check.size_bytes.is_none() {
+        let headers: Vec<(String, String)> = probed.headers.into_iter().collect();
+        probed.check.size_bytes = probe_media_size(engine, &probed.url, &headers, false).await;
+    }
+    Some(probed.check)
+}
+
+async fn probe_media_size(
+    engine: &HttpDownloadEngine,
+    url: &str,
+    headers: &[(String, String)],
+    hls: bool,
+) -> Option<u64> {
+    if hls || crate::client::is_hls_url(url) {
+        return None;
+    }
+    engine
+        .probe(url, headers)
+        .await
+        .ok()
+        .filter(|p| !is_html(p.content_type.as_deref()))
+        .and_then(|p| p.content_length)
 }
 
 /// `text/html` answers are web pages (media sites), not downloadable files.

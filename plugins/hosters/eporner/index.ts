@@ -49,12 +49,17 @@ function officialDownload(text: string, account?: AccountCredentials) {
   return { best, skipped };
 }
 
-async function streamUrl(ctx: HostContext, text: string, headers: Record<string, string>) {
+function playerHash(text: string) {
   const vid = /EP\.video\.player\.vid\s*=\s*'(.*?)'/.exec(text)?.[1];
   const hash = /EP\.video\.player\.hash\s*=\s*'(.*?)'/.exec(text)?.[1];
-  if (!vid || hash?.length !== 32) return undefined;
+  return vid && hash?.length === 32 ? { vid, hash } : undefined;
+}
+
+async function streamUrl(ctx: HostContext, text: string, headers: Record<string, string>) {
+  const player = playerHash(text);
+  if (!player) return undefined;
   const resp = await ctx.http.fetch(
-    `${BASE}/xhr/video/${vid}?hash=${convertHash(hash)}&domain=www.eporner.com&pixelRatio=1&playerWidth=0&playerHeight=0&fallback=false&embed=false&supportedFormats=hls,dash,h265,vp9,av1,mp4`,
+    `${BASE}/xhr/video/${player.vid}?hash=${convertHash(player.hash)}&domain=www.eporner.com&pixelRatio=1&playerWidth=0&playerHeight=0&fallback=false&embed=false&supportedFormats=hls,dash,h265,vp9,av1,mp4`,
     { headers },
   );
   const mp4 = parseJsonObject<Sources>(resp.text, "eporner stream").sources?.mp4 ?? {};
@@ -135,9 +140,19 @@ export default defineHosterPlugin({
   },
   async checkOnline(ctx, url, account) {
     const item = await fetchItem(ctx, url, account);
-    return item
-      ? { state: "online", filename: safeName(item.title, item.id, item.photo ? ".jpg" : ".mp4") }
-      : { state: "offline" };
+    if (!item) return { state: "offline" };
+    let sizeBytes: number | undefined;
+    if (!item.photo) {
+      const { best, skipped } = officialDownload(item.text, account);
+      if (best?.size && (!skipped || !playerHash(item.text))) {
+        sizeBytes = best.size;
+      }
+    }
+    return {
+      state: "online",
+      filename: safeName(item.title, item.id, item.photo ? ".jpg" : ".mp4"),
+      ...(sizeBytes ? { sizeBytes } : {}),
+    };
   },
   async resolveDownload(ctx, url, account) {
     const r = await resolveItem(ctx, url, account);

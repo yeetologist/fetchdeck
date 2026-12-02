@@ -680,6 +680,21 @@ async fn w14_k05_eporner_stream_for_free_1080p() {
         "https://www.eporner.com/video-zzzzzzzzzzz/x/",
     )
     .await;
+    let host = catalog_host(&["eporner"], &plugin_replay("hosters/eporner/replay.json")).await;
+    let capped = host
+        .check_online("https://www.eporner.com/hd-porn/8u0Ba1VGkGH/Sample-Morning/")
+        .await
+        .expect("capped eporner check_online");
+    assert_eq!(capped.state, OnlineState::Online);
+    assert_eq!(capped.size_bytes, None);
+
+    let uncapped = host
+        .check_online("https://www.eporner.com/video-720only1234/")
+        .await
+        .expect("uncapped eporner check_online");
+    assert_eq!(uncapped.state, OnlineState::Online);
+    assert_eq!(uncapped.filename.as_deref(), Some("Compact Clip.mp4"));
+    assert_eq!(uncapped.size_bytes, Some(12_750_684));
 }
 
 #[tokio::test]

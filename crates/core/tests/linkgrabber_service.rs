@@ -387,3 +387,148 @@ async fn rich_decrypter_sets_package_name_prefills_metadata_and_skips_probe() {
         "b.bin should be probed: {paths:?}"
     );
 }
+
+fn missing_size_probe_response(method: &str, path: &str, addr: std::net::SocketAddr) -> String {
+    match (method, path) {
+        ("HEAD", "/video/1") => {
+            "HTTP/1.1 200 OK\r\nx-name: clip.mp4\r\nConnection: close\r\n\r\n".to_owned()
+        }
+        ("GET", "/video/1") => format!(
+            "HTTP/1.1 302 Found\r\nLocation: http://{addr}/cdn/clip.mp4\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+        ),
+        ("HEAD", "/cdn/clip.mp4") => {
+            "HTTP/1.1 200 OK\r\nAccept-Ranges: bytes\r\nContent-Type: video/mp4\r\nContent-Length: 4242\r\nConnection: close\r\n\r\n"
+                .to_owned()
+        }
+        ("GET", "/cdn/clip.mp4") => {
+            "HTTP/1.1 200 OK\r\nContent-Type: video/mp4\r\nContent-Length: 8\r\nConnection: close\r\n\r\nclip.mp4"
+                .to_owned()
+        }
+        ("HEAD", "/video/hls") => {
+            "HTTP/1.1 200 OK\r\nx-name: stream.m3u8\r\nConnection: close\r\n\r\n".to_owned()
+        }
+        ("GET", "/video/hls") => format!(
+            "HTTP/1.1 302 Found\r\nLocation: http://{addr}/cdn/master.m3u8\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+        ),
+        ("GET", "/cdn/master.m3u8") => {
+            "HTTP/1.1 200 OK\r\nContent-Type: application/vnd.apple.mpegurl\r\nContent-Length: 11\r\nConnection: close\r\n\r\nstream.m3u8"
+                .to_owned()
+        }
+        ("HEAD", "/video/html") => {
+            "HTTP/1.1 200 OK\r\nx-name: err.mp4\r\nConnection: close\r\n\r\n".to_owned()
+        }
+        ("GET", "/video/html") => format!(
+            "HTTP/1.1 302 Found\r\nLocation: http://{addr}/cdn/error-page\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+        ),
+        ("HEAD", "/cdn/error-page") => {
+            "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: 9999\r\nConnection: close\r\n\r\n"
+                .to_owned()
+        }
+        ("GET", "/cdn/error-page") => {
+            "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: 7\r\nConnection: close\r\n\r\nerr.mp4"
+                .to_owned()
+        }
+        _ => "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".to_owned(),
+    }
+}
+
+#[tokio::test]
+async fn hoster_missing_size_probes_resolved_media_url_and_skips_hls_and_html() {
+    let seen_heads: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
+    let seen_clone = Arc::clone(&seen_heads);
+
+    let listener = TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind loopback");
+    let addr = listener.local_addr().expect("local addr");
+    let server = tokio::spawn(async move {
+        loop {
+            let Ok((mut socket, _)) = listener.accept().await else {
+                break;
+            };
+            let seen = Arc::clone(&seen_clone);
+            tokio::spawn(async move {
+                let mut buf = vec![0u8; 4096];
+                let Ok(n) = socket.read(&mut buf).await else {
+                    return;
+                };
+                if n == 0 {
+                    return;
+                }
+                let req = String::from_utf8_lossy(&buf[..n]);
+                let mut parts = req.lines().next().unwrap_or("").split_whitespace();
+                let method = parts.next().unwrap_or("GET");
+                let path = parts.next().unwrap_or("/");
+                if method == "HEAD" {
+                    seen.lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner)
+                        .push(path.to_owned());
+                }
+                let resp = missing_size_probe_response(method, path, addr);
+                let _ = socket.write_all(resp.as_bytes()).await;
+            });
+        }
+    });
+
+    let plugin_dir = temp_test_dir("hoster_missing_size_probe");
+    let fixture_src = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../plugin-rt/tests/fixtures/test-hoster.js");
+    std::fs::copy(&fixture_src, plugin_dir.join("test-hoster.js")).expect("copy fixture");
+
+    let host = Arc::new(
+        fetchdeck_plugin_rt::QuickJsHost::new(
+            &plugin_dir,
+            fetchdeck_plugin_rt::HostConfig {
+                allow_private_network: true,
+                ..fetchdeck_plugin_rt::HostConfig::default()
+            },
+        )
+        .await,
+    );
+    let engine = HttpDownloadEngine::new(BandwidthLimiter::new(None)).expect("engine");
+    let mut svc = LinkGrabberService::new(engine, "/downloads").with_plugins(host);
+
+    let input = format!("http://{addr}/video/1\nhttp://{addr}/video/hls\nhttp://{addr}/video/html");
+    let report = svc.ingest_text(&input, true).await;
+    server.abort();
+    let _ = std::fs::remove_dir_all(&plugin_dir);
+
+    let links: Vec<_> = report
+        .packages
+        .iter()
+        .flat_map(|p| p.links.iter())
+        .collect();
+    let mp4 = links
+        .iter()
+        .find(|l| l.url.ends_with("/video/1"))
+        .expect("mp4 link");
+    assert_eq!(mp4.availability, Availability::Online);
+    assert_eq!(mp4.filename, "clip.mp4");
+    assert_eq!(mp4.file_size, Some(4242));
+
+    let hls = links
+        .iter()
+        .find(|l| l.url.ends_with("/video/hls"))
+        .expect("hls link");
+    assert_eq!(hls.availability, Availability::Online);
+    assert_eq!(hls.file_size, None);
+
+    let html = links
+        .iter()
+        .find(|l| l.url.ends_with("/video/html"))
+        .expect("html link");
+    assert_eq!(html.availability, Availability::Online);
+    assert_eq!(html.file_size, None);
+
+    let heads = seen_heads
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    assert!(
+        heads.iter().any(|p| p == "/cdn/clip.mp4"),
+        "expected HEAD on /cdn/clip.mp4: {heads:?}"
+    );
+    assert!(
+        !heads.iter().any(|p| p == "/cdn/master.m3u8"),
+        "HLS playlist should not be HEAD-probed: {heads:?}"
+    );
+}

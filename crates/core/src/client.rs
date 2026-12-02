@@ -2485,7 +2485,7 @@ fn parse_content_cipher(cipher: &ContentCipher) -> Result<CtrCipher, &'static st
 }
 
 /// A resolved URL is an HLS playlist when its path ends in `.m3u8` (the plugin flag wins too).
-fn is_hls_url(url: &str) -> bool {
+pub(crate) fn is_hls_url(url: &str) -> bool {
     Url::parse(url).is_ok_and(|u| u.path().to_ascii_lowercase().ends_with(".m3u8"))
 }
 
