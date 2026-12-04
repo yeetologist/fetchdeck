@@ -22,13 +22,13 @@ use url::Url;
 
 use crate::shell::{
     CancelActiveCrawl, ClearOrRemoveFinished, ConfirmAndStartSelected, ConfirmSelected,
-    CopySelectedUrls, CursorDown, CursorUp, MovePackagesBottom, MovePackagesDown, MovePackagesTop,
-    MovePackagesUp, OpenAddLinks, OpenContainer, OpenSelectedFolder, PasteLinks, PasteLinksDeep,
-    PauseAllDownloads, RemoveSelected, RenameSelected, SelectAllRows, Shell, ShiftSelectDown,
-    ShiftSelectFirst, ShiftSelectLast, ShiftSelectPageDown, ShiftSelectPageUp, ShiftSelectUp,
-    ShowShortcuts, StartAllDownloads, SwitchToAccounts, SwitchToDownloads, SwitchToLinkGrabber,
-    SwitchToSettings, ToggleClipboardMonitor, TogglePropertiesPanel, ToggleSelected,
-    ToggleViewsSidebar, TreeCollapseOrParent, TreeExpand,
+    CopySelectedUrls, CursorDown, CursorUp, FocusSearch, MovePackagesBottom, MovePackagesDown,
+    MovePackagesTop, MovePackagesUp, OpenAddLinks, OpenContainer, OpenSelectedFolder, PasteLinks,
+    PasteLinksDeep, PauseAllDownloads, RemoveSelected, RenameSelected, SelectAllRows, Shell,
+    ShiftSelectDown, ShiftSelectFirst, ShiftSelectLast, ShiftSelectPageDown, ShiftSelectPageUp,
+    ShiftSelectUp, ShowShortcuts, StartAllDownloads, SwitchToAccounts, SwitchToDownloads,
+    SwitchToLinkGrabber, SwitchToSettings, ToggleClipboardMonitor, TogglePropertiesPanel,
+    ToggleSelected, ToggleViewsSidebar, TreeCollapseOrParent, TreeExpand,
 };
 
 const TABLE_CONTEXT: &str = "DataTable";
@@ -120,6 +120,11 @@ const CLIPBOARD_MONITOR_KEY: &str = if cfg!(target_os = "macos") {
     "cmd-m"
 } else {
     "ctrl-m"
+};
+const SEARCH_KEY: &str = if cfg!(target_os = "macos") {
+    "cmd-f"
+} else {
+    "ctrl-f"
 };
 const VIEWS_SIDEBAR_KEY: &str = if cfg!(target_os = "macos") {
     "cmd-b"
@@ -344,7 +349,7 @@ fn main() -> ExitCode {
     ExitCode::SUCCESS
 }
 
-fn key_bindings() -> [KeyBinding; 41] {
+fn key_bindings() -> [KeyBinding; 42] {
     [
         KeyBinding::new("delete", RemoveSelected, Some(TABLE_CONTEXT)),
         KeyBinding::new("enter", ConfirmSelected, Some(TABLE_CONTEXT)),
@@ -396,6 +401,7 @@ fn key_bindings() -> [KeyBinding; 41] {
         KeyBinding::new(VIEWS_SIDEBAR_KEY, ToggleViewsSidebar, Some(WINDOW_CONTEXT)),
         KeyBinding::new("alt-enter", TogglePropertiesPanel, Some(WINDOW_CONTEXT)),
         KeyBinding::new("f1", ShowShortcuts, Some(WINDOW_CONTEXT)),
+        KeyBinding::new(SEARCH_KEY, FocusSearch, Some(WINDOW_CONTEXT)),
         KeyBinding::new(SHORTCUTS_SLASH_KEY, ShowShortcuts, Some(WINDOW_CONTEXT)),
         KeyBinding::new(SHORTCUTS_QUESTION_KEY, ShowShortcuts, Some(WINDOW_CONTEXT)),
         KeyBinding::new("escape", CancelActiveCrawl, Some(CANCEL_CRAWL_CONTEXT)),
@@ -408,7 +414,7 @@ mod tests {
 
     #[test]
     fn key_bindings_parse() {
-        assert_eq!(key_bindings().len(), 41);
+        assert_eq!(key_bindings().len(), 42);
     }
 
     #[test]

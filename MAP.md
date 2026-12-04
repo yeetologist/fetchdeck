@@ -29,6 +29,12 @@ Report: [docs/upstream/2026-12-03.md](docs/upstream/2026-12-03.md).
 | --- | --- | --- |
 | `rm-01-delete-files` | `done (2026-12-04)` | Del / "Remove (Del)" in Downloads opens a dialog: Cancel, Remove from list (Enter), Remove and delete files. `CoreClient::{remove, remove_items}` take `delete_files`; `?files=true` on `DELETE /v1/packages/{id}` and `POST /v1/downloads/remove`. Deletes `.part` + HLS sidecar always and the final file only for Completed items; removes the item folder if empty, never the default download dir; extracted output untouched; permanent delete. Remove finished and LinkGrabber Del stay list-only. |
 
+## UI search (branch `ui-search`)
+
+| Unit ID | State | Notes |
+| --- | --- | --- |
+| `ui-01-search` | `done (2026-12-04)` | Add Account hoster picker is a searchable `Select`. Downloads and LinkGrabber each get a search box (case-insensitive substring on package name, file name, URL, hoster) with a "shown / total links" count; partially matching packages show only matching links, auto-expanded. `Tree::set_query` filters; Del on a partially shown package removes only its visible links; Start/Pause stay per package. Ctrl+F focuses the current tab's box, Esc clears; query is not persisted. |
+
 ## Open Work (candidates, wait for the user's direction)
 
 **Engine / plugin runtime**
