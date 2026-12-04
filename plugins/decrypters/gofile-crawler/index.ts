@@ -5,7 +5,8 @@ import { type DecryptedLink, defineDecrypterPlugin, type HostContext } from "../
 const API_BASE = "https://api.gofile.io";
 const FOLDER_RE = /^https?:\/\/(?:www\.)?gofile\.io\/(?:#download#|d\/)([A-Za-z0-9-]+)/i;
 const SHARE_RE = /^https?:\/\/(?:www\.)?gofile\.io\/\?c=([A-Za-z0-9-]+)(?:$|#(?!file=))/i;
-const MAX_DEPTH = 3;
+// Upstream JDownloader UA: gofile validates X-Website-Token against the User-Agent it receives.
+const UA = "JDownloader<->Gofile";
 
 interface Entry {
   readonly id?: string;
@@ -27,7 +28,7 @@ interface ApiResponse {
 
 function websiteToken(token: string): string {
   const block = Math.floor(Date.now() / 1000 / 14400);
-  return sha256Hex(`fetchdeck::${""}::${token}::${block}::9844d94d963d30`);
+  return sha256Hex(`${UA}::${""}::${token}::${block}::9844d94d963d30`);
 }
 
 async function guestToken(ctx: HostContext): Promise<string> {
@@ -35,6 +36,7 @@ async function guestToken(ctx: HostContext): Promise<string> {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
+      "User-Agent": UA,
       Origin: "https://gofile.io",
       Referer: "https://gofile.io/",
     },
@@ -55,6 +57,7 @@ async function contents(ctx: HostContext, id: string, token: string): Promise<En
   const resp = await ctx.http.fetch(`${API_BASE}/contents/${id}?contentId=${id}`, {
     headers: {
       Authorization: `Bearer ${token}`,
+      "User-Agent": UA,
       "X-Website-Token": websiteToken(token),
       Origin: "https://gofile.io",
       Referer: "https://gofile.io/",
@@ -64,6 +67,9 @@ async function contents(ctx: HostContext, id: string, token: string): Promise<En
     throw new Error(`gofile contents returned HTTP ${resp.status}`);
   }
   const data = parseJsonObject<ApiResponse>(resp.text, "gofile");
+  if (data.status === "error-rateLimit") {
+    throw new Error("gofile rate limit reached, try again later");
+  }
   if (data.status !== "ok" || !data.data) {
     throw new Error(`gofile contents failed: ${data.status ?? "unknown"}`);
   }
@@ -83,34 +89,22 @@ function fileLink(folderId: string, fileId: string): DecryptedLink {
   return { url: `https://gofile.io/?c=${folderId}#file=${fileId}` };
 }
 
-async function collect(
-  ctx: HostContext,
-  folderId: string,
-  token: string,
-  depth: number,
-  seen: Set<string>,
-  out: DecryptedLink[],
-): Promise<string | undefined> {
-  if (depth > MAX_DEPTH || seen.has(folderId)) {
-    return undefined;
-  }
-  seen.add(folderId);
-  const data = await contents(ctx, folderId, token);
+function listLinks(folderId: string, data: Entry): DecryptedLink[] {
   if (data.type === "file") {
-    out.push(fileLink(folderId, data.id ?? folderId));
-    return undefined;
+    return [fileLink(folderId, data.id ?? folderId)];
   }
   if (data.type !== "folder") {
     throw new Error("gofile link has an unsupported type");
   }
+  const out: DecryptedLink[] = [];
   for (const [childId, child] of Object.entries(data.children ?? {})) {
     if (child.type === "file") {
       out.push(fileLink(folderId, childId));
     } else if (child.type === "folder" && child.code) {
-      await collect(ctx, child.code, token, depth + 1, seen, out);
+      out.push({ url: `https://gofile.io/d/${child.code}` });
     }
   }
-  return data.name?.trim() || undefined;
+  return out;
 }
 
 export default defineDecrypterPlugin({
@@ -135,8 +129,9 @@ export default defineDecrypterPlugin({
       throw new Error("invalid gofile url");
     }
     const token = await guestToken(ctx);
-    const links: DecryptedLink[] = [];
-    const name = await collect(ctx, folderId, token, 0, new Set<string>(), links);
+    const data = await contents(ctx, folderId, token);
+    const links = listLinks(folderId, data);
+    const name = data.type === "folder" ? data.name?.trim() : undefined;
     if (links.length === 0) {
       throw new Error("gofile folder is empty");
     }

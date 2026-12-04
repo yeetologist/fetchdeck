@@ -3,14 +3,27 @@
     "method": "POST",
     "url": "https://api.gofile.io/accounts",
     "status": 200,
-    "headers": { "content-type": "application/json" },
+    "headers": {
+      "content-type": "application/json"
+    },
     "text": "{\"status\":\"ok\",\"data\":{\"token\":\"guest-token\"}}"
   },
   {
     "method": "GET",
     "url": "https://api.gofile.io/contents/abc123?contentId=abc123",
     "status": 200,
-    "headers": { "content-type": "application/json" },
-    "text": "{\"status\":\"ok\",\"data\":{\"id\":\"abc123\",\"type\":\"folder\",\"name\":\"Sample Folder\",\"canAccess\":true,\"children\":{\"file1\":{\"id\":\"file1\",\"type\":\"file\",\"name\":\"sample.bin\",\"size\":1234,\"link\":\"https://store1.gofile.io/download/abc123/file1/sample.bin\"}}}}"
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":\"ok\",\"data\":{\"id\":\"abc123\",\"type\":\"folder\",\"name\":\"Sample Folder\",\"canAccess\":true,\"children\":{\"file1\":{\"id\":\"file1\",\"type\":\"file\",\"name\":\"sample.bin\",\"size\":1234,\"link\":\"https://store1.gofile.io/download/abc123/file1/sample.bin\"},\"sub1\":{\"id\":\"sub1\",\"type\":\"folder\",\"name\":\"Sub Folder\",\"code\":\"sub123\"}}}}"
+  },
+  {
+    "method": "GET",
+    "url": "https://api.gofile.io/contents/busy123?contentId=busy123",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "text": "{\"status\":\"error-rateLimit\",\"data\":{}}"
   }
 ]

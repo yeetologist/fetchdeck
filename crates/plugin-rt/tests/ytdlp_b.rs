@@ -1290,11 +1290,18 @@ async fn gofile_file_and_folder() {
         .await
         .expect("gofile folder decrypt");
     assert_eq!(folder.package_name.as_deref(), Some("Sample Folder"));
-    assert_eq!(folder.links.len(), 1);
+    assert_eq!(folder.links.len(), 2);
     assert_eq!(
         folder.links[0].url,
         "https://gofile.io/?c=abc123#file=file1"
     );
+    assert_eq!(folder.links[1].url, "https://gofile.io/d/sub123");
+
+    let busy = crawler
+        .decrypt_links("https://gofile.io/d/busy123")
+        .await
+        .expect_err("gofile rate limit should fail");
+    assert!(busy.to_string().contains("rate limit"), "{busy}");
 }
 
 #[tokio::test]

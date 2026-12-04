@@ -3,6 +3,8 @@ import { sha256Hex } from "../../lib/sha256.ts";
 import { defineHosterPlugin, type HostContext } from "../../sdk/index.ts";
 
 const API_BASE = "https://api.gofile.io";
+// Upstream JDownloader UA: gofile validates X-Website-Token against the User-Agent it receives.
+const UA = "JDownloader<->Gofile";
 const FILE_RE = /^https?:\/\/(?:www\.)?gofile\.io\/\?c=([A-Za-z0-9-]+)#file=([A-Za-z0-9-]+)$/i;
 
 interface Entry {
@@ -25,6 +27,7 @@ async function guestToken(ctx: HostContext): Promise<string> {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
+      "User-Agent": UA,
       Origin: "https://gofile.io",
       Referer: "https://gofile.io/",
     },
@@ -46,7 +49,8 @@ async function folder(ctx: HostContext, id: string, token: string): Promise<ApiR
   const resp = await ctx.http.fetch(`${API_BASE}/contents/${id}?contentId=${id}`, {
     headers: {
       Authorization: `Bearer ${token}`,
-      "X-Website-Token": sha256Hex(`fetchdeck::${""}::${token}::${block}::9844d94d963d30`),
+      "User-Agent": UA,
+      "X-Website-Token": sha256Hex(`${UA}::${""}::${token}::${block}::9844d94d963d30`),
       Origin: "https://gofile.io",
       Referer: "https://gofile.io/",
     },
@@ -70,6 +74,9 @@ async function target(ctx: HostContext, url: string): Promise<Target | null> {
   const [, folderId, fileId] = match;
   const token = await guestToken(ctx);
   const response = await folder(ctx, folderId, token);
+  if (response.status === "error-rateLimit") {
+    throw new Error("gofile rate limit reached, try again later");
+  }
   if (response.status !== "ok" || !response.data) {
     return null;
   }
