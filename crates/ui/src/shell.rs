@@ -106,6 +106,13 @@ type Table = Entity<TableState<TreeTable>>;
 type AccountsTable = Entity<TableState<AccountTable>>;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
+enum Notice {
+    Closed,
+    Pending,
+    Open,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
 enum PixeldrainChoice {
     Proxy,
     Official,
@@ -156,6 +163,7 @@ pub struct Shell {
     ui_prefs_path: PathBuf,
     form: SettingsForm,
     pixeldrain_dismiss: bool,
+    pixeldrain_notice: Notice,
 }
 
 impl Shell {
@@ -240,6 +248,7 @@ impl Shell {
             ui_prefs_path,
             form: initial_form.clone(),
             pixeldrain_dismiss: false,
+            pixeldrain_notice: Notice::Closed,
             core,
             rt,
             state: ShellState {
@@ -251,6 +260,7 @@ impl Shell {
         shell.state.load(config);
         shell.fill_form(initial_form, window, cx);
         shell.listen(cx);
+        shell.listen_clipboard(cx);
         shell.refresh(cx);
         shell.check_app_release(cx);
         shell
@@ -341,6 +351,29 @@ impl Shell {
                 cx.notify();
             })
             .ok();
+        })
+        .detach();
+    }
+
+    fn listen_clipboard(&self, cx: &mut Context<Self>) {
+        let mut links = self.core.clipboard_links();
+        cx.spawn(async move |this, cx| {
+            loop {
+                let text = match links.recv().await {
+                    Ok(text) => text,
+                    Err(RecvError::Lagged(_)) => continue,
+                    Err(RecvError::Closed) => break,
+                };
+                let alive = this.update(cx, |this, cx| {
+                    if this.pixeldrain_notice_wanted(&text, cx) {
+                        this.pixeldrain_notice = Notice::Pending;
+                        cx.notify();
+                    }
+                });
+                if alive.is_err() {
+                    break;
+                }
+            }
         })
         .detach();
     }
@@ -1440,8 +1473,7 @@ impl Shell {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let accounts = &self.accounts.read(cx).delegate().accounts;
-        if pixeldrain_notice_due(&text, &self.form, accounts) {
+        if self.pixeldrain_notice_wanted(&text, cx) {
             self.open_pixeldrain_notice(window, cx);
         }
         self.state.tab = LINKGRABBER_TAB;
@@ -1465,8 +1497,18 @@ impl Shell {
         );
     }
 
+    fn pixeldrain_notice_wanted(&self, text: &str, cx: &Context<Self>) -> bool {
+        self.pixeldrain_notice != Notice::Open
+            && pixeldrain_notice_due(
+                text,
+                &self.form,
+                &self.accounts.read(cx).delegate().accounts,
+            )
+    }
+
     fn open_pixeldrain_notice(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.pixeldrain_dismiss = false;
+        self.pixeldrain_notice = Notice::Open;
         let shell = cx.weak_entity();
         window.open_dialog(cx, move |dialog, _, cx| {
             let dismiss = shell
@@ -1484,6 +1526,9 @@ impl Shell {
             let toggle = shell.clone();
             dialog
                 .title("Pixeldrain downloads")
+                .close_button(false)
+                .overlay_closable(false)
+                .keyboard(false)
                 .w(px(520.))
                 .child(
                     v_flex()
@@ -1537,6 +1582,7 @@ impl Shell {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.pixeldrain_notice = Notice::Closed;
         let official = choice == PixeldrainChoice::Official;
         let seen = self.pixeldrain_dismiss;
         if official || seen {
@@ -3318,6 +3364,9 @@ fn load_table(table: &Table, groups: Vec<Group>, cx: &mut Context<Shell>) {
 impl Render for Shell {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.sync_captcha_dialog(window, cx);
+        if self.pixeldrain_notice == Notice::Pending {
+            self.open_pixeldrain_notice(window, cx);
+        }
         self.sync_properties_if_needed(window, cx);
         let body = match self.state.tab {
             0 => self.downloads_view(cx).into_any_element(),

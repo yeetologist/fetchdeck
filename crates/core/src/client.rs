@@ -141,6 +141,7 @@ pub struct PropertiesUpdate {
 #[derive(Clone)]
 pub struct CoreClient {
     inner: Inner,
+    clipboard_links: broadcast::Sender<String>,
 }
 
 #[derive(Clone)]
@@ -367,6 +368,7 @@ impl CoreClient {
         spawn_queue_loop(Arc::downgrade(&inner), Arc::clone(&inner.wake));
         spawn_stats(Arc::downgrade(&inner));
         Ok(Self {
+            clipboard_links: broadcast::channel(16).0,
             inner: Inner::Local(inner),
         })
     }
@@ -374,8 +376,14 @@ impl CoreClient {
     pub async fn connect(base: Url, token: String) -> Result<Self, CoreError> {
         let remote = RemoteCore::connect(base, token).await?;
         Ok(Self {
+            clipboard_links: broadcast::channel(16).0,
             inner: Inner::Remote(Arc::new(remote)),
         })
+    }
+
+    #[must_use]
+    pub fn clipboard_links(&self) -> broadcast::Receiver<String> {
+        self.clipboard_links.subscribe()
     }
 
     #[must_use]
@@ -982,6 +990,7 @@ impl CoreClient {
         let client = self.clone();
         tokio::spawn(async move {
             while let Some(text) = rx.recv().await {
+                let _ = client.clipboard_links.send(text.clone());
                 if let Err(err) = client.add_links(&text).await {
                     tracing::warn!(%err, "clipboard links could not be staged");
                 }
