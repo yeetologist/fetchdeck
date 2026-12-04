@@ -25,14 +25,18 @@ function extractImageId(url: string): string | null {
 }
 
 function extractMetadata(html: string, imageId: string): { filename: string; sizeBytes?: number } {
-  const titleMatch = /<title>\s*IMX\.to\s*\/\s*([^<>"]+?)\s*<\/title>/i.exec(html);
+  const titleMatch =
+    /<title>\s*IMX\.to\s*\/\s*([^<>"]+?)\s*<\/title>/i.exec(html) ??
+    /class\s*=\s*"img-title"[^>]*>\s*([^<]+?)\s*<\//i.exec(html);
   const rawName = titleMatch ? decodeHtmlEntities(titleMatch[1]).trim() : "";
   const filename = rawName
     ? /\.[a-z0-9]{2,5}$/i.test(rawName)
       ? rawName
       : `${rawName}.jpg`
     : `${imageId}.jpg`;
-  const sizeMatch = /FILESIZE\s*<span[^>]*>([^<]+)<\/span>/i.exec(html);
+  const sizeMatch =
+    />\s*File size\s*(?:<[^>]*>\s*)+([^<]+?)\s*</i.exec(html) ??
+    /FILESIZE\s*<span[^>]*>([^<]+)<\/span>/i.exec(html);
   const sizeBytes = parseHumanSize(sizeMatch ? decodeHtmlEntities(sizeMatch[1]) : undefined);
   return { filename, sizeBytes };
 }

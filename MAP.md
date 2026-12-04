@@ -4,6 +4,15 @@
 
 A new wave adds its section and unit table here; move it to the archive once the wave is merged.
 
+## Upstream Sync 2026-12-03 (branch `upstream-2026-12-03`)
+
+Report: [docs/upstream/2026-12-03.md](docs/upstream/2026-12-03.md).
+
+| Unit ID | State | Notes |
+| --- | --- | --- |
+| `up-01-imx-redesign` | `done (2026-12-04)` | New `.img-title` / "File size" / `.gal-title` / `.gal-sum` selectors with old ones as fallback; gallery items named from the thumbnail `title`. |
+<!--rows-->
+
 ## Open Work (candidates, wait for the user's direction)
 
 **Engine / plugin runtime**

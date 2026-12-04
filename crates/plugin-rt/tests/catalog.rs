@@ -3331,6 +3331,13 @@ async fn imx_online_resolve_and_offline() {
         .await
         .expect("imx offline");
     assert_eq!(offline.state, OnlineState::Offline);
+
+    let redesigned = host
+        .check_online("https://imx.to/i/new123")
+        .await
+        .expect("imx redesigned check_online");
+    assert_eq!(redesigned.filename.as_deref(), Some("new-layout.png"));
+    assert_eq!(redesigned.size_bytes, Some(1_048_576));
 }
 
 #[tokio::test]
@@ -3349,6 +3356,15 @@ async fn imx_gallery_decrypt_and_offline() {
     assert_eq!(res.links.len(), 2);
     assert_eq!(res.links[0].url, "https://imx.to/i/img001");
     assert_eq!(res.links[1].url, "https://imx.to/i/img002");
+
+    let redesigned = host
+        .decrypt_links("https://imx.to/g/gal002")
+        .await
+        .expect("imx-gallery redesigned decrypt");
+    assert_eq!(redesigned.package_name.as_deref(), Some("New Gallery"));
+    assert_eq!(redesigned.links.len(), 2);
+    assert_eq!(redesigned.links[0].filename.as_deref(), Some("first.png"));
+    assert_eq!(redesigned.links[1].filename.as_deref(), Some("img102.jpg"));
 
     let err = host
         .decrypt_links("https://imx.to/g/missing0")
@@ -3622,13 +3638,16 @@ async fn viet69_decrypt_and_offline() {
         .decrypt_links("https://viet69.be/sample-clip/")
         .await
         .expect("viet69 decrypt");
-    assert_eq!(res.package_name.as_deref(), Some("sample clip"));
+    assert_eq!(res.package_name.as_deref(), Some("Sample Clip & Co"));
     assert_eq!(res.links.len(), 1);
     assert_eq!(
         res.links[0].url,
         "https://cdn.example.invalid/media/sample.mp4"
     );
-    assert_eq!(res.links[0].filename.as_deref(), Some("sample clip.mp4"));
+    assert_eq!(
+        res.links[0].filename.as_deref(),
+        Some("Sample Clip & Co.mp4")
+    );
 
     let err = host
         .decrypt_links("https://viet69.be/missing-clip/")

@@ -28,5 +28,15 @@
       "content-type": "text/html"
     },
     "text": "<html><body>Home</body></html>"
+  },
+  {
+    "method": "GET",
+    "url": "https://imx.to/g/gal002",
+    "status": 200,
+    "finalUrl": "https://imx.to/g/gal002",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>New Gallery – IMX.to</title></head><body><h1 class=\"gal-title\">New Gallery</h1><p class=\"gal-sum\"><b>3 MB</b> · <b>2</b> images</p><a href=\"https://imx.to/i/img101\" title=\"first.png\"><img></a><a href=\"https://imx.to/i/img102\"><img></a></body></html>"
   }
 ]

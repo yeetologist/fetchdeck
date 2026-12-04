@@ -29,5 +29,15 @@
       "content-type": "text/html"
     },
     "text": "Not Found"
+  },
+  {
+    "method": "GET",
+    "url": "https://imx.to/i/new123",
+    "status": 200,
+    "finalUrl": "https://imx.to/i/new123",
+    "headers": {
+      "content-type": "text/html"
+    },
+    "text": "<html><head><title>new-layout.png – IMX.to</title></head><body><h1 class=\"img-title\">new-layout.png</h1><dl><dt>File size</dt><dd>1 MB</dd><dt>Hash</dt><dd>abc</dd></dl><img class=\"centred\" src=\"https://i.example.invalid/u/i/2026/12/01/new123.png\"></body></html>"
   }
 ]

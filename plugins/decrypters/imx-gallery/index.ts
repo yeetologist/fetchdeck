@@ -52,8 +52,13 @@ export default defineDecrypterPlugin({
       }
 
       if (page === 1) {
-        const sizeStr = /Size\s*<span[^>]*>([^<]+)<\/span>/i.exec(resp.text)?.[1];
-        const countStr = /Images\s*<span[^>]*>([0-9,]+)<\/span>/i.exec(resp.text)?.[1];
+        const galSum = /class\s*=\s*"gal-sum"[^>]*>([\s\S]*?)<\/p/i.exec(resp.text)?.[1] ?? "";
+        const sizeStr =
+          />\s*([0-9.]+\s*[TGKMB]+)/i.exec(galSum)?.[1] ??
+          /Size\s*<span[^>]*>([^<]+)<\/span>/i.exec(resp.text)?.[1];
+        const countStr =
+          /(\d[\d,]*)\s*<[^>]*>\s*images/i.exec(galSum)?.[1] ??
+          /Images\s*<span[^>]*>([0-9,]+)<\/span>/i.exec(resp.text)?.[1];
         const finalUrl = resp.finalUrl || currentUrl;
         if (!finalUrl.includes(galleryId) && !sizeStr) {
           throw new Error("imx.to gallery not found");
@@ -69,8 +74,12 @@ export default defineDecrypterPlugin({
           }
         }
         const rawTitle =
+          ctx.html.select(resp.text, ".gal-title")[0]?.text.trim() ||
           ctx.html.select(resp.text, ".title")[0]?.text.trim() ||
-          /<title>\s*IMX\.to\s*\/\s*([^<>"]+?)\s*<\/title>/i.exec(resp.text)?.[1];
+          /<title>\s*IMX\.to\s*\/\s*([^<>"]+?)\s*<\/title>/i.exec(resp.text)?.[1] ||
+          /<title>\s*([^<>"]+?)\s*<\/title>/i
+            .exec(resp.text)?.[1]
+            ?.replace(/\s*[–-]?\s*IMX\.to\s*[–-]?\s*/i, "");
         if (rawTitle) {
           packageName = decodeHtmlEntities(rawTitle).trim() || galleryId;
         }
@@ -83,9 +92,13 @@ export default defineDecrypterPlugin({
           continue;
         }
         seen.add(imageId);
+        const rawName = new RegExp(`${imageId}"[^>]*title\\s*=\\s*"([^"]+)"`, "i").exec(
+          resp.text,
+        )?.[1];
+        const name = rawName ? decodeHtmlEntities(rawName).trim() : imageId;
         links.push({
           url: `https://imx.to/i/${imageId}`,
-          filename: `${imageId}.jpg`,
+          filename: /\.[a-z0-9]{2,5}$/i.test(name) ? name : `${name}.jpg`,
         });
         addedThisPage++;
       }
