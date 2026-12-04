@@ -1401,8 +1401,15 @@ impl Shell {
             cx,
             async move { core.add_links_with_options(&text, deep).await },
             |this, report, _| {
-                if !report.warnings.is_empty() {
-                    this.state.last_error = Some(report.warnings.join("; "));
+                let mut notes = report.warnings;
+                if report.duplicates_skipped > 0 {
+                    notes.push(format!(
+                        "{} link(s) skipped: already in Downloads or LinkGrabber",
+                        report.duplicates_skipped
+                    ));
+                }
+                if !notes.is_empty() {
+                    this.state.last_error = Some(notes.join("; "));
                 }
             },
         );
