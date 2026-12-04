@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const HOSTS = "(?:pornktube\\.(?:com|club|tv|vip)|pornktu\\.be)";
-const URL_PATTERN = `^https?://(?:\\w+\\.)?${HOSTS}/(?:vid|view)/(\\d+)/(?:([\\w-]+)/)?(?:[?#].*)?$`;
+const URL_PATTERN = `^https?://(?:\\w+\\.)?${HOSTS}/(?:vid|view)/(\\d+)/(?:([\\w-]+)/)?.*$`;
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 function parseUrl(url: string): { id: string; slug?: string } | null {
@@ -80,7 +80,7 @@ export default defineHosterPlugin({
   manifest: {
     id: "pornktube",
     name: "PornKTube",
-    version: "0.1.0",
+    version: "0.1.1",
     kind: "hoster",
     urlPatterns: [URL_PATTERN],
   },

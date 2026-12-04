@@ -7,8 +7,8 @@ import {
 } from "../../sdk/index.ts";
 
 const CHAPTER_PATTERN =
-  "^https?://(?:\\w+\\.)?novelcool\\.com/chapter/([A-Za-z0-9\\-]+)/(\\d+)/?(?:[?#].*)?$";
-const NOVEL_PATTERN = "^https?://(?:\\w+\\.)?novelcool\\.com/novel/([\\w\\-]+)\\.html(?:[?#].*)?$";
+  "^https?://(?:\\w+\\.)?novelcool\\.com/chapter/([A-Za-z0-9\\-]+)/(\\d+)/?(?:[/?#].*)?$";
+const NOVEL_PATTERN = "^https?://(?:\\w+\\.)?novelcool\\.com/novel/([\\w\\-]+)\\.html(?:[/?#].*)?$";
 const CHAPTER_RE = new RegExp(CHAPTER_PATTERN, "i");
 const NOVEL_RE = new RegExp(NOVEL_PATTERN, "i");
 

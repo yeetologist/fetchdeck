@@ -9,7 +9,7 @@ import {
 } from "../../sdk/index.ts";
 
 const HOSTS = "(?:nitroflare\\.com|nitroflare\\.net|nitro\\.download)";
-const URL_PATTERN = `^https?://(?:www\\.)?${HOSTS}/(?:view|watch)/([A-Za-z0-9]+)(?:/[^?#]*)?(?:[?#].*)?$`;
+const URL_PATTERN = `^https?://(?:www\\.)?${HOSTS}/(?:view|watch)/([A-Za-z0-9]+)(?:/[^?#]*)?(?:[/?#].*)?$`;
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const API_BASE = "https://nitroflare.com/api/v2";
 const MAX_WAIT_SECS = 600;

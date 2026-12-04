@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?whatboyswant\\.com/(?:babes/show/(\\d+)|babes/([\\w-]+)/(\\d+)|car/show/(\\d+)|movies/show/(\\d+)|videos/([\\w-]+)/([\\w-]+)-(\\d+))/?(?:[?#].*)?$";
+  "^https?://(?:www\\.)?whatboyswant\\.com/(?:babes/show/(\\d+)|babes/([\\w-]+)/(\\d+)|car/show/(\\d+)|movies/show/(\\d+)|videos/([\\w-]+)/([\\w-]+)-(\\d+))/?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 interface MediaPage {

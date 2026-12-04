@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:[a-z0-9-]+\\.)*box\\.(?:net|com)/s(?:hared)?/([a-z0-9]{32}|[a-z0-9]{20})(?:/folder/(\\d+))?(?:[?#].*)?$";
+  "^https?://(?:[a-z0-9-]+\\.)*box\\.(?:net|com)/s(?:hared)?/([a-z0-9]{32}|[a-z0-9]{20})(?:/folder/(\\d+))?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const MAX_PAGES = 50;
 

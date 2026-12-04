@@ -19,7 +19,7 @@ const API_ERROR_INVALID_LOGIN = "LoginInvalid";
 const API_ERROR_CAPTCHA_REQUIRED = "CaptchaRequired";
 
 const HOSTS = "(?:depositfiles\\.com|depositfiles\\.org|dfiles\\.eu|dfiles\\.ru|dfiles\\.com)";
-const URL_PATTERN = `^https?://(?:www\\.)?${HOSTS}(?:/[a-z]{1,3})?/files/([A-Za-z0-9]+)/?(?:[?#].*)?$`;
+const URL_PATTERN = `^https?://(?:www\\.)?${HOSTS}(?:/[a-z]{1,3})?/files/([A-Za-z0-9]+)/?(?:[/?#].*)?$`;
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 const DEFAULT_TURNSTILE_KEY = "0x4AAAAAABpm3gTLyzhq7c8b";

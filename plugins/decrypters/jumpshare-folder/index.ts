@@ -7,9 +7,9 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const SHORT_PATTERN = "^https?://(?:www\\.)?jmp\\.sh/([A-Za-z0-9]+)(?:[?#].*)?$";
+const SHORT_PATTERN = "^https?://(?:www\\.)?jmp\\.sh/([A-Za-z0-9]+)(?:[/?#].*)?$";
 const FOLDER_PATTERN =
-  "^https?://(?:www\\.)?jumpshare\\.com/(?:b/([A-Za-z0-9]+)|folder/([A-Za-z0-9]+)(?:/([A-Za-z0-9]+))?)(?:[?#].*)?$";
+  "^https?://(?:www\\.)?jumpshare\\.com/(?:b/([A-Za-z0-9]+)|folder/([A-Za-z0-9]+)(?:/([A-Za-z0-9]+))?)(?:[/?#].*)?$";
 const SHORT_RE = new RegExp(SHORT_PATTERN, "i");
 const FOLDER_RE = new RegExp(FOLDER_PATTERN, "i");
 const SHORT_RESERVED_RE = /^https?:\/\/(?:www\.)?jmp\.sh\/v(?:$|[/?#])/i;

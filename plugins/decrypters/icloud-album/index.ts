@@ -8,7 +8,7 @@ import {
 } from "../../sdk/index.ts";
 
 const ALBUM_URL_PATTERN =
-  "^https?://(?:www\\.)?icloud\\.com/sharedalbum/(?:[A-Za-z-]+/)?#([A-Za-z0-9_-]+)$";
+  "^https?://(?:www\\.)?icloud\\.com/sharedalbum/(?:[A-Za-z-]+/)?#([A-Za-z0-9_-]+)(?:[/?#].*)?$";
 const ALBUM_URL_RE = new RegExp(ALBUM_URL_PATTERN, "i");
 const DEFAULT_HOST = "p135-sharedstreams.icloud.com";
 

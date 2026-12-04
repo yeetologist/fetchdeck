@@ -9,7 +9,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:beta|chan|idol|www)\\.sankakucomplex\\.com/(?:[a-z]{2}/)?(?:post/show|posts)/([A-Za-z0-9]+)/?(?:[?#].*)?$";
+  "^https?://(?:beta|chan|idol|www)\\.sankakucomplex\\.com/(?:[a-z]{2}/)?(?:post/show|posts)/([A-Za-z0-9]+)/?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 const API_HEADERS = {

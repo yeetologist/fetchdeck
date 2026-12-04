@@ -15,7 +15,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?model-kartei\\.de/(?:(?:fotos|photos)/(?:foto|photo)/(\\d+)|videos?/video/(\\d+))/?(?:[?#].*)?$";
+  "^https?://(?:www\\.)?model-kartei\\.de/(?:(?:fotos|photos)/(?:foto|photo)/(\\d+)|videos?/video/(\\d+))/?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 const LOGIN_PAGE = "https://login.model-kartei.de/";

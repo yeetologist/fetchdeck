@@ -12,7 +12,7 @@ import { defineHosterPlugin } from "../../sdk/index.ts";
 const FILE_NEW_PATTERN =
   "^https?://(?:www\\.)?mega\\.(?:co\\.)?nz/(?:file|embed)/([A-Za-z0-9]+)#([A-Za-z0-9_-]+)(?:[/?#].*)?$";
 const FILE_OLD_PATTERN =
-  "^https?://(?:www\\.)?mega\\.(?:co\\.)?nz/#(?:!|%21)([A-Za-z0-9]+)(?:!|%21)([A-Za-z0-9_-]+)$";
+  "^https?://(?:www\\.)?mega\\.(?:co\\.)?nz/#(?:!|%21)([A-Za-z0-9]+)(?:!|%21)([A-Za-z0-9_-]+)(?:[/?#].*)?$";
 const FOLDER_FILE_PATTERN =
   "^https?://(?:www\\.)?mega\\.(?:co\\.)?nz/folder/([A-Za-z0-9]+)#([A-Za-z0-9_-]+)/file/([A-Za-z0-9]+)(?:[/?#].*)?$";
 

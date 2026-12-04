@@ -13,7 +13,7 @@ import {
 
 const API_BASE = "https://bt7.api.mega.co.nz/cs";
 const URL_PATTERN =
-  "^https?://(?:www\\.)?transfer\\.it/t/([A-Za-z0-9_-]{12,})/node/([A-Za-z0-9_-]+)(?:#([A-Za-z0-9_-]+))?(?:\\?.*)?$";
+  "^https?://(?:www\\.)?transfer\\.it/t/([A-Za-z0-9_-]{12,})/node/([A-Za-z0-9_-]+)(?:#([A-Za-z0-9_-]+))?(?:\\?.*)?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 interface TransferItGetResponse {

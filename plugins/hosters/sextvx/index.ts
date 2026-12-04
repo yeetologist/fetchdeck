@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?sextvx\\.com/(?:(?:[a-z]{2}/)?video/(\\d+)/([a-z0-9-]+)|embed/(\\d+))(?:[?#].*)?$";
+  "^https?://(?:www\\.)?sextvx\\.com/(?:(?:[a-z]{2}/)?video/(\\d+)/([a-z0-9-]+)|embed/(\\d+))(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 async function probeVideo(ctx: HostContext, url: string) {
@@ -98,7 +98,7 @@ export default defineHosterPlugin({
       if (getResp.finalUrl && getResp.finalUrl !== probed.sourceUrl) {
         finalUrl = getResp.finalUrl;
       } else if (
-        /^https?:\/\/\S+$/i.test(getResp.text.trim()) &&
+        /^https?:\/\/\S+(?:[/?#].*)?$/i.test(getResp.text.trim()) &&
         getResp.text.trim().length <= 500
       ) {
         finalUrl = decodeHtmlEntities(getResp.text.trim());

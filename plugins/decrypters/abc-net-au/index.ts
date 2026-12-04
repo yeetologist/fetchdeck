@@ -1,7 +1,7 @@
 import { decodeHtmlEntities, extractLinks } from "../../lib/common.ts";
 import { blockedError, defineDecrypterPlugin, isChallenge } from "../../sdk/index.ts";
 
-const PAGE_URL_RE = /^https?:\/\/(?:www\.)?abc\.net\.au\/.+$/i;
+const PAGE_URL_RE = /^https?:\/\/(?:www\.)?abc\.net\.au\/.+(?:[/?#].*)?$/i;
 const AUDIO_EXT: Readonly<Record<string, string>> = {
   "audio/mpeg": "mp3",
   "audio/mp3": "mp3",
@@ -135,7 +135,7 @@ export default defineDecrypterPlugin({
     name: "ABC News (Australia)",
     version: "0.1.0",
     kind: "decrypter",
-    urlPatterns: ["^https?://(?:www\\.)?abc\\.net\\.au/.+$"],
+    urlPatterns: ["^https?://(?:www\\.)?abc\\.net\\.au/.+(?:[/?#].*)?$"],
   },
 
   canHandle(url: string): boolean {

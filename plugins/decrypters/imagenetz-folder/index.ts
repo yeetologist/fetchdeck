@@ -1,7 +1,8 @@
 import { decodeHtmlEntities, parseHumanSize } from "../../lib/common.ts";
 import { blockedError, defineDecrypterPlugin, isChallenge } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(?:www\\.)?imagenetz\\.de/filesgroup/([a-f0-9]{32})\\.html$";
+const URL_PATTERN =
+  "^https?://(?:www\\.)?imagenetz\\.de/filesgroup/([a-f0-9]{32})\\.html(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const OFFLINE_RE = /Diese Datei existiert nicht mehr/i;
 const LINK_RE = /gDownloadLink' value='(https?:\/\/(?:www\.)?imagenetz\.de\/[A-Za-z0-9]+)'/gi;

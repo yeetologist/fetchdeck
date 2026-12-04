@@ -1,7 +1,7 @@
 import { parseJsonObject } from "../../lib/common.ts";
 import { blockedError, defineHosterPlugin, isChallenge } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(?:www\\.)?flyfile\\.app/v/([A-Za-z0-9]{10,})/?(?:[?#].*)?$";
+const URL_PATTERN = "^https?://(?:www\\.)?flyfile\\.app/v/([A-Za-z0-9]{10,})/?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const API_BASE = "https://api.flyfile.app/api";
 const TURNSTILE_SITEKEY = "0x4AAAAAADQoQ3fUclo7VmxF";

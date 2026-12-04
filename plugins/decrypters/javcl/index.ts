@@ -2,7 +2,7 @@ import { decodeHtmlEntities, utf8Bytes } from "../../lib/common.ts";
 import { base64ToBytes, bytesToBase64 } from "../../lib/mega.ts";
 import { blockedError, defineDecrypterPlugin, isChallenge } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(?:www\\.)?javcl\\.com/([a-z0-9-]+)/?(?:[?#].*)?$";
+const URL_PATTERN = "^https?://(?:www\\.)?javcl\\.com/([a-z0-9-]+)/?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const KEY_SUFFIX = "RUR3JyscVV0ABVJYBQYAAigAW1sqBBxhA213Ak5SBnQ=";
 

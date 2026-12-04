@@ -2,7 +2,7 @@ import { decodeHtmlEntities } from "../../lib/common.ts";
 import { blockedError, defineHosterPlugin, isChallenge } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?lololyrics\\.com/(?:free-|ftdownload\\.php\\?download&id=)(\\d+)(?:[&#].*)?$";
+  "^https?://(?:www\\.)?lololyrics\\.com/(?:free-|ftdownload\\.php\\?download&id=)(\\d+)(?:[&#].*)?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const BASE = "https://www.lololyrics.com";
 const TITLE_RE = /property="og:title" content="(?:Free )?([^<"]*?)(?: \(Download\))?"/i;

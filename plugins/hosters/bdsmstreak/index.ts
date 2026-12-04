@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?bdsmstreak\\.com/(?:embed/(\\d+)|video/(\\d+)(?:/([a-z0-9-]+))?)/?(?:[?#].*)?$";
+  "^https?://(?:www\\.)?bdsmstreak\\.com/(?:embed/(\\d+)|video/(\\d+)(?:/([a-z0-9-]+))?)/?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 interface VideoInfo {

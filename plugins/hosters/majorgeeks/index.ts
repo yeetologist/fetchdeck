@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?majorgeeks\\.com/mg/(?:getmirror|get)/([^/,]+),(\\d+)\\.html(?:[?#].*)?$";
+  "^https?://(?:www\\.)?majorgeeks\\.com/mg/(?:getmirror|get)/([^/,]+),(\\d+)\\.html(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 function extractRedirectPath(html: string): string | null {

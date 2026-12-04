@@ -70,7 +70,9 @@ async function signedHls(ctx: HostContext, master: string): Promise<string> {
 }
 
 function progressiveUrl(ch: Chapter): string | undefined {
-  const http = (ch.resourceList ?? []).filter((r) => /^https?$/i.test(r.protocol ?? "") && r.url);
+  const http = (ch.resourceList ?? []).filter(
+    (r) => /^https?(?:[/?#].*)?$/i.test(r.protocol ?? "") && r.url,
+  );
   return (
     ch.podcastHdUrl ||
     http.find((r) => r.quality === "HD")?.url ||

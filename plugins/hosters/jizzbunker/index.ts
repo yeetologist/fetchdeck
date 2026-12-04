@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?jizzbunker\\.com/(?:[a-z]{2}/)?(\\d+)/([a-z0-9-]+)\\.html(?:[?#].*)?$";
+  "^https?://(?:www\\.)?jizzbunker\\.com/(?:[a-z]{2}/)?(\\d+)/([a-z0-9-]+)\\.html(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 function extractBestMp4(html: string): string | undefined {

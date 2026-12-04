@@ -3,7 +3,7 @@ import { base64ToBytes } from "../../lib/mega.ts";
 import { blockedError, defineDecrypterPlugin, isChallenge } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?(sweetporn\\.org|sitesrip\\.org|pornrips\\.org|hdpornclub\\.biz)/(?:\\d{4}/\\d{2}/)?([a-z0-9-]+)/?(?:[?#].*)?$";
+  "^https?://(?:www\\.)?(sweetporn\\.org|sitesrip\\.org|pornrips\\.org|hdpornclub\\.biz)/(?:\\d{4}/\\d{2}/)?([a-z0-9-]+)/?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 function unwrap(href: string): string {

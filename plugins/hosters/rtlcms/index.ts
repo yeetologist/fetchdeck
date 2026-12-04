@@ -7,9 +7,9 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERNS: readonly string[] = [
-  "^https?://(?:[a-z0-9]+\\.)?rtl\\.de/[a-z0-9\\-/]+\\.html$",
-  "^https?://(?:www\\.)?(?:vox|frauenzimmer|vip|wetter|kochbar)\\.de/[a-z0-9\\-/]+\\.html$",
-  "^https?://(?:www\\.)?sport\\.de/.+$",
+  "^https?://(?:[a-z0-9]+\\.)?rtl\\.de/[a-z0-9\\-/]+\\.html(?:[/?#].*)?$",
+  "^https?://(?:www\\.)?(?:vox|frauenzimmer|vip|wetter|kochbar)\\.de/[a-z0-9\\-/]+\\.html(?:[/?#].*)?$",
+  "^https?://(?:www\\.)?sport\\.de/.+(?:[/?#].*)?$",
 ];
 const URL_REGEXES = URL_PATTERNS.map((p) => new RegExp(p, "i"));
 

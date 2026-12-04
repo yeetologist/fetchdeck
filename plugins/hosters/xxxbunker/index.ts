@@ -8,7 +8,7 @@ import {
 
 const EXCLUDES_RE =
   /^https?:\/\/[^/]+\/(?:terms-of-service|contact-us|privacy-policy|search|javascript|tos|flash|footer|display|videoList|embedcode_|categories|newest|toprated|mostviewed|pornstars|forgotpassword|ourfavorites|signup|contactus|community|tags)/i;
-const URL_PATTERN = `^https?://(?:www\\.)?xxxbunker\\.com/(?:(?:embed|player)/\\d+|[a-z0-9_\\-]+)/?$`;
+const URL_PATTERN = `^https?://(?:www\\.)?xxxbunker\\.com/(?:(?:embed|player)/\\d+|[a-z0-9_\\-]+)(?:[/?#].*)?$`;
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 async function page(ctx: HostContext, url: string) {

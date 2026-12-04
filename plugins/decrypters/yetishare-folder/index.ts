@@ -3,6 +3,6 @@ import { createYetiShareDecrypter, YETISHARE_SITES } from "../../lib/yetishare.t
 export default createYetiShareDecrypter({
   id: "yetishare-folder",
   name: "YetiShare Folder",
-  version: "0.1.0",
+  version: "0.1.1",
   sites: YETISHARE_SITES,
 });

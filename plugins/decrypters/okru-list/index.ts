@@ -62,8 +62,8 @@ export default defineDecrypterPlugin({
     version: "0.1.0",
     kind: "decrypter",
     urlPatterns: [
-      "^https?://(?:[a-z0-9]+\\.)?ok\\.ru/video/c\\d+.*$",
-      "^https?://(?:[a-z0-9]+\\.)?ok\\.ru/profile/\\d+/video/c\\d+.*$",
+      "^https?://(?:[a-z0-9]+\\.)?ok\\.ru/video/c\\d+.*(?:[/?#].*)?$",
+      "^https?://(?:[a-z0-9]+\\.)?ok\\.ru/profile/\\d+/video/c\\d+.*(?:[/?#].*)?$",
     ],
   },
 

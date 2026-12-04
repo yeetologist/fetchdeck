@@ -9,7 +9,7 @@ import {
 
 const HOST_GROUP =
   "k2s\\.cc|keep2share\\.cc|k2share\\.cc|keep2s\\.cc|keep2\\.cc|fileboom\\.me|fboom\\.me|tezfiles\\.com|publish2\\.me";
-const URL_PATTERN = `^https?://(?:[a-z0-9-]+\\.)?(${HOST_GROUP})/folder(?:/info)?/([a-z0-9]{13,})(?:/[^?#]*)?(?:[?#].*)?$`;
+const URL_PATTERN = `^https?://(?:[a-z0-9-]+\\.)?(${HOST_GROUP})/folder(?:/info)?/([a-z0-9]{13,})(?:/[^?#]*)?(?:[/?#].*)?$`;
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const K2S_V1_BASE = "https://api.k2s.cc/v1";
 const V1_CLIENT_ID = "k2s_web_app";

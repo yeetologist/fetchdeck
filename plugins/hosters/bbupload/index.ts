@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://download\\.bbupload\\.(?:to|cc|com)/download\\?v=([A-Z0-9]{8})(?:[&#].*)?$";
+  "^https?://download\\.bbupload\\.(?:to|cc|com)/download\\?v=([A-Z0-9]{8})(?:[&#].*)?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 interface ApiData {

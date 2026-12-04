@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const VIDEO_URL_RE =
-  /^https?:\/\/(?:www\.)?n-tv\.de\/mediathek\/(?:videos|sendungen|magazine)\/([^/?#]+?\/[^/?#]+)\.html(?:[?#].*)?$/i;
+  /^https?:\/\/(?:www\.)?n-tv\.de\/mediathek\/(?:videos|sendungen|magazine)\/([^/?#]+?\/[^/?#]+)\.html(?:[/?#].*)?$/i;
 const HLS_HOST = "http://video.n-tv.de";
 
 function stringValue(page: string, key: string): string | undefined {
@@ -90,11 +90,11 @@ export default defineHosterPlugin({
   manifest: {
     id: "ntv",
     name: "n-tv Mediathek",
-    version: "0.1.0",
+    version: "0.1.1",
     kind: "hoster",
     preferYtdlp: true,
     urlPatterns: [
-      "^https?://(?:www\\.)?n-tv\\.de/mediathek/(?:videos|sendungen|magazine)/[^/?#]+/[^/?#]+\\.html(?:[?#].*)?$",
+      "^https?://(?:www\\.)?n-tv\\.de/mediathek/(?:videos|sendungen|magazine)/[^/?#]+/[^/?#]+\\.html(?:[/?#].*)?$",
     ],
   },
 

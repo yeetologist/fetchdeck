@@ -1,7 +1,7 @@
 import { decodeHtmlEntities } from "../../lib/common.ts";
 import { blockedError, defineHosterPlugin, isChallenge } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(?:www\\.)?recordbate\\.com/videos/([^/?#]+)(?:[?#].*)?$";
+const URL_PATTERN = "^https?://(?:www\\.)?recordbate\\.com/videos/([^/?#]+)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 export default defineHosterPlugin({

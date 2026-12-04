@@ -6,7 +6,7 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(?:www\\.)?imx\\.to/g/([a-z0-9]+)(?:[?#].*)?$";
+const URL_PATTERN = "^https?://(?:www\\.)?imx\\.to/g/([a-z0-9]+)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const MAX_PAGES = 100;
 

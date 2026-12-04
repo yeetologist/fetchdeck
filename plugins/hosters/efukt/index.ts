@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?efukt\\.com/(?:(\\d+)([A-Za-z0-9_\\-]+)\\.html|view\\.gif\\.php\\?id=(\\d+))(?:[?#].*)?$";
+  "^https?://(?:www\\.)?efukt\\.com/(?:(\\d+)([A-Za-z0-9_\\-]+)\\.html|view\\.gif\\.php\\?id=(\\d+))(?:[/?#&].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 async function fetchMedia(
@@ -70,7 +70,7 @@ export default defineHosterPlugin({
   manifest: {
     id: "efukt",
     name: "eFukt",
-    version: "0.1.0",
+    version: "0.1.1",
     kind: "hoster",
     urlPatterns: [URL_PATTERN],
   },

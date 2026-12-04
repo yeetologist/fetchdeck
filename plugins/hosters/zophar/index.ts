@@ -1,7 +1,7 @@
 import { decodeHtmlEntities, headerValue } from "../../lib/common.ts";
 import { blockedError, defineHosterPlugin, isChallenge } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(?:www\\.)?zophar\\.net/download_file/(\\d+)(?:[?#].*)?$";
+const URL_PATTERN = "^https?://(?:www\\.)?zophar\\.net/download_file/(\\d+)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 function parseDispositionFilename(header: string | undefined): string | undefined {

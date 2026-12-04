@@ -6,7 +6,7 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const VIDEO_URL_PATTERN = "^https?://(?:www\\.)?(?:pornone|vporn)\\.com/.+?/(\\d+)/?(?:[?#].*)?$";
+const VIDEO_URL_PATTERN = "^https?://(?:www\\.)?(?:pornone|vporn)\\.com/.+?/(\\d+)/?(?:[/?#].*)?$";
 const VIDEO_URL_RE = new RegExp(VIDEO_URL_PATTERN, "i");
 const EMBED_RE = /^https?:\/\/(?:www\.)?(?:pornone|vporn)\.com\/embed\/(\d+)\/?/i;
 

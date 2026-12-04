@@ -9,7 +9,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?stream-mdh\\.co/(view|video)/([^/]+)/([^?#]+)(?:[?#].*)?$";
+  "^https?://(?:www\\.)?stream-mdh\\.co/(view|video)/([^/]+)/([^?#]+)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const VALID_FINAL_RE = /^https?:\/\/(?:www\.)?stream-mdh\.co\/(?:view|video|embed)\//i;
 

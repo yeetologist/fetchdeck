@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?sex\\.com/(?:(?:[a-z]{2}/)?shorts/(?:creator/)?(([\\w-]+)/video/([\\w-]+))|[a-z]{2}/pics/(\\d+)|(?:[a-z]{2}/)?gifs/(\\d+)/?|pin/(\\d+)(?:-[a-z0-9-]+)?/?|picture/(\\d+)/?)(?:[?#].*)?$";
+  "^https?://(?:www\\.)?sex\\.com/(?:(?:[a-z]{2}/)?shorts/(?:creator/)?(([\\w-]+)/video/([\\w-]+))|[a-z]{2}/pics/(\\d+)|(?:[a-z]{2}/)?gifs/(\\d+)/?|pin/(\\d+)(?:-[a-z0-9-]+)?/?|picture/(\\d+)/?)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 interface ShortsSource {
@@ -75,7 +75,7 @@ export default defineDecrypterPlugin({
   manifest: {
     id: "sexcom",
     name: "Sex.com",
-    version: "0.1.0",
+    version: "0.1.1",
     kind: "decrypter",
     urlPatterns: [URL_PATTERN],
   },

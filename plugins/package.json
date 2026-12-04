@@ -8,6 +8,7 @@
     "format": "biome format --write .",
     "build": "bun run scripts/build.ts",
     "sign": "bun run scripts/sign.ts",
-    "dev": "bun run scripts/build.ts --watch"
+    "dev": "bun run scripts/build.ts --watch",
+    "test:urls": "bun run scripts/url-variants.ts"
   }
 }

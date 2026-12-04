@@ -8,7 +8,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?(?:sfile\\.mobi|sfile\\.co)/([A-Za-z0-9]{8,})(?:[?#].*)?$";
+  "^https?://(?:www\\.)?(?:sfile\\.mobi|sfile\\.co)/([A-Za-z0-9]{8,})(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const MAX_WAIT_SECS = 600;
 const NAME_RE = /<title>\s*Download\s+(.+?)\s*\(/i;

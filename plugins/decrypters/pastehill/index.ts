@@ -2,7 +2,8 @@ import { decodeHtmlEntities, extractLinks, parseJsonObject } from "../../lib/com
 import { base64ToBytes } from "../../lib/mega.ts";
 import { blockedError, defineDecrypterPlugin, isChallenge } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(?:www\\.)?pastehill\\.com/(?:(?:download|embed)/)?([a-z0-9]+)/?$";
+const URL_PATTERN =
+  "^https?://(?:www\\.)?pastehill\\.com/(?:(?:download|embed)/)?([a-z0-9]+)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 function base64Utf8(b64: string): string {

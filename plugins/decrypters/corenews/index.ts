@@ -1,6 +1,6 @@
 import { blockedError, defineDecrypterPlugin, isChallenge } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(?:www\\.)?corenews\\.me/([A-Za-z0-9][A-Za-z0-9-]*)/?$";
+const URL_PATTERN = "^https?://(?:www\\.)?corenews\\.me/([A-Za-z0-9][A-Za-z0-9-]*)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const OFFLINE_RE = /Es existiert kein Eintrag mit der ID/i;
 const STATIC_PAGES = new Set([

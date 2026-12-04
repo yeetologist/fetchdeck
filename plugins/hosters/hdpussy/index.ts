@@ -6,7 +6,7 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(?:www\\.)?hdpussy\\.xxx/video/([a-f0-9]{32})/?(?:[?#].*)?$";
+const URL_PATTERN = "^https?://(?:www\\.)?hdpussy\\.xxx/video/([a-f0-9]{32})/?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 type Media = { found: false } | { found: true; mediaUrl: string; filename: string; page: string };

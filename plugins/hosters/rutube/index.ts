@@ -62,7 +62,9 @@ export default defineHosterPlugin({
     name: "RUTUBE",
     version: "0.1.0",
     kind: "hoster",
-    urlPatterns: ["^https?://(?:www\\.|video\\.)?rutube\\.ru/video/(?:[a-f0-9]{32}|\\d{3,}).*$"],
+    urlPatterns: [
+      "^https?://(?:www\\.|video\\.)?rutube\\.ru/video/(?:[a-f0-9]{32}|\\d{3,}).*(?:[/?#].*)?$",
+    ],
     preferYtdlp: true,
   },
 

@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?(?:pxp\\.news|pornxp\\.(?:net|cc|org|com))/videos/(\\d+)(?:/?)(?:[?#].*)?$";
+  "^https?://(?:www\\.)?(?:pxp\\.news|pornxp\\.(?:net|cc|org|com))/videos/(\\d+)(?:/?)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 async function fetchVideo(

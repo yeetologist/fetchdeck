@@ -3,13 +3,13 @@ import { base64ToBytes, decodeUtf8 } from "../../lib/mega.ts";
 import { type DecrypterResult, defineDecrypterPlugin } from "../../sdk/index.ts";
 
 const URL_PATTERNS: readonly string[] = [
-  "^https?://(?:www\\.)?hovatek\\.com/redirectcode\\.php\\?link=([A-Za-z0-9_/+=-]+)(?:&.*)?$",
-  "^https?://(?:www\\.)?noriskdomain\\.com/go/\\?url=([A-Za-z0-9_/+=-]+)(?:&.*)?$",
+  "^https?://(?:www\\.)?hovatek\\.com/redirectcode\\.php\\?link=([A-Za-z0-9_/+=-]+)(?:&.*)?(?:[/?#].*)?$",
+  "^https?://(?:www\\.)?noriskdomain\\.com/go/\\?url=([A-Za-z0-9_/+=-]+)(?:&.*)?(?:[/?#].*)?$",
   "^https?://(?:www\\.)?hbrowse\\.com/redirect/([A-Za-z0-9_/+=-]+)(?:[/?#].*)?$",
-  "^https?://(?:www\\.)?bookgn\\.com/out/\\?([A-Za-z0-9_/+=-]+)$",
-  "^https?://(?:www\\.)?vip-files\\.net/download/\\?([A-Za-z0-9_/+=-]+)$",
-  "^https?://(?:www\\.)?psdkeys\\.com/download\\.php\\?url=([A-Za-z0-9_/+=-]+)(?:&.*)?$",
-  "^https?://(?:www\\.)?ctvout\\.buzz/\\?go=([A-Za-z0-9_/+=-]+)(?:&.*)?$",
+  "^https?://(?:www\\.)?bookgn\\.com/out/\\?([A-Za-z0-9_/+=-]+)(?:[/?#].*)?$",
+  "^https?://(?:www\\.)?vip-files\\.net/download/\\?([A-Za-z0-9_/+=-]+)(?:[/?#].*)?$",
+  "^https?://(?:www\\.)?psdkeys\\.com/download\\.php\\?url=([A-Za-z0-9_/+=-]+)(?:&.*)?(?:[/?#].*)?$",
+  "^https?://(?:www\\.)?ctvout\\.buzz/\\?go=([A-Za-z0-9_/+=-]+)(?:&.*)?(?:[/?#].*)?$",
 ];
 const URL_REGEXES = URL_PATTERNS.map((pattern) => new RegExp(pattern, "i"));
 const PROTOCOL_RE = /^(?:https?|ftp):\/\//i;

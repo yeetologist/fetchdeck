@@ -6,7 +6,7 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(?:www\\.)?sugarsync\\.com/pf/(D[\\d_]+)(?:[?#].*)?$";
+const URL_PATTERN = "^https?://(?:www\\.)?sugarsync\\.com/pf/(D[\\d_]+)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 function extractSessionId(headers: Readonly<Record<string, string>>): string | undefined {

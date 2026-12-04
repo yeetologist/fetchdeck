@@ -6,7 +6,7 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(?:www\\.)?dirtyship\\.com/([a-z0-9-]+)/?(?:[?#].*)?$";
+const URL_PATTERN = "^https?://(?:www\\.)?dirtyship\\.com/([a-z0-9-]+)/?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 async function probeVideo(ctx: HostContext, url: string) {

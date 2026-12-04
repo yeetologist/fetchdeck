@@ -6,7 +6,7 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(?:www\\.)?elitebabes\\.com/([a-z0-9-]+)/?(?:[?#].*)?$";
+const URL_PATTERN = "^https?://(?:www\\.)?elitebabes\\.com/([a-z0-9-]+)/?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const IGNORE_PATH_RE =
   /^\/(?:18usc2257|advertisers|collections|community|contact|contribute|dmca|erotic-art-channels|explore|faves|history|leaderboard|models|pinboards|privacy-policy|random|search|tags|watch-later)(?:\/|$)/i;

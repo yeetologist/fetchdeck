@@ -1,14 +1,14 @@
 import { defineDecrypterPlugin } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:\\w+\\.)?tm-exchange\\.com/(?:get\\.aspx\\?action=trackgbx|\\?action=trackshow)&id=\\d+$";
+  "^https?://(?:\\w+\\.)?tm-exchange\\.com/(?:get\\.aspx\\?action=trackgbx|\\?action=trackshow)&id=\\d+(?:[/?#&].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 export default defineDecrypterPlugin({
   manifest: {
     id: "tm-exchange",
     name: "TM-Exchange Track",
-    version: "0.1.0",
+    version: "0.1.1",
     kind: "decrypter",
     urlPatterns: [URL_PATTERN],
   },

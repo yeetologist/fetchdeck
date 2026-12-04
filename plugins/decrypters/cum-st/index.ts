@@ -8,7 +8,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?cum\\.st/creators/([^/?#]+)/([\\w:-]+)(?:/(post|dm)/([\\w-]+))?/?(?:[?#].*)?$";
+  "^https?://(?:www\\.)?cum\\.st/creators/([^/?#]+)/([\\w:-]+)(?:/(post|dm)/([\\w-]+))?/?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const API = "https://cum.st/api/v1";
 const PAGE_SIZE = 50;

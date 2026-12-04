@@ -1,7 +1,7 @@
 import { decodeHtmlEntities } from "../../lib/common.ts";
 import { blockedError, defineHosterPlugin, isChallenge } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(?:www\\.)?dropnshare\\.me/\\?d=([A-Za-z0-9]{10,})$";
+const URL_PATTERN = "^https?://(?:www\\.)?dropnshare\\.me/\\?d=([A-Za-z0-9]{10,})(?:[/?#&].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 const OFFLINE_RE =
@@ -34,7 +34,7 @@ export default defineHosterPlugin({
   manifest: {
     id: "dropnshare",
     name: "DropNShare",
-    version: "0.1.0",
+    version: "0.1.1",
     kind: "hoster",
     urlPatterns: [URL_PATTERN],
   },

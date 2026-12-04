@@ -1,7 +1,7 @@
 import { decodeHtmlEntities, resolveRelativeUrl } from "../../lib/common.ts";
 import { defineHosterPlugin, type HostContext } from "../../sdk/index.ts";
 
-const VIDEO_RE = /^https?:\/\/(?:www\.)?streamable\.com\/([A-Za-z0-9_-]+)\/?$/i;
+const VIDEO_RE = /^https?:\/\/(?:www\.)?streamable\.com\/([A-Za-z0-9_-]+)(?:[/?#].*)?$/i;
 const RESERVED = new Set([
   "about",
   "admin",
@@ -140,7 +140,7 @@ export default defineHosterPlugin({
     version: "0.1.0",
     kind: "hoster",
     preferYtdlp: true,
-    urlPatterns: ["^https?://(?:www\\.)?streamable\\.com/[A-Za-z0-9_-]+/?$"],
+    urlPatterns: ["^https?://(?:www\\.)?streamable\\.com/[A-Za-z0-9_-]+(?:[/?#].*)?$"],
   },
 
   canHandle(url: string): boolean {

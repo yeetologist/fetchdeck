@@ -28,7 +28,7 @@ const DOMAINS = [
 ] as const;
 
 const HOSTS = DOMAINS.map((d) => d.replace(/\./g, "\\.")).join("|");
-const URL_PATTERN = `^https?://(?:www\\.)?(?:${HOSTS})/(?:v|e)/([A-Za-z0-9\\-_]+)(?:/[^?#]*)?(?:[?#].*)?$`;
+const URL_PATTERN = `^https?://(?:www\\.)?(?:${HOSTS})/(?:v|e)/([A-Za-z0-9\\-_]+)(?:/[^?#]*)?(?:[/?#].*)?$`;
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 function unescapeJsString(raw: string): string {

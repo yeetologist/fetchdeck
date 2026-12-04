@@ -2,8 +2,8 @@ import { decodeHtmlEntities } from "../../lib/common.ts";
 import { blockedError, defineDecrypterPlugin, isChallenge } from "../../sdk/index.ts";
 
 const PAGE_RE =
-  /^https?:\/\/(?:www\.)?my\.mail\.ru\/[^/]+\/[^/]+\/photo(?:\?album_id=[a-z0-9\-_]+)?$/i;
-const ALBUM_RE = /^https?:\/\/(?:www\.)?my\.mail\.ru\/([^/]+)\/([^/]+)\/photo\?album_id=(.+)$/i;
+  /^https?:\/\/(?:www\.)?my\.mail\.ru\/[^/]+\/[^/]+\/photo(?:\?album_id=[a-z0-9\-_]+)?(?:[?#&].*)?$/i;
+const ALBUM_RE = /^https?:\/\/(?:www\.)?my\.mail\.ru\/([^/]+)\/([^/]+)\/photo\?album_id=([^&#]+)/i;
 const MAX_SEGMENTS = 50;
 
 const REQUEST_HEADERS: Readonly<Record<string, string>> = {
@@ -49,10 +49,10 @@ export default defineDecrypterPlugin({
   manifest: {
     id: "my-mail-ru-photos",
     name: "my.mail.ru Photos",
-    version: "0.1.0",
+    version: "0.1.1",
     kind: "decrypter",
     urlPatterns: [
-      "^https?://(?:www\\.)?my\\.mail\\.ru/[^/]+/[^/]+/photo(?:\\?album_id=[a-z0-9\\-_]+)?$",
+      "^https?://(?:www\\.)?my\\.mail\\.ru/[^/]+/[^/]+/photo(?:\\?album_id=[a-z0-9\\-_]+)?(?:[/?#].*)?$",
     ],
   },
 

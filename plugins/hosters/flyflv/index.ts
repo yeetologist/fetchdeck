@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?flyflv\\.com/movies/(?:player/)?(\\d+)(?:/[\\w\\-]*)?(?:[?#].*)?$";
+  "^https?://(?:www\\.)?flyflv\\.com/movies/(?:player/)?(\\d+)(?:/[\\w\\-]*)?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 type Media = { found: false } | { found: true; mediaUrl: string; filename: string; page: string };

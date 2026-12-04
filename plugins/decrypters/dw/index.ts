@@ -31,7 +31,9 @@ export default defineDecrypterPlugin({
     name: "Deutsche Welle",
     version: "0.1.0",
     kind: "decrypter",
-    urlPatterns: ["^https?://(?:www\\.)?dw\\.com/[a-z]{2}/[^/?#]+/(?:av|video)-\\d+.*$"],
+    urlPatterns: [
+      "^https?://(?:www\\.)?dw\\.com/[a-z]{2}/[^/?#]+/(?:av|video)-\\d+.*(?:[/?#].*)?$",
+    ],
   },
 
   canHandle(url: string): boolean {

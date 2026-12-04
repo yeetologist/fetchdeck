@@ -25,7 +25,7 @@ export default defineDecrypterPlugin({
     version: "0.1.0",
     kind: "decrypter",
     urlPatterns: [
-      "^https?://(?:www\\.)?(?:bbc\\.com|bbc\\.co\\.uk)/(?:news|sport|future|culture|travel|reel|programmes|sounds|iplayer|articles|mediacentre|earth|history|weather|radio)/.+$",
+      "^https?://(?:www\\.)?(?:bbc\\.com|bbc\\.co\\.uk)/(?:news|sport|future|culture|travel|reel|programmes|sounds|iplayer|articles|mediacentre|earth|history|weather|radio)/.+(?:[/?#].*)?$",
     ],
   },
 

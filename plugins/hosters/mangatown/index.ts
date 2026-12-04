@@ -6,7 +6,8 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(?:www\\.)?mangatown\\.com/manga/([^/]+)/c(\\d+)/(\\d+)\\.html$";
+const URL_PATTERN =
+  "^https?://(?:www\\.)?mangatown\\.com/manga/([^/]+)/c(\\d+)/(\\d+)\\.html(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 interface MangaTownPage {

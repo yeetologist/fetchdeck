@@ -23,7 +23,7 @@ async function getPage(ctx: HostContext, url: string): Promise<string | undefine
 }
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?(badoinkvr\\.com|babevr\\.com|vrcosplayx\\.com|18vr\\.com)/[\\w\\-]+/([a-z0-9\\-_]+)-(\\d+)/?(?:[?#].*)?$";
+  "^https?://(?:www\\.)?(badoinkvr\\.com|babevr\\.com|vrcosplayx\\.com|18vr\\.com)/[\\w\\-]+/([a-z0-9\\-_]+)-(\\d+)/?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 async function fetchMedia(ctx: HostContext, url: string): Promise<Media> {

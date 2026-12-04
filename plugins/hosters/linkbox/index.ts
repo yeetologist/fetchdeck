@@ -8,7 +8,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:(?:www|[a-z]{2})\\.)?(?:linkbox\\.(?:to|zone|cloud|fun)|sharezweb\\.com|lbx\\.mobi)/(?:file|f-detail)/([a-z0-9]+)(?:[?#].*)?$";
+  "^https?://(?:(?:www|[a-z]{2})\\.)?(?:linkbox\\.(?:to|zone|cloud|fun)|sharezweb\\.com|lbx\\.mobi)/(?:file|f-detail)/([a-z0-9]+)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const API =
   "https://www.linkbox.to/api/file/detail?platform=web&pf=web&lan=en&needUser=1&needTpInfo=1&token=";

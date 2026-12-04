@@ -5,7 +5,8 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(?:www\\.)?vimeopro\\.com/[^/]+/[^/]+(?:/video/\\d+)?/?(?:[?#].*)?$";
+const URL_PATTERN =
+  "^https?://(?:www\\.)?vimeopro\\.com/[^/]+/[^/]+(?:/video/\\d+)?/?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const VIDEO_ID_RE = /\/video\/(\d+)/;
 const IFRAME_RE = /<iframe\s[^>]*src\s*=\s*"((?:https:)?\/\/player\.vimeo\.com\/video\/\d+[^"]*)"/i;

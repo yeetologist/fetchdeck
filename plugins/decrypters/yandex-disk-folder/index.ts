@@ -146,7 +146,7 @@ export default defineDecrypterPlugin({
     version: "0.1.0",
     kind: "decrypter",
     urlPatterns: [
-      `^https?://${HOSTS}/(?:(?:[^?#]*/)?public/?(?:\\?hash=|#)|mail/\\?hash=|d/[A-Za-z0-9_-]+|i/[A-Za-z0-9_-]+|\\?url=ya-disk-public%3A%2F%2F).*$`,
+      `^https?://${HOSTS}/(?:(?:[^?#]*/)?public/?(?:\\?hash=|#)|mail/\\?hash=|d/[A-Za-z0-9_-]+|i/[A-Za-z0-9_-]+|\\?url=ya-disk-public%3A%2F%2F).*(?:[/?#].*)?$`,
     ],
   },
 

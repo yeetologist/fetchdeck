@@ -3,7 +3,7 @@ import { base64ToBytes, decodeUtf8 } from "../../lib/mega.ts";
 import { blockedError, defineDecrypterPlugin, isChallenge } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?(?:getcomics\\.org|getcomics\\.info)/(share/uploads/\\d+/\\d+/[a-zA-Z0-9_-]+\\.txt|(?!share/|page/)[^/]+/.+)$";
+  "^https?://(?:www\\.)?(?:getcomics\\.org|getcomics\\.info)/(share/uploads/\\d+/\\d+/[a-zA-Z0-9_-]+\\.txt|(?!share/|page/)[^/]+/.+)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const TXT_RE = /^https?:\/\/[^/]+\/share\/uploads\/\d+\/\d+\/[a-zA-Z0-9_-]+\.txt$/i;
 const SKIP_LINK_RE =
@@ -16,7 +16,7 @@ export default defineDecrypterPlugin({
     name: "GetComics",
     version: "0.1.0",
     kind: "decrypter",
-    urlPatterns: ["^https?://(?:www\\.)?(?:getcomics\\.org|getcomics\\.info)/.+/.+$"],
+    urlPatterns: ["^https?://(?:www\\.)?(?:getcomics\\.org|getcomics\\.info)/.+/.+(?:[/?#].*)?$"],
   },
 
   canHandle(url: string): boolean {

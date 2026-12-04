@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:[a-z0-9-]+\\.)?(?:modthesims\\.info|modthesims\\.com|modthesims2\\.info|modthesims2\\.com)/getfile\\.php\\?file=(\\d+)(?:&.*)?$";
+  "^https?://(?:[a-z0-9-]+\\.)?(?:modthesims\\.info|modthesims\\.com|modthesims2\\.info|modthesims2\\.com)/getfile\\.php\\?file=(\\d+)(?:&.*)?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 function parseDispositionFilename(header: string | undefined): string | undefined {

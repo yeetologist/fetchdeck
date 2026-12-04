@@ -2,7 +2,7 @@ import { extractLinks } from "../../lib/common.ts";
 import { blockedError, defineDecrypterPlugin, isChallenge } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?pastebin\\.com/(?:(?:download|raw)\\.php\\?i=|(?:raw|dl|print|report)/)?([0-9A-Za-z]{2,})/?$";
+  "^https?://(?:www\\.)?pastebin\\.com/(?:(?:download|raw)\\.php\\?i=|(?:raw|dl|print|report)/)?([0-9A-Za-z]{2,})(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 export default defineDecrypterPlugin({

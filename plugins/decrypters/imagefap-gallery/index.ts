@@ -7,9 +7,9 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERNS: readonly string[] = [
-  "^https?://(?:www\\.)?imagefap\\.com/pictures/(\\d+)(?:/.*)?$",
+  "^https?://(?:www\\.)?imagefap\\.com/pictures/(\\d+)(?:/.*)?(?:[/?#].*)?$",
   "^https?://(?:www\\.)?imagefap\\.com/gallery/(\\d+)(?:[/?#].*)?$",
-  "^https?://(?:www\\.)?imagefap\\.com/gallery\\.php\\?(?:[^#]*&)?gid=(\\d+)(?:[&#].*)?$",
+  "^https?://(?:www\\.)?imagefap\\.com/gallery\\.php\\?(?:[^#]*&)?gid=(\\d+)(?:[&#].*)?(?:[/?#].*)?$",
 ];
 const URL_REGEXES = URL_PATTERNS.map((p) => new RegExp(p, "i"));
 const MAX_PAGES = 30;

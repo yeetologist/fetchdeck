@@ -106,7 +106,7 @@ export default defineHosterPlugin({
     version: "0.1.0",
     kind: "hoster",
     urlPatterns: [
-      `^https?://${HOSTS}/(?:(?:[^?#]*/)?public/?(?:\\?hash=|#)|\\?hash=|\\?url=ya-disk-public%3A%2F%2F|d/[A-Za-z0-9_-]+|i/[A-Za-z0-9_-]+).*$`,
+      `^https?://${HOSTS}/(?:(?:[^?#]*/)?public/?(?:\\?hash=|#)|\\?hash=|\\?url=ya-disk-public%3A%2F%2F|d/[A-Za-z0-9_-]+|i/[A-Za-z0-9_-]+).*(?:[/?#].*)?$`,
     ],
     preferYtdlp: true,
   },

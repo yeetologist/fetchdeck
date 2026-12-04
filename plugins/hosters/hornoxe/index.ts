@@ -22,9 +22,9 @@ async function getPage(ctx: HostContext, url: string): Promise<string | undefine
   return resp.text;
 }
 
-const URL_PATTERN = "^https?://(?:www\\.)?hornoxe\\.com/[a-z0-9-]+/?$";
+const URL_PATTERN = "^https?://(?:www\\.)?hornoxe\\.com/[a-z0-9-]+(?:[/?#].*)?$";
 const URL_RE =
-  /^https?:\/\/(?:www\.)?hornoxe\.com\/(?!(?:picdumps|sonstiges|eigener-content|comics-cartoons|amazon|witze|fun-clips|fun-bilder|sexy|kurzfilme|bastelstunde|games|fun-links|natur-technik|feed|shop|category|images|page)\/?$)[a-z0-9-]+\/?$/i;
+  /^https?:\/\/(?:www\.)?hornoxe\.com\/(?!(?:picdumps|sonstiges|eigener-content|comics-cartoons|amazon|witze|fun-clips|fun-bilder|sexy|kurzfilme|bastelstunde|games|fun-links|natur-technik|feed|shop|category|images|page)\/?$)[a-z0-9-]+(?:[/?#].*)?$/i;
 
 async function fetchMedia(ctx: HostContext, url: string): Promise<Media> {
   if (!URL_RE.test(url)) {

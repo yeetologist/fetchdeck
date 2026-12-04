@@ -8,7 +8,7 @@ import {
 import { blockedError, defineHosterPlugin, isChallenge } from "../../sdk/index.ts";
 
 const HOSTS = "(?:bigwarp\\.pro|bigwarp\\.io|bigwarp\\.art|bigwarp\\.cc)";
-const URL_PATTERN = `^https?://(?:www\\.)?${HOSTS}/(?:embed-|e/|d/)?([a-z0-9]{12})(?:_[a-z])?(?:\\.html|/[^/?#]+)?(?:[?#].*)?$`;
+const URL_PATTERN = `^https?://(?:www\\.)?${HOSTS}/(?:embed-|e/|d/)?([a-z0-9]{12})(?:_[a-z])?(?:\\.html|/[^/?#]+)?(?:[/?#].*)?$`;
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 function parseFileId(url: string): { fuid: string; urlFilename?: string } | null {

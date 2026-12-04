@@ -8,7 +8,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?reverbnation\\.com/([^/?#]+)/song/(\\d+)-([a-z0-9\\-]+)(?:[?#].*)?$";
+  "^https?://(?:www\\.)?reverbnation\\.com/([^/?#]+)/song/(\\d+)-([a-z0-9\\-]+)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const CONFIG_RE = /var config\s*=\s*(\{[\s\S]*?\});/;
 

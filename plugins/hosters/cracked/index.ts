@@ -8,7 +8,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?cracked\\.com/video_(\\d+)_[a-z0-9\\-]+\\.html(?:[?#].*)?$";
+  "^https?://(?:www\\.)?cracked\\.com/video_(\\d+)_[a-z0-9\\-]+\\.html(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const VIDEO_SRC_RE = /<video[^>]*\bsrc\s*=\s*["']?([^"'\s>]+)/i;
 const OG_NAME_RE = /<meta\s+name=["']?og:name["']?\s+content=["']([^"']+)["']/i;

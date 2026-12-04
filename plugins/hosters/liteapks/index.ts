@@ -7,7 +7,7 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(?:www\\.)?liteapks\\.com/download/([\\w\\-]+)/(\\d+)(?:[?#].*)?$";
+const URL_PATTERN = "^https?://(?:www\\.)?liteapks\\.com/download/([\\w\\-]+)/(\\d+)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const TOKEN_TTL_SECONDS = 3 * 3600;
 

@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const PATTERN =
-  "^https?://(?:(?:www|v3|i)\\.)?(?:redgifs\\.com/(?:watch|ifr|i)/|gifdeliverynetwork\\.com/(?:ifr/)?)([A-Za-z]+)(?:[/?#.-].*)?$";
+  "^https?://(?:(?:www|v3|i)\\.)?(?:redgifs\\.com/(?:watch|ifr|i)/|gifdeliverynetwork\\.com/(?:ifr/)?)([A-Za-z]+)(?:[/?#.-].*)?(?:[/?#].*)?$";
 const RE = new RegExp(PATTERN, "i");
 const API = "https://api.redgifs.com/v2";
 

@@ -13,7 +13,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  '^https?://(?:[A-Za-z0-9.-]+\\.)?dnbshare\\.com/download/([^<>"\\s/]+?)(?:\\.mp3|\\.html)(?:[?#].*)?$';
+  '^https?://(?:[A-Za-z0-9.-]+\\.)?dnbshare\\.com/download/([^<>"\\s/]+?)(?:\\.mp3|\\.html)(?:[/?#].*)?$';
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const OFFLINE_RE =
   /not found\.|was deleted due to low activity|was deleted due to reported infringement/i;
@@ -62,7 +62,7 @@ export default defineHosterPlugin({
   manifest: {
     id: "dnbshare",
     name: "dnbshare",
-    version: "0.1.0",
+    version: "0.1.1",
     kind: "hoster",
     urlPatterns: [URL_PATTERN],
   },

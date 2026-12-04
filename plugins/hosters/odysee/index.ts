@@ -5,7 +5,7 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const ODYSEE_RE = /^https?:\/\/(?:www\.)?(?:odysee\.com|lbry\.tv)\/(.+)$/i;
+const ODYSEE_RE = /^https?:\/\/(?:www\.)?(?:odysee\.com|lbry\.tv)\/(.+)(?:[/?#].*)?$/i;
 const API_BASE = "https://api.na-backend.odysee.com/api/v1/proxy";
 
 interface StreamSource {

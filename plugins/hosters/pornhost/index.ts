@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?pornhost\\.com/(?:embed/)?(\\d+)(?:/video/[\\w\\-]+)?/?(?:[?#].*)?$";
+  "^https?://(?:www\\.)?pornhost\\.com/(?:embed/)?(\\d+)(?:/video/[\\w\\-]+)?/?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 async function fetchMedia(

@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const HOSTS = "(?:gelbooru\\.com|safebooru\\.org|tbib\\.org|booru\\.org|xbooru\\.com)";
-const URL_PATTERN = `^https?://(?:[a-z0-9\\-]+\\.)?${HOSTS}/index\\.php\\?page=post&s=view&id=(\\d+)(?:&.*)?$`;
+const URL_PATTERN = `^https?://(?:[a-z0-9\\-]+\\.)?${HOSTS}/index\\.php\\?page=post&s=view&id=(\\d+)(?:&.*)?(?:[/?#].*)?$`;
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 interface GelbooruInfo {

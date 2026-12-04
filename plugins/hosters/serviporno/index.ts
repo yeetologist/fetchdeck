@@ -7,13 +7,13 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERNS: readonly string[] = [
-  "^https?://(?:www\\.)?serviporno\\.com/videos?/([a-z0-9-_]+)/?(?:[?#].*)?$",
-  "^https?://(?:www\\.)?drpornofilme\\.com/filme/([^/?#]+)/?(?:[?#].*)?$",
-  "^https?://(?:www\\.)?filmikiporno\\.tv/filmy/([a-z0-9-_]+)/?(?:[?#].*)?$",
-  "^https?://(?:www\\.)?heureporno\\.com/videos?/([a-z0-9-_]+)/?(?:[?#].*)?$",
-  "^https?://(?:www\\.)?muchoporno\\.xxx/(?:videos|ver)/([a-z0-9-_]+)/?(?:[?#].*)?$",
-  "^https?://(?:www\\.)?pornodoido\\.com/video/([a-z0-9-_]+)/?(?:[?#].*)?$",
-  "^https?://(?:www\\.)?koloporno\\.com/filmy/([a-z0-9-_]+)/?(?:[?#].*)?$",
+  "^https?://(?:www\\.)?serviporno\\.com/videos?/([a-z0-9-_]+)/?(?:[/?#].*)?$",
+  "^https?://(?:www\\.)?drpornofilme\\.com/filme/([^/?#]+)/?(?:[/?#].*)?$",
+  "^https?://(?:www\\.)?filmikiporno\\.tv/filmy/([a-z0-9-_]+)/?(?:[/?#].*)?$",
+  "^https?://(?:www\\.)?heureporno\\.com/videos?/([a-z0-9-_]+)/?(?:[/?#].*)?$",
+  "^https?://(?:www\\.)?muchoporno\\.xxx/(?:videos|ver)/([a-z0-9-_]+)/?(?:[/?#].*)?$",
+  "^https?://(?:www\\.)?pornodoido\\.com/video/([a-z0-9-_]+)/?(?:[/?#].*)?$",
+  "^https?://(?:www\\.)?koloporno\\.com/filmy/([a-z0-9-_]+)/?(?:[/?#].*)?$",
 ];
 
 const URL_REGEXES = URL_PATTERNS.map((p) => new RegExp(p, "i"));

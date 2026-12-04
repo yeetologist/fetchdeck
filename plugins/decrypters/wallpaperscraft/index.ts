@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?wallpaperscraft\\.com/(?:download/[^/]+_\\d+/(\\d+x\\d+)|wallpaper/[^/]+_\\d+)/?(?:[?#].*)?$";
+  "^https?://(?:www\\.)?wallpaperscraft\\.com/(?:download/[^/]+_\\d+/(\\d+x\\d+)|wallpaper/[^/]+_\\d+)/?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 export default defineDecrypterPlugin({

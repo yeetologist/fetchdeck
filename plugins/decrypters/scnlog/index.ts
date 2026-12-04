@@ -8,7 +8,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?scnlog\\.(?:me|eu|life)/((?:[a-z0-9_-]+/?){2,})(?:[?#].*)?$";
+  "^https?://(?:www\\.)?scnlog\\.(?:me|eu|life)/((?:[a-z0-9_-]+/?){2,})(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const EXCLUDED_PATH_RE = /\/(?:feed|feedback)\/?(?:$|[?#])/i;
 const SELF_HOST_RE = /^https?:\/\/(?:www\.)?scnlog\.(?:me|eu|life)(?:\/|$)/i;

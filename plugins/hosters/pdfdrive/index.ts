@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?pdfdrive\\.com/([a-z0-9-]+)-(?:e|d)(\\d+)\\.html(?:[?#].*)?$";
+  "^https?://(?:www\\.)?pdfdrive\\.com/([a-z0-9-]+)-(?:e|d)(\\d+)\\.html(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 interface PdfDrivePage {

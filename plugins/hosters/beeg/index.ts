@@ -2,7 +2,8 @@ import { parseJsonObject } from "../../lib/common.ts";
 import { safeName } from "../../lib/tube.ts";
 import { defineHosterPlugin, type HostContext } from "../../sdk/index.ts";
 
-const URL_RE = /^https?:\/\/(?:www\.|beta\.)?beeg\.com\/(-\d+$|-?\d+\?t=\d+-\d+|-?\d{8,}$)/i;
+const URL_RE =
+  /^https?:\/\/(?:www\.|beta\.)?beeg\.com\/(-\d+|-?\d+\?t=\d+-\d+|-?\d{8,})(?:[/?#].*)?$/i;
 const API = "https://store.externulls.com";
 const CDN = "https://video.beeg.com/";
 const QUALITIES = ["2160", "1080", "720", "480", "360", "240"];
@@ -54,7 +55,7 @@ export default defineHosterPlugin({
   manifest: {
     id: "beeg",
     name: "Beeg",
-    version: "0.1.0",
+    version: "0.1.1",
     kind: "hoster",
     urlPatterns: [URL_RE.source],
     preferYtdlp: true,

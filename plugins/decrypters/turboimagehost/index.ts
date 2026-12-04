@@ -9,7 +9,7 @@ import {
 const HOSTS = "(?:turboimagehost\\.com|turboimagehost\\.net|turboimg\\.net)";
 const PAGE_PATTERN = `https?://(?:www\\.)?${HOSTS}/(?:p/\\d+/[^/?#]+\\.html|album/\\d+/[^/?#]+/?)`;
 const THUMB_PATTERN = "https?://[a-z0-9-]+\\.turboimg\\.net/t1/\\d+_[^/?#]+\\.(?:jpe?g|png|gif)";
-const URL_PATTERN = `^(?:${PAGE_PATTERN}|${THUMB_PATTERN})(?:[?#].*)?$`;
+const URL_PATTERN = `^(?:${PAGE_PATTERN}|${THUMB_PATTERN})(?:[/?#].*)?$`;
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 const ALBUM_RE = /\/album\/(\d+)\/([^/?#]+)\/?/i;
@@ -28,7 +28,7 @@ export default defineDecrypterPlugin({
   manifest: {
     id: "turboimagehost",
     name: "TurboImageHost",
-    version: "0.1.0",
+    version: "0.1.1",
     kind: "decrypter",
     urlPatterns: [URL_PATTERN],
   },

@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?fex\\.net/(?:[a-z]{2}/)?s/([a-z0-9]{3,})(?:#(\\d+))?(?:[?#].*)?$";
+  "^https?://(?:www\\.)?fex\\.net/(?:[a-z]{2}/)?s/([a-z0-9]{3,})(?:#(\\d+))?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const API_BASE = "https://api.fex.net/api";
 const MAX_SUBFOLDERS = 50;

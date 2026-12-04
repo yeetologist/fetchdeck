@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?primeplus\\.pro/file/([a-f0-9]{13})(?:/([^/?#]+))?(?:[?#].*)?$";
+  "^https?://(?:www\\.)?primeplus\\.pro/file/([a-f0-9]{13})(?:/([^/?#]+))?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const API_BASE = "https://api.primeplus.pro/v1";
 const RECAPTCHA_SITE_KEY = "6LcsvPkhAAAAAIDzB5oGnzO5v7ucUxcabuRg907j";

@@ -8,7 +8,7 @@ import {
 
 const URL_PATTERN = "^https?://(?:\\w+\\.)?pless\\.pl/galeria/\\d+/\\d+(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
-const IMAGE_RE = /^https?:\/\/gal\.pless\.pl\/[^"'<>]+\.jpe?g(?:[?#][^"'<>]*)?$/i;
+const IMAGE_RE = /^https?:\/\/gal\.pless\.pl\/[^"'<>]+\.jpe?g(?:[?#][^"'<>]*)?(?:[/?#].*)?$/i;
 
 export default defineDecrypterPlugin({
   manifest: {

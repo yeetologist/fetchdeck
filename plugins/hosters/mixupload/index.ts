@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?mixupload\\.(?:org|com)/(?:[a-z]{2}/)?track/([\\w-]+)-(\\d+)(?:[?#].*)?$";
+  "^https?://(?:www\\.)?mixupload\\.(?:org|com)/(?:[a-z]{2}/)?track/([\\w-]+)-(\\d+)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 interface TrackInfo {

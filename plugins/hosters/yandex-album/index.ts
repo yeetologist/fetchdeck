@@ -135,7 +135,7 @@ export default defineHosterPlugin({
     name: "Yandex Photo Albums",
     version: "0.1.0",
     kind: "hoster",
-    urlPatterns: ["^https?://yadi\\.sk/a/[A-Za-z0-9_-]+/[a-f0-9]{24}.*$"],
+    urlPatterns: ["^https?://yadi\\.sk/a/[A-Za-z0-9_-]+/[a-f0-9]{24}.*(?:[/?#].*)?$"],
     preferYtdlp: true,
   },
 

@@ -7,7 +7,7 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(?:www\\.)?sexalarab\\.com/(?:embed/\\d+|[^/?#]+)/?(?:[?#]|$)";
+const URL_PATTERN = "^https?://(?:www\\.)?sexalarab\\.com/(?:embed/\\d+|[^/?#]+)(?:[/?#]|$)";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const SECTION_RE =
   /^https?:\/\/[^/]+\/(?:categories|category|latest-updates|models|most-popular|search|tags?|top-rated|get_file|rss|login-required|signup|login|feedback|terms|dmca|2257)(?:[/?#]|$)/i;
@@ -46,7 +46,7 @@ export default defineHosterPlugin({
   manifest: {
     id: "sexalarab",
     name: "SexAlArab",
-    version: "0.1.0",
+    version: "0.1.1",
     kind: "hoster",
     urlPatterns: [URL_PATTERN],
   },

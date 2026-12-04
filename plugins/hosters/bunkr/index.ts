@@ -13,7 +13,7 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const FILE_URL_PATTERN = `^https?://(?:www\\.)?(${BUNKR_DOMAINS_PATTERN})/(f|v|i|d)/([^/#?]+)(?:[?#].*)?$`;
+const FILE_URL_PATTERN = `^https?://(?:www\\.)?(${BUNKR_DOMAINS_PATTERN})/(f|v|i|d)/([^/#?]+)(?:[/?#].*)?$`;
 const FILE_URL_RE = new RegExp(FILE_URL_PATTERN, "i");
 
 interface ParsedFileUrl {

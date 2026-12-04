@@ -46,7 +46,7 @@ export default defineDecrypterPlugin({
     version: "0.1.0",
     kind: "decrypter",
     urlPatterns: [
-      "^https?://(?:[a-z0-9-]+\\.)?blogger\\.com/video\\.g\\?token=[a-zA-Z0-9\\-_]+.*$",
+      "^https?://(?:[a-z0-9-]+\\.)?blogger\\.com/video\\.g\\?token=[a-zA-Z0-9\\-_]+.*(?:[/?#].*)?$",
     ],
   },
 

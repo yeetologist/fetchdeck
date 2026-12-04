@@ -8,7 +8,7 @@ import {
 
 const NORMAL_PATTERN =
   "^https?://(?:www\\.)?issuu\\.com/([a-z0-9_.-]+)/docs/([a-z0-9_.-]+)(?:[/?#].*)?$";
-const EMBED_PATTERN = "^https?://e\\.issuu\\.com/embed\\.html#(\\d+)/(\\d+)$";
+const EMBED_PATTERN = "^https?://e\\.issuu\\.com/embed\\.html#(\\d+)/(\\d+)(?:[/?#].*)?$";
 const NORMAL_RE = new RegExp(NORMAL_PATTERN, "i");
 const EMBED_RE = new RegExp(EMBED_PATTERN, "i");
 

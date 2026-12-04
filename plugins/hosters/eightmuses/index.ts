@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.|comics\\.)?8muses\\.com/(?:comics/)?picture/((?:[^/?#]+/)+\\d+)/?(?:[?#].*)?$";
+  "^https?://(?:www\\.|comics\\.)?8muses\\.com/(?:comics/)?picture/((?:[^/?#]+/)+\\d+)/?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 function decodeRot47(raw: string): string {

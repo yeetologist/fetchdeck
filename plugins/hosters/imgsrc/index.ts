@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const PHOTO_URL_PATTERN =
-  "^https?://(?:www\\.)?imgsrc\\.(?:ru|su|ro)/[^/]+/(\\d+)\\.html(?:[?#].*)?$";
+  "^https?://(?:www\\.)?imgsrc\\.(?:ru|su|ro)/[^/]+/(\\d+)\\.html(?:[/?#].*)?$";
 const PHOTO_URL_RE = new RegExp(PHOTO_URL_PATTERN, "i");
 const DEFAULT_COOKIES = "iamlegal=yeah; over18=yeah; lang=en; per_page=48";
 

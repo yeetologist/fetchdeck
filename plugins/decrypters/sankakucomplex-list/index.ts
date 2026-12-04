@@ -7,9 +7,9 @@ import {
 } from "../../sdk/index.ts";
 
 const BOOK_PATTERN =
-  "^https?://(?:(?:beta|www|chan)\\.)?sankakucomplex\\.com/(?:([a-z]{2,3})/)?books/([A-Za-z0-9]+)(?:[?#].*)?$";
+  "^https?://(?:(?:beta|www|chan)\\.)?sankakucomplex\\.com/(?:([a-z]{2,3})/)?books/([A-Za-z0-9]+)(?:[/?#].*)?$";
 const TAGS_PATTERN =
-  "^https?://(?:(?:beta|www|chan)\\.)?sankakucomplex\\.com/(?:([a-z]{2,3})/)?(?:posts)?\\?(?:[^#]*&)?tags=[^&#]+(?:[&#].*)?$";
+  "^https?://(?:(?:beta|www|chan)\\.)?sankakucomplex\\.com/(?:([a-z]{2,3})/)?(?:posts)?\\?(?:[^#]*&)?tags=[^&#]+(?:[&#].*)?(?:[/?#].*)?$";
 
 const BOOK_RE = new RegExp(BOOK_PATTERN, "i");
 const TAGS_RE = new RegExp(TAGS_PATTERN, "i");

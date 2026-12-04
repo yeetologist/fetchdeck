@@ -8,7 +8,7 @@ import {
   type HostContext,
 } from "../../sdk/index.ts";
 
-const URL_RE = /^https?:\/\/(?:(?:www|[a-z]{2})\.)?(tube8\.(?:com|es|fr))\/.+\/(\d+)\/?$/i;
+const URL_RE = /^https?:\/\/(?:(?:www|[a-z]{2})\.)?(tube8\.(?:com|es|fr))\/.+\/(\d+)(?:[/?#].*)?$/i;
 
 function jsonString(raw: string): string {
   try {

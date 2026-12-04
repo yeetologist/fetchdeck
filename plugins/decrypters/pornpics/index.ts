@@ -2,7 +2,7 @@ import { decodeHtmlEntities } from "../../lib/common.ts";
 import { blockedError, defineDecrypterPlugin, isChallenge } from "../../sdk/index.ts";
 
 const GALLERY_URL_PATTERN =
-  "^https?://(?:www\\.)?pornpics\\.(?:com|de)/galleries/([a-z0-9-]+)-(\\d+)/?$";
+  "^https?://(?:www\\.)?pornpics\\.(?:com|de)/galleries/([a-z0-9-]+)-(\\d+)(?:[/?#].*)?$";
 const GALLERY_URL_RE = new RegExp(GALLERY_URL_PATTERN, "i");
 
 export default defineDecrypterPlugin({

@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:\\w+\\.)?(?:koofr\\.net|k00\\.fr|koofr\\.eu)/(?:links/[a-f0-9\\-]+(?:[/?#].*)?|[A-Za-z0-9]+(?:[?#].*)?)$";
+  "^https?://(?:\\w+\\.)?(?:koofr\\.net|k00\\.fr|koofr\\.eu)/(?:links/[a-f0-9\\-]+(?:[/?#].*)?|[A-Za-z0-9]+(?:[?#].*)?)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 const MAX_FOLDERS = 50;

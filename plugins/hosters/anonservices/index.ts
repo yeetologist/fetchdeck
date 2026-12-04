@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?anon\\.services/(?:download|file)/([A-Fa-f0-9-]{32,})(?:[?#].*)?$";
+  "^https?://(?:www\\.)?anon\\.services/(?:download|file)/([A-Fa-f0-9-]{32,})(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const API = "https://anon.services/api";
 const SITE = "https://anon.services";

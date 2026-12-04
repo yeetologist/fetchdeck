@@ -2,7 +2,7 @@ import { decodeHtmlEntities, resolveRelativeUrl } from "../../lib/common.ts";
 import { blockedError, defineDecrypterPlugin, isChallenge } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\d*\\.)?(?:dramacool9\\.com\\.ro|asianc\\.id|asianctv\\.com)/[\\w\\-]+\\.html(?:[?#].*)?$";
+  "^https?://(?:www\\d*\\.)?(?:dramacool9\\.com\\.ro|asianc\\.id|asianctv\\.com)/[\\w\\-]+\\.html(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const IMAGE_RE = /\.(?:jpe?g|png|gif|webp|svg|ico)(?:[?#]|$)/i;
 

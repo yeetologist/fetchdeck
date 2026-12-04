@@ -1,7 +1,8 @@
 import { decodeHtmlEntities, resolveRelativeUrl } from "../../lib/common.ts";
 import { blockedError, defineHosterPlugin, isChallenge } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(?:www\\.)?gfile\\.ro/\\?(?:do=fD&)?fI=([A-Za-z0-9]+)(?:&.*)?$";
+const URL_PATTERN =
+  "^https?://(?:www\\.)?gfile\\.ro/\\?(?:do=fD&)?fI=([A-Za-z0-9]+)(?:&.*)?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 interface FilePage {

@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:\\w+\\.)?novelcool\\.com/chapter/([A-Za-z0-9\\-]+)/(\\d+)-(\\d+)\\.html(?:[?#].*)?$";
+  "^https?://(?:\\w+\\.)?novelcool\\.com/chapter/([A-Za-z0-9\\-]+)/(\\d+)-(\\d+)\\.html(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 function extractChapterNumber(url: string): string | undefined {

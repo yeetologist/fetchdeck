@@ -9,7 +9,7 @@ export default defineDecrypterPlugin({
     name: "YouTube Short Links",
     version: "0.1.0",
     kind: "decrypter",
-    urlPatterns: ["^https?://(?:[\\w-]+\\.)?youtu\\.be/[A-Za-z0-9_-]+(?:\\?\\S+)?$"],
+    urlPatterns: ["^https?://(?:[\\w-]+\\.)?youtu\\.be/[A-Za-z0-9_-]+(?:\\?\\S+)?(?:[/?#].*)?$"],
   },
 
   canHandle(url: string): boolean {

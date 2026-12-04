@@ -18,7 +18,7 @@ const API_BASE = "https://api.1fichier.com/v1";
 
 const HOSTS =
   "(?:1fichier\\.com|alterupload\\.com|cjoint\\.net|desfichiers\\.net|desfichiers\\.com|dfichiers\\.com|megadl\\.fr|mesfichiers\\.org|piecejointe\\.net|pjointe\\.com|tenvoi\\.com|dl4free\\.com)";
-const URL_PATTERN = `^https?://(?:www\\.)?(${HOSTS})/\\?([a-z0-9]{5,20})(?:&.*)?$`;
+const URL_PATTERN = `^https?://(?:www\\.)?(${HOSTS})/\\?([a-z0-9]{5,20})(?:&.*)?(?:[/?#].*)?$`;
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 const MAX_WAIT_SECS = 600;

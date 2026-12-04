@@ -2,7 +2,7 @@ import { decodeHtmlEntities } from "../../lib/common.ts";
 import { blockedError, defineDecrypterPlugin, isChallenge } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?amateurmasturbations\\.com/(?:\\d+/[a-z0-9\\-]+/|video/([\\w\\-]+-\\d+)\\.html)(?:[?#].*)?$";
+  "^https?://(?:www\\.)?amateurmasturbations\\.com/(?:\\d+/[a-z0-9\\-]+/|video/([\\w\\-]+-\\d+)\\.html)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 export default defineDecrypterPlugin({

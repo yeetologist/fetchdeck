@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:[a-z0-9-]+\\.)?pimpandhost\\.com/(?:image/(\\d+)(?:-[a-z]+\\.html)?|image/show/id/(\\d+)|index\\.php/image/(\\d+)-[a-z]+\\.html)(?:[?#].*)?$";
+  "^https?://(?:[a-z0-9-]+\\.)?pimpandhost\\.com/(?:image/(\\d+)(?:-[a-z]+\\.html)?|image/show/id/(\\d+)|index\\.php/image/(\\d+)-[a-z]+\\.html)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 function extractImageId(url: string): string | null {

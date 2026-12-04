@@ -2,7 +2,7 @@ import { parseJsonObject } from "../../lib/common.ts";
 import { safeName } from "../../lib/tube.ts";
 import { type DecryptedLink, defineDecrypterPlugin, type HostContext } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(?:www\\.)?reverbnation\\.com/([^/?#]+)/songs(?:[?#].*)?$";
+const URL_PATTERN = "^https?://(?:www\\.)?reverbnation\\.com/([^/?#]+)/songs(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const CONFIG_RE = /var config\s*=\s*(\{[\s\S]*?\});/;
 

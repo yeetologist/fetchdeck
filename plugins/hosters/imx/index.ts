@@ -13,7 +13,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:\\w+\\.)?imx\\.to/(?:(?:u/)?(?:i|t)/\\d+/\\d+/\\d+/([a-z0-9]+)\\.[a-z]+|(?:i/|img-)([a-z0-9]+))(?:[?#].*)?$";
+  "^https?://(?:\\w+\\.)?imx\\.to/(?:(?:u/)?(?:i|t)/\\d+/\\d+/\\d+/([a-z0-9]+)\\.[a-z]+|(?:i/|img-)([a-z0-9]+))(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 function extractImageId(url: string): string | null {

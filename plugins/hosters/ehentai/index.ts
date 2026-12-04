@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const IMAGE_URL_PATTERN =
-  "^https?://(?:[a-z0-9-]+\\.)?e-hentai\\.org/s/([a-f0-9]{10})/(\\d+)-(\\d+)(?:[?#].*)?$";
+  "^https?://(?:[a-z0-9-]+\\.)?e-hentai\\.org/s/([a-f0-9]{10})/(\\d+)-(\\d+)(?:[/?#].*)?$";
 const IMAGE_URL_RE = new RegExp(IMAGE_URL_PATTERN, "i");
 
 async function fetchImageInfo(

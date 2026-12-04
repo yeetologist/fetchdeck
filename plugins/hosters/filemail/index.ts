@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?(?:filemail\\.com/d/([A-Za-z0-9]+)|fil\\.email/([A-Za-z0-9]+))/?(?:[?#].*)?$";
+  "^https?://(?:www\\.)?(?:filemail\\.com/d/([A-Za-z0-9]+)|fil\\.email/([A-Za-z0-9]+))/?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 interface FilemailFile {

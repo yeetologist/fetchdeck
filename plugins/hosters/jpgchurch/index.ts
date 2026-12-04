@@ -28,7 +28,7 @@ function extractFidCleaned(url: string): string | undefined {
     return undefined;
   }
   const parts = splitOriginAndPath(url);
-  if (parts && /^https?:\/\/(?:www\.)?goonbox\.cr$/i.test(parts.origin)) {
+  if (parts && /^https?:\/\/(?:www\.)?goonbox\.cr(?:[/?#].*)?$/i.test(parts.origin)) {
     const strict = /\/(?:img|image|video)\/([A-Za-z0-9]+)/i.exec(parts.path)?.[1];
     if (strict) {
       return strict;

@@ -8,7 +8,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?(?:2bay\\.org|byt\\.su|fil\\.su)/(?:db/\\d+/files/[^/?#]+|[a-f0-9]{4,}|v/[A-Za-z0-9]+)(?:[?#].*)?$";
+  "^https?://(?:www\\.)?(?:2bay\\.org|byt\\.su|fil\\.su)/(?:db/\\d+/files/[^/?#]+|[a-f0-9]{4,}|v/[A-Za-z0-9]+)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const OFFLINE_RE = />\s*File not available|Файл не найден|Файл удалён/i;
 const TITLE_NAME_RE = /<title>\s*(.+?)\s*-\s*[^:]{1,12}:\s/i;

@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://([\\w\\-]+)\\.stackstorage\\.com/s/([A-Za-z0-9\\-_]+)/file/([^/?#]+)(?:/([^/?#]+))?(?:[?#].*)?$";
+  "^https?://([\\w\\-]+)\\.stackstorage\\.com/s/([A-Za-z0-9\\-_]+)/file/([^/?#]+)(?:/([^/?#]+))?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 function safeDecode(raw: string): string {

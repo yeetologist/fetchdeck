@@ -69,7 +69,9 @@ export default defineHosterPlugin({
     name: "Douyin",
     version: "0.1.0",
     kind: "hoster",
-    urlPatterns: ["^https?://(?:www\\.)?(?:douyin\\.com|iesdouyin\\.com)/(?:share/)?video/\\d+.*$"],
+    urlPatterns: [
+      "^https?://(?:www\\.)?(?:douyin\\.com|iesdouyin\\.com)/(?:share/)?video/\\d+.*(?:[/?#].*)?$",
+    ],
     preferYtdlp: true,
   },
 

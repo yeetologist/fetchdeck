@@ -11,7 +11,7 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(?:www\\.)?zerofs\\.link/f/([a-zA-Z0-9]{16,})/?(?:[?#].*)?$";
+const URL_PATTERN = "^https?://(?:www\\.)?zerofs\\.link/f/([a-zA-Z0-9]{16,})/?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 async function probePage(ctx: HostContext, url: string) {

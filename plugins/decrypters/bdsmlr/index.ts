@@ -6,8 +6,8 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const POST_PATTERN = "^https?://(?:[\\w-]+\\.)?bdsmlr\\.com/post/(\\d+)/?(?:[?#].*)?$";
-const BLOG_PATH_PATTERN = "^https?://(?:www\\.)?bdsmlr\\.com/blog/([\\w-]+)(?:/?)(?:[?#].*)?$";
+const POST_PATTERN = "^https?://(?:[\\w-]+\\.)?bdsmlr\\.com/post/(\\d+)/?(?:[/?#].*)?$";
+const BLOG_PATH_PATTERN = "^https?://(?:www\\.)?bdsmlr\\.com/blog/([\\w-]+)(?:/?)(?:[/?#].*)?$";
 const SUBDOMAIN_PATTERN = "^https?://([\\w-]+)\\.bdsmlr\\.com/?(?:[?#].*)?$";
 
 const POST_RE = new RegExp(POST_PATTERN, "i");

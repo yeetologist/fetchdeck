@@ -5,7 +5,8 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(?:www\\.)?cracked\\.com/video_\\d+_[a-z0-9\\-]+\\.html(?:[?#].*)?$";
+const URL_PATTERN =
+  "^https?://(?:www\\.)?cracked\\.com/video_\\d+_[a-z0-9\\-]+\\.html(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const YOUTUBE_PLAYER_RE = /id=youtubePlayer\s+src="\/\/(?:www\.)?(youtube\.com\/embed\/[^<>"]+)"/i;
 const YOUTUBE_IFRAME_RE = /<iframe[^>]*\ssrc="(?:http:\/\/www\.)?(youtube\.com\/embed\/[^<>"]+)"/i;

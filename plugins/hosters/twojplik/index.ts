@@ -3,7 +3,7 @@ import { form, loginOrInvalid, parseJson } from "../../lib/multihost.ts";
 import { accountError, blockedError, defineHosterPlugin, isChallenge } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?(?:twojplik\\.to|twojplik\\.pl|plik\\.to)/(?:(?:download|view)/)?([A-Z0-9-]{20,})(?:/([^/?#]+))?(?:[?#].*)?$";
+  "^https?://(?:www\\.)?(?:twojplik\\.to|twojplik\\.pl|plik\\.to)/(?:(?:download|view)/)?([A-Z0-9-]{20,})(?:/([^/?#]+))?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const API_BASE = "https://jd2.twojplik.pl/api/v1";
 

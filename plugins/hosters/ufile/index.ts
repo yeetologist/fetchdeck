@@ -12,7 +12,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:\\w+\\.)?(?:ufile\\.io|uploadfiles\\.io)/([A-Za-z0-9]{2,})(?:[?#].*)?$";
+  "^https?://(?:\\w+\\.)?(?:ufile\\.io|uploadfiles\\.io)/([A-Za-z0-9]{2,})(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const IGNORE_ID_RE =
   /^(?:about|api|blog|contact|dashboard|dmca|faq|login|pricing|privacy|register|terms)$/i;

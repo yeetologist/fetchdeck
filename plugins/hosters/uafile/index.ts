@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?uafile\\.com/(?:file|download)/([a-f0-9]{32})/?(?:[?#].*)?$";
+  "^https?://(?:www\\.)?uafile\\.com/(?:file|download)/([a-f0-9]{32})/?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const UNITS: Record<string, string> = {
   К: "K",

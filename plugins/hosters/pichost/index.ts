@@ -2,7 +2,7 @@ import { resolveRelativeUrl } from "../../lib/common.ts";
 import { blockedError, defineHosterPlugin, isChallenge } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?pichost\\.biz/viewer\\.php\\?id=([A-Za-z0-9_.\\-]+)(?:&.*)?$";
+  "^https?://(?:www\\.)?pichost\\.biz/viewer\\.php\\?id=([A-Za-z0-9_.\\-]+)(?:&.*)?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const IMG_SRC_RE = /<img[^>]*src='(\.?\/?img\/[^'<>]+)'/i;
 

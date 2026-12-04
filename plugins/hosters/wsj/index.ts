@@ -8,7 +8,7 @@ import {
 
 const GUID = "[A-F0-9]{8}-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{12}";
 const VIDEO_URL_RE = new RegExp(
-  `^https?://(?:www\\.)?(?:(wsj|barrons)\\.com/video/[^/]+/${GUID}\\.html|(allthingsd)\\.com/video/\\?video_id=${GUID})(?:[?#].*)?$`,
+  `^https?://(?:www\\.)?(?:(wsj|barrons)\\.com/video/[^/]+/${GUID}\\.html|(allthingsd)\\.com/video/\\?video_id=${GUID})(?:[/?#].*)?$`,
   "i",
 );
 const API_BASE = "https://video-api.wsj.com/api-video/find_all_videos.asp";
@@ -113,7 +113,7 @@ export default defineHosterPlugin({
     version: "0.1.0",
     kind: "hoster",
     urlPatterns: [
-      `^https?://(?:www\\.)?(?:(?:wsj|barrons)\\.com/video/[^/]+/${GUID}\\.html|allthingsd\\.com/video/\\?video_id=${GUID}).*$`,
+      `^https?://(?:www\\.)?(?:(?:wsj|barrons)\\.com/video/[^/]+/${GUID}\\.html|allthingsd\\.com/video/\\?video_id=${GUID}).*(?:[/?#].*)?$`,
     ],
     preferYtdlp: true,
   },

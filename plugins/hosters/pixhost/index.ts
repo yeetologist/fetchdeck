@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:\\w+\\.)?(?:pixhost\\.cc|pixhost\\.to|pixho\\.st|workingproxy\\.link)/(?:show|thumbs|images)/(\\d+)/(\\d+)_([^/?#]+)$";
+  "^https?://(?:\\w+\\.)?(?:pixhost\\.cc|pixhost\\.to|pixho\\.st|workingproxy\\.link)/(?:show|thumbs|images)/(\\d+)/(\\d+)_([^/?#]+)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 interface PixhostInfo {

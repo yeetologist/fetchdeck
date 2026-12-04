@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?myspass\\.de/(?:player\\?video=(\\d+)|player/.*?([a-z0-9-]+)/(\\d+)(?:\\?|$))";
+  "^https?://(?:www\\.)?myspass\\.de/(?:player\\?video=(\\d+)|player/.*?([a-z0-9-]+)/(\\d+)(?:[/?#]|$))";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const API = "https://cms-myspass.vanilla-ott.com/api/videos/";
 
@@ -96,7 +96,7 @@ export default defineHosterPlugin({
   manifest: {
     id: "myspass",
     name: "MySpass",
-    version: "0.1.0",
+    version: "0.1.1",
     kind: "hoster",
     urlPatterns: [URL_PATTERN],
     preferYtdlp: true,

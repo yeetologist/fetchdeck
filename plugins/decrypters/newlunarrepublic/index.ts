@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?newlunarrepublic\\.fr/(?:episodes|films)/[^?#]+(?:[?#].*)?$";
+  "^https?://(?:www\\.)?newlunarrepublic\\.fr/(?:episodes|films)/[^?#]+(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const VIDEO_RE = /"([^"%]+\.(?:webm|mkv))"/gi;
 const SUBTITLE_RE = /"(\/files\/[^"%]+\.(?:srt|vtt))"/gi;

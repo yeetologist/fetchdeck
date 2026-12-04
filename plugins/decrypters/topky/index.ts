@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:[a-z0-9-]+\\.)?(?:topky\\.sk|zoznam\\.sk)/cl?/(\\d+)/(?:(\\d+)/)?([a-zA-Z0-9-]+)(?:[?#].*)?$";
+  "^https?://(?:[a-z0-9-]+\\.)?(?:topky\\.sk|zoznam\\.sk)/cl?/(\\d+)/(?:(\\d+)/)?([a-zA-Z0-9-]+)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 export default defineDecrypterPlugin({

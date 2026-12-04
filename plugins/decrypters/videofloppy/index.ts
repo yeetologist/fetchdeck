@@ -2,7 +2,7 @@ import { decodeHtmlEntities } from "../../lib/common.ts";
 import { blockedError, defineDecrypterPlugin, isChallenge } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?videofloppy\\.com/Video/([a-f0-9-]+)(?:/[^?#]*)?(?:[?#].*)?$";
+  "^https?://(?:www\\.)?videofloppy\\.com/Video/([a-f0-9-]+)(?:/[^?#]*)?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 function cleanPackageTitle(raw: string | undefined): string | undefined {

@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?gamebanana\\.com/(?:mods/(?:download/)?(\\d+)(?:#.*)?|linkfilter\\?url=(https?%3A%2F%2F[^&#\\s]+).*)$";
+  "^https?://(?:www\\.)?gamebanana\\.com/(?:mods/(?:download/)?(\\d+)(?:#.*)?|linkfilter\\?url=(https?%3A%2F%2F[^&#\\s]+).*)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const API_BASE = "https://gamebanana.com/apiv12";
 

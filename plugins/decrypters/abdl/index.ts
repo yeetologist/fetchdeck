@@ -1,7 +1,7 @@
 import { decodeHtmlEntities } from "../../lib/common.ts";
 import { blockedError, defineDecrypterPlugin, isChallenge } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(?:www\\.)?abdl\\.st/video/([\\w-]+)(?:[?#].*)?$";
+const URL_PATTERN = "^https?://(?:www\\.)?abdl\\.st/video/([\\w-]+)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const TURNSTILE_SITEKEY = "0x4AAAAAABgccoPrNI6Z55n_";
 const MULTIPART_BOUNDARY = "----FetchDeckBoundary7MA4YWxkTrZu0gW";

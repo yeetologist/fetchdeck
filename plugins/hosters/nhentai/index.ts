@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?(?:nhentai\\.to|nhentai\\.net|nhentai\\.xxx)/g/(\\d+)/(\\d+)/?$";
+  "^https?://(?:www\\.)?(?:nhentai\\.to|nhentai\\.net|nhentai\\.xxx)/g/(\\d+)/(\\d+)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 function extractImageUrl(html: string, baseUrl: string): string | null {

@@ -7,9 +7,9 @@ import {
 } from "../../sdk/index.ts";
 
 const HOSTS = "(?:djkolya\\.net|pdj\\.ru|promodeejay\\.(?:net|ru)|promodj\\.(?:ru|com))";
-const PAGE_PATTERN = `^https?://(?:www\\.)?(?:[\\w\\-\\.]+\\.)?${HOSTS}(?:/[\\w\\-\\.]+)?/(?:acapellas|mixes|podcasts|promos|radioshows|realtones|remixes|samples|tracks|videos)/\\d+(?:/[^?#]*)?(?:[?#].*)?$`;
-const JSON_PATTERN = "^https?://xml\\.(?:maases|promodj)\\.com/audio/\\d+\\.json(?:[?#].*)?$";
-const SHORT_PATTERN = "^https?://(?:www\\.)?pdj\\.cc/\\w+(?:[?#].*)?$";
+const PAGE_PATTERN = `^https?://(?:www\\.)?(?:[\\w\\-\\.]+\\.)?${HOSTS}(?:/[\\w\\-\\.]+)?/(?:acapellas|mixes|podcasts|promos|radioshows|realtones|remixes|samples|tracks|videos)/\\d+(?:/[^?#]*)?(?:[/?#].*)?$`;
+const JSON_PATTERN = "^https?://xml\\.(?:maases|promodj)\\.com/audio/\\d+\\.json(?:[/?#].*)?$";
+const SHORT_PATTERN = "^https?://(?:www\\.)?pdj\\.cc/\\w+(?:[/?#].*)?$";
 const PAGE_RE = new RegExp(PAGE_PATTERN, "i");
 const JSON_RE = new RegExp(JSON_PATTERN, "i");
 const SHORT_RE = new RegExp(SHORT_PATTERN, "i");

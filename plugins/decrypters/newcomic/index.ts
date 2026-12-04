@@ -6,7 +6,7 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(?:\\w+\\.)?newcomic\\.info/(?:tags/)?([\\w\\-.%/]+)(?:[?#].*)?$";
+const URL_PATTERN = "^https?://(?:\\w+\\.)?newcomic\\.info/(?:tags/)?([\\w\\-.%/]+)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const BUTTONS_BLOCK_RE =
   /<div[^>]+class\s*=\s*"newcomic-m-buttons"[^>]*>([\s\S]*?)<div[^>]+class\s*=\s*"newcomic-section newcomic-related"/i;

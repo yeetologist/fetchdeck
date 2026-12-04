@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const HOSTS = "(?:gelbooru\\.com|safebooru\\.org|tbib\\.org|booru\\.org|xbooru\\.com)";
-const URL_PATTERN = `^https?://(?:[a-z0-9\\-]+\\.)?${HOSTS}/index\\.php\\?page=post&s=list&tags=([A-Za-z0-9_\\-%+]+)(?:&.*)?$`;
+const URL_PATTERN = `^https?://(?:[a-z0-9\\-]+\\.)?${HOSTS}/index\\.php\\?page=post&s=list&tags=([A-Za-z0-9_\\-%+]+)(?:&.*)?(?:[/?#].*)?$`;
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const MAX_PAGES = 20;
 const PAGE_SIZE = 20;

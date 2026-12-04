@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?swisstransfer\\.com/dl/([a-z0-9\\-]+)/file/([a-z0-9\\-]+)(?:[?#].*)?$";
+  "^https?://(?:www\\.)?swisstransfer\\.com/dl/([a-z0-9\\-]+)/file/([a-z0-9\\-]+)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 interface SwisstransferFileApi {

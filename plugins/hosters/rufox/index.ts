@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const FILES_PATTERN =
-  "^https?://(?:www\\.)?files\\.rufox\\.ru/\\?(?:Act=byCategory&)?k=([a-z0-9]+)(?:&.*)?$";
+  "^https?://(?:www\\.)?files\\.rufox\\.ru/\\?(?:Act=byCategory&)?k=([a-z0-9]+)(?:&.*)?(?:[/?#].*)?$";
 const VIDEO_PATTERN = "^https?://video\\.rufox\\.ru/play/(\\d+)(?:[/?#].*)?$";
 const FILES_RE = new RegExp(FILES_PATTERN, "i");
 const VIDEO_RE = new RegExp(VIDEO_PATTERN, "i");

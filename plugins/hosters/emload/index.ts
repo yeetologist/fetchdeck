@@ -9,7 +9,7 @@ import {
 } from "../../sdk/index.ts";
 
 const HOSTS = "(?:emload\\.(?:com|al)|wdupload\\.com)";
-const URL_PATTERN = `^https?://(?:www\\.)?${HOSTS}/(?:v2/)?file/([A-Za-z0-9_-]+)(?:/[^?#]*)?(?:[?#].*)?$`;
+const URL_PATTERN = `^https?://(?:www\\.)?${HOSTS}/(?:v2/)?file/([A-Za-z0-9_-]+)(?:/[^?#]*)?(?:[/?#].*)?$`;
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const BASE = "https://www.emload.com";
 const LOGIN_PAGE = `${BASE}/v2/user/login`;

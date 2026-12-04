@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?trendyporn\\.com/(?:video/([a-z0-9\\-]*)-(\\d+)\\.html|embed/(\\d+))(?:/?)(?:[?#].*)?$";
+  "^https?://(?:www\\.)?trendyporn\\.com/(?:video/([a-z0-9\\-]*)-(\\d+)\\.html|embed/(\\d+))(?:/?)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 interface SourceEntry {

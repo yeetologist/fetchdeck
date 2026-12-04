@@ -5,7 +5,8 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const COLLECTION_RE = /^https?:\/\/(?:www\.)?gopro\.com\/v\/([A-Za-z0-9]+)\/?(?:([A-Za-z0-9]+))?$/i;
+const COLLECTION_RE =
+  /^https?:\/\/(?:www\.)?gopro\.com\/v\/([A-Za-z0-9]+)\/?(?:([A-Za-z0-9]+))?(?:[/?#].*)?$/i;
 
 interface CollectionMedia {
   readonly id?: string;
@@ -38,7 +39,7 @@ export default defineDecrypterPlugin({
     name: "GoPro Collection Crawler",
     version: "0.1.0",
     kind: "decrypter",
-    urlPatterns: ["^https?://(?:www\\.)?gopro\\.com/v/[A-Za-z0-9]+(?:/[A-Za-z0-9]+)?$"],
+    urlPatterns: ["^https?://(?:www\\.)?gopro\\.com/v/[A-Za-z0-9]+(?:/[A-Za-z0-9]+)?(?:[/?#].*)?$"],
   },
 
   canHandle(url: string): boolean {

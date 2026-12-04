@@ -6,7 +6,7 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(?:www\\.)?furaffinity\\.net/view/(\\d+)(?:/.*)?$";
+const URL_PATTERN = "^https?://(?:www\\.)?furaffinity\\.net/view/(\\d+)(?:/.*)?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 type ProbeResult =

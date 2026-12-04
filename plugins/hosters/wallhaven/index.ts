@@ -7,11 +7,11 @@ import {
 } from "../../sdk/index.ts";
 
 const HOSTS = "(?:wallhaven\\.cc|whvn\\.cc)";
-const URL_PATTERN = `^https?://(?:(?:www|w|th)\\.)?${HOSTS}/(?:w/[a-z0-9]+|[a-z0-9]+|full/[^/]+/wallhaven-[a-z0-9]+\\.[a-z0-9]+|small/[^/]+/[a-z0-9]+\\.[a-z0-9]+)(?:[?#].*)?$`;
+const URL_PATTERN = `^https?://(?:(?:www|w|th)\\.)?${HOSTS}/(?:w/[a-z0-9]+|[a-z0-9]+|full/[^/]+/wallhaven-[a-z0-9]+\\.[a-z0-9]+|small/[^/]+/[a-z0-9]+\\.[a-z0-9]+)(?:[/?#].*)?$`;
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 const NORMAL_RE = /^https?:\/\/[^/]+\/w\/([a-z0-9]+)/i;
-const SHORT_RE = /^https?:\/\/whvn\.cc\/([a-z0-9]+)(?:[?#].*)?$/i;
+const SHORT_RE = /^https?:\/\/whvn\.cc\/([a-z0-9]+)(?:[/?#].*)?$/i;
 const DIRECT_FULL_RE = /^https?:\/\/w\.[^/]+\/full\/([^/]+)\/wallhaven-([a-z0-9]+)\.([a-z0-9]+)/i;
 const DIRECT_THUMB_RE = /^https?:\/\/th\.[^/]+\/small\/([^/]+)\/([a-z0-9]+)\.([a-z0-9]+)/i;
 

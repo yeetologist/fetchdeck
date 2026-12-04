@@ -3,7 +3,7 @@ import { blockedError, defineDecrypterPlugin, isChallenge } from "../../sdk/inde
 
 const HOSTS =
   "(?:rapidmoviez\\.me|rapidmoviez\\.com|rapidmoviez\\.cr|rapidmoviez\\.lat|rmz\\.watch|rmz\\.cr|rapidmoviez\\.click|rapidmoviez\\.website|rapidmoviez\\.online|rmz\\.lat)";
-const URL_PATTERN = `^https?://(?:(?:www|v2)\\.)?${HOSTS}/release/([\\w-]+)(?:[?#].*)?$`;
+const URL_PATTERN = `^https?://(?:(?:www|v2)\\.)?${HOSTS}/release/([\\w-]+)(?:[/?#].*)?$`;
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 export default defineDecrypterPlugin({

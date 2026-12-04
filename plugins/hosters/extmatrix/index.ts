@@ -3,7 +3,7 @@ import { loginOrInvalid, parseJson } from "../../lib/multihost.ts";
 import { accountError, blockedError, defineHosterPlugin, isChallenge } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:[A-Za-z0-9]+\\.)?extmatrix\\.com/(?:v2/)?files/([A-Za-z0-9]+)(?:/([^/?#]*?)(?:\\.html)?)?(?:[?#].*)?$";
+  "^https?://(?:[A-Za-z0-9]+\\.)?extmatrix\\.com/(?:v2/)?files/([A-Za-z0-9]+)(?:/([^/?#]*?)(?:\\.html)?)?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const ORIGIN = "https://www.extmatrix.com";
 const API_BASE = `${ORIGIN}/v2/api`;

@@ -1,7 +1,7 @@
 import { parseJsonObject } from "../../lib/common.ts";
 import { blockedError, defineDecrypterPlugin, isChallenge } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(?:www\\.)?dropmeafile\\.com/#([A-Za-z0-9]+)$";
+const URL_PATTERN = "^https?://(?:www\\.)?dropmeafile\\.com/#([A-Za-z0-9]+)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const FALLBACK_API = "https://support2.lsdsoftware.com/dropmeafile";
 

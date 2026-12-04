@@ -7,8 +7,8 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERNS: readonly string[] = [
-  "^https?://(?:www\\.)?homemoviestube\\.com/videos/(\\d+)/([a-z0-9\\-]+)\\.html(?:[?#].*)?$",
-  "^https?://(?:www\\.|en\\.)?luxuretv\\.com/videos/([a-z0-9\\-]+)-(\\d+)\\.html(?:[?#].*)?$",
+  "^https?://(?:www\\.)?homemoviestube\\.com/videos/(\\d+)/([a-z0-9\\-]+)\\.html(?:[/?#].*)?$",
+  "^https?://(?:www\\.|en\\.)?luxuretv\\.com/videos/([a-z0-9\\-]+)-(\\d+)\\.html(?:[/?#].*)?$",
 ];
 const HMT_RE = new RegExp(URL_PATTERNS[0], "i");
 const LUX_RE = new RegExp(URL_PATTERNS[1], "i");

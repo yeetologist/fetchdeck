@@ -1,7 +1,7 @@
 import { blockedError, defineHosterPlugin, isChallenge } from "../../sdk/index.ts";
 
 const CID = "(?:Qm[1-9A-HJ-NP-Za-km-z]{44}|b[a-z2-7]{20,})";
-const HTTP_PATTERN = `^https?://(cloudflare-ipfs\\.com|ipfs\\.io|ipfs\\.video|gateway\\.ipfs\\.io)/ipfs/(${CID})(/[^?#]*)?(?:\\?([^#]*))?(?:#.*)?$`;
+const HTTP_PATTERN = `^https?://(cloudflare-ipfs\\.com|ipfs\\.io|ipfs\\.video|gateway\\.ipfs\\.io)/ipfs/(${CID})(/[^?#]*)?(?:\\?([^#]*))?(?:#.*)?(?:[/?#].*)?$`;
 const SCHEME_PATTERN = `^ipfs://(${CID})(/[^?#]*)?(?:\\?([^#]*))?(?:#.*)?$`;
 const HTTP_RE = new RegExp(HTTP_PATTERN, "i");
 const SCHEME_RE = new RegExp(SCHEME_PATTERN, "i");

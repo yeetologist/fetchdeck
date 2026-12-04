@@ -14,7 +14,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?(?:jumploads\\.com|goloady\\.com)/file/([A-Za-z0-9\\-_]+)(?:/[^?#]+)?(?:[?#].*)?$";
+  "^https?://(?:www\\.)?(?:jumploads\\.com|goloady\\.com)/file/([A-Za-z0-9\\-_]+)(?:/[^?#]+)?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const HOST = "https://www.jumploads.com";
 const NAME_RE = /filename[^"]+"[^>]*>([^<]+)<\/h2>/i;

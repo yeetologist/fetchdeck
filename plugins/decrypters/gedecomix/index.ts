@@ -2,7 +2,7 @@ import { decodeHtmlEntities, extractLinks, splitOriginAndPath } from "../../lib/
 import { blockedError, defineDecrypterPlugin, isChallenge } from "../../sdk/index.ts";
 
 const HOSTS = "(?:gedecomix\\.com|porncomixinfo\\.com|porncomixinfo\\.net|binalbro\\.com)";
-const URL_PATTERN = `^https?://(?:www\\.)?${HOSTS}/(?:chapter|porncomic)/([a-z0-9_-]+)/?(?:([a-z0-9_/-]+)/?)?(?:[?#].*)?$`;
+const URL_PATTERN = `^https?://(?:www\\.)?${HOSTS}/(?:chapter|porncomic)/([a-z0-9_-]+)/?(?:([a-z0-9_/-]+)/?)?(?:[/?#].*)?$`;
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 interface PreloadedImage {

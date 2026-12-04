@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?majorgeeks\\.com/files/details/([^/?#]+)\\.html(?:[?#].*)?$";
+  "^https?://(?:www\\.)?majorgeeks\\.com/files/details/([^/?#]+)\\.html(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 export default defineDecrypterPlugin({

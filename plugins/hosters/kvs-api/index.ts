@@ -6,7 +6,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_RE =
-  /^https?:\/\/(?:www\.)?(hclips\.com|videohclips\.com|privatehomeclips\.com|abxxx\.com|hotmovs\.(?:com|tube)|upornia\.(?:com|tube)|tubepornclassic\.com|thegay\.com|ooxxx\.com|mrgay\.com|bdsmx\.tube|(?:video)?hdzog\.com|hdzog\.tube|(?:video)?txxx\.com|txxx\.me|txxxporn\.tube|tubecup\.com|vjav\.com|vxxx\.com)\/(?:embed[/-](\d+)|videos?[/-](\d+)(?:\/[^/?#]*)?|videos\/[^/?#]*?-(\d+))\/?(?:[?#].*)?$/i;
+  /^https?:\/\/(?:www\.)?(hclips\.com|videohclips\.com|privatehomeclips\.com|abxxx\.com|hotmovs\.(?:com|tube)|upornia\.(?:com|tube)|tubepornclassic\.com|thegay\.com|ooxxx\.com|mrgay\.com|bdsmx\.tube|(?:video)?hdzog\.com|hdzog\.tube|(?:video)?txxx\.com|txxx\.me|txxxporn\.tube|tubecup\.com|vjav\.com|vxxx\.com)\/(?:embed[/-](\d+)|videos?[/-](\d+)(?:\/[^/?#]*)?|videos\/[^/?#]*?-(\d+))(?:[/?#].*)?$/i;
 const HEIGHTS: Record<string, number> = {
   "_sd.mp4": 480,
   ".mp4": 480,
@@ -110,7 +110,7 @@ export default defineHosterPlugin({
   manifest: {
     id: "kvs-api",
     name: "KernelVideoSharing API",
-    version: "0.1.0",
+    version: "0.1.1",
     kind: "hoster",
     urlPatterns: [URL_RE.source],
     preferYtdlp: true,

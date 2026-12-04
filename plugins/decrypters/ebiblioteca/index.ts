@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?ebiblioteca\\.org/(?:lecturas/\\?/v/\\d+|descargar\\.php\\?.+)$";
+  "^https?://(?:www\\.)?ebiblioteca\\.org/(?:lecturas/\\?/v/\\d+|descargar\\.php\\?.+)(?:[/?#&].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const COLLECTION_RE = /\/lecturas\/\?\/v\/\d+/i;
 const DESCARGA_RE = /Descargar\(\)\s*\{\s*window\.location = '(http[^']+)'/i;
@@ -38,7 +38,7 @@ export default defineDecrypterPlugin({
   manifest: {
     id: "ebiblioteca",
     name: "eBiblioteca",
-    version: "0.1.0",
+    version: "0.1.1",
     kind: "decrypter",
     urlPatterns: [URL_PATTERN],
   },

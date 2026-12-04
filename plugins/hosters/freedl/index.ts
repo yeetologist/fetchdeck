@@ -16,7 +16,7 @@ import {
 } from "../../sdk/index.ts";
 
 const HOSTS = "(?:freedl\\.ink|frdl\\.hk|frdl\\.to|frdl\\.io|frdl\\.is|frdl\\.my)";
-const URL_PATTERN = `^https?://(?:www\\.)?${HOSTS}/(?:embed-|e/|d/)?([a-z0-9]{12})(?:\\.html|/[^/?#]+)?(?:[?#].*)?$`;
+const URL_PATTERN = `^https?://(?:www\\.)?${HOSTS}/(?:embed-|e/|d/)?([a-z0-9]{12})(?:\\.html|/[^/?#]+)?(?:[/?#].*)?$`;
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const MAX_STEPS = 5;
 const MAX_WAIT_SECONDS = 600;
