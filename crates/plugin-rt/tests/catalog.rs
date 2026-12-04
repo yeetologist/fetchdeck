@@ -2144,7 +2144,7 @@ async fn rapidgator_countdown_captcha_and_offline() {
     }));
 
     let online = host
-        .check_online("https://rg.to/file/0123456789abcdef0123456789abcdef/sample-archive.zip.html")
+        .check_online("https://rg.to/file/0123456789abcdef0123456789abcdef/sample-archive.zip")
         .await
         .expect("rapidgator check_online");
     assert_eq!(online.state, OnlineState::Online);
