@@ -1295,6 +1295,8 @@ async fn gofile_file_and_folder() {
         folder.links[0].url,
         "https://gofile.io/?c=abc123#file=file1"
     );
+    assert_eq!(folder.links[0].filename.as_deref(), Some("sample.bin"));
+    assert_eq!(folder.links[0].size_bytes, Some(1234));
     assert_eq!(folder.links[1].url, "https://gofile.io/d/sub123");
 
     let busy = crawler

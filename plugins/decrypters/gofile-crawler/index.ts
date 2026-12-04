@@ -85,13 +85,18 @@ async function contents(ctx: HostContext, id: string, token: string): Promise<En
   return data.data;
 }
 
-function fileLink(folderId: string, fileId: string): DecryptedLink {
-  return { url: `https://gofile.io/?c=${folderId}#file=${fileId}` };
+function fileLink(folderId: string, fileId: string, entry: Entry): DecryptedLink {
+  // filename marks the link online in LinkGrabber, skipping a per-file guest-token check
+  return {
+    url: `https://gofile.io/?c=${folderId}#file=${fileId}`,
+    filename: entry.name?.trim() || undefined,
+    sizeBytes: entry.size && entry.size > 0 ? entry.size : undefined,
+  };
 }
 
 function listLinks(folderId: string, data: Entry): DecryptedLink[] {
   if (data.type === "file") {
-    return [fileLink(folderId, data.id ?? folderId)];
+    return [fileLink(folderId, data.id ?? folderId, data)];
   }
   if (data.type !== "folder") {
     throw new Error("gofile link has an unsupported type");
@@ -99,7 +104,7 @@ function listLinks(folderId: string, data: Entry): DecryptedLink[] {
   const out: DecryptedLink[] = [];
   for (const [childId, child] of Object.entries(data.children ?? {})) {
     if (child.type === "file") {
-      out.push(fileLink(folderId, childId));
+      out.push(fileLink(folderId, childId, child));
     } else if (child.type === "folder" && child.code) {
       out.push({ url: `https://gofile.io/d/${child.code}` });
     }
