@@ -164,6 +164,10 @@ pub struct AppConfig {
     pub keep_awake_while_downloading: bool,
     #[serde(default)]
     pub proxies: Vec<ProxyRule>,
+    #[serde(default)]
+    pub plugin_flags: Vec<String>,
+    #[serde(default)]
+    pub pixeldrain_notice_seen: bool,
 }
 
 impl Default for AppConfig {
@@ -196,6 +200,8 @@ impl Default for AppConfig {
             schedule: Vec::new(),
             keep_awake_while_downloading: true,
             proxies: Vec::new(),
+            plugin_flags: Vec::new(),
+            pixeldrain_notice_seen: false,
         }
     }
 }

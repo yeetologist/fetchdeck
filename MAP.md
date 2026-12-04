@@ -16,6 +16,12 @@ Report: [docs/upstream/2026-12-03.md](docs/upstream/2026-12-03.md).
 | `up-04-xvideos-throttle` | `done (2026-12-04)` | Matches the upstream per-host request interval. |
 | `up-05-arte-geo` | `done (2026-12-04)` | `ERROR_GEOLOCATION` with no streams → `blockedError`. |
 
+## Pixeldrain eu.cc proxy (branch `pixeldrain-eucc`)
+
+| Unit ID | State | Notes |
+| --- | --- | --- |
+| `px-01-eucc-proxy` | `done (2026-12-04)` | `*.pixeldrain.eu.cc` links accepted; account-less pixeldrain.com links download via `cdn.pixeldrain.eu.cc/{id}` unless `plugin_flags` has `pixeldrain.official`; accounts use the official API. New `ctx.flag(name)`. UI notice on Add Links / paste (not the core clipboard monitor) with Keep proxy / Use official / Add account + "Don't show again"; Settings checkbox. |
+
 ## Open Work (candidates, wait for the user's direction)
 
 **Engine / plugin runtime**

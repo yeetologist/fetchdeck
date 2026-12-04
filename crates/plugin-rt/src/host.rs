@@ -47,6 +47,7 @@ const DEFAULT_MAX_IDLE_INSTANCES: usize = 3;
 
 type DeadlineSlot = Arc<StdMutex<Option<Instant>>>;
 type CaptchaSlot = Arc<StdRwLock<Option<CaptchaSolver>>>;
+type FlagSlot = Arc<StdRwLock<Vec<String>>>;
 pub type ProxySlot = Arc<StdRwLock<Option<ProxySelector>>>;
 #[cfg(feature = "replay")]
 type ReplaySlot = Arc<StdRwLock<Option<Vec<RecordedResponse>>>>;
@@ -57,6 +58,7 @@ struct HostDeps {
     probe: bool,
     deadline: DeadlineSlot,
     captcha: CaptchaSlot,
+    flags: FlagSlot,
     #[cfg(feature = "replay")]
     replay: ReplaySlot,
 }
@@ -134,6 +136,7 @@ pub struct QuickJsHost {
     account_clients: RwLock<HashMap<String, Client>>,
     captcha: CaptchaSlot,
     proxy: ProxySlot,
+    flags: FlagSlot,
     #[cfg(feature = "replay")]
     replay: ReplaySlot,
 }
@@ -830,6 +833,11 @@ fn host_object<'js>(
     host.set("captcha", captcha_obj)?;
     host.set("wait", wait_fn)?;
     host.set("cache", cache_object(ctx)?)?;
+    let flags = deps.flags;
+    host.set(
+        "flag",
+        Func::from(move |name: String| flags.read().is_ok_and(|f| f.contains(&name))),
+    )?;
     Ok(host)
 }
 
@@ -874,6 +882,7 @@ impl Instance {
         client: &Client,
         config: &HostConfig,
         captcha: &CaptchaSlot,
+        flags: &FlagSlot,
         #[cfg(feature = "replay")] replay: &ReplaySlot,
     ) -> Result<(Self, String, bool), PluginError> {
         let exec = |e: rquickjs::Error| PluginError::Execution(e.to_string());
@@ -896,6 +905,7 @@ impl Instance {
             probe: false,
             deadline: Arc::clone(&deadline),
             captcha: Arc::clone(captcha),
+            flags: Arc::clone(flags),
             #[cfg(feature = "replay")]
             replay: Arc::clone(replay),
         };
@@ -999,6 +1009,7 @@ impl QuickJsHost {
             account_clients: RwLock::new(HashMap::new()),
             captcha: Arc::new(StdRwLock::new(None)),
             proxy: Arc::new(StdRwLock::new(None)),
+            flags: Arc::new(StdRwLock::new(Vec::new())),
             #[cfg(feature = "replay")]
             replay: Arc::new(StdRwLock::new(None)),
         };
@@ -1014,6 +1025,12 @@ impl QuickJsHost {
     pub fn set_captcha_solver(&self, solver: CaptchaSolver) {
         if let Ok(mut slot) = self.captcha.write() {
             *slot = Some(solver);
+        }
+    }
+
+    pub fn set_flags(&self, flags: Vec<String>) {
+        if let Ok(mut slot) = self.flags.write() {
+            *slot = flags;
         }
     }
 
@@ -1258,6 +1275,7 @@ impl QuickJsHost {
                 &client,
                 &self.config,
                 &self.captcha,
+                &self.flags,
                 #[cfg(feature = "replay")]
                 &self.replay,
             )
@@ -1269,6 +1287,7 @@ impl QuickJsHost {
             probe: false,
             deadline: Arc::clone(&instance.deadline),
             captcha: Arc::clone(&self.captcha),
+            flags: Arc::clone(&self.flags),
             #[cfg(feature = "replay")]
             replay: Arc::clone(&self.replay),
         };

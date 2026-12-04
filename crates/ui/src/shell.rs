@@ -36,10 +36,11 @@ use crate::favicons::{
 
 use crate::state::{
     ACCOUNTS_TAB, AUTO_EXTRACT_CHOICES, COLLISION_POLICIES, GrabberViews, Group, LINKGRABBER_TAB,
-    MoveTarget, PropertiesForm, PropertiesTarget, Reorder, SPEED_PRESETS, SettingsForm, ShellState,
-    Update, auto_extract_label, collision_label, crawler_label, custom_limit, download_groups,
-    file_type_label, format_rate, grabber_groups, is_container, limit_label, next_image_captcha,
-    pending_token_captchas, tab_labels, validate_add_account,
+    MoveTarget, PIXELDRAIN_OFFICIAL_FLAG, PropertiesForm, PropertiesTarget, Reorder, SPEED_PRESETS,
+    SettingsForm, ShellState, Update, auto_extract_label, collision_label, crawler_label,
+    custom_limit, download_groups, file_type_label, format_rate, grabber_groups, is_container,
+    limit_label, next_image_captcha, pending_token_captchas, pixeldrain_notice_due, tab_labels,
+    validate_add_account,
 };
 use crate::tables::{
     AccountAction, AccountTable, Kind, RowAction, Target, TreeTable, sync_table_lead,
@@ -104,6 +105,13 @@ const MOD_LABEL: &str = if cfg!(target_os = "macos") {
 type Table = Entity<TableState<TreeTable>>;
 type AccountsTable = Entity<TableState<AccountTable>>;
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum PixeldrainChoice {
+    Proxy,
+    Official,
+    AddAccount,
+}
+
 pub struct Shell {
     focus_handle: FocusHandle,
     core: CoreClient,
@@ -147,6 +155,7 @@ pub struct Shell {
     ui_prefs: UiPrefs,
     ui_prefs_path: PathBuf,
     form: SettingsForm,
+    pixeldrain_dismiss: bool,
 }
 
 impl Shell {
@@ -230,6 +239,7 @@ impl Shell {
             ui_prefs,
             ui_prefs_path,
             form: initial_form.clone(),
+            pixeldrain_dismiss: false,
             core,
             rt,
             state: ShellState {
@@ -1058,15 +1068,20 @@ impl Shell {
         }
     }
 
-    fn on_paste_key(&mut self, _: &PasteLinks, _: &mut Window, cx: &mut Context<Self>) {
+    fn on_paste_key(&mut self, _: &PasteLinks, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(text) = cx.read_from_clipboard().and_then(|item| item.text()) {
-            self.add_links(text, cx);
+            self.add_links(text, window, cx);
         }
     }
 
-    fn on_paste_deep_key(&mut self, _: &PasteLinksDeep, _: &mut Window, cx: &mut Context<Self>) {
+    fn on_paste_deep_key(
+        &mut self,
+        _: &PasteLinksDeep,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         if let Some(text) = cx.read_from_clipboard().and_then(|item| item.text()) {
-            self.add_links_deep(text, cx);
+            self.add_links_deep(text, window, cx);
         }
     }
 
@@ -1344,7 +1359,7 @@ impl Shell {
                             move |_, window, cx| {
                                 let text = links_deep.read(cx).value().to_string();
                                 window.close_dialog(cx);
-                                deep.update(cx, |this, cx| this.add_links_deep(text, cx))
+                                deep.update(cx, |this, cx| this.add_links_deep(text, window, cx))
                                     .ok();
                             },
                         ))
@@ -1352,22 +1367,33 @@ impl Shell {
                             move |_, window, cx| {
                                 let text = links_add.read(cx).value().to_string();
                                 window.close_dialog(cx);
-                                add.update(cx, |this, cx| this.add_links(text, cx)).ok();
+                                add.update(cx, |this, cx| this.add_links(text, window, cx))
+                                    .ok();
                             },
                         )),
                 )
         });
     }
 
-    fn add_links(&mut self, text: String, cx: &mut Context<Self>) {
-        self.add_links_with_options(text, false, cx);
+    fn add_links(&mut self, text: String, window: &mut Window, cx: &mut Context<Self>) {
+        self.add_links_with_options(text, false, window, cx);
     }
 
-    fn add_links_deep(&mut self, text: String, cx: &mut Context<Self>) {
-        self.add_links_with_options(text, true, cx);
+    fn add_links_deep(&mut self, text: String, window: &mut Window, cx: &mut Context<Self>) {
+        self.add_links_with_options(text, true, window, cx);
     }
 
-    fn add_links_with_options(&mut self, text: String, deep: bool, cx: &mut Context<Self>) {
+    fn add_links_with_options(
+        &mut self,
+        text: String,
+        deep: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let accounts = &self.accounts.read(cx).delegate().accounts;
+        if pixeldrain_notice_due(&text, &self.form, accounts) {
+            self.open_pixeldrain_notice(window, cx);
+        }
         self.state.tab = LINKGRABBER_TAB;
         cx.notify();
         let core = self.core.clone();
@@ -1380,6 +1406,113 @@ impl Shell {
                 }
             },
         );
+    }
+
+    fn open_pixeldrain_notice(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.pixeldrain_dismiss = false;
+        let shell = cx.weak_entity();
+        window.open_dialog(cx, move |dialog, _, cx| {
+            let dismiss = shell
+                .read_with(cx, |this, _| this.pixeldrain_dismiss)
+                .unwrap_or_default();
+            let button = |id: &'static str, label: &'static str, choice: PixeldrainChoice| {
+                let shell = shell.clone();
+                Button::new(id).label(label).on_click(move |_, window, cx| {
+                    window.close_dialog(cx);
+                    shell
+                        .update(cx, |this, cx| this.pixeldrain_choice(choice, window, cx))
+                        .ok();
+                })
+            };
+            let toggle = shell.clone();
+            dialog
+                .title("Pixeldrain downloads")
+                .w(px(520.))
+                .child(
+                    v_flex()
+                        .gap_3()
+                        .child(Label::new(
+                            "Pixeldrain links without an account download through the \
+                             third-party proxy pixeldrain.eu.cc, which bypasses the 6 GB \
+                             limit. Use the official servers or add a pixeldrain account \
+                             instead if you prefer.",
+                        ))
+                        .child(
+                            Checkbox::new("pixeldrain-dismiss")
+                                .label("Don't show again")
+                                .checked(dismiss)
+                                .on_click(move |checked: &bool, _, cx| {
+                                    let checked = *checked;
+                                    toggle
+                                        .update(cx, |this, cx| {
+                                            this.pixeldrain_dismiss = checked;
+                                            cx.notify();
+                                        })
+                                        .ok();
+                                }),
+                        ),
+                )
+                .footer(
+                    h_flex()
+                        .gap_2()
+                        .justify_end()
+                        .child(button(
+                            "pixeldrain-account",
+                            "Add account",
+                            PixeldrainChoice::AddAccount,
+                        ))
+                        .child(button(
+                            "pixeldrain-official",
+                            "Use official (6 GB limit)",
+                            PixeldrainChoice::Official,
+                        ))
+                        .child(
+                            button("pixeldrain-proxy", "Keep proxy", PixeldrainChoice::Proxy)
+                                .primary(),
+                        ),
+                )
+        });
+    }
+
+    fn pixeldrain_choice(
+        &mut self,
+        choice: PixeldrainChoice,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let official = choice == PixeldrainChoice::Official;
+        let seen = self.pixeldrain_dismiss;
+        if official || seen {
+            self.form.pixeldrain_proxy &= !official;
+            self.form.pixeldrain_notice_seen |= seen;
+            let core = self.core.clone();
+            self.call(
+                cx,
+                async move {
+                    let mut config = core.config().await;
+                    if official
+                        && !config
+                            .plugin_flags
+                            .iter()
+                            .any(|f| f == PIXELDRAIN_OFFICIAL_FLAG)
+                    {
+                        config
+                            .plugin_flags
+                            .push(PIXELDRAIN_OFFICIAL_FLAG.to_owned());
+                    }
+                    config.pixeldrain_notice_seen |= seen;
+                    core.update_config(config).await
+                },
+                |_, (), _| {},
+            );
+        }
+        if choice == PixeldrainChoice::AddAccount {
+            if self.account_hosters.iter().any(|h| h == "pixeldrain") {
+                self.selected_hoster = Some("pixeldrain".to_owned());
+            }
+            self.state.tab = ACCOUNTS_TAB;
+            self.open_add_account(window, cx);
+        }
     }
 
     fn cancel_crawl(&self, cx: &mut Context<Self>) {
@@ -2761,6 +2894,16 @@ impl Shell {
             }))
     }
 
+    fn pixeldrain_toggle(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        Checkbox::new("pixeldrain-proxy")
+            .label("Pixeldrain: download through the pixeldrain.eu.cc proxy when no account is set")
+            .checked(self.form.pixeldrain_proxy)
+            .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                this.form.pixeldrain_proxy = *checked;
+                cx.notify();
+            }))
+    }
+
     fn keep_awake_toggle(&self, cx: &mut Context<Self>) -> impl IntoElement {
         Checkbox::new("keep-awake")
             .label("Keep the computer awake while downloading")
@@ -2918,6 +3061,7 @@ impl Shell {
             .child(self.proxies_section())
             .child(self.clicknload_toggle(cx))
             .child(self.keep_awake_toggle(cx))
+            .child(self.pixeldrain_toggle(cx))
             .child(self.folder_watch_section(cx))
             .child(self.plugin_section(cx));
         if self.form.show_api_settings() {

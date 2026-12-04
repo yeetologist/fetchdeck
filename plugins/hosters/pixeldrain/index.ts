@@ -11,6 +11,10 @@ import {
 const API_BASE = "https://pixeldrain.com/api";
 const FILE_URL_RE =
   /^https?:\/\/(?:www\.)?(?:pixeldrain\.(?:com|net|nl|biz|tech|dev)|pixeldra\.in)\/(?:u|api\/file)\/([A-Za-z0-9]+)(?:[/?#].*)?$/i;
+const PROXY_URL_RE =
+  /^https?:\/\/(?:[a-z0-9-]+\.)*pixeldrain\.eu\.cc\/(?:(?:u|api\/file)\/)?([A-Za-z0-9]+)(?:[/?#].*)?$/i;
+const PROXY_BASE = "https://cdn.pixeldrain.eu.cc";
+const OFFICIAL_FLAG = "pixeldrain.official";
 const RECAPTCHA_SITE_KEY = "6Lfbzz4UAAAAAAaBgox1R7jU0axiGneLDkOA-PKf";
 
 interface FileInfoResponse {
@@ -40,7 +44,7 @@ type InfoOutcome =
     };
 
 function extractFileId(url: string): string | null {
-  const match = FILE_URL_RE.exec(url);
+  const match = FILE_URL_RE.exec(url) ?? PROXY_URL_RE.exec(url);
   return match ? match[1] : null;
 }
 
@@ -117,10 +121,11 @@ export default defineHosterPlugin({
   manifest: {
     id: "pixeldrain",
     name: "Pixeldrain",
-    version: "0.1.1",
+    version: "0.2.0",
     kind: "hoster",
     urlPatterns: [
       "^https?://(?:www\\.)?(?:pixeldrain\\.(?:com|net|nl|biz|tech|dev)|pixeldra\\.in)/(?:u|api/file)/[A-Za-z0-9]+(?:[/?#].*)?$",
+      "^https?://(?:[a-z0-9-]+\\.)*pixeldrain\\.eu\\.cc/(?:(?:u|api/file)/)?[A-Za-z0-9]+(?:[/?#].*)?$",
     ],
   },
 
@@ -166,13 +171,17 @@ export default defineHosterPlugin({
       throw new Error("file not found");
     }
 
+    const proxied = PROXY_URL_RE.test(url);
     let downloadUrl = `${API_BASE}/file/${fileId}?download`;
-    if (account && account.password.length > 0) {
+    if (!proxied && account && account.password.length > 0) {
       return {
         url: downloadUrl,
         filename: info.filename,
         headers: { Authorization: basicAuth(account.password) },
       };
+    }
+    if (proxied || !ctx.flag(OFFICIAL_FLAG)) {
+      return { url: `${PROXY_BASE}/${fileId}`, filename: info.filename };
     }
     if (info.captchaRequired) {
       const token = await ctx.captcha.solve({
