@@ -1702,6 +1702,36 @@ enum ConnectionMode {
     Remote,
 }
 
+pub const PIXELDRAIN_OFFICIAL_FLAG: &str = "pixeldrain.official";
+
+const PIXELDRAIN_HOSTS: [&str; 7] = [
+    "pixeldrain.com",
+    "pixeldrain.net",
+    "pixeldrain.nl",
+    "pixeldrain.biz",
+    "pixeldrain.tech",
+    "pixeldrain.dev",
+    "pixeldra.in",
+];
+
+#[must_use]
+pub fn pixeldrain_notice_due(text: &str, form: &SettingsForm, accounts: &[AccountView]) -> bool {
+    if form.pixeldrain_notice_seen
+        || !form.pixeldrain_proxy
+        || accounts.iter().any(|a| a.hoster == "pixeldrain")
+    {
+        return false;
+    }
+    text.split_whitespace().any(|token| {
+        token.split_once("://").is_some_and(|(_, rest)| {
+            let host = rest.split(['/', '?', '#']).next().unwrap_or_default();
+            let host = host.to_ascii_lowercase();
+            let host = host.strip_prefix("www.").unwrap_or(&host);
+            PIXELDRAIN_HOSTS.contains(&host)
+        })
+    })
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[allow(clippy::struct_excessive_bools)]
 pub struct SettingsForm {
@@ -1724,6 +1754,8 @@ pub struct SettingsForm {
     pub schedule: String,
     pub proxies: String,
     pub keep_awake_while_downloading: bool,
+    pub pixeldrain_proxy: bool,
+    pub pixeldrain_notice_seen: bool,
     pub api_enabled: bool,
     pub api_bind: String,
     mode: ConnectionMode,
@@ -1751,6 +1783,11 @@ impl SettingsForm {
             schedule: format_schedule(&config.schedule),
             proxies: format_proxy_rules(&config.proxies),
             keep_awake_while_downloading: config.keep_awake_while_downloading,
+            pixeldrain_proxy: !config
+                .plugin_flags
+                .iter()
+                .any(|f| f == PIXELDRAIN_OFFICIAL_FLAG),
+            pixeldrain_notice_seen: config.pixeldrain_notice_seen,
             api_enabled: config.api_bind.is_some(),
             api_bind: config
                 .api_bind
@@ -1818,6 +1855,11 @@ impl SettingsForm {
         fresh.schedule = parse_schedule(&self.schedule).map_err(|e| format!("Scheduler: {e}"))?;
         fresh.proxies = parse_proxy_rules(&self.proxies).map_err(|e| format!("Proxies: {e}"))?;
         fresh.keep_awake_while_downloading = self.keep_awake_while_downloading;
+        fresh.plugin_flags.retain(|f| f != PIXELDRAIN_OFFICIAL_FLAG);
+        if !self.pixeldrain_proxy {
+            fresh.plugin_flags.push(PIXELDRAIN_OFFICIAL_FLAG.to_owned());
+        }
+        fresh.pixeldrain_notice_seen = self.pixeldrain_notice_seen;
         if matches!(self.mode, ConnectionMode::Local) {
             fresh.api_bind = if self.api_enabled {
                 let raw = self.api_bind.trim();
@@ -2026,6 +2068,45 @@ mod tests {
             items,
             ..Group::default()
         }
+    }
+
+    #[test]
+    fn pixeldrain_notice_and_official_flag() {
+        let config = AppConfig::default();
+        let mut form = SettingsForm::from_config(&config);
+        let links = "see https://www.Pixeldrain.com/u/AAAA\nhttps://x.example/b";
+        assert!(pixeldrain_notice_due(links, &form, &[]));
+        assert!(!pixeldrain_notice_due(
+            "https://cdn.pixeldrain.eu.cc/AAAA",
+            &form,
+            &[]
+        ));
+        let account = AccountView {
+            id: "a1".into(),
+            hoster: "pixeldrain".into(),
+            username: String::new(),
+            enabled: true,
+            status: fetchdeck_core::storage::AccountStatus::Valid,
+            premium: None,
+            expires_at: None,
+            traffic_left_bytes: None,
+            last_error: None,
+            hosts: Vec::new(),
+        };
+        assert!(!pixeldrain_notice_due(links, &form, &[account]));
+
+        form.pixeldrain_proxy = false;
+        assert!(!pixeldrain_notice_due(links, &form, &[]));
+        let merged = form.merge(config.clone()).expect("merge");
+        assert_eq!(merged.plugin_flags, [PIXELDRAIN_OFFICIAL_FLAG]);
+        assert!(!SettingsForm::from_config(&merged).pixeldrain_proxy);
+
+        form.pixeldrain_proxy = true;
+        form.pixeldrain_notice_seen = true;
+        assert!(!pixeldrain_notice_due(links, &form, &[]));
+        let merged = form.merge(merged).expect("merge");
+        assert_eq!(merged.plugin_flags, Vec::<String>::new());
+        assert!(merged.pixeldrain_notice_seen);
     }
 
     #[test]

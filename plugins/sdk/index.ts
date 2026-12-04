@@ -80,6 +80,7 @@ export interface HostContext {
     set(key: string, value: string, ttlSeconds: number): void;
   };
   wait(seconds: number): Promise<void>;
+  flag(name: string): boolean;
 }
 
 export type OnlineState = "online" | "offline" | "unknown";

@@ -98,11 +98,41 @@ async fn pixeldrain_online_and_resolve() {
         .resolve_download("https://pixeldra.in/u/AAAAAAAA")
         .await
         .expect("resolve_download");
+    assert_eq!(resolved.url, "https://cdn.pixeldrain.eu.cc/AAAAAAAA");
+    assert_eq!(resolved.filename.as_deref(), Some("sample-file.bin"));
+
+    host.set_flags(vec!["pixeldrain.official".to_owned()]);
+    let official = host
+        .resolve_download("https://pixeldrain.com/u/AAAAAAAA")
+        .await
+        .expect("official resolve_download");
     assert_eq!(
-        resolved.url,
+        official.url,
         "https://pixeldrain.com/api/file/AAAAAAAA?download"
     );
-    assert_eq!(resolved.filename.as_deref(), Some("sample-file.bin"));
+}
+
+#[tokio::test]
+async fn pixeldrain_eucc_proxy_links() {
+    let host = catalog_host(
+        &["pixeldrain", "pixeldrain-list"],
+        &plugin_replay("hosters/pixeldrain/replay.json"),
+    )
+    .await;
+    host.set_flags(vec!["pixeldrain.official".to_owned()]);
+
+    let online = host
+        .check_online("https://cdn.pixeldrain.eu.cc/AAAAAAAA")
+        .await
+        .expect("eu.cc check_online");
+    assert_eq!(online.state, OnlineState::Online);
+    assert_eq!(online.filename.as_deref(), Some("sample-file.bin"));
+
+    let resolved = host
+        .resolve_download("https://cdn15.pixeldrain.eu.cc/api/file/AAAAAAAA")
+        .await
+        .expect("eu.cc resolve_download");
+    assert_eq!(resolved.url, "https://cdn.pixeldrain.eu.cc/AAAAAAAA");
 }
 
 #[tokio::test]

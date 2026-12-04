@@ -298,6 +298,7 @@ impl CoreClient {
         let known = recover(&store).await?;
         let limiter = BandwidthLimiter::new(config.speed_limit_bytes_per_sec);
         let proxies = Arc::new(std::sync::RwLock::new(config.proxies.clone()));
+        let plugin_flags = config.plugin_flags.clone();
         let engine = HttpDownloadEngine::with_client(proxied_client(&proxies)?, limiter.clone());
         let mut grabber =
             LinkGrabberService::new(engine.clone(), config.default_download_dir.clone());
@@ -356,6 +357,7 @@ impl CoreClient {
                 Box::pin(solve_via_broker(weak, plugin, challenge))
             }));
             host.set_proxy_selector(Some(selector(Arc::clone(&inner.proxies))));
+            host.set_flags(plugin_flags);
         }
         inner.refresh_covered().await;
         spawn_queue_loop(Arc::downgrade(&inner), Arc::clone(&inner.wake));
@@ -803,6 +805,7 @@ impl CoreClient {
         }
         if let Some(host) = &core.plugins {
             host.set_proxy_selector(Some(selector(Arc::clone(&core.proxies))));
+            host.set_flags(config.plugin_flags.clone());
         }
         *core.config.write().await = config;
         core.refresh_keep_awake(core.downloading.load(Ordering::Relaxed));
