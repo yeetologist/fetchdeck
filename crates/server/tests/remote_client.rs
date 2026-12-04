@@ -573,7 +573,7 @@ async fn remote_remove_staged_items_and_finished() {
         .collect();
     assert_eq!(items.len(), 2);
     remote
-        .remove_items(std::slice::from_ref(&items[0]))
+        .remove_items(std::slice::from_ref(&items[0]), false)
         .await
         .expect("remove item");
     remote.remove_finished().await.expect("remove finished");

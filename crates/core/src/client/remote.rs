@@ -217,10 +217,17 @@ impl RemoteCore {
             .await
     }
 
-    pub(super) async fn remove(&self, package_id: &str) -> Result<(), CoreError> {
+    pub(super) async fn remove(
+        &self,
+        package_id: &str,
+        delete_files: bool,
+    ) -> Result<(), CoreError> {
         let resp = self
             .http
-            .delete(self.endpoint(&["packages", package_id])?)
+            .delete(with_files(
+                self.endpoint(&["packages", package_id])?,
+                delete_files,
+            ))
             .send()
             .await
             .map_err(|err| CoreError::Remote(err.to_string()))?;
@@ -253,8 +260,26 @@ impl RemoteCore {
         Ok(())
     }
 
-    pub(super) async fn remove_items(&self, ids: &[String]) -> Result<(), CoreError> {
-        self.post_ids(&["downloads", "remove"], ids).await
+    pub(super) async fn remove_items(
+        &self,
+        ids: &[String],
+        delete_files: bool,
+    ) -> Result<(), CoreError> {
+        let body = serde_json::to_vec(&serde_json::json!({ "ids": ids }))
+            .map_err(|err| CoreError::Remote(err.to_string()))?;
+        let resp = self
+            .http
+            .post(with_files(
+                self.endpoint(&["downloads", "remove"])?,
+                delete_files,
+            ))
+            .header(CONTENT_TYPE, "application/json")
+            .body(body)
+            .send()
+            .await
+            .map_err(|err| CoreError::Remote(err.to_string()))?;
+        check_response(resp).await?;
+        Ok(())
     }
 
     pub(super) async fn remove_finished(&self) -> Result<(), CoreError> {
@@ -430,6 +455,13 @@ impl RemoteCore {
             .map_err(|err| CoreError::Remote(err.to_string()))?;
         check_response(resp).await
     }
+}
+
+fn with_files(mut url: Url, delete_files: bool) -> Url {
+    if delete_files {
+        url.query_pairs_mut().append_pair("files", "true");
+    }
+    url
 }
 
 fn build_endpoint(base: &Url, segments: &[&str]) -> Result<Url, CoreError> {

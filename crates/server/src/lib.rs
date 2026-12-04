@@ -9,7 +9,7 @@ use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 
 use axum::body::Bytes;
-use axum::extract::{Path as AxumPath, Request, State};
+use axum::extract::{Path as AxumPath, Query, Request, State};
 use axum::http::header::AUTHORIZATION;
 use axum::http::{HeaderMap, StatusCode};
 use axum::middleware::{self, Next};
@@ -75,6 +75,12 @@ struct DownloadPropertiesRequest {
 #[derive(Deserialize)]
 struct IdsRequest {
     ids: Vec<String>,
+}
+
+#[derive(Deserialize)]
+struct FilesQuery {
+    #[serde(default)]
+    files: bool,
 }
 
 #[derive(Deserialize)]
@@ -375,16 +381,18 @@ async fn pause_package(
 async fn remove_package(
     State(state): State<AppState>,
     AxumPath(id): AxumPath<String>,
+    Query(query): Query<FilesQuery>,
 ) -> Result<StatusCode, ApiError> {
-    state.core.remove(&id).await?;
+    state.core.remove(&id, query.files).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
 async fn remove_items(
     State(state): State<AppState>,
+    Query(query): Query<FilesQuery>,
     Json(body): Json<IdsRequest>,
 ) -> Result<StatusCode, ApiError> {
-    state.core.remove_items(&body.ids).await?;
+    state.core.remove_items(&body.ids, query.files).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 

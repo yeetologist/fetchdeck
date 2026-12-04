@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 use std::net::SocketAddr;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use axum::Router;
@@ -169,6 +169,17 @@ async fn put_config_preserves_api_bind_and_applies_other_fields() {
     server.abort();
 }
 
+async fn delete_package_with_files(client: &Client, base: &str, auth: &str, id: &str, file: &Path) {
+    let resp = client
+        .delete(format!("{base}/v1/packages/{id}?files=true"))
+        .header("Authorization", auth)
+        .send()
+        .await
+        .expect("remove with files");
+    assert_eq!(resp.status(), StatusCode::NO_CONTENT);
+    assert!(!file.exists(), "file deleted from disk");
+}
+
 #[tokio::test]
 async fn end_to_end_download_and_sse_completed_event() {
     let payload: Vec<u8> = (0..16_384)
@@ -273,6 +284,7 @@ async fn end_to_end_download_and_sse_completed_event() {
 
     let landed = std::fs::read(dl_dir.join("sample.bin")).expect("read downloaded file");
     assert_eq!(landed, payload);
+    delete_package_with_files(&client, &base, &auth, &ids[0], &dl_dir.join("sample.bin")).await;
 
     api_server.abort();
     file_server.abort();

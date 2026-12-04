@@ -353,7 +353,7 @@ async fn failures_are_recorded_and_remove_keeps_files() {
     .await;
 
     for p in core.downloads().await.expect("downloads") {
-        core.remove(&p.package.id).await.expect("remove");
+        core.remove(&p.package.id, false).await.expect("remove");
     }
     wait_for(&mut events, |e| matches!(e, CoreEvent::DownloadsChanged)).await;
     assert!(core.downloads().await.expect("downloads").is_empty());
@@ -499,6 +499,64 @@ async fn remove_staged_drops_links_and_allows_readding() {
 }
 
 #[tokio::test]
+async fn remove_with_files_deletes_only_when_asked() {
+    let base = file_server(HashMap::from([
+        ("/f/keep.bin".to_owned(), body(500, 2)),
+        ("/f/drop.bin".to_owned(), body(500, 3)),
+    ]))
+    .await;
+    let dir = temp_dir("rmfiles");
+    let out = dir.join("out");
+    let core = open_core(&dir.join("q.db"), &out, None).await;
+    let mut events = core.subscribe();
+    core.add_links(&format!("{base}/f/keep.bin\n{base}/f/drop.bin"))
+        .await
+        .expect("add");
+    core.confirm_all().await.expect("confirm");
+    core.start_all().await.expect("start");
+    for _ in 0..2 {
+        wait_for(&mut events, |e| {
+            matches!(
+                e,
+                CoreEvent::ItemState {
+                    status: DownloadStatus::Completed,
+                    ..
+                }
+            )
+        })
+        .await;
+    }
+    let items: Vec<_> = core
+        .downloads()
+        .await
+        .expect("downloads")
+        .into_iter()
+        .flat_map(|p| p.items)
+        .collect();
+    let id_of = |name: &str| {
+        items
+            .iter()
+            .find(|i| i.filename == name)
+            .map(|i| i.id.clone())
+            .expect("item")
+    };
+    std::fs::write(out.join("drop.bin.part"), b"stale").expect("stale part");
+
+    core.remove_items(&[id_of("keep.bin")], false)
+        .await
+        .expect("remove from list");
+    assert!(out.join("keep.bin").exists(), "list-only keeps the file");
+
+    core.remove_items(&[id_of("drop.bin")], true)
+        .await
+        .expect("remove with files");
+    assert!(!out.join("drop.bin").exists());
+    assert!(!out.join("drop.bin.part").exists());
+    assert!(out.exists(), "the default download folder is never removed");
+    assert!(core.downloads().await.expect("downloads").is_empty());
+}
+
+#[tokio::test]
 async fn remove_items_drops_items_then_empty_package() {
     let base = file_server(HashMap::new()).await;
     let dir = temp_dir("rmitems");
@@ -516,7 +574,7 @@ async fn remove_items_drops_items_then_empty_package() {
         .expect("one package with both parts");
     let (first, second) = (package.items[0].clone(), package.items[1].clone());
 
-    core.remove_items(std::slice::from_ref(&first.id))
+    core.remove_items(std::slice::from_ref(&first.id), false)
         .await
         .expect("remove one");
     let snapshot = core.downloads().await.expect("downloads");
@@ -524,7 +582,7 @@ async fn remove_items_drops_items_then_empty_package() {
     assert_eq!(snapshot[0].items.len(), 1);
     assert_eq!(snapshot[0].items[0].id, second.id);
 
-    core.remove_items(&[second.id, "missing".to_owned()])
+    core.remove_items(&[second.id, "missing".to_owned()], false)
         .await
         .expect("remove last");
     assert!(core.downloads().await.expect("downloads").is_empty());

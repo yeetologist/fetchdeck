@@ -809,12 +809,13 @@ impl Shell {
                         }
                         Ok(())
                     }
-                    RowAction::Remove => {
+                    RowAction::Remove | RowAction::RemoveWithFiles => {
+                        let files = action == RowAction::RemoveWithFiles;
                         for id in &remove_packages {
-                            core.remove(id).await?;
+                            core.remove(id, files).await?;
                         }
                         if !remove_items.is_empty() {
-                            core.remove_items(&remove_items).await?;
+                            core.remove_items(&remove_items, files).await?;
                         }
                         Ok(())
                     }
@@ -1045,15 +1046,64 @@ impl Shell {
         self.reorder_packages(Reorder::Bottom, cx);
     }
 
-    fn on_remove_key(&mut self, _: &RemoveSelected, _: &mut Window, cx: &mut Context<Self>) {
-        if let Some((grabber, target)) = self.selected_target(cx) {
-            let action = if grabber {
-                RowAction::RemoveStaged
-            } else {
-                RowAction::Remove
-            };
-            self.row_action(action, target, cx);
+    fn on_remove_key(&mut self, _: &RemoveSelected, window: &mut Window, cx: &mut Context<Self>) {
+        match self.selected_target(cx) {
+            Some((true, target)) => self.row_action(RowAction::RemoveStaged, target, cx),
+            Some((false, target)) => Self::confirm_remove(target, window, cx),
+            None => {}
         }
+    }
+
+    pub fn confirm_remove(target: Target, window: &mut Window, cx: &mut Context<Self>) {
+        let shell = cx.weak_entity();
+        window.open_dialog(cx, move |dialog, _, _| {
+            let run = |action: RowAction| {
+                let (shell, target) = (shell.clone(), target.clone());
+                move |window: &mut Window, cx: &mut App| {
+                    window.close_dialog(cx);
+                    shell
+                        .update(cx, |shell, cx| shell.row_action(action, target, cx))
+                        .ok();
+                }
+            };
+            let (enter, list, files) = (
+                run(RowAction::Remove),
+                run(RowAction::Remove),
+                run(RowAction::RemoveWithFiles),
+            );
+            dialog
+                .title("Remove downloads")
+                .w(px(480.))
+                .child(Label::new(
+                    "Remove the selected downloads from the list only, or also delete their files from disk? Deleted files are gone for good.",
+                ))
+                .on_ok(move |_, window, cx| {
+                    enter.clone()(window, cx);
+                    false
+                })
+                .footer(
+                    h_flex()
+                        .gap_2()
+                        .justify_end()
+                        .child(
+                            Button::new("remove-cancel")
+                                .label("Cancel")
+                                .on_click(|_, window, cx| window.close_dialog(cx)),
+                        )
+                        .child(
+                            Button::new("remove-with-files")
+                                .danger()
+                                .label("Remove and delete files")
+                                .on_click(move |_, window, cx| files.clone()(window, cx)),
+                        )
+                        .child(
+                            Button::new("remove-from-list")
+                                .primary()
+                                .label("Remove from list")
+                                .on_click(move |_, window, cx| list.clone()(window, cx)),
+                        ),
+                )
+        });
     }
 
     fn on_confirm_key(&mut self, _: &ConfirmSelected, _: &mut Window, cx: &mut Context<Self>) {

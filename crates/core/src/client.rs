@@ -21,7 +21,9 @@ use url::Url;
 use self::remote::RemoteCore;
 
 use crate::engine::byte_map::ByteRangeSnapshot;
-use crate::engine::fs_util::{RelocateOutcome, relocate_file, relocate_part_file};
+use crate::engine::fs_util::{
+    RelocateOutcome, hls_sidecar_path_for, part_path_for, relocate_file, relocate_part_file,
+};
 use crate::engine::http::{
     CtrCipher, DEFAULT_USER_AGENT, DownloadControl, DownloadError, DownloadOutcome,
     DownloadProgress, DownloadRequest, HttpDownloadEngine,
@@ -76,6 +78,8 @@ pub enum CoreError {
     NotFound(String),
     #[error("remote API error: {0}")]
     Remote(String),
+    #[error("could not delete files: {0}")]
+    DeleteFiles(String),
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -686,32 +690,30 @@ impl CoreClient {
         Ok(())
     }
 
-    pub async fn remove(&self, package_id: &str) -> Result<(), CoreError> {
+    pub async fn remove(&self, package_id: &str, delete_files: bool) -> Result<(), CoreError> {
         let core = match &self.inner {
-            Inner::Remote(remote) => return remote.remove(package_id).await,
+            Inner::Remote(remote) => return remote.remove(package_id, delete_files).await,
             Inner::Local(local) => local,
         };
-        let urls = {
-            let mut state = core.state.lock().await;
-            let store = core.store.lock().await;
-            let items = store.list_items_by_package(package_id).await?;
-            let mut urls = Vec::with_capacity(items.len());
-            for item in items {
-                core.cancel(&mut state, &item.id);
-                urls.push(item.url);
-            }
-            store.delete_package(package_id).await?;
-            urls
-        };
-        core.forget_urls(&urls);
+        let ids: Vec<String> = core
+            .store
+            .lock()
+            .await
+            .list_items_by_package(package_id)
+            .await?
+            .into_iter()
+            .map(|item| item.id)
+            .collect();
+        let result = core.remove_items(&ids, delete_files).await;
+        core.store.lock().await.delete_package(package_id).await?;
         core.emit(CoreEvent::DownloadsChanged);
-        Ok(())
+        result
     }
 
-    pub async fn remove_items(&self, ids: &[String]) -> Result<(), CoreError> {
+    pub async fn remove_items(&self, ids: &[String], delete_files: bool) -> Result<(), CoreError> {
         match &self.inner {
-            Inner::Remote(remote) => remote.remove_items(ids).await,
-            Inner::Local(local) => local.remove_items(ids).await,
+            Inner::Remote(remote) => remote.remove_items(ids, delete_files).await,
+            Inner::Local(local) => local.remove_items(ids, delete_files).await,
         }
     }
 
@@ -728,7 +730,7 @@ impl CoreClient {
             .filter(|item| item.status == DownloadStatus::Completed)
             .map(|item| item.id)
             .collect();
-        local.remove_items(&ids).await
+        local.remove_items(&ids, false).await
     }
 
     pub async fn remove_staged(&self, ids: &[String]) -> Result<(), CoreError> {
@@ -1493,20 +1495,33 @@ impl LocalCore {
         }
     }
 
-    async fn remove_items(&self, ids: &[String]) -> Result<(), CoreError> {
+    async fn remove_items(&self, ids: &[String], delete_files: bool) -> Result<(), CoreError> {
         if ids.is_empty() {
             return Ok(());
         }
-        let urls = {
+        let (urls, doomed) = {
             let mut state = self.state.lock().await;
             let store = self.store.lock().await;
             let mut urls = Vec::with_capacity(ids.len());
             let mut packages: Vec<String> = Vec::new();
+            let records = if delete_files {
+                store.list_packages().await?
+            } else {
+                Vec::new()
+            };
+            let mut doomed = Vec::new();
             for id in ids {
                 let Some(item) = store.get_item(id).await? else {
                     continue;
                 };
                 self.cancel(&mut state, id);
+                if let Some(package) = records.iter().find(|p| p.id == item.package_id) {
+                    doomed.push((
+                        PathBuf::from(item.effective_folder(package)),
+                        item.filename.clone(),
+                        item.status == DownloadStatus::Completed,
+                    ));
+                }
                 store.delete_item(id).await?;
                 if !packages.contains(&item.package_id) {
                     packages.push(item.package_id);
@@ -1518,11 +1533,15 @@ impl LocalCore {
                     store.delete_package(&package_id).await?;
                 }
             }
-            urls
+            (urls, doomed)
         };
         self.forget_urls(&urls);
         self.emit(CoreEvent::DownloadsChanged);
-        Ok(())
+        if doomed.is_empty() {
+            return Ok(());
+        }
+        let default_dir = PathBuf::from(&self.config.read().await.default_download_dir);
+        delete_download_files(&doomed, &default_dir).await
     }
 
     async fn set_status(
@@ -3277,6 +3296,49 @@ async fn relocate_jobs(
         }
     }
     Ok(renamed)
+}
+
+async fn delete_download_files(
+    doomed: &[(PathBuf, String, bool)],
+    default_dir: &Path,
+) -> Result<(), CoreError> {
+    let mut failed = Vec::new();
+    for (folder, filename, completed) in doomed {
+        let final_path = folder.join(filename);
+        let part = part_path_for(&final_path);
+        let mut paths = vec![hls_sidecar_path_for(&part), part];
+        if *completed {
+            paths.push(final_path);
+        }
+        for path in paths {
+            if !remove_file_patiently(&path).await {
+                failed.push(path.display().to_string());
+            }
+        }
+    }
+    let mut folders: Vec<&PathBuf> = doomed.iter().map(|(folder, _, _)| folder).collect();
+    folders.dedup();
+    for folder in folders {
+        if folder.as_path() != default_dir {
+            let _ = tokio::fs::remove_dir(folder).await;
+        }
+    }
+    if failed.is_empty() {
+        Ok(())
+    } else {
+        Err(CoreError::DeleteFiles(failed.join(", ")))
+    }
+}
+
+async fn remove_file_patiently(path: &Path) -> bool {
+    for _ in 0..20 {
+        match tokio::fs::remove_file(path).await {
+            Ok(()) => return true,
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => return true,
+            Err(_) => tokio::time::sleep(Duration::from_millis(100)).await,
+        }
+    }
+    false
 }
 
 #[cfg(test)]

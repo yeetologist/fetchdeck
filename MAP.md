@@ -22,6 +22,12 @@ Report: [docs/upstream/2026-12-03.md](docs/upstream/2026-12-03.md).
 | --- | --- | --- |
 | `px-01-eucc-proxy` | `done (2026-12-04)` | `*.pixeldrain.eu.cc` links accepted; account-less pixeldrain.com links download via `cdn.pixeldrain.eu.cc/{id}` unless `plugin_flags` has `pixeldrain.official`; accounts use the official API. New `ctx.flag(name)`. UI notice on Add Links / paste (not the core clipboard monitor) with Keep proxy / Use official / Add account + "Don't show again"; Settings checkbox. |
 
+## Remove with files (branch `remove-with-files`)
+
+| Unit ID | State | Notes |
+| --- | --- | --- |
+| `rm-01-delete-files` | `done (2026-12-04)` | Del / "Remove (Del)" in Downloads opens a dialog: Cancel, Remove from list (Enter), Remove and delete files. `CoreClient::{remove, remove_items}` take `delete_files`; `?files=true` on `DELETE /v1/packages/{id}` and `POST /v1/downloads/remove`. Deletes `.part` + HLS sidecar always and the final file only for Completed items; removes the item folder if empty, never the default download dir; extracted output untouched; permanent delete. Remove finished and LinkGrabber Del stay list-only. |
+
 ## Open Work (candidates, wait for the user's direction)
 
 **Engine / plugin runtime**

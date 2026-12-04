@@ -32,6 +32,7 @@ pub enum RowAction {
     Start,
     Pause,
     Remove,
+    RemoveWithFiles,
     RemoveFinished,
     OpenFolder,
     CopyUrls,
@@ -461,9 +462,15 @@ impl TableDelegate for TreeTable {
             .into_iter()
             .fold(menu, |menu, (label, action)| {
                 let (shell, target) = (self.shell.clone(), target.clone());
-                menu.item(PopupMenuItem::new(label).on_click(move |_, _, cx| {
+                menu.item(PopupMenuItem::new(label).on_click(move |_, window, cx| {
                     shell
-                        .update(cx, |shell, cx| shell.row_action(action, target.clone(), cx))
+                        .update(cx, |shell, cx| {
+                            if action == RowAction::Remove {
+                                Shell::confirm_remove(target.clone(), window, cx);
+                            } else {
+                                shell.row_action(action, target.clone(), cx);
+                            }
+                        })
                         .ok();
                 }))
             })
