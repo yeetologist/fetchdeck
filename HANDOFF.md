@@ -2,6 +2,10 @@
 
 - **Repository:** `https://github.com/yeetologist/fetchdeck` (`main`, GPLv3). Older checkpoints (Waves 6–11): [docs/archive/MAP-history.md](docs/archive/MAP-history.md).
 
+## Upstream Sync Checkpoint (branch `upstream-2026-12-03`, 2026-12-04, merged)
+- **Scope:** Pulled the parent mirror (3 bot commits, 2026-11-30..12-03), sorted the changes in [docs/upstream/2026-12-03.md](docs/upstream/2026-12-03.md), and applied the Act tier: imx.to redesign (hoster + gallery), wikifeet `tdata` anchor, viet69 `og:title`, xvideos-profile 350 ms paging, arte geo-block → blocked. All gates are green.
+- **Follow-ups:** Candidate tier (CeskaTelevize, ServusCom via yt-dlp; Mixdrop, Fuckingfast, Khinsider, SerienStream, StreamMdh, Voe) is unread; the imx new-layout fixtures are inferred from upstream regexes, not from live pages.
+
 ## Wave 14 Checkpoint ("Left to yt-dlp" Port + HLS Downloader, branch `wave-14-ytdlp-port`, 2026-12-02, ready to merge)
 - **Scope:** Implemented `preferYtdlp: true` fallback routing (try `yt-dlp` first, fall back to FetchDeck's own plugin when `yt-dlp` is missing or fails), added a pure-Rust HLS/m3u8 downloader (`crates/core/src/engine/hls.rs` with master variant selection, byte ranges, init segments, AES-128, pause/cancel/throttle, checkpoint resume, optional ffmpeg remux), and ported the "Left to yt-dlp" catalog from `UNSUPPORTED.md`.
 - **Outcome:** 652 plugin bundles (+198 new bundles from Wave 13's 454), plus shared `plugins/lib/hls.ts`, `plugins/lib/audiomack.ts`, `plugins/lib/sha1.ts` (`sha1Bytes`/`hmacSha1`), and `plugins/lib/tube.ts`. Four new integration replay suites (`ytdlp_a` 56, `ytdlp_b` 53, `ytdlp_c` 15, `ytdlp_k` 71 = 195 tests) plus `crates/core/tests/hls.rs` (2 tests), all 100% green alongside `catalog` (441), `accounts` (102), `multihost` (125), `cargo fmt`, `cargo clippy -D warnings`, `biome check .`, and `smoke-ui.sh`. 10 rows intentionally skipped (dead/410, RTMPE/Blowfish/DASH-split-only, account/DRM-only Udemy, or pseudo-URL stubs).
