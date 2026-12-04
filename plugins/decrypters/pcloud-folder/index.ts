@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://((?:\\w+\\.)?(?:pcloud\\.com|pcloud\\.link|pc\\.cd))/(?:publink/show\\?code=|#page=publink&code=)([A-Za-z0-9]+)(?:[&#].*)?$";
+  "^https?://((?:\\w+\\.)?(?:pcloud\\.com|pcloud\\.link|pc\\.cd))/(?:publink/show\\?code=|#page=publink&code=)([A-Za-z0-9]+)(?:[&#].*)?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 interface PCloudNode {

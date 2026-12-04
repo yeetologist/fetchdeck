@@ -303,9 +303,9 @@ const MAX_WAIT_SECONDS = 600;
 const MAX_FOLDER_PAGES = 50;
 
 const FILE_URL_RE =
-  /^https?:\/\/(?:www\.)?([^/?#]+)\/(?:embed-|e\/|d\/)?([a-z0-9]{12})(?:\.html|\/([^/?#]+))?(?:([?#].*))?$/;
+  /^https?:\/\/(?:www\.)?([^/?#]+)\/(?:embed-|e\/|d\/)?([a-z0-9]{12})(?:\.html|\/([^/?#]+))?(?:([/?#].*))?$/;
 const FOLDER_URL_RE =
-  /^https?:\/\/(?:www\.)?([^/?#]+)\/(users\/[^/?#]+(?:\/[^/?#]+)*|folder\/[^/?#]+(?:\/[^/?#]+)?)(?:[?#].*)?$/i;
+  /^https?:\/\/(?:www\.)?([^/?#]+)\/(users\/[^/?#]+(?:\/[^/?#]+)*|folder\/[^/?#]+(?:\/[^/?#]+)?)(?:[/?#].*)?$/i;
 
 interface ParsedFileUrl {
   readonly site: XfsSite;
@@ -323,13 +323,13 @@ interface ParsedFolderUrl {
 
 export function buildXfsFileUrlPatterns(sites: readonly XfsSite[]): readonly string[] {
   return [
-    `^https?://(?:www\\.)?(?:${hostAlternation(sites)})/(?:embed-|e/|d/)?[a-z0-9]{12}(?:\\.html|/[^/?#]+)?(?:[?#].*)?$`,
+    `^https?://(?:www\\.)?(?:${hostAlternation(sites)})/(?:embed-|e/|d/)?[a-z0-9]{12}(?:\\.html|/[^/?#]+)?(?:[/?#].*)?$`,
   ];
 }
 
 export function buildXfsFolderUrlPatterns(sites: readonly XfsSite[]): readonly string[] {
   return [
-    `^https?://(?:www\\.)?(?:${hostAlternation(sites)})/(?:users/[^/?#]+(?:/[^/?#]+)*|folder/[^/?#]+(?:/[^/?#]+)?)(?:[?#].*)?$`,
+    `^https?://(?:www\\.)?(?:${hostAlternation(sites)})/(?:users/[^/?#]+(?:/[^/?#]+)*|folder/[^/?#]+(?:/[^/?#]+)?)(?:[/?#].*)?$`,
   ];
 }
 

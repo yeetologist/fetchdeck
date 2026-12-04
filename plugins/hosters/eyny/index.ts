@@ -6,7 +6,8 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(?:\\w+\\.)?eyny\\.com/watch\\?v=([A-Za-z0-9_-]+)(?:&.*)?$";
+const URL_PATTERN =
+  "^https?://(?:\\w+\\.)?eyny\\.com/watch\\?v=([A-Za-z0-9_-]+)(?:&.*)?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 async function fetchEyny(

@@ -9,7 +9,7 @@ import {
 } from "../../sdk/index.ts";
 
 const ITEM_PATTERN =
-  "^https?://(?:[\\w-]+\\.)?wetransfer\\.com/downloads/([a-f0-9]{46})/([a-f0-9]{4,12})\\?file=([a-f0-9]{46})(?:&recipient=([a-f0-9]{46}))?$";
+  "^https?://(?:[\\w-]+\\.)?wetransfer\\.com/downloads/([a-f0-9]{46})/([a-f0-9]{4,12})\\?file=([a-f0-9]{46})(?:&recipient=([a-f0-9]{46}))?(?:[/?#&].*)?$";
 const ITEM_RE = new RegExp(ITEM_PATTERN, "i");
 
 const ACCOUNT_URL = "https://wetransfer.com/adroit/api/v1/users/me";
@@ -172,7 +172,7 @@ export default defineHosterPlugin({
   manifest: {
     id: "wetransfer",
     name: "WeTransfer",
-    version: "0.1.1",
+    version: "0.1.2",
     kind: "hoster",
     urlPatterns: [ITEM_PATTERN],
   },

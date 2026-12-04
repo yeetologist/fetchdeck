@@ -7,7 +7,7 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const URL_PATTERN = '^https?://(?:www\\.)?ti1ca\\.com/([a-z0-9]+-[^<>"\\s]+\\.html)(?:[?#].*)?$';
+const URL_PATTERN = '^https?://(?:www\\.)?ti1ca\\.com/([a-z0-9]+-[^<>"\\s/]+\\.html)(?:[/?#].*)?$';
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 const OFFLINE_RE = />\s*Le fichier n'existe pas ou|>\s*Le fichier a été supprimé/i;
@@ -59,7 +59,7 @@ export default defineHosterPlugin({
   manifest: {
     id: "ti1ca",
     name: "ti1ca.com",
-    version: "0.1.0",
+    version: "0.1.1",
     kind: "hoster",
     urlPatterns: [URL_PATTERN],
   },

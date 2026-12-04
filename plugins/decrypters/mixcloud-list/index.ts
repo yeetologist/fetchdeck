@@ -84,7 +84,7 @@ function parseFeedParam(url: string): string | null {
 }
 
 function singleAudioLookup(url: string): { username: string; slug: string } | null {
-  const match = /^https?:\/\/(?:www\.)?mixcloud\.com\/([^/?#]+)\/([^/?#]+)\/?$/i.exec(url);
+  const match = /^https?:\/\/(?:www\.)?mixcloud\.com\/([^/?#]+)\/([^/?#]+)(?:[/?#].*)?$/i.exec(url);
   if (!match) {
     return null;
   }
@@ -96,7 +96,7 @@ function singleAudioLookup(url: string): { username: string; slug: string } | nu
 }
 
 function channelName(url: string): string | null {
-  const match = /^https?:\/\/(?:www\.)?mixcloud\.com\/([^/?#]+)\/?$/i.exec(url);
+  const match = /^https?:\/\/(?:www\.)?mixcloud\.com\/([^/?#]+)\/?(?:[?#].*)?$/i.exec(url);
   if (!match) {
     return null;
   }
@@ -210,12 +210,12 @@ export default defineDecrypterPlugin({
   manifest: {
     id: "mixcloud-list",
     name: "Mixcloud",
-    version: "0.1.0",
+    version: "0.1.1",
     kind: "decrypter",
     urlPatterns: [
       "^https?://(?:www\\.)?mixcloud\\.com/widget/iframe/\\?.+",
-      "^https?://(?:www\\.)?mixcloud\\.com/[^/?#]+/[^/?#]+/?$",
-      "^https?://(?:www\\.)?mixcloud\\.com/[^/?#]+/?$",
+      "^https?://(?:www\\.)?mixcloud\\.com/[^/?#]+/[^/?#]+(?:[/?#].*)?$",
+      "^https?://(?:www\\.)?mixcloud\\.com/[^/?#]+(?:[/?#].*)?$",
     ],
   },
 

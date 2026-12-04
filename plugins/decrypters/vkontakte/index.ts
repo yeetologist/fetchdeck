@@ -140,7 +140,7 @@ export default defineDecrypterPlugin({
     version: "0.1.0",
     kind: "decrypter",
     urlPatterns: [
-      "^https?://(?:[\\w-]+\\.)?(?:vk\\.(?:com|ru)|vkontakte\\.(?:com|ru)|vkvideo\\.ru)/(?:.*(?:z=|video_ext\\.php\\?oid=)(?:-?\\d+)(?:_|&(?:amp;)?id=)(?:\\d+)|(?:video|clip)-?\\d+_\\d+).*$",
+      "^https?://(?:[\\w-]+\\.)?(?:vk\\.(?:com|ru)|vkontakte\\.(?:com|ru)|vkvideo\\.ru)/(?:.*(?:z=|video_ext\\.php\\?oid=)(?:-?\\d+)(?:_|&(?:amp;)?id=)(?:\\d+)|(?:video|clip)-?\\d+_\\d+).*(?:[/?#].*)?$",
     ],
   },
 

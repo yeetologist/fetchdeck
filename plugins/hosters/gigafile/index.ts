@@ -6,7 +6,8 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(\\d+\\.gigafile\\.nu)/(\\d+-[a-z0-9]+)#(file|zip)=([a-z0-9-]+)$";
+const URL_PATTERN =
+  "^https?://(\\d+\\.gigafile\\.nu)/(\\d+-[a-z0-9]+)#(file|zip)=([a-z0-9-]+)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 interface GigafileApiResponse {

@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const VIDEO_URL_RE =
-  /^https?:\/\/(?:www\.)?bilibili\.com\/video\/(?:av(\d+)|BV([0-9A-Za-z]+))\/?(?:\?(.*))?$/i;
+  /^https?:\/\/(?:www\.)?bilibili\.com\/video\/(?:av(\d+)|BV([0-9A-Za-z]+))\/?(?:\?(.*))?(?:[/?#].*)?$/i;
 const PLAY_URL = "https://api.bilibili.com/x/player/playurl";
 const REFERER = "https://www.bilibili.com/";
 

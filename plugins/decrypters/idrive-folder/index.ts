@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?idrive\\.com/idrive/sh/sh(?:/([a-z0-9]{2,})(?:/([^?#]+))?|\\?k=([a-z0-9]{2,}))$";
+  "^https?://(?:www\\.)?idrive\\.com/idrive/sh/sh(?:/([a-z0-9]{2,})(?:/([^?#]+))?|\\?k=([a-z0-9]{2,}))(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const MAX_FOLDERS = 50;
 

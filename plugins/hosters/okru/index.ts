@@ -175,7 +175,7 @@ export default defineHosterPlugin({
     version: "0.1.0",
     kind: "hoster",
     urlPatterns: [
-      "^https?://(?:[a-z0-9]+\\.)?(?:ok\\.ru|odnoklassniki\\.ru)/(?:video|videoembed|web-api/video/moviePlayer|live)/\\d+(?:-\\d+)?.*$",
+      "^https?://(?:[a-z0-9]+\\.)?(?:ok\\.ru|odnoklassniki\\.ru)/(?:video|videoembed|web-api/video/moviePlayer|live)/\\d+(?:-\\d+)?.*(?:[/?#].*)?$",
     ],
     preferYtdlp: true,
   },

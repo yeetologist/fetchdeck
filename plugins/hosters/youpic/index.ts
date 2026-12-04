@@ -8,7 +8,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?youpic\\.com/(?:image/(\\d+)(?:/([\\w-]+))?|([\\w-]+)/([0-9]{15,})/([0-9]{15,}))(?:/?)(?:[?#].*)?$";
+  "^https?://(?:www\\.)?youpic\\.com/(?:image/(\\d+)(?:/([\\w-]+))?|([\\w-]+)/([0-9]{15,})/([0-9]{15,}))(?:/?)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const NEW_PATH_RE = /\/[\w-]+\/[0-9]{15,}\/([0-9]{15,})/i;
 const SIZE_SUFFIX_FULL = "001271";

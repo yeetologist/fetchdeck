@@ -6,7 +6,7 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(?:www\\.)?uploadg\\.com/drive/s/([A-Za-z0-9]{30})(?:[?#].*)?$";
+const URL_PATTERN = "^https?://(?:www\\.)?uploadg\\.com/drive/s/([A-Za-z0-9]{30})(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 interface BootstrapEntry {

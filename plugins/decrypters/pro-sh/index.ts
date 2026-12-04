@@ -6,7 +6,7 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(?:www\\.)?pro\\.sh/([A-Za-z0-9]+)(?:[?#].*)?$";
+const URL_PATTERN = "^https?://(?:www\\.)?pro\\.sh/([A-Za-z0-9]+)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const CANDIDATE_RE = /<a[^>]+href="(https?:\/\/[^"]+)"/gi;
 

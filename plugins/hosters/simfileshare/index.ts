@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?(?:simfileshare\\.net|simfil\\.es)/(?:download/)?(\\d+)/?(?:[?#].*)?$";
+  "^https?://(?:www\\.)?(?:simfileshare\\.net|simfil\\.es)/(?:download/)?(\\d+)/?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 function headerValue(headers: Readonly<Record<string, string>>, name: string): string | undefined {

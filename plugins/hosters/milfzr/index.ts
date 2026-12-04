@@ -23,7 +23,7 @@ async function getPage(ctx: HostContext, url: string): Promise<string | undefine
 }
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?milfzr\\.com/(?:\\?p=\\d+|[A-Za-z0-9\\-%]+/?)(?:[?#].*)?$";
+  "^https?://(?:www\\.)?milfzr\\.com/(?:\\?p=\\d+|[A-Za-z0-9\\-%]+/?)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 async function fetchMedia(ctx: HostContext, url: string): Promise<Media> {

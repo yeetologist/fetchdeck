@@ -67,7 +67,9 @@ export default defineDecrypterPlugin({
     name: "BBC iPlayer",
     version: "0.1.0",
     kind: "decrypter",
-    urlPatterns: ["^https?://(?:www\\.)?bbc\\.(?:co\\.uk|com)/video/[a-z][a-z0-9]{7}.*$"],
+    urlPatterns: [
+      "^https?://(?:www\\.)?bbc\\.(?:co\\.uk|com)/video/[a-z][a-z0-9]{7}.*(?:[/?#].*)?$",
+    ],
   },
 
   canHandle(url: string): boolean {

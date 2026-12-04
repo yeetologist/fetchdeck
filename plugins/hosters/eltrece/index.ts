@@ -7,7 +7,7 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(?:www\\.)?eltrecetv\\.com\\.ar/.+\\d+/?$";
+const URL_PATTERN = "^https?://(?:www\\.)?eltrecetv\\.com\\.ar/.+\\d+(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const PLAYER_DATA_RE = /(playerId\/[^/]+\/contentId\/\d+)/;
 const CONTENT_ID_RE = /data-content-id="(\d+)"/;

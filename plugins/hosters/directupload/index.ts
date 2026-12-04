@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?directupload\\.(?:eu|net)/file/d/(\\d+)/([A-Za-z0-9\\-_]+)\\.htm(?:[?#].*)?$";
+  "^https?://(?:www\\.)?directupload\\.(?:eu|net)/file/d/(\\d+)/([A-Za-z0-9\\-_]+)\\.htm(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 function fallbackFilename(slug: string): string {

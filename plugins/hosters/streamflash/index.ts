@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?(?:streamflash\\.sx|turbostream\\.tv)/(?:watch\\.php\\?(?:[^#]*?&)?v=|embed\\.php\\?v=)([A-Za-z0-9]+)(?:[&#].*)?$";
+  "^https?://(?:www\\.)?(?:streamflash\\.sx|turbostream\\.tv)/(?:watch\\.php\\?(?:[^#]*?&)?v=|embed\\.php\\?v=)([A-Za-z0-9]+)(?:[&#].*)?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const SITE = "https://streamflash.sx";
 const OFFLINE_RE = /Video unavailable|This video was deleted|This video is no longer available/i;

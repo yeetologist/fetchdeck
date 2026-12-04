@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:\\w+\\.)?(?:filmexnxx\\.net|bluevideos\\.net|pornoxnxx\\.video|videospornograficos\\.net|rubias19\\.red|redporn\\.video|voglioporno\\.gratis|vogliosesso\\.org|xnxxvideos\\.gratis|pretoporno\\.com|xxxbucetas\\.net)/(.+\\.html)$";
+  "^https?://(?:\\w+\\.)?(?:filmexnxx\\.net|bluevideos\\.net|pornoxnxx\\.video|videospornograficos\\.net|rubias19\\.red|redporn\\.video|voglioporno\\.gratis|vogliosesso\\.org|xnxxvideos\\.gratis|pretoporno\\.com|xxxbucetas\\.net)/(.+\\.html)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 interface VideoInfo {

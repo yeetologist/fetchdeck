@@ -6,7 +6,7 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(?:www\\.)?filecat\\.net/f/([A-Za-z0-9_-]+)(?:[?#].*)?$";
+const URL_PATTERN = "^https?://(?:www\\.)?filecat\\.net/f/([A-Za-z0-9_-]+)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const API = "https://api.filecat.net";
 const SITE = "https://filecat.net";

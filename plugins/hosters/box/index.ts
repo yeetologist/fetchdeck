@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:[a-z0-9-]+\\.)*box\\.(?:com|net)/s(?:hared)?/([a-z0-9]{32}|[a-z0-9]{20})/file/(\\d+)(?:[?#].*)?$";
+  "^https?://(?:[a-z0-9-]+\\.)*box\\.(?:com|net)/s(?:hared)?/([a-z0-9]{32}|[a-z0-9]{20})/file/(\\d+)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 interface TokenEntry {

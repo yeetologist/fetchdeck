@@ -8,7 +8,7 @@ import {
 
 const HOSTS =
   "(?:ctfile\\.com|ctdisk\\.com|400gb\\.com|pipipan\\.com|t00y\\.com|bego\\.cc|72k\\.us|tc5\\.us|545c\\.com|sn9\\.us|089u\\.com|u062\\.com|474b\\.com|590m\\.com|n802\\.com)";
-const URL_PATTERN = `^https?://(?:[A-Za-z0-9]+\\.)?${HOSTS}/(?:f/(\\d+)-(\\d+)(?:-([a-f0-9]+))?|fs/(\\d+)-(\\d+)|file/(\\d+)-(\\d+)|f/tempdir-([A-Za-z0-9_-]+))(?:/?(?:[?#].*)?)$`;
+const URL_PATTERN = `^https?://(?:[A-Za-z0-9]+\\.)?${HOSTS}/(?:f/(\\d+)-(\\d+)(?:-([a-f0-9]+))?|fs/(\\d+)-(\\d+)|file/(\\d+)-(\\d+)|f/tempdir-([A-Za-z0-9_-]+))(?:/?(?:[?#].*)?)(?:[/?#].*)?$`;
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const WEBAPI_BASE = "https://webapi.ctfile.com";
 const MAX_WAIT_SECS = 600;

@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  '^https?://(?:www\\.|i\\d+\\.)?(?:fastpic\\.org|fastpic\\.ru)/(?:(?:full)?view/.*?_?([^<>"/]+)\\.html|big/[^/]+/[^/]+/[^/]+/_?([a-f0-9]{32}\\.[A-Za-z]+[^?#]*))$';
+  '^https?://(?:www\\.|i\\d+\\.)?(?:fastpic\\.org|fastpic\\.ru)/(?:(?:full)?view/.*?_?([^<>"/]+)\\.html|big/[^/]+/[^/]+/[^/]+/_?([a-f0-9]{32}\\.[A-Za-z]+[^?#]*))(?:[/?#].*)?$';
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 interface FastPicInfo {
@@ -90,7 +90,7 @@ export default defineHosterPlugin({
   manifest: {
     id: "fastpic",
     name: "FastPic",
-    version: "0.1.0",
+    version: "0.1.1",
     kind: "hoster",
     urlPatterns: [URL_PATTERN],
   },

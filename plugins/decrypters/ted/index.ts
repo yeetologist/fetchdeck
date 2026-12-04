@@ -115,8 +115,8 @@ export default defineDecrypterPlugin({
     version: "0.1.0",
     kind: "decrypter",
     urlPatterns: [
-      "^https?://(?:www\\.)?ted\\.com/talks/(?:(?:lang/[a-zA-Z\\-]+/)?[\\w_]+|[\\w_]+\\?language=\\w+).*$",
-      "^https?://(?:www\\.)?ted\\.com/playlists/\\d+/[^/]+.*$",
+      "^https?://(?:www\\.)?ted\\.com/talks/(?:(?:lang/[a-zA-Z\\-]+/)?[\\w_]+|[\\w_]+\\?language=\\w+).*(?:[/?#].*)?$",
+      "^https?://(?:www\\.)?ted\\.com/playlists/\\d+/[^/]+.*(?:[/?#].*)?$",
     ],
   },
 

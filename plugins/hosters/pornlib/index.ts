@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?(pornlib\\.(?:com|club))/video/([a-z0-9\\-]+)-(\\d+)/?(?:[?#].*)?$";
+  "^https?://(?:www\\.)?(pornlib\\.(?:com|club))/video/([a-z0-9\\-]+)-(\\d+)/?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 interface PornlibConfig {

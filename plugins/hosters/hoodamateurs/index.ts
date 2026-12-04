@@ -6,7 +6,7 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(?:www\\.|m\\.)?hoodamateurs\\.com/(\\d+)/[\\w\\-]+/?(?:[?#].*)?$";
+const URL_PATTERN = "^https?://(?:www\\.|m\\.)?hoodamateurs\\.com/(\\d+)/[\\w\\-]+/?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 type Media = { found: false } | { found: true; mediaUrl: string; filename: string; page: string };

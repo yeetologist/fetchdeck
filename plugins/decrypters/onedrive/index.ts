@@ -8,7 +8,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:(?:[a-z0-9\\-]+\\.)?(?:onedrive|skydrive)\\.live\\.com/.+|(?:sdrv|1drv)\\.ms/[A-Za-z0-9&!=#.,_%\\-]+)$";
+  "^https?://(?:(?:[a-z0-9\\-]+\\.)?(?:onedrive|skydrive)\\.live\\.com/.+|(?:sdrv|1drv)\\.ms/[A-Za-z0-9&!=#.,_%\\-]+)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const API_BASE = "https://api.onedrive.com/v1.0";
 const MAX_FOLDERS = 25;

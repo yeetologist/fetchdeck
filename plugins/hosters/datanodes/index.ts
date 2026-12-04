@@ -17,7 +17,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?datanodes\\.to/(?:embed-|e/|d/)?([a-z0-9]{12})(?:\\.html|/[^/?#]+)?(?:[?#].*)?$";
+  "^https?://(?:www\\.)?datanodes\\.to/(?:embed-|e/|d/)?([a-z0-9]{12})(?:\\.html|/[^/?#]+)?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const DEFAULT_REFERER = "https://datanodes.to/users";
 const MAX_STEPS = 5;

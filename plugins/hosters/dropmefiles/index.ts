@@ -2,7 +2,7 @@ import { decodeHtmlEntities, parseHumanSize } from "../../lib/common.ts";
 import { blockedError, defineHosterPlugin, isChallenge } from "../../sdk/index.ts";
 
 const HOSTS = "dropmefiles\\.com\\.ua|dropmefiles\\.net|dropmefiles\\.top";
-const URL_PATTERN = `^https?://(?:www\\.)?(?:${HOSTS})/(?:[a-z]{2}/)?([A-Za-z0-9]{3,})$`;
+const URL_PATTERN = `^https?://(?:www\\.)?(?:${HOSTS})/(?:[a-z]{2}/)?([A-Za-z0-9]{3,})(?:[/?#].*)?$`;
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const HOST_RE = /^https?:\/\/(?:www\.)?([^/]+)/i;
 

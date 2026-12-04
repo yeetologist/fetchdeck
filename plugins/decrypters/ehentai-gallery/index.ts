@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const GALLERY_URL_PATTERN =
-  "^https?://(?:[a-z0-9-]+\\.)?e-hentai\\.org/g/(\\d+)/([a-f0-9]+)(?:/|\\?.*)?$";
+  "^https?://(?:[a-z0-9-]+\\.)?e-hentai\\.org/g/(\\d+)/([a-f0-9]+)(?:/|\\?.*)?(?:[/?#].*)?$";
 const GALLERY_URL_RE = new RegExp(GALLERY_URL_PATTERN, "i");
 const MAX_PAGES = 50;
 

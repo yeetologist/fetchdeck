@@ -9,11 +9,11 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:(?:www\\.)?save\\.tv/STV/M/obj/(?:archive/VideoArchiveDetails|archive/VideoArchiveStreaming|TC/SendungsDetails)\\.cfm\\?TelecastID=\\d+(?:[&#].*)?|[A-Za-z0-9-]+\\.save\\.tv/\\d+_\\d+_.+)$";
+  "^https?://(?:(?:www\\.)?save\\.tv/STV/M/obj/(?:archive/VideoArchiveDetails|archive/VideoArchiveStreaming|TC/SendungsDetails)\\.cfm\\?TelecastID=\\d+(?:[&#].*)?|[A-Za-z0-9-]+\\.save\\.tv/\\d+_\\d+_.+)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const TELECAST_URL_RE =
-  /^https?:\/\/(?:www\.)?save\.tv\/STV\/M\/obj\/(?:archive\/VideoArchiveDetails|archive\/VideoArchiveStreaming|TC\/SendungsDetails)\.cfm\?TelecastID=(\d+)(?:[&#].*)?$/i;
-const DIRECT_URL_RE = /^https?:\/\/[A-Za-z0-9-]+\.save\.tv\/\d+_(\d+)_.+$/i;
+  /^https?:\/\/(?:www\.)?save\.tv\/STV\/M\/obj\/(?:archive\/VideoArchiveDetails|archive\/VideoArchiveStreaming|TC\/SendungsDetails)\.cfm\?TelecastID=(\d+)(?:[&#].*)?(?:[/?#].*)?$/i;
+const DIRECT_URL_RE = /^https?:\/\/[A-Za-z0-9-]+\.save\.tv\/\d+_(\d+)_.+(?:[/?#].*)?$/i;
 
 const API_BASE = "https://api.save.tv/v3";
 const AUTH_URL = "https://auth.save.tv/token";

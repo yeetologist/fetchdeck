@@ -2,7 +2,7 @@ import { decodeHtmlEntities, parseJsonObject } from "../../lib/common.ts";
 import { blockedError, defineHosterPlugin, isChallenge } from "../../sdk/index.ts";
 
 const HOSTS = "(?:vikingfile\\.com|vikingf1le\\.us\\.to|vik1ngfile\\.site)";
-const URL_PATTERN = `^https?://(?:www\\.)?${HOSTS}/f/([A-Za-z0-9]{10})(?:[?#].*)?$`;
+const URL_PATTERN = `^https?://(?:www\\.)?${HOSTS}/f/([A-Za-z0-9]{10})(?:[/?#].*)?$`;
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 interface VikingCheckItem {

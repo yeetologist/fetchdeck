@@ -6,7 +6,7 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(?:www\\.)?bigholestube\\.com/([a-z0-9\\-_]+)/(?:[?#].*)?$";
+const URL_PATTERN = "^https?://(?:www\\.)?bigholestube\\.com/([a-z0-9\\-_]+)/.*$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 type Media = { found: false } | { found: true; mediaUrl: string; filename: string };
@@ -47,7 +47,7 @@ export default defineHosterPlugin({
   manifest: {
     id: "bigholestube",
     name: "BigHolesTube",
-    version: "0.1.0",
+    version: "0.1.1",
     kind: "hoster",
     urlPatterns: [URL_PATTERN],
   },

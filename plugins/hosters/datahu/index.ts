@@ -17,7 +17,7 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const URL_PATTERN = '^https?://(?:www\\.)?data\\.hu/get/(\\d+)/([^<>"/?#]+)(?:[?#].*)?$';
+const URL_PATTERN = '^https?://(?:www\\.)?data\\.hu/get/(\\d+)/([^<>"/?#]+)(?:[/?#].*)?$';
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const API_BASE = "https://data.hu/api.php";
 
@@ -118,7 +118,7 @@ export default defineHosterPlugin({
   manifest: {
     id: "datahu",
     name: "Data.hu",
-    version: "0.1.0",
+    version: "0.1.1",
     kind: "hoster",
     urlPatterns: [URL_PATTERN],
   },

@@ -1,7 +1,7 @@
 import { decodeHtmlEntities, splitOriginAndPath } from "../../lib/common.ts";
 import { blockedError, defineDecrypterPlugin, isChallenge } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(?:www\\.)?hdporn92\\.com/([A-Za-z0-9-]+)/?(?:[?#].*)?$";
+const URL_PATTERN = "^https?://(?:www\\.)?hdporn92\\.com/([A-Za-z0-9-]+)/?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const IGNORE_PATH_RE =
   /^\/(?:actors|categories|contact-us|dmca|feed|tags|wp-content|wp-includes|wp-json)(?:\/|$)/i;

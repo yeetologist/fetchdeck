@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?webtoons\\.com/[a-z\\-]+/[^/]+/[^/]+/(?:[^/]+/viewer\\?title_no=(\\d+)&episode_no=(\\d+)|list\\?title_no=(\\d+))(?:&.*)?$";
+  "^https?://(?:www\\.)?webtoons\\.com/[a-z\\-]+/[^/]+/[^/]+/(?:[^/]+/viewer\\?title_no=(\\d+)&episode_no=(\\d+)|list\\?title_no=(\\d+))(?:&.*)?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const GDPR_COOKIE = "pagGDPR=true; atGDPR=AD_CONSENT; needGDPR=false";
 const MAX_PAGES = 50;

@@ -23,7 +23,7 @@ async function getPage(ctx: HostContext, url: string): Promise<string | undefine
 }
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?al4a\\.com/video/([a-z0-9\\-]+)-(\\d+)\\.html(?:[?#].*)?$";
+  "^https?://(?:www\\.)?al4a\\.com/video/([a-z0-9\\-]+)-(\\d+)\\.html(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 async function fetchMedia(ctx: HostContext, url: string): Promise<Media> {

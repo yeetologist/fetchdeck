@@ -2,7 +2,7 @@ import { decodeHtmlEntities, parseHumanSize } from "../../lib/common.ts";
 import { blockedError, defineHosterPlugin, isChallenge } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?(?:primemusic\\.(?:ru|cc|me)|prime-music\\.net|freshmusic\\.club|newhit\\.me|(?:[a-z0-9]+\\.)?new-hits\\.ru)/Media-page-(\\d+)\\.html(?:[?#].*)?$";
+  "^https?://(?:www\\.)?(?:primemusic\\.(?:ru|cc|me)|prime-music\\.net|freshmusic\\.club|newhit\\.me|(?:[a-z0-9]+\\.)?new-hits\\.ru)/Media-page-(\\d+)\\.html(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const OFFLINE_RE = />\\s*(?:Композиция не найдена|Композиция удалена)\\s*</;
 const NAME_RE = /<h2[^>]*>Слушать\s*([^<"]*?)\s*(?:\.mp3|онлайн)<\/h2>/i;

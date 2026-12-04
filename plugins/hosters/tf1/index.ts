@@ -7,7 +7,7 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(?:www\\.)?tf1\\.fr/.+/videos/[A-Za-z0-9\\-_]+\\.html(?:[?#].*)?$";
+const URL_PATTERN = "^https?://(?:www\\.)?tf1\\.fr/.+/videos/[A-Za-z0-9\\-_]+\\.html(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const WEBHTML = "https://www.tf1.fr/get/webhtml";
 const GRAPHQL =

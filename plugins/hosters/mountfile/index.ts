@@ -84,7 +84,7 @@ export default defineHosterPlugin({
   manifest: {
     id: "mountfile",
     name: "MountFile",
-    version: "0.1.0",
+    version: "0.1.1",
     kind: "hoster",
     urlPatterns: [PATTERN],
   },

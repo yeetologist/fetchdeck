@@ -8,7 +8,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?fileskachat\\.com/file/(\\d+_[A-Fa-f0-9]{32})\\.html(?:[?#].*)?$";
+  "^https?://(?:www\\.)?fileskachat\\.com/file/(\\d+_[A-Fa-f0-9]{32})\\.html(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const BASE = "https://fileskachat.com";
 const NAME_RE = /Файл:\s*<\/td>\s*<td[^>]*>\s*([^<]+?)\s*</i;

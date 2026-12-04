@@ -7,9 +7,9 @@ import {
 } from "../../sdk/index.ts";
 
 const LEGACY_PATTERN =
-  "^https?://(?:www\\.)?(?:yousendit|hightail)\\.com(/download/[A-Za-z0-9\\-_]+)(?:[?#].*)?$";
+  "^https?://(?:www\\.)?(?:yousendit|hightail)\\.com(/download/[A-Za-z0-9\\-_]+)(?:[/?#].*)?$";
 const SPACE_PATTERN =
-  "^https?://spaces\\.hightail\\.com/(?:space|receive)/([A-Za-z0-9]+)(?:[?#].*)?$";
+  "^https?://spaces\\.hightail\\.com/(?:space|receive)/([A-Za-z0-9]+)(?:[/?#].*)?$";
 const LEGACY_RE = new RegExp(LEGACY_PATTERN, "i");
 const SPACE_RE = new RegExp(SPACE_PATTERN, "i");
 

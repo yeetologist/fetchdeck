@@ -9,12 +9,12 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:[a-z0-9]+\\.)?livemixtapes\\.com/(?:download(?:/mp3)?/\\d+/[a-z0-9-]+\\.html|mixtape/[^/?#]+|play/\\d+)(?:[?#].*)?$";
+  "^https?://(?:[a-z0-9]+\\.)?livemixtapes\\.com/(?:download(?:/mp3)?/\\d+/[a-z0-9-]+\\.html|mixtape/[^/?#]+|play/\\d+)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const DOWNLOAD_RE =
-  /^https?:\/\/(?:[a-z0-9]+\.)?livemixtapes\.com\/download(\/mp3)?\/(\d+)\/([a-z0-9-]+)\.html(?:[?#].*)?$/i;
+  /^https?:\/\/(?:[a-z0-9]+\.)?livemixtapes\.com\/download(\/mp3)?\/(\d+)\/([a-z0-9-]+)\.html(?:[/?#].*)?$/i;
 const MIXTAPE_RE = /^https?:\/\/(?:[a-z0-9]+\.)?livemixtapes\.com\/mixtape\/([^/?#]+)(?:[?#].*)?$/i;
-const PLAY_RE = /^https?:\/\/(?:[a-z0-9]+\.)?livemixtapes\.com\/play\/(\d+)(?:[?#].*)?$/i;
+const PLAY_RE = /^https?:\/\/(?:[a-z0-9]+\.)?livemixtapes\.com\/play\/(\d+)(?:[/?#].*)?$/i;
 
 const API_BASE = "https://api.livemixtapes.com/v3";
 const API_KEY = "CUZD8nfMwMnjzzADA5U2acZPQW806lX9";

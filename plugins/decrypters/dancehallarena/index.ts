@@ -2,7 +2,7 @@ import { decodeHtmlEntities } from "../../lib/common.ts";
 import { blockedError, defineDecrypterPlugin, isChallenge } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:\\w+\\.)?dancehallarena\\.com/(?:category/(?:(?:dancehall|reggae)/(?:singles/|dancehall-albums/|instrumental-dancehall/)?|soca/|mixtapes/(?:dancehall-mixtapes/|reggae-mixtapes/|hiphoprb/)?|videos/(?:music-videos/|viral-videos/)?|efx/)(?:page/\\d+/?)?|[a-zA-Z0-9-]+/?)(?:[?#].*)?$";
+  "^https?://(?:\\w+\\.)?dancehallarena\\.com/(?:category/(?:(?:dancehall|reggae)/(?:singles/|dancehall-albums/|instrumental-dancehall/)?|soca/|mixtapes/(?:dancehall-mixtapes/|reggae-mixtapes/|hiphoprb/)?|videos/(?:music-videos/|viral-videos/)?|efx/)(?:page/\\d+/?)?|[a-zA-Z0-9-]+/?)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const IGNORED_TARGET_RE =
   /^https?:\/\/(?:www\.)?(?:facebook\.com|twitter\.com|x\.com|youtube\.com\/(?:user|channel|@)|instagram\.com|soundcloud\.com|dancehallarena\.com\/music-promotion)/i;

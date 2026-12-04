@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:\\w+\\.)?files\\.fm/(?:down\\.php\\?i=([a-z0-9]+)(?:&n=([^/#?]+))?|f/([a-z0-9]+))(?:[?#].*)?$";
+  "^https?://(?:\\w+\\.)?files\\.fm/(?:down\\.php\\?i=([a-z0-9]+)(?:&n=([^/#?&]+))?|f/([a-z0-9]+))(?:[/?#&].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 interface MainShareParams {
@@ -108,7 +108,7 @@ export default defineHosterPlugin({
   manifest: {
     id: "filesfm",
     name: "Files.fm",
-    version: "0.1.0",
+    version: "0.1.1",
     kind: "hoster",
     urlPatterns: [URL_PATTERN],
   },

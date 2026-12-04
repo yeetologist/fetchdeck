@@ -6,8 +6,9 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const PAGE_PATTERN = "^https?://(?:www\\.)?(?:imgbb\\.com|ibb\\.co)/([A-Za-z0-9]+)(?:/.*)?$";
-const DIRECT_PATTERN = "^https?://i\\.ibb\\.co/([A-Za-z0-9]+)/([^/?#]+)$";
+const PAGE_PATTERN =
+  "^https?://(?:www\\.)?(?:imgbb\\.com|ibb\\.co)/([A-Za-z0-9]+)(?:/.*)?(?:[/?#].*)?$";
+const DIRECT_PATTERN = "^https?://i\\.ibb\\.co/([A-Za-z0-9]+)/([^/?#]+)(?:[/?#].*)?$";
 const PAGE_RE = new RegExp(PAGE_PATTERN, "i");
 const DIRECT_RE = new RegExp(DIRECT_PATTERN, "i");
 const RESERVED_PATHS = new Set(["album", "login", "signup", "upload", "tos", "privacy", "about"]);

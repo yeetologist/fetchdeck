@@ -7,7 +7,7 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(?:(?:www|app)\\.)?(?:mediafire\\.com|mfi\\.re)/.+$";
+const URL_PATTERN = "^https?://(?:(?:www|app)\\.)?(?:mediafire\\.com|mfi\\.re)/.+(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const SINGLE_FILE_RE =
   /^https?:\/\/(?:(?:www|app)\.)?(?:mediafire\.com|mfi\.re)\/(?:(?:download|file|file_premium|listen|watch|view)\/|download\.php\?|i\?|\?[a-z0-9]+(?:[&#].*)?$|[a-z0-9_-]*\?[a-z0-9=&]*quickkey=)/i;

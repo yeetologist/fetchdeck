@@ -6,7 +6,7 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(?:www\\.)?cloudup\\.com/(i[a-zA-Z0-9_-]{10})(?:[?#].*)?$";
+const URL_PATTERN = "^https?://(?:www\\.)?cloudup\\.com/(i[a-zA-Z0-9_-]{10})(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 interface FileInfo {

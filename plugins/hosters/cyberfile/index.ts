@@ -25,10 +25,10 @@ const OFFLINE_RE = /\b(?:File not found|File has been removed|File is not public
 const base = createYetiShareHoster({
   id: "cyberfile",
   name: "CyberFile",
-  version: "0.1.1",
+  version: "0.1.2",
   sites: [{ host: "cyberfile.me", aliases: ["cyberfile.su"], name: "CyberFile" }],
   urlPatterns: [
-    "^https?://(?:www\\.)?cyberfile\\.(?:me|su)/([A-Za-z0-9]+)(?:/([^/?#]+))?(?:[?#].*)?$",
+    "^https?://(?:www\\.)?cyberfile\\.(?:me|su)/([A-Za-z0-9]+)(?:/([^/?#]+))?(?:[/?#].*)?$",
   ],
 });
 

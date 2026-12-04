@@ -48,7 +48,7 @@ const DEAD_DOMAINS = new Set([
 
 const PRIMARY_DOMAIN = "libgen.li";
 const HOSTS = DOMAINS.map((d) => d.replace(/\./g, "\\.")).join("|");
-const URL_PATTERN = `^https?://(?:\\w+\\.)?(?:${HOSTS})/(edition|series)\\.php\\?id=(\\d+)(?:[&#].*)?$`;
+const URL_PATTERN = `^https?://(?:\\w+\\.)?(?:${HOSTS})/(edition|series)\\.php\\?id=(\\d+)(?:[&#].*)?(?:[/?#].*)?$`;
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 interface EditionEntry {

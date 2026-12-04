@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?trannytube\\.tv/(?:[a-z]{2}/)?(?:movies/(\\d+)/([a-z0-9-]+)|embed/(\\d+))/?(?:[?#].*)?$";
+  "^https?://(?:www\\.)?trannytube\\.tv/(?:[a-z]{2}/)?(?:movies/(\\d+)/([a-z0-9-]+)|embed/(\\d+))/?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 interface VideoInfo {

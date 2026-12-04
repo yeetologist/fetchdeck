@@ -7,8 +7,8 @@ import {
 } from "../../sdk/index.ts";
 
 const HOSTS = "(?:mangakakalot\\.gg|mangakakalot\\.com)";
-const MANGA_PATTERN = `^https?://(?:www\\.)?${HOSTS}/manga[-/]([a-z0-9-]+)/?$`;
-const CHAPTER_PATTERN = `^https?://(?:www\\.)?${HOSTS}/(?:manga/|manga-|chapter/)([\\w-]+)/chapter[-_](\\d+(?:[.-]\\d+)?)/?$`;
+const MANGA_PATTERN = `^https?://(?:www\\.)?${HOSTS}/manga[-/]([a-z0-9-]+)(?:[/?#].*)?$`;
+const CHAPTER_PATTERN = `^https?://(?:www\\.)?${HOSTS}/(?:manga/|manga-|chapter/)([\\w-]+)/chapter[-_](\\d+(?:[.-]\\d+)?)(?:[/?#].*)?$`;
 const MANGA_RE = new RegExp(MANGA_PATTERN, "i");
 const CHAPTER_RE = new RegExp(CHAPTER_PATTERN, "i");
 const MAX_API_PAGES = 50;

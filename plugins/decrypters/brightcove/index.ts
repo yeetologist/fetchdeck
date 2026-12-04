@@ -3,7 +3,7 @@ import { bestHlsUrl } from "../../lib/hls.ts";
 import { defineDecrypterPlugin, type HostContext } from "../../sdk/index.ts";
 
 const PLAYER_RE =
-  /^https?:\/\/players\.brightcove\.net\/(\d+)\/([A-Za-z0-9_-]+)\/(?:index(?:\.min)?\.html)?(?:\?.*)?$/i;
+  /^https?:\/\/players\.brightcove\.net\/(\d+)\/([A-Za-z0-9_-]+)\/(?:index(?:\.min)?\.html)?(?:[/?#].*)?$/i;
 const PLAYBACK_RE =
   /^https?:\/\/edge\.api\.brightcove\.com\/playback\/v1\/accounts\/(\d+)\/videos\/([^/?#]+)/i;
 

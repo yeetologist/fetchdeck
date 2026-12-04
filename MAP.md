@@ -35,10 +35,12 @@ Report: [docs/upstream/2026-12-03.md](docs/upstream/2026-12-03.md).
 | --- | --- | --- |
 | `ui-01-search` | `done (2026-12-04)` | Add Account hoster picker is a searchable `Select`. Downloads and LinkGrabber each get a search box (case-insensitive substring on package name, file name, URL, hoster) with a "shown / total links" count; partially matching packages show only matching links, auto-expanded. `Tree::set_query` filters; Del on a partially shown package removes only its visible links; Start/Pause stay per package. Ctrl+F focuses the current tab's box, Esc clears; query is not persisted. |
 | `ui-02-rg-url` | `done (2026-12-04)` | LinkGrabber search box no longer stretches vertically. Rapidgator URL pattern accepts `/file/<id>/<name>` without `.html` (was reported offline without a request); live check of 5 such links reaches the page, free path stops at "premium only" for 499 MB parts. |
+| `ui-03-url-tolerant` | `done (2026-12-04)` | Plugin URL patterns accept trailing text like upstream's `find()`: extra `/segment`, trailing `/`, `?`/`&` params, `#hash`. Codemod on `^https?…$` patterns (`(?:[/?#].*)?$`) plus hand fixes (kvs, xfilesharing, yetishare libs, ~30 plugins). 13 file/folder decrypters (mega-folder, swisstransfer-folder, gaskrank, vimeo-lists, …) stay strict to avoid stealing single-file links. Guard: `bun run test:urls` (`plugins/scripts/url-variants.ts`) in CI. Domain drift report: `docs/upstream/2026-12-04-url-domains.md`. |
 
 ## Open Work (candidates, wait for the user's direction)
 
 **Engine / plugin runtime**
+- URL domain drift vs upstream: 13 plugins miss mirror domains, see [docs/upstream/2026-12-04-url-domains.md](docs/upstream/2026-12-04-url-domains.md).
 - Binary `http.fetch` (image CAPTCHAs: XFS image variant, FastShare, Nitroflare legacy, uloz.to, …), POST-body downloads (Upfiles, ZMags, Smash refresh) and a no-follow fetch option (`getshared`).
 - Host crypto helper (MD5 / SHA-1 / PBKDF2 / RSA): unblocks MEGA login + MAC check, sendspace, webshare.
 - CAPTCHA on login through the broker (filefactory); broken-plugin retry on every hot-reload poll; file-picker extension filter.

@@ -9,7 +9,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://((?:\\w+\\.)?(?:pcloud\\.com|pcloud\\.link|pc\\.cd))/publink/show\\?code=([A-Za-z0-9]+)&fileid=(\\d+)$";
+  "^https?://((?:\\w+\\.)?(?:pcloud\\.com|pcloud\\.link|pc\\.cd))/publink/show\\?code=([A-Za-z0-9]+)&fileid=(\\d+)(?:[/?#&].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 const API_RESULT_OK = 0;
@@ -131,7 +131,7 @@ export default defineHosterPlugin({
   manifest: {
     id: "pcloud",
     name: "pCloud",
-    version: "0.1.1",
+    version: "0.1.2",
     kind: "hoster",
     urlPatterns: [URL_PATTERN],
   },

@@ -2,7 +2,7 @@ import { decodeHtmlEntities, resolveRelativeUrl } from "../../lib/common.ts";
 import { blockedError, defineDecrypterPlugin, isChallenge } from "../../sdk/index.ts";
 
 const ALBUM_URL_PATTERN =
-  "^https?://(?:www\\.)?imgsrc\\.(?:ru|su|ro)/(?:[^/]+/a\\d+\\.html|main/tape\\.php\\?[^#]+)(?:[?#].*)?$";
+  "^https?://(?:www\\.)?imgsrc\\.(?:ru|su|ro)/(?:[^/]+/a\\d+\\.html|main/tape\\.php\\?[^#]+)(?:[/?#].*)?$";
 const ALBUM_URL_RE = new RegExp(ALBUM_URL_PATTERN, "i");
 const PHOTO_LINK_RE = /^https?:\/\/(?:www\.)?imgsrc\.(?:ru|su|ro)\/[^/]+\/\d+\.html/i;
 const DEFAULT_COOKIES = "iamlegal=yeah; over18=yeah; lang=en; per_page=48";

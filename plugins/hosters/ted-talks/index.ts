@@ -67,7 +67,7 @@ export default defineHosterPlugin({
     name: "TED Talks",
     version: "0.1.0",
     kind: "hoster",
-    urlPatterns: ["^https?://(?:www\\.)?ted\\.com/talks/[^/?#]+.*$"],
+    urlPatterns: ["^https?://(?:www\\.)?ted\\.com/talks/[^/?#]+.*(?:[/?#].*)?$"],
     preferYtdlp: true,
   },
 

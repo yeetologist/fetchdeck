@@ -2,9 +2,9 @@ import { decodeHtmlEntities, parseJsonObject, resolveRelativeUrl } from "../../l
 import type { HostContext } from "../../sdk/index.ts";
 import { blockedError, defineDecrypterPlugin, isChallenge } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(?:www\\.)?festivalohnebands\\.de/bilder/(?:([\\w-]+)/)?$";
+const URL_PATTERN = "^https?://(?:www\\.)?festivalohnebands\\.de/bilder/(?:([\\w-]+)/)?.*$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
-const SINGLE_RE = /^https?:\/\/(?:www\.)?festivalohnebands\.de\/bilder\/[\w-]+\/$/i;
+const SINGLE_RE = /^https?:\/\/(?:www\.)?festivalohnebands\.de\/bilder\/[\w-]+\/(?:[/?#].*)?$/i;
 const BILDER = "https://festivalohnebands.de/bilder/";
 
 interface GridSettings {
@@ -119,7 +119,7 @@ export default defineDecrypterPlugin({
   manifest: {
     id: "festivalohnebands",
     name: "Festival Ohne Bands",
-    version: "0.1.0",
+    version: "0.1.1",
     kind: "decrypter",
     urlPatterns: [URL_PATTERN],
   },

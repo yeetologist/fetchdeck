@@ -9,7 +9,8 @@ import {
 const API_BASE = "https://my.hidrive.com/api";
 const SINGLE_PATTERN =
   "^https?://(?:my\\.hidrive\\.com/lnk/|(?:www\\.)?hidrive\\.strato\\.com/wget/?)([A-Za-z0-9]+)(?:[/?#].*)?$";
-const FOLDER_FILE_PATTERN = "^https?://my\\.hidrive\\.com/share/([^/?#]+)#file_id=(.+)$";
+const FOLDER_FILE_PATTERN =
+  "^https?://my\\.hidrive\\.com/share/([^/?#]+)#file_id=(.+)(?:[/?#].*)?$";
 const SINGLE_RE = new RegExp(SINGLE_PATTERN, "i");
 const FOLDER_FILE_RE = new RegExp(FOLDER_FILE_PATTERN, "i");
 

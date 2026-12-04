@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const FILE_URL_RE =
-  /^https?:\/\/(?:www\.|dl\.)?(?:dropbox\.com|dropboxusercontent\.com)\/(?:s|sh|scl\/fi|sc)\/.+$/i;
+  /^https?:\/\/(?:www\.|dl\.)?(?:dropbox\.com|dropboxusercontent\.com)\/(?:s|sh|scl\/fi|sc)\/.+(?:[/?#].*)?$/i;
 const SHORT_URL_RE = /^https?:\/\/(?:www\.)?db\.tt\/[A-Za-z0-9]+(?:[/?#].*)?$/i;
 
 export function canHandleUrl(url: string): boolean {
@@ -107,7 +107,7 @@ export default defineHosterPlugin({
     kind: "hoster",
     preferYtdlp: true,
     urlPatterns: [
-      "^https?://(?:www\\.|dl\\.)?(?:dropbox\\.com|dropboxusercontent\\.com)/(?:s|sh|scl/fi|sc)/.+$",
+      "^https?://(?:www\\.|dl\\.)?(?:dropbox\\.com|dropboxusercontent\\.com)/(?:s|sh|scl/fi|sc)/.+(?:[/?#].*)?$",
       "^https?://(?:www\\.)?db\\.tt/[A-Za-z0-9]+(?:[/?#].*)?$",
     ],
   },

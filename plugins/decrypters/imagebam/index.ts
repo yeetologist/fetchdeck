@@ -8,9 +8,9 @@ import {
 } from "../../sdk/index.ts";
 
 const MAIN_PATTERN =
-  "^https?://(?:www\\.)?imagebam\\.com/(image|view|gallery)/([A-Za-z0-9]+)/?(?:[?#].*)?$";
+  "^https?://(?:www\\.)?imagebam\\.com/(image|view|gallery)/([A-Za-z0-9]+)/?(?:[/?#].*)?$";
 const THUMB_PATTERN =
-  "^https?://thumbs\\d+\\.imagebam\\.com/\\d+/[A-Za-z0-9]+/[A-Za-z0-9]+/([A-Za-z0-9]+)(_t)?\\.[A-Za-z]{3,5}(?:[?#].*)?$";
+  "^https?://thumbs\\d+\\.imagebam\\.com/\\d+/[A-Za-z0-9]+/[A-Za-z0-9]+/([A-Za-z0-9]+)(_t)?\\.[A-Za-z]{3,5}(?:[/?#].*)?$";
 
 const MAIN_RE = new RegExp(MAIN_PATTERN, "i");
 const THUMB_RE = new RegExp(THUMB_PATTERN, "i");

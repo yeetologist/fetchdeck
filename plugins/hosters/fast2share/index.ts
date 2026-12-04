@@ -9,7 +9,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?(?:fast2share\\.com|f2s\\.im)/f/([A-Za-z0-9-]+)(?:[?#].*)?$";
+  "^https?://(?:www\\.)?(?:fast2share\\.com|f2s\\.im)/f/([A-Za-z0-9-]+)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const API_BASE = "https://api.fast2share.com/v1";
 const WEB_BASE = "https://fast2share.com";

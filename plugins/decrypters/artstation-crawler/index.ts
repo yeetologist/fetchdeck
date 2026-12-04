@@ -4,7 +4,7 @@ import { type DecryptedLink, defineDecrypterPlugin, type HostContext } from "../
 
 const ARTWORK_RE = /^https?:\/\/(?:www\.)?artstation\.com\/artwork\/([A-Za-z0-9]+)/i;
 const ARTIST_RE =
-  /^https?:\/\/(?:www\.)?artstation\.com\/(?:artist\/)?([A-Za-z0-9_-]+)(?:\/likes)?\/?$/i;
+  /^https?:\/\/(?:www\.)?artstation\.com\/(?:artist\/)?([A-Za-z0-9_-]+)(?:\/likes)?(?:[/?#].*)?$/i;
 const RESERVED = new Set([
   "about",
   "artwork",
@@ -173,7 +173,7 @@ export default defineDecrypterPlugin({
     kind: "decrypter",
     urlPatterns: [
       "^https?://(?:www\\.)?artstation\\.com/artwork/[A-Za-z0-9]+",
-      "^https?://(?:www\\.)?artstation\\.com/(?:artist/)?[A-Za-z0-9_-]+(?:/likes)?/?$",
+      "^https?://(?:www\\.)?artstation\\.com/(?:artist/)?[A-Za-z0-9_-]+(?:/likes)?(?:[/?#].*)?$",
     ],
   },
 

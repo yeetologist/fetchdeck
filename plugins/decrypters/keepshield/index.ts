@@ -12,7 +12,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?keepshield\\.org/((?:safe|katf)/[a-f0-9]{8,})(?:[?#].*)?$";
+  "^https?://(?:www\\.)?keepshield\\.org/((?:safe|katf)/[a-f0-9]{8,})(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 function extractPath(url: string): string | null {

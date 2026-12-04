@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?sendspace\\.com/(folder|filegroup)/([0-9A-Za-z%]+)(?:[?#].*)?$";
+  "^https?://(?:www\\.)?sendspace\\.com/(folder|filegroup)/([0-9A-Za-z%]+)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const FILE_LINK_RE = /^https?:\/\/(?:\w+\.)?sendspace\.com\/(?:file|pro\/dl)\/[0-9A-Za-z]+/i;
 const SUBFOLDER_RE = /^https?:\/\/(?:www\.)?sendspace\.com\/(?:folder|filegroup)\/[0-9A-Za-z%]+/i;

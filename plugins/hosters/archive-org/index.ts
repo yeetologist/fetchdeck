@@ -23,7 +23,7 @@ export default defineHosterPlugin({
     name: "Archive.org",
     version: "0.1.0",
     kind: "hoster",
-    urlPatterns: ["^https?://(?:[\\w.]+\\.)?archive\\.org/download/[^/]+/.+$"],
+    urlPatterns: ["^https?://(?:[\\w.]+\\.)?archive\\.org/download/[^/]+/.+(?:[/?#].*)?$"],
     preferYtdlp: true,
   },
 

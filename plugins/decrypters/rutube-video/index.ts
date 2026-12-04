@@ -22,8 +22,8 @@ export default defineDecrypterPlugin({
     version: "0.1.0",
     kind: "decrypter",
     urlPatterns: [
-      "^https?://(?:www\\.)?rutube\\.ru/(?:video/[a-f0-9]{32}|video/\\d{3,}|(?:play/|video/)?embed/[a-z0-9]+|tracks/\\d+\\.html).*$",
-      "^https?://video\\.rutube\\.ru/(?:[a-f0-9]{32}|\\d{3,}).*$",
+      "^https?://(?:www\\.)?rutube\\.ru/(?:video/[a-f0-9]{32}|video/\\d{3,}|(?:play/|video/)?embed/[a-z0-9]+|tracks/\\d+\\.html).*(?:[/?#].*)?$",
+      "^https?://video\\.rutube\\.ru/(?:[a-f0-9]{32}|\\d{3,}).*(?:[/?#].*)?$",
     ],
   },
 

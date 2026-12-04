@@ -5,7 +5,7 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const COURSE_RE = /^https?:\/\/(?:app\.|www\.)?pluralsight\.com\/(?:.+)$/i;
+const COURSE_RE = /^https?:\/\/(?:app\.|www\.)?pluralsight\.com\/(?:.+)(?:[/?#].*)?$/i;
 
 function parseJson(text: string): Record<string, unknown> {
   const parsed: unknown = JSON.parse(text);

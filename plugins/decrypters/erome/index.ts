@@ -7,7 +7,8 @@ import {
 } from "../../sdk/index.ts";
 
 const ALBUM_PATTERN = "^https?://(?:www\\.)?erome\\.com/a/([A-Za-z0-9]+)(?:[/?#].*)?$";
-const PROFILE_PATTERN = "^https?://(?:www\\.)?erome\\.com/([\\w-]+)(?:\\?page=(\\d+))?$";
+const PROFILE_PATTERN =
+  "^https?://(?:www\\.)?erome\\.com/([\\w-]+)(?:\\?page=(\\d+))?(?:[/?#].*)?$";
 const ALBUM_RE = new RegExp(ALBUM_PATTERN, "i");
 const PROFILE_RE = new RegExp(PROFILE_PATTERN, "i");
 const MAX_PROFILE_PAGES = 20;

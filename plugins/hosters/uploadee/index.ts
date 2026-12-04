@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?upload\\.ee/files/(\\d+)/([^/?#]+?)(?:\\.html)?(?:[?#].*)?$";
+  "^https?://(?:www\\.)?upload\\.ee/files/(\\d+)/([^/?#]+?)(?:\\.html)?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 const OFFLINE_RE =

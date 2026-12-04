@@ -2,7 +2,7 @@ import { decodeHtmlEntities, resolveRelativeUrl } from "../../lib/common.ts";
 import { blockedError, defineHosterPlugin, isChallenge } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?nfomation\\.net/(?:invert\\.)?info(?:\\.[a-z]+)?/(\\d+)\\.([A-Za-z0-9_.%\\-]+\\.nfo)(?:[?#].*)?$";
+  "^https?://(?:www\\.)?nfomation\\.net/(?:invert\\.)?info(?:\\.[a-z]+)?/(\\d+)\\.([A-Za-z0-9_.%\\-]+\\.nfo)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const OFFLINE_RE = /This NFO File was not found/i;
 

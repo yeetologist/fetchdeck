@@ -34,7 +34,7 @@ export default defineDecrypterPlugin({
     name: "Myspace Photos",
     version: "0.1.0",
     kind: "decrypter",
-    urlPatterns: ["^https?://(?:www\\.)?myspace\\.com/[^/?#]+/photos.*$"],
+    urlPatterns: ["^https?://(?:www\\.)?myspace\\.com/[^/?#]+/photos.*(?:[/?#].*)?$"],
   },
 
   canHandle(url: string): boolean {

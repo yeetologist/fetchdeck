@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?pony\\.fm/(albums|tracks|playlist)/(\\d+)(?:-[a-z0-9-]+)?/?(?:[?#].*)?$";
+  "^https?://(?:www\\.)?pony\\.fm/(albums|tracks|playlist)/(\\d+)(?:-[a-z0-9-]+)?/?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 interface PonyTrack {

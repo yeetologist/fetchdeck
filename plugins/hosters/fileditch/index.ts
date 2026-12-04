@@ -13,9 +13,9 @@ const BROWSER_UA =
 const FILEDITCH_HOSTS =
   "(?:www\\.)?(?:(?:new\\.)?fileditch\\.(?:com|me)|(?:its)?fileditchfiles\\.(?:st|me)|fileditchvids\\.st|theditch\\.st|embedditch\\.st|lumitakesomega3daily\\.xyz)";
 
-const DIRECT_URL_PATTERN = `^https?://${FILEDITCH_HOSTS}/([^/]+)/([A-Fa-f0-9]+)/([^/?#]+)(?:[?#].*)?$`;
-const SHARE_URL_PATTERN = `^https?://${FILEDITCH_HOSTS}/file\\.php\\?(?:[^#]*&)?f=(?:/|%2[Ff])?([A-Za-z0-9]{3,})(?:/|%2[Ff])([^&#]+)(?:[&#].*)?$`;
-const SHORT_URL_PATTERN = `^https?://${FILEDITCH_HOSTS}/([A-Za-z0-9]{8})(?:[?#].*)?$`;
+const DIRECT_URL_PATTERN = `^https?://${FILEDITCH_HOSTS}/([^/]+)/([A-Fa-f0-9]+)/([^/?#]+)(?:[/?#].*)?$`;
+const SHARE_URL_PATTERN = `^https?://${FILEDITCH_HOSTS}/file\\.php\\?(?:[^#]*&)?f=(?:/|%2[Ff])?([A-Za-z0-9]{3,})(?:/|%2[Ff])([^&#]+)(?:[&#].*)?(?:[/?#].*)?$`;
+const SHORT_URL_PATTERN = `^https?://${FILEDITCH_HOSTS}/([A-Za-z0-9]{8})(?:[/?#].*)?$`;
 
 const DIRECT_URL_RE = new RegExp(DIRECT_URL_PATTERN, "i");
 const SHARE_URL_RE = new RegExp(SHARE_URL_PATTERN, "i");

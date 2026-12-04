@@ -6,7 +6,7 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(?:www\\.)?fex\\.net/folder/([a-z0-9]+)/file/(\\d+)(?:[?#].*)?$";
+const URL_PATTERN = "^https?://(?:www\\.)?fex\\.net/folder/([a-z0-9]+)/file/(\\d+)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const API_BASE = "https://api.fex.net/api";
 const MAX_SUBFOLDERS = 50;

@@ -6,16 +6,19 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const PAGE_PATTERN = "^https?://(?:www\\.)?imagevenue\\.com/([A-Za-z0-9]+)(?:[?#].*)?$";
-const VIEW_PATTERN = "^https?://(?:www\\.)?imagevenue\\.com/view/o/\\?i=[^&]+&h=[^&]+(?:[&#].*)?$";
-const IMGPHP_PATTERN = "^https?://img\\d+\\.imagevenue\\.com/img\\.php\\?(?:loc=[^&]+&)?image=.+$";
-const THUMB_OLD_PATTERN = "^https?://(img\\d+)\\.imagevenue\\.com/(loc\\d+)/th_(\\d+[^/?#]+)$";
+const PAGE_PATTERN = "^https?://(?:www\\.)?imagevenue\\.com/([A-Za-z0-9]+)(?:[/?#].*)?$";
+const VIEW_PATTERN =
+  "^https?://(?:www\\.)?imagevenue\\.com/view/o/\\?i=[^&]+&h=[^&]+(?:[&#].*)?(?:[/?#].*)?$";
+const IMGPHP_PATTERN =
+  "^https?://img\\d+\\.imagevenue\\.com/img\\.php\\?(?:loc=[^&]+&)?image=.+(?:[/?#].*)?$";
+const THUMB_OLD_PATTERN =
+  "^https?://(img\\d+)\\.imagevenue\\.com/(loc\\d+)/th_(\\d+[^/?#]+)(?:[/?#].*)?$";
 const THUMB_NEW_PATTERN =
-  "^https?://cdn-thumbs\\.imagevenue\\.com/[^/]+/[^/]+/[^/]+/([A-Z0-9]+)_t\\.jpg(?:[?#].*)?$";
+  "^https?://cdn-thumbs\\.imagevenue\\.com/[^/]+/[^/]+/[^/]+/([A-Z0-9]+)_t\\.jpg(?:[/?#].*)?$";
 const CDN_IMG_PATTERN =
-  "^https?://cdn-images\\.imagevenue\\.com/[^/]+/[^/]+/[^/]+/([A-Za-z0-9]+)[^/?#]*\\.(?:png|jpe?g)(?:[?#].*)?$";
+  "^https?://cdn-images\\.imagevenue\\.com/[^/]+/[^/]+/[^/]+/([A-Za-z0-9]+)[^/?#]*\\.(?:png|jpe?g)(?:[/?#].*)?$";
 const CDNO_PATTERN =
-  "^https?://cdno-data\\.imagevenue\\.com/html\\.([^/]+)/upload\\d+/loc\\d+/([^/?#]+\\.(?:png|jpe?g))(?:[?#].*)?$";
+  "^https?://cdno-data\\.imagevenue\\.com/html\\.([^/]+)/upload\\d+/loc\\d+/([^/?#]+\\.(?:png|jpe?g))(?:[/?#].*)?$";
 
 const PAGE_RE = new RegExp(PAGE_PATTERN, "i");
 const VIEW_RE = new RegExp(VIEW_PATTERN, "i");

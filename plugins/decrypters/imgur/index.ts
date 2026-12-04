@@ -10,7 +10,8 @@ const SITE_URL_RE = /^https?:\/\/(?:www\.|m\.)?imgur\.com\//i;
 const ALBUM_URL_RE = /^https?:\/\/(?:www\.|m\.)?imgur\.com\/(?:a|t\/[^/]+)\/([A-Za-z0-9]{5,7})/i;
 const GALLERY_URL_RE =
   /^https?:\/\/(?:www\.|m\.)?imgur\.com\/gallery\/(?:[a-zA-Z0-9-]+-)?([A-Za-z0-9]{5,7})/i;
-const PAGE_URL_RE = /^https?:\/\/(?:www\.|m\.)?imgur\.com\/(?:gallery\/)?([A-Za-z0-9]{5,7})\/?$/i;
+const PAGE_URL_RE =
+  /^https?:\/\/(?:www\.|m\.)?imgur\.com\/(?:gallery\/)?([A-Za-z0-9]{5,7})(?:[/?#].*)?$/i;
 
 type JsonObject = Record<string, unknown>;
 
@@ -105,7 +106,7 @@ export default defineDecrypterPlugin({
     urlPatterns: [
       "^https?://(?:www\\.|m\\.)?imgur\\.com/(?:a/[A-Za-z0-9]{5,7}|t/[^/]+/[A-Za-z0-9]{5,7})",
       "^https?://(?:www\\.|m\\.)?imgur\\.com/gallery/(?:[a-zA-Z0-9-]+-)?[A-Za-z0-9]{5,7}",
-      "^https?://(?:www\\.|m\\.)?imgur\\.com/(?:gallery/)?[A-Za-z0-9]{5,7}/?$",
+      "^https?://(?:www\\.|m\\.)?imgur\\.com/(?:gallery/)?[A-Za-z0-9]{5,7}(?:[/?#].*)?$",
     ],
   },
 

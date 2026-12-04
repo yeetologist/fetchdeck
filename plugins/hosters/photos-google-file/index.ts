@@ -2,7 +2,7 @@ import { decodeHtmlEntities } from "../../lib/common.ts";
 import { blockedError, defineHosterPlugin, isChallenge } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://photos\\.google\\.com/share/[A-Za-z0-9\\-_]+/photo/[A-Za-z0-9\\-_]+\\?key=[A-Za-z0-9\\-_]+$";
+  "^https?://photos\\.google\\.com/share/[A-Za-z0-9\\-_]+/photo/[A-Za-z0-9\\-_]+\\?key=[A-Za-z0-9\\-_]+(?:[/?#&].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 const VIDEO_URL_RE = /(https?:\/\/video\.googleusercontent\.com\/[A-Za-z0-9\-_]+)/i;
@@ -42,7 +42,7 @@ export default defineHosterPlugin({
   manifest: {
     id: "photos-google-file",
     name: "Google Photos (host)",
-    version: "0.1.0",
+    version: "0.1.1",
     kind: "hoster",
     urlPatterns: [URL_PATTERN],
   },

@@ -9,7 +9,7 @@ export default defineDecrypterPlugin({
     name: "t.co Short Links",
     version: "0.1.0",
     kind: "decrypter",
-    urlPatterns: ["^https?://(?:www\\.)?t\\.co/[A-Za-z0-9]+$"],
+    urlPatterns: ["^https?://(?:www\\.)?t\\.co/[A-Za-z0-9]+(?:[/?#].*)?$"],
   },
 
   canHandle(url: string): boolean {

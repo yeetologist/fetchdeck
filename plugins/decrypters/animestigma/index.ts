@@ -6,7 +6,8 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(?:www\\.)?hentai\\.animestigma\\.com/([a-z0-9-]{2,})/?(?:[?#].*)?$";
+const URL_PATTERN =
+  "^https?://(?:www\\.)?hentai\\.animestigma\\.com/([a-z0-9-]{2,})/?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const IGNORE_RE = /\/(?:wp-includes|feed|wp-content|wp-json|page)\/?$/i;
 

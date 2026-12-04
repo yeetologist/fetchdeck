@@ -13,7 +13,7 @@ import {
 } from "../../sdk/index.ts";
 
 const HOSTS = "(?:multiup\\.(?:io|eu)|goflix\\.sbs)";
-const FILE_PATTERN = `^https?://(?:www\\.)?${HOSTS}/(?:(?:en|fr)/)?(?:download|mirror)/([a-f0-9]{32})(?:/[^?#]*)?(?:[?#].*)?$`;
+const FILE_PATTERN = `^https?://(?:www\\.)?${HOSTS}/(?:(?:en|fr)/)?(?:download|mirror)/([a-f0-9]{32})(?:/[^?#]*)?(?:[/?#].*)?$`;
 const PROJECT_PATTERN = `^https?://(?:www\\.)?${HOSTS}/(?:(?:en|fr)/)?project/([a-f0-9]{32})(?:[/?#].*)?$`;
 const FILE_RE = new RegExp(FILE_PATTERN, "i");
 const PROJECT_RE = new RegExp(PROJECT_PATTERN, "i");

@@ -15,7 +15,7 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(?:www\\.)?uploadhaven\\.com/download/([a-f0-9]{32})(?:[?#].*)?$";
+const URL_PATTERN = "^https?://(?:www\\.)?uploadhaven\\.com/download/([a-f0-9]{32})(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const LOGIN_PAGE = "https://uploadhaven.com/account/login";
 const MAX_WAIT_SECS = 600;

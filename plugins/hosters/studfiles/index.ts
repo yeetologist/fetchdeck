@@ -12,7 +12,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?(?:studfiles\\.net|studfile\\.net|studfiles\\.ru)/preview/(\\d+)/?(?:[?#].*)?$";
+  "^https?://(?:www\\.)?(?:studfiles\\.net|studfile\\.net|studfiles\\.ru)/preview/(\\d+)/?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 interface StudfilesApiResponse {

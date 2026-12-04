@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const FOLDER_URL_RE =
-  /^https?:\/\/(?:www\.)?(?:dropbox\.com|dl\.dropboxusercontent\.com)\/(?:sh|scl\/fo|sc)\/.+$/i;
+  /^https?:\/\/(?:www\.)?(?:dropbox\.com|dl\.dropboxusercontent\.com)\/(?:sh|scl\/fo|sc)\/.+(?:[/?#].*)?$/i;
 const PREFETCH_MARKER = 'REGISTER_SHARED_LINK_FOLDER_PRELOAD_HANDLER"].responseReceived("';
 
 type JsonObject = Record<string, unknown>;
@@ -79,7 +79,7 @@ export default defineDecrypterPlugin({
     version: "0.1.0",
     kind: "decrypter",
     urlPatterns: [
-      "^https?://(?:www\\.)?(?:dropbox\\.com|dl\\.dropboxusercontent\\.com)/(?:sh|scl/fo|sc)/.+$",
+      "^https?://(?:www\\.)?(?:dropbox\\.com|dl\\.dropboxusercontent\\.com)/(?:sh|scl/fo|sc)/.+(?:[/?#].*)?$",
     ],
   },
 

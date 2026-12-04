@@ -7,8 +7,9 @@ import {
 } from "../../sdk/index.ts";
 
 const DOWNLOAD_PATTERN =
-  "^https?://(?:www\\.)?emuparadise\\.me/([^/?#]+)/([^/?#]+)/(\\d+)-download(?:-(\\d+))?(?:[?#].*)?$";
-const GID_PATTERN = "^https?://(?:www\\.)?emuparadise\\.me/roms/roms\\.php\\?gid=(\\d+)(?:&.*)?$";
+  "^https?://(?:www\\.)?emuparadise\\.me/([^/?#]+)/([^/?#]+)/(\\d+)-download(?:-(\\d+))?(?:[/?#].*)?$";
+const GID_PATTERN =
+  "^https?://(?:www\\.)?emuparadise\\.me/roms/roms\\.php\\?gid=(\\d+)(?:&.*)?(?:[/?#].*)?$";
 const DOWNLOAD_RE = new RegExp(DOWNLOAD_PATTERN, "i");
 const GID_RE = new RegExp(GID_PATTERN, "i");
 

@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?emuparadise\\.me/([^/?#]+)/([^/?#]+)/(\\d{4,})/?(?:[?#].*)?$";
+  "^https?://(?:www\\.)?emuparadise\\.me/([^/?#]+)/([^/?#]+)/(\\d{4,})/?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 function parseEmuSize(raw: string | undefined): number | undefined {

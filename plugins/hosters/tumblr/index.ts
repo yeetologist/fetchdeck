@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const MEDIA_URL_RE =
-  /^https?:\/\/[a-z0-9]+\.media\.tumblr\.com\/.+|^https?:\/\/vt\.tumblr\.com\/tumblr_[A-Za-z0-9]+\.mp4$/i;
+  /^https?:\/\/[a-z0-9]+\.media\.tumblr\.com\/.+|^https?:\/\/vt\.tumblr\.com\/tumblr_[A-Za-z0-9]+\.mp4(?:[/?#].*)?$/i;
 
 function filenameFromUrl(url: string): string {
   const path = url.split("?")[0].split("#")[0];
@@ -48,7 +48,7 @@ export default defineHosterPlugin({
     preferYtdlp: true,
     urlPatterns: [
       "^https?://[a-z0-9]+\\.media\\.tumblr\\.com/.+",
-      "^https?://vt\\.tumblr\\.com/tumblr_[A-Za-z0-9]+\\.mp4$",
+      "^https?://vt\\.tumblr\\.com/tumblr_[A-Za-z0-9]+\\.mp4(?:[/?#].*)?$",
     ],
   },
 

@@ -12,7 +12,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?vimm\\.net/vault/(?:\\?p=play&id=)?(\\d+)(?:#\\?media_id=(\\d+))?(?:[?#].*)?$";
+  "^https?://(?:www\\.)?vimm\\.net/vault/(?:\\?p=play&id=)?(\\d+)(?:#\\?media_id=(\\d+))?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 interface VimmMedia {

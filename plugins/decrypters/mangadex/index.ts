@@ -11,7 +11,7 @@ const URL_PATTERN =
   "^https?://(?:www\\.)?mangadex\\.(?:org|cc)/(chapter/[a-f0-9-]+|title/[a-f0-9-]+)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const LEGACY_CHAPTER_RE =
-  /^https?:\/\/(?:www\.)?mangadex\.(?:org|cc)\/chapter\/(\d+)\/?(?:[?#].*)?$/i;
+  /^https?:\/\/(?:www\.)?mangadex\.(?:org|cc)\/chapter\/(\d+)\/?(?:[/?#].*)?$/i;
 const CHAPTER_UUID_RE =
   /^https?:\/\/(?:www\.)?mangadex\.(?:org|cc)\/chapter\/([a-f0-9-]+)(?:[/?#].*)?$/i;
 const TITLE_UUID_RE =

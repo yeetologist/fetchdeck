@@ -17,7 +17,7 @@ const HOSTS = [
   "multipaste.org",
 ];
 const HOST_PATTERN = HOSTS.map((host) => host.replace(/\./g, "\\.")).join("|");
-const URL_PATTERN = `^https?://(?:www\\.)?(?:${HOST_PATTERN})/(?:index\\.php)?\\?v=([A-Za-z0-9\\-]+)(?:[&#].*)?$`;
+const URL_PATTERN = `^https?://(?:www\\.)?(?:${HOST_PATTERN})/(?:index\\.php)?\\?v=([A-Za-z0-9\\-]+)(?:[&#].*)?(?:[/?#].*)?$`;
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const OFFLINE_RE = /no existe\s*</i;
 const RAW_LINK_RE = /https?:\/\/[^\s"'<>\\]+/gi;

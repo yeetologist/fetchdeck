@@ -7,7 +7,7 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(?:www\\.)?10drives\\.com/b/([A-Za-z0-9]{10,})(?:[?#].*)?$";
+const URL_PATTERN = "^https?://(?:www\\.)?10drives\\.com/b/([A-Za-z0-9]{10,})(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const NAME_FALLBACK_RE =
   /style="font-size: 24px; display: block; color: #1a1a1a; margin-bottom: 10px;">([^<]+)</i;

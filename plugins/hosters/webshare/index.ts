@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:[a-z0-9]+\\.)?webshare\\.cz/(?:\\?fhash=([A-Za-z0-9]+)(?:&.*)?|([A-Za-z0-9]{10})(?:[?#].*)?|(?:#/)?file/([A-Za-z0-9]+)(?:/([^/?#]+))?(?:[/?#].*)?)$";
+  "^https?://(?:[a-z0-9]+\\.)?webshare\\.cz/(?:\\?fhash=([A-Za-z0-9]+)(?:&.*)?|([A-Za-z0-9]{10})(?:[?#].*)?|(?:#/)?file/([A-Za-z0-9]+)(?:/([^/?#]+))?(?:[/?#].*)?)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 function xmlTag(xml: string, tag: string): string | undefined {

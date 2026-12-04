@@ -101,9 +101,9 @@ export const EXCLUDED_SEGMENTS = new Set([
 ]);
 
 const FILE_URL_GENERIC_RE =
-  /^https?:\/\/(?:www\.)?([^/?#]+)\/([A-Za-z0-9]+)(?:\/([^/?#]+))?(?:[?#].*)?$/i;
+  /^https?:\/\/(?:www\.)?([^/?#]+)\/([A-Za-z0-9]+)(?:\/([^/?#]+))?(?:[/?#].*)?$/i;
 const FOLDER_URL_GENERIC_RE =
-  /^https?:\/\/(?:www\.)?([^/?#]+)\/(shared|folder)\/([A-Za-z0-9_-]+)(?:\/([^/?#]+))?(?:[?#].*)?$/i;
+  /^https?:\/\/(?:www\.)?([^/?#]+)\/(shared|folder)\/([A-Za-z0-9_-]+)(?:\/([^/?#]+))?(?:[/?#].*)?$/i;
 
 const MAX_PRE_DOWNLOAD_STEPS = 5;
 const MAX_PAGES_PER_FOLDER = 100;
@@ -145,13 +145,13 @@ interface FolderTask {
 
 export function buildFileUrlPatterns(sites: readonly YetiShareSite[]): readonly string[] {
   return [
-    `^https?://(?:www\\.)?(?:${hostAlternation(sites)})/([A-Za-z0-9]+)(?:/([^/?#]+))?(?:[?#].*)?$`,
+    `^https?://(?:www\\.)?(?:${hostAlternation(sites)})/([A-Za-z0-9]+)(?:/([^/?#]+))?(?:[/?#].*)?$`,
   ];
 }
 
 export function buildFolderUrlPatterns(sites: readonly YetiShareSite[]): readonly string[] {
   return [
-    `^https?://(?:www\\.)?(?:${hostAlternation(sites)})/(shared|folder)/([A-Za-z0-9_-]+)(?:/([^/?#]+))?(?:[?#].*)?$`,
+    `^https?://(?:www\\.)?(?:${hostAlternation(sites)})/(shared|folder)/([A-Za-z0-9_-]+)(?:/([^/?#]+))?(?:[/?#].*)?$`,
   ];
 }
 

@@ -13,7 +13,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:[A-Za-z0-9.-]+\\.)?(?:prialepaste\\.com|anonymizer\\.link)/(?:f[a-z]?\\.php#[A-Za-z0-9+/=-]+|p/[A-Z0-9]{8})(?:\\?.*)?$";
+  "^https?://(?:[A-Za-z0-9.-]+\\.)?(?:prialepaste\\.com|anonymizer\\.link)/(?:f[a-z]?\\.php#[A-Za-z0-9+/=-]+|p/[A-Z0-9]{8})(?:\\?.*)?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const HASH_RE = /#(.+)$/;
 const REDIRECT_RE = /var url_redir\s*=\s*"(https?:\/\/[^/]+\/redirect[^"]*)"/i;

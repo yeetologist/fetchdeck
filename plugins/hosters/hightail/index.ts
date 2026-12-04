@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://download\\.spaces\\.hightail\\.com/api/v1/download/([^/]+)/([^/]+)/([^/?#]+)(?:[?#].*)?$";
+  "^https?://download\\.spaces\\.hightail\\.com/api/v1/download/([^/]+)/([^/]+)/([^/?#]+)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 interface SessionResponse {

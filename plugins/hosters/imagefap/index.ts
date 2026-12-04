@@ -6,7 +6,8 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const PHOTO_URL_PATTERN = "^https?://(?:www\\.)?imagefap\\.com/photo/(\\d+)(?:/|[?#].*)?$";
+const PHOTO_URL_PATTERN =
+  "^https?://(?:www\\.)?imagefap\\.com/photo/(\\d+)(?:/|[?#].*)?(?:[/?#].*)?$";
 const PHOTO_URL_RE = new RegExp(PHOTO_URL_PATTERN, "i");
 
 async function fetchPhotoInfo(

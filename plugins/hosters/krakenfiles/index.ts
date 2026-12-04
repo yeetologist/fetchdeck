@@ -15,7 +15,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?krakenfiles\\.com/view/([a-z0-9]+)/file\\.html(?:[?#].*)?$";
+  "^https?://(?:www\\.)?krakenfiles\\.com/view/([a-z0-9]+)/file\\.html(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 interface KrakenJsonMeta {

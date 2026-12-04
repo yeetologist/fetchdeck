@@ -2,12 +2,12 @@ import { decodeHtmlEntities, parseHumanSize, resolveRelativeUrl } from "../../li
 import { blockedError, defineHosterPlugin, isChallenge } from "../../sdk/index.ts";
 
 const PATTERNS = [
-  "^https?://(?:www\\.)?imagenetz\\.de/download/[a-f0-9]{32}\\.html$",
-  "^https?://(?:www\\.)?imagenetz\\.de/vor-download\\.php\\?shortkey=[A-Za-z0-9]+$",
-  "^https?://(?:www\\.)?imagenetz\\.de/[A-Za-z0-9]+$",
+  "^https?://(?:www\\.)?imagenetz\\.de/download/[a-f0-9]{32}\\.html(?:[/?#].*)?$",
+  "^https?://(?:www\\.)?imagenetz\\.de/vor-download\\.php\\?shortkey=[A-Za-z0-9]+(?:[/?#&].*)?$",
+  "^https?://(?:www\\.)?imagenetz\\.de/[A-Za-z0-9]+(?:[/?#].*)?$",
 ];
 const URL_RE =
-  /^https?:\/\/(?:www\.)?imagenetz\.de\/(?:download\/[a-f0-9]{32}\.html|vor-download\.php\?shortkey=[A-Za-z0-9]+|[A-Za-z0-9]+)$/i;
+  /^https?:\/\/(?:www\.)?imagenetz\.de\/(?:download\/[a-f0-9]{32}\.html|vor-download\.php\?shortkey=[A-Za-z0-9]+|(?!filesgroup\/)[A-Za-z0-9]+)(?:[/?#&].*)?$/i;
 const MAX_WAIT_SECS = 600;
 const OFFLINE_RE = /Diese Datei existiert nicht mehr/i;
 const NAME_RES = [
@@ -41,7 +41,7 @@ export default defineHosterPlugin({
   manifest: {
     id: "imagenetz",
     name: "ImageNetz",
-    version: "0.1.0",
+    version: "0.1.1",
     kind: "hoster",
     urlPatterns: PATTERNS,
   },

@@ -2,9 +2,9 @@ import { decodeHtmlEntities, parseJsonObject, resolveRelativeUrl } from "../../l
 import { type DecryptedLink, defineDecrypterPlugin, type HostContext } from "../../sdk/index.ts";
 
 const VIEW_RE =
-  /^https?:\/\/(?:\w+\.)?newgrounds\.com\/(art|movies|games)\/view\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+\/?$/i;
+  /^https?:\/\/(?:\w+\.)?newgrounds\.com\/(art|movies|games)\/view\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+(?:[/?#].*)?$/i;
 const PROFILE_RE =
-  /^https?:\/\/([\w-]+)\.newgrounds\.com\/(art|audio|movies|games)(?:\/view\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+)?\/?$/i;
+  /^https?:\/\/([\w-]+)\.newgrounds\.com\/(art|audio|movies|games)(?:\/view\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+)?(?:[/?#].*)?$/i;
 const IMAGE_RE = /"(https?:\/\/art\.ngfiles\.com\/(?:comments|images|medium_views)\/[^"]+)"/gi;
 const ITEM_URL_RE =
   /((?:https?:)?\/\/(?:[\w-]+\.)?newgrounds\.com\/(?:(?:art|portal)\/view|audio\/listen)\/[^<>"']+)/i;
@@ -129,8 +129,8 @@ export default defineDecrypterPlugin({
     version: "0.1.0",
     kind: "decrypter",
     urlPatterns: [
-      "^https?://(?:\\w+\\.)?newgrounds\\.com/(?:art|movies|games)/view/[A-Za-z0-9_-]+/[A-Za-z0-9_-]+/?$",
-      "^https?://[\\w-]+\\.newgrounds\\.com/(?:art|audio|movies|games)/?$",
+      "^https?://(?:\\w+\\.)?newgrounds\\.com/(?:art|movies|games)/view/[A-Za-z0-9_-]+/[A-Za-z0-9_-]+(?:[/?#].*)?$",
+      "^https?://[\\w-]+\\.newgrounds\\.com/(?:art|audio|movies|games)(?:[/?#].*)?$",
     ],
   },
 

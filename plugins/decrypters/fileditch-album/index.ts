@@ -13,7 +13,7 @@ const BROWSER_UA =
 
 const ALBUM_BASE = "https://fileditchalbums.st";
 const ALBUM_URL_PATTERN =
-  "^https?://(?:www\\.)?fileditchalbums\\.st/([A-Za-z0-9_-]{6,})(?:[?#].*)?$";
+  "^https?://(?:www\\.)?fileditchalbums\\.st/([A-Za-z0-9_-]{6,})(?:[/?#].*)?$";
 const ALBUM_URL_RE = new RegExp(ALBUM_URL_PATTERN, "i");
 const MAX_PAGES = 100;
 

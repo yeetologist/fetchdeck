@@ -9,10 +9,10 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?makinamania\\.(?:com|net)/(?:(?:download/|descargar-)[^?#]+(?:[?#].*)?|index\\.php\\?action=dlattach;topic=\\d+(?:\\.0)?;attach=\\d+(?:[&#].*)?)$";
+  "^https?://(?:www\\.)?makinamania\\.(?:com|net)/(?:(?:download/|descargar-)[^?#]+(?:[?#].*)?|index\\.php\\?action=dlattach;topic=\\d+(?:\\.0)?;attach=\\d+(?:[&#].*)?)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const ATTACH_RE =
-  /^https?:\/\/(?:www\.)?makinamania\.(?:com|net)\/index\.php\?action=dlattach;topic=\d+(?:\.0)?;attach=\d+(?:[&#].*)?$/i;
+  /^https?:\/\/(?:www\.)?makinamania\.(?:com|net)\/index\.php\?action=dlattach;topic=\d+(?:\.0)?;attach=\d+(?:[&#].*)?(?:[/?#].*)?$/i;
 const LOGIN_URL = "https://www.makinamania.net/index.php?action=login2";
 
 function normalizePageUrl(url: string): string {

@@ -1,7 +1,8 @@
 import { type GofileEntry, gofileContents, gofileToken } from "../../lib/gofile.ts";
 import { defineHosterPlugin, type HostContext } from "../../sdk/index.ts";
 
-const FILE_RE = /^https?:\/\/(?:www\.)?gofile\.io\/\?c=([A-Za-z0-9-]+)#file=([A-Za-z0-9-]+)$/i;
+const FILE_RE =
+  /^https?:\/\/(?:www\.)?gofile\.io\/\?c=([A-Za-z0-9-]+)#file=([A-Za-z0-9-]+)(?:[/?#].*)?$/i;
 
 interface Target {
   readonly entry: GofileEntry;
@@ -36,7 +37,9 @@ export default defineHosterPlugin({
     version: "0.1.0",
     kind: "hoster",
     preferYtdlp: true,
-    urlPatterns: ["^https?://(?:www\\.)?gofile\\.io/\\?c=[A-Za-z0-9-]+#file=[A-Za-z0-9-]+$"],
+    urlPatterns: [
+      "^https?://(?:www\\.)?gofile\\.io/\\?c=[A-Za-z0-9-]+#file=[A-Za-z0-9-]+(?:[/?#].*)?$",
+    ],
   },
 
   canHandle(url: string): boolean {

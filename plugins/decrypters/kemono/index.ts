@@ -8,8 +8,8 @@ import {
 
 const HOSTS =
   "(?:pawchive\\.pw|pawchive\\.st|kemono\\.cr|kemono\\.su|kemono\\.party|coomer\\.st|coomer\\.su|coomer\\.party)";
-const POST_PATTERN = `^https?://(?:www\\.)?(${HOSTS})/([^/]+)/user/([\\w\\-.]+)/post/((?:p-)?[a-z0-9]+)(?:/revision/\\d+)?(?:[?#].*)?$`;
-const PROFILE_PATTERN = `^https?://(?:www\\.)?(${HOSTS})/([^/]+)/user/([\\w\\-.]+)/?(?:\\?.*)?$`;
+const POST_PATTERN = `^https?://(?:www\\.)?(${HOSTS})/([^/]+)/user/([\\w\\-.]+)/post/((?:p-)?[a-z0-9]+)(?:/revision/\\d+)?(?:[/?#].*)?$`;
+const PROFILE_PATTERN = `^https?://(?:www\\.)?(${HOSTS})/([^/]+)/user/([\\w\\-.]+)/?(?:\\?.*)?(?:[/?#].*)?$`;
 const POST_RE = new RegExp(POST_PATTERN, "i");
 const PROFILE_RE = new RegExp(PROFILE_PATTERN, "i");
 

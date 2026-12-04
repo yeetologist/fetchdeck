@@ -1,7 +1,7 @@
 import { decodeHtmlEntities } from "../../lib/common.ts";
 import { blockedError, defineDecrypterPlugin, isChallenge } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://web\\.archive\\.org/web/(\\d+)(?:[a-z]{2}_|\\*)?/(.+)$";
+const URL_PATTERN = "^https?://web\\.archive\\.org/web/(\\d+)(?:[a-z]{2}_|\\*)?/(.+)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const FILE_RE =
   /(?:https?:\/\/web\.archive\.org)?\/web\/\d+(?:[a-z]{2}_)?\/(https?:\/\/[^"'\s<>#]+\.(?!s?html?\b|php\b|aspx?\b|jsp\b|css\b|js\b|gif\b|png\b|ico\b|svg\b)[a-z0-9]{2,5})(?=["'\s<>?#])/gi;

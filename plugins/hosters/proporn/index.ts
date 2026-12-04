@@ -20,7 +20,7 @@ const DOMAINS = [
 ] as const;
 
 const HOSTS = DOMAINS.map((d) => d.replace(/\./g, "\\.")).join("|");
-const URL_PATTERN = `^https?://(?:(?:www|m)\\.)?(?:${HOSTS})/(?:(?:[a-z]{2}/)?video/(\\d+)(?:/([a-z0-9\\-]+))?|embed/(\\d+))(?:/?)(?:[?#].*)?$`;
+const URL_PATTERN = `^https?://(?:(?:www|m)\\.)?(?:${HOSTS})/(?:(?:[a-z]{2}/)?video/(\\d+)(?:/([a-z0-9\\-]+))?|embed/(\\d+))(?:/?)(?:[/?#].*)?$`;
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 interface PlayerConfigResponse {

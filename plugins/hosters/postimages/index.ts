@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?(?:postimages\\.org|postimg\\.cc|postlmg\\.cc)/([A-Za-z0-9]+)/?$";
+  "^https?://(?:www\\.)?(?:postimages\\.org|postimg\\.cc|postlmg\\.cc)/([A-Za-z0-9]+)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const RESERVED_PATHS = new Set(["gallery", "login", "signup", "faq", "terms", "privacy", "about"]);
 

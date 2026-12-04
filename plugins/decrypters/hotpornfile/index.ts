@@ -3,7 +3,7 @@ import { parseJson } from "../../lib/multihost.ts";
 import { blockedError, defineDecrypterPlugin, isChallenge } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?hotpornfile\\.org/(?!page(?:/|$))([^/]+)/(\\d+)/?(?:[?#].*)?$";
+  "^https?://(?:www\\.)?hotpornfile\\.org/(?!page(?:/|$))([^/]+)/(\\d+)/?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const DEFAULT_SITEKEY = "0x4AAAAAACGxJ80GkzeneMgr";
 const AJAX_URL = "https://www.hotpornfile.org/wp-admin/admin-ajax.php";
@@ -40,7 +40,7 @@ export default defineDecrypterPlugin({
     name: "Hotpornfile",
     version: "0.1.0",
     kind: "decrypter",
-    urlPatterns: ["^https?://(?:www\\.)?hotpornfile\\.org/[^/]+/\\d+/?(?:[?#].*)?$"],
+    urlPatterns: ["^https?://(?:www\\.)?hotpornfile\\.org/[^/]+/\\d+/?(?:[/?#].*)?$"],
   },
 
   canHandle(url: string): boolean {

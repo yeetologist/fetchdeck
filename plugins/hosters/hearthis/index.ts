@@ -7,7 +7,7 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(?:www\\.)?hearthis\\.at/([^/]+)/([A-Za-z0-9\\-.]+)/?(?:[?#].*)?$";
+const URL_PATTERN = "^https?://(?:www\\.)?hearthis\\.at/([^/]+)/([A-Za-z0-9\\-.]+)/?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const TITLE_RE = /<title>\s*([^<>]*?)\s*\|[^<>]+<\/title>/i;
 const OG_AUDIO_RE = /<meta[^>]+(?:property|name)=["']og:audio["'][^>]*content=["']([^"']+)["']/i;

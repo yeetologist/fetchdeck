@@ -6,7 +6,7 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(?:www\\.)?pimpandhost\\.com/album/(\\d+)(?:[?#].*)?$";
+const URL_PATTERN = "^https?://(?:www\\.)?pimpandhost\\.com/album/(\\d+)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const MAX_PAGES = 100;
 const PER_PAGE = 100;

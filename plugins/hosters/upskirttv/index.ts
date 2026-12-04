@@ -6,7 +6,8 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(?:www\\.)?upskirt\\.tv/play/(\\d+)(?:/([a-z0-9-]+))?/?(?:[?#].*)?$";
+const URL_PATTERN =
+  "^https?://(?:www\\.)?upskirt\\.tv/play/(\\d+)(?:/([a-z0-9-]+))?/?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const API_URL = "https://api.upskirt.tv/hls";
 

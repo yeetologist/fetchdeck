@@ -5,7 +5,7 @@ import { type DecryptedLink, defineDecrypterPlugin, type HostContext } from "../
 
 const LISTS =
   "(?:photos/gallery/[0-9A-Za-z_/-]+-\\d+|my/favorites/videos(?:/[a-f0-9]{24}-[\\w-]+)?|playlists/[\\w-]+-[a-f0-9]{24}|users/(?:profiles/)?[^/?#]+(?:/(?:videos|favorites/videos|photos|shorts|moments))?|(?:[^/]+/)?(?:channels|pornstars|creators|celebrities)/[^/?#]+(?:/(?:photos|shorts|moments))?)";
-const URL_RE = new RegExp(`^https?://(?:[a-z0-9-]+\\.)?${XH_HOSTS}/${LISTS}/?(?:[?#].*)?$`, "i");
+const URL_RE = new RegExp(`^https?://(?:[a-z0-9-]+\\.)?${XH_HOSTS}/${LISTS}/?(?:[/?#].*)?$`, "i");
 const GALLERY_RE = /\/photos\/gallery\/([0-9A-Za-z_/-]+)-(\d+)/i;
 const MAX_PAGES = 50;
 

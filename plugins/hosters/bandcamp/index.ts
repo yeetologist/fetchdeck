@@ -85,7 +85,7 @@ export default defineHosterPlugin({
     name: "Bandcamp",
     version: "0.1.0",
     kind: "hoster",
-    urlPatterns: ["^https?://(?:[a-z0-9-]+\\.)?bandcamp\\.com/track/[a-z0-9\\-_]+.*$"],
+    urlPatterns: ["^https?://(?:[a-z0-9-]+\\.)?bandcamp\\.com/track/[a-z0-9\\-_]+.*(?:[/?#].*)?$"],
     preferYtdlp: true,
   },
 

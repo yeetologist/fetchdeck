@@ -1,7 +1,8 @@
 import { decodeHtmlEntities } from "../../lib/common.ts";
 import { blockedError, defineDecrypterPlugin, isChallenge } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(?:[a-z0-9-]+\\.)?ffetish\\.(?:photos|video)/\\d+[a-z0-9-]+\\.html$";
+const URL_PATTERN =
+  "^https?://(?:[a-z0-9-]+\\.)?ffetish\\.(?:photos|video)/\\d+[a-z0-9-]+\\.html(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 export default defineDecrypterPlugin({

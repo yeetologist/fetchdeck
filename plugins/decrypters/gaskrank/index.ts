@@ -15,7 +15,7 @@ export default defineDecrypterPlugin({
     name: "Gaskrank",
     version: "0.1.0",
     kind: "decrypter",
-    urlPatterns: ["^https?://(?:www\\.)?gaskrank\\.tv/tv/.+(?:/filme[^/]+\\.htm|/)$"],
+    urlPatterns: ["^https?://(?:www\\.)?gaskrank\\.tv/tv/.+(?:/filme[^/]+\\.htm|/)(?:[/?#].*)?$"],
   },
 
   canHandle(url: string): boolean {

@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?coolrom\\.com(?:\\.au)?/roms/[^/]+/(\\d+)/([^/?#]+)\\.php(?:[?#].*)?$";
+  "^https?://(?:www\\.)?coolrom\\.com(?:\\.au)?/roms/[^/]+/(\\d+)/([^/?#]+)\\.php(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 async function fetchRomPage(

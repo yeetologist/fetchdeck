@@ -2,7 +2,7 @@ import { parseJsonObject } from "../../lib/common.ts";
 import { blockedError, defineDecrypterPlugin, isChallenge } from "../../sdk/index.ts";
 
 const PAGE_RE =
-  /^https?:\/\/playout\.3qsdn\.com\/(?:(?:config|embed)\/)?([a-f0-9-]+(?:\?[^/]+)?)$/i;
+  /^https?:\/\/playout\.3qsdn\.com\/(?:(?:config|embed)\/)?([a-f0-9-]+(?:\?[^/]+)?)(?:[/?#].*)?$/i;
 const MIME_EXTENSIONS: Readonly<Record<string, string>> = {
   "video/mp4": "mp4",
   "video/webm": "webm",
@@ -39,9 +39,11 @@ export default defineDecrypterPlugin({
   manifest: {
     id: "threeqsdn",
     name: "3Q SDN",
-    version: "0.1.0",
+    version: "0.1.1",
     kind: "decrypter",
-    urlPatterns: ["^https?://playout\\.3qsdn\\.com/(?:(?:config|embed)/)?[a-f0-9-]+(?:\\?[^/]+)?$"],
+    urlPatterns: [
+      "^https?://playout\\.3qsdn\\.com/(?:(?:config|embed)/)?[a-f0-9-]+(?:\\?[^/]+)?(?:[/?#].*)?$",
+    ],
   },
 
   canHandle(url: string): boolean {

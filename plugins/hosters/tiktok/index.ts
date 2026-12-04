@@ -116,7 +116,7 @@ export default defineHosterPlugin({
     version: "0.1.0",
     kind: "hoster",
     urlPatterns: [
-      "^https?://(?:www\\.|m\\.)?tiktok\\.com/(?:(?:@[^/]+)/(?:video|photo)/\\d+|(?:embed|video)/\\d+|v/\\d+\\.html).*$",
+      "^https?://(?:www\\.|m\\.)?tiktok\\.com/(?:(?:@[^/]+)/(?:video|photo)/\\d+|(?:embed|video)/\\d+|v/\\d+\\.html).*(?:[/?#].*)?$",
     ],
     preferYtdlp: true,
   },

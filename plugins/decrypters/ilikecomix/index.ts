@@ -2,7 +2,7 @@ import { decodeHtmlEntities, resolveRelativeUrl, splitOriginAndPath } from "../.
 import { blockedError, defineDecrypterPlugin, isChallenge } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?ilikecomix\\.com/(?:allporn/comics/[\\w-]+/[\\w-]+/?|manga/c/[\\w-]+(?:/[\\w-]+/?|/)?|[\\w-]+/[\\w-]+/?(?:page/\\d+/?)?)(?:[?#].*)?$";
+  "^https?://(?:www\\.)?ilikecomix\\.com/(?:allporn/comics/[\\w-]+/[\\w-]+/?|manga/c/[\\w-]+(?:/[\\w-]+/?|/)?|[\\w-]+/[\\w-]+/?(?:page/\\d+/?)?)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 const PATTERN_1 = /^\/allporn\/comics\/([\w-]+)\/([\w-]+)\/?/i;

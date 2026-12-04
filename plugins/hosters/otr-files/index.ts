@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?otr-files\\.de/(?:(?:index\\.php)?\\?(?:[^#]*&)?(?:file|getFile|f)=[^&#]+\\.otr(?:key|2))(?:[&#].*)?$";
+  "^https?://(?:www\\.)?otr-files\\.de/(?:(?:index\\.php)?\\?(?:[^#]*&)?(?:file|getFile|f)=[^&#]+\\.otr(?:key|2))(?:[&#].*)?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const FILENAME_RE = /[?&](?:file|getFile|f)=([^&#]+\.otr(?:key|2))/i;
 const DIRECT_HREF = 'a[href*="/dl-slot/"]';

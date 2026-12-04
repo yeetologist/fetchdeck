@@ -238,10 +238,10 @@ export default defineDecrypterPlugin({
     version: "0.1.0",
     kind: "decrypter",
     urlPatterns: [
-      "^https?://(?:www\\.)?flickr\\.com/photos/[^/]+/(?:sets|albums)/\\d+.*$",
-      "^https?://(?:www\\.)?flickr\\.com/photos/[^/]+/galleries/\\d+.*$",
-      "^https?://(?:www\\.)?flickr\\.com/groups/[^/?#]+.*$",
-      "^https?://(?:www\\.)?flickr\\.com/photos/[^/?#]+/?(?:[?#].*)?$",
+      "^https?://(?:www\\.)?flickr\\.com/photos/[^/]+/(?:sets|albums)/\\d+.*(?:[/?#].*)?$",
+      "^https?://(?:www\\.)?flickr\\.com/photos/[^/]+/galleries/\\d+.*(?:[/?#].*)?$",
+      "^https?://(?:www\\.)?flickr\\.com/groups/[^/?#]+.*(?:[/?#].*)?$",
+      "^https?://(?:www\\.)?flickr\\.com/photos/[^/?#]+/?(?:[/?#].*)?$",
     ],
   },
 

@@ -7,7 +7,7 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(?:[\\w\\-]+\\.)?fromsmash\\.com/([^/?#]+)/?(?:[?#].*)?$";
+const URL_PATTERN = "^https?://(?:[\\w\\-]+\\.)?fromsmash\\.com/([^/?#]+)/?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const RESERVED_SLUGS = new Set([
   "about",

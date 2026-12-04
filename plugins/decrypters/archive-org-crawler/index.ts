@@ -8,7 +8,7 @@ import {
 } from "../../sdk/index.ts";
 
 const ITEM_URL_RE =
-  /^https?:\/\/(?:[\w.]+\.)?archive\.org\/(?:details|download|embed|stream|metadata)\/(@?[A-Za-z0-9\-_.]{2,})(?:\/(.*))?$/i;
+  /^https?:\/\/(?:[\w.]+\.)?archive\.org\/(?:details|download|embed|stream|metadata)\/(@?[A-Za-z0-9\-_.]{2,})(?:\/(.*))?(?:[/?#].*)?$/i;
 const METADATA_BASE = "https://archive.org/metadata/";
 
 interface ItemFile {
@@ -71,7 +71,7 @@ export default defineDecrypterPlugin({
     version: "0.1.0",
     kind: "decrypter",
     urlPatterns: [
-      "^https?://(?:[\\w.]+\\.)?archive\\.org/(?:details|download|embed|stream|metadata)/@?[A-Za-z0-9\\-_.]{2,}(?:/.*)?$",
+      "^https?://(?:[\\w.]+\\.)?archive\\.org/(?:details|download|embed|stream|metadata)/@?[A-Za-z0-9\\-_.]{2,}(?:/.*)?(?:[/?#].*)?$",
     ],
   },
 

@@ -59,3 +59,5 @@ jobs:
         run: biome check .
       - name: Build rquickjs ESM bundles
         run: bun run build
+      - name: URL pattern variants
+        run: bun run test:urls

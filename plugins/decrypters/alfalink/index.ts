@@ -2,7 +2,7 @@ import { decodeHtmlEntities } from "../../lib/common.ts";
 import { blockedError, defineDecrypterPlugin, isChallenge } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?(?:peeplink\\.in|alfalink\\.(?:info|to))/([a-f0-9]+)(?:[?#].*)?$";
+  "^https?://(?:www\\.)?(?:peeplink\\.in|alfalink\\.(?:info|to))/([a-f0-9]+)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const HREF_RE = /href="(https?:\/\/[^"]+)"/gi;
 const ARTICLE_RE = /<article\b[\s\S]*?<\/article>/i;

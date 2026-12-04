@@ -9,7 +9,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?desihoes\\.com/(?:video/\\d+/[a-z0-9\\-]+|embed/[a-f0-9]+)/?(?:[?#].*)?$";
+  "^https?://(?:www\\.)?desihoes\\.com/(?:video/\\d+/[a-z0-9\\-]+|embed/[a-f0-9]+)/?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const VIDEO_RE = /https?:\/\/(?:www\.)?desihoes\.com\/video\/\d+\/([a-z0-9-]+)/i;
 

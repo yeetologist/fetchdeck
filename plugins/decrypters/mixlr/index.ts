@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?mixlr\\.com/[a-z0-9\\-]+/[a-z0-9\\-]+(?:/[a-z0-9\\-]+/?|\\?page=\\d+)?/?$";
+  "^https?://(?:www\\.)?mixlr\\.com/[a-z0-9\\-]+/[a-z0-9\\-]+(?:/[a-z0-9\\-]+/?|\\?page=\\d+)?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const INVALID_RE = /mixlr\.com\/.+\/(?:embed|chat|crowd)/i;
 const TITLE_RE = /<title>([^<]*)<\/title>/i;

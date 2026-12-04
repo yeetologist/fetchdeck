@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.|comics\\.)?8muses\\.com/(?:(?:comix/|comics/)?(?:index/category/[A-Za-z0-9\\-_]+|album(?:/[A-Za-z0-9\\-_]+){1,6})|forum/[A-Za-z0-9\\-]+/\\d+/[A-Za-z0-9\\-]+(?:/page-\\d+)?)/?(?:[?#].*)?$";
+  "^https?://(?:www\\.|comics\\.)?8muses\\.com/(?:(?:comix/|comics/)?(?:index/category/[A-Za-z0-9\\-_]+|album(?:/[A-Za-z0-9\\-_]+){1,6})|forum/[A-Za-z0-9\\-]+/\\d+/[A-Za-z0-9\\-]+(?:/page-\\d+)?)/?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const FORUM_RE = /^https?:\/\/[^/]+\/forum\/[a-z0-9-]+\/\d+\/([a-z0-9-]+)/i;
 

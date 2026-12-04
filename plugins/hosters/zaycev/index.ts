@@ -6,7 +6,7 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://(?:www\\.)?zaycev\\.net/pages/\\d+/(\\d+)\\.shtml(?:[?#].*)?$";
+const URL_PATTERN = "^https?://(?:www\\.)?zaycev\\.net/pages/\\d+/(\\d+)\\.shtml(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 interface TrackMeta {

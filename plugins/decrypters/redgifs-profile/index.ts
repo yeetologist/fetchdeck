@@ -6,7 +6,7 @@ import {
   isChallenge,
 } from "../../sdk/index.ts";
 
-const PROFILE_PATTERN = "^https?://(?:www\\.)?redgifs\\.com/users/([\\w.-]+)/?(?:[?#].*)?$";
+const PROFILE_PATTERN = "^https?://(?:www\\.)?redgifs\\.com/users/([\\w.-]+)/?(?:[/?#].*)?$";
 const PROFILE_RE = new RegExp(PROFILE_PATTERN, "i");
 const API = "https://api.redgifs.com/v2";
 const PAGE_SIZE = 80;

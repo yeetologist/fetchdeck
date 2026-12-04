@@ -171,7 +171,7 @@ const NON_VIDEO_SEGMENTS = new Set([
 ]);
 
 const KVS_URL_RE =
-  /^https?:\/\/(?:www\.)?([^/?#]+)\/(?:(?:tube\/)?(videos?)\/([^/?#]+)(?:\/([^/?#]+))?|(embed)\/(\d+))\/?(?:[?#].*)?$/i;
+  /^https?:\/\/(?:www\.)?([^/?#]+)\/(?:(?:tube\/)?(videos?)\/([^/?#]+)(?:\/([^/?#]+))?|(embed)\/(\d+))(?:[/?#].*)?$/i;
 
 export function kvsRealUrl(raw: string, license: string): string {
   if (!raw.startsWith("function/0/")) {
@@ -205,10 +205,10 @@ export function kvsRealUrl(raw: string, license: string): string {
 
 export function buildKvsUrlPatterns(sites: readonly KvsSite[]): readonly string[] {
   return [
-    `^https?://(?:www\\.)?(?:${hostAlternation(sites)})/(?:(?:tube/)?videos?/[^/?#]+(?:/[^/?#]+)?|embed/\\d+)/?(?:[?#].*)?$`,
+    `^https?://(?:www\\.)?(?:${hostAlternation(sites)})/(?:(?:tube/)?videos?/[^/?#]+(?:/[^/?#]+)?|embed/\\d+)/?(?:[/?#].*)?$`,
     ...sites
       .filter((s) => s.extraPath)
-      .map((s) => `^https?://(?:www\\.)?(?:${hostAlternation([s])})/${s.extraPath}(?:[?#].*)?$`),
+      .map((s) => `^https?://(?:www\\.)?(?:${hostAlternation([s])})/${s.extraPath}(?:[/?#].*)?$`),
   ];
 }
 
@@ -219,7 +219,7 @@ function parseExtraPath(
   const m = /^https?:\/\/(?:www\.)?([^/?#]+)\/([^?#]*)/i.exec(url);
   const site = m ? siteMap.get(m[1].toLowerCase()) : undefined;
   const id = site?.extraPath
-    ? new RegExp(`^${site.extraPath}$`, "i").exec(m?.[2] ?? "")?.[1]
+    ? new RegExp(`^${site.extraPath}(?:/.*)?$`, "i").exec(m?.[2] ?? "")?.[1]
     : null;
   if (!site || !id) {
     return null;

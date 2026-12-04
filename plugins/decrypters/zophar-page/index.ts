@@ -2,14 +2,14 @@ import { parseHumanSize, resolveRelativeUrl } from "../../lib/common.ts";
 import { blockedError, defineDecrypterPlugin, isChallenge } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  '^https?://(?:www\\.)?zophar\\.net/[^<>"/?#]+/[^<>"/?#]+(?:/[^<>"/?#]+)?\\.html(?:[?#].*)?$';
+  '^https?://(?:www\\.)?zophar\\.net/[^<>"/?#]+/[^<>"/?#]+(?:/[^<>"/?#]+)?\\.html(?:[/?#].*)?$';
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 export default defineDecrypterPlugin({
   manifest: {
     id: "zophar-page",
     name: "Zophar's Domain Page",
-    version: "0.1.0",
+    version: "0.1.1",
     kind: "decrypter",
     urlPatterns: [URL_PATTERN],
   },

@@ -12,7 +12,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.|classic\\.)?filefactory\\.com/(?:(?:file|image|preview|stream)/([a-z0-9]+)(?:/([^/?#]+))?|trafficshare/[a-f0-9]{32}/([a-z0-9]+)/?)(?:[?#].*)?$";
+  "^https?://(?:www\\.|classic\\.)?filefactory\\.com/(?:(?:file|image|preview|stream)/([a-z0-9]+)(?:/([^/?#]+))?|trafficshare/[a-f0-9]{32}/([a-z0-9]+)/?)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 const BROWSER_UA =

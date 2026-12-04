@@ -17,7 +17,7 @@ const HOSTS = [
   "sexyfeet.tv",
   "facialcumtube.com",
 ];
-const URL_PATTERN = `^https?://(?:www\\.)?(?:${HOSTS.map((h) => h.replace(/\./g, "\\.")).join("|")})/(\\d+)/([a-z0-9\\-]+)/?$`;
+const URL_PATTERN = `^https?://(?:www\\.)?(?:${HOSTS.map((h) => h.replace(/\./g, "\\.")).join("|")})/(\\d+)/([a-z0-9\\-]+)(?:[/?#].*)?$`;
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 export default defineDecrypterPlugin({

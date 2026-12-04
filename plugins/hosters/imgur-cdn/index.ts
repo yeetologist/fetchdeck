@@ -1,7 +1,7 @@
 import { headerValue, splitOriginAndPath } from "../../lib/common.ts";
 import { blockedError, defineHosterPlugin, isChallenge } from "../../sdk/index.ts";
 
-const CDN_URL_RE = /^https?:\/\/i\.imgur\.com\/[A-Za-z0-9]+(?:\.[a-z0-9]{2,5})?(?:\?.*)?$/i;
+const CDN_URL_RE = /^https?:\/\/i\.imgur\.com\/[A-Za-z0-9]+(?:\.[a-z0-9]{2,5})?(?:[/?#].*)?$/i;
 
 function fileName(url: string): string | undefined {
   const path = splitOriginAndPath(url)?.path ?? "";
@@ -16,7 +16,9 @@ export default defineHosterPlugin({
     version: "0.1.0",
     kind: "hoster",
     preferYtdlp: true,
-    urlPatterns: ["^https?://i\\.imgur\\.com/[A-Za-z0-9]+(?:\\.[a-z0-9]{2,5})?(?:\\?.*)?$"],
+    urlPatterns: [
+      "^https?://i\\.imgur\\.com/[A-Za-z0-9]+(?:\\.[a-z0-9]{2,5})?(?:\\?.*)?(?:[/?#].*)?$",
+    ],
   },
 
   canHandle(url: string): boolean {

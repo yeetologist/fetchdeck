@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const VIDEO_URL_PATTERN =
-  "^https?://(?:www\\.)?welt\\.de/[^/]+/(?:video|sendung)(?:\\d+|[a-f0-9]{24})/([A-Za-z0-9-]+)\\.html(?:[?#].*)?$";
+  "^https?://(?:www\\.)?welt\\.de/[^/]+/(?:video|sendung)(?:\\d+|[a-f0-9]{24})/([A-Za-z0-9-]+)\\.html(?:[/?#].*)?$";
 const VIDEO_URL_RE = new RegExp(VIDEO_URL_PATTERN, "i");
 
 interface LdVideoInfo {

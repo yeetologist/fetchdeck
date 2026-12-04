@@ -2,7 +2,7 @@ import { decodeHtmlEntities, parseHumanSize, parseJsonObject } from "../../lib/c
 import { blockedError, defineHosterPlugin, isChallenge } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?bestfile\\.io/(?:[a-z]{2}/)?([A-Za-z0-9]+)/file(?:[?#].*)?$";
+  "^https?://(?:www\\.)?bestfile\\.io/(?:[a-z]{2}/)?([A-Za-z0-9]+)/file(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 interface CreateDownloadResponse {

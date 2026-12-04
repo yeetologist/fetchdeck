@@ -34,7 +34,7 @@ const DEAD_DOMAINS = new Set([
 
 const PRIMARY_DOMAIN = "viet69.be";
 const HOSTS = DOMAINS.map((d) => d.replace(/\./g, "\\.")).join("|");
-const URL_PATTERN = `^https?://(?:www\\.)?(?:${HOSTS})/([a-z0-9\\-]+)/?(?:[?#].*)?$`;
+const URL_PATTERN = `^https?://(?:www\\.)?(?:${HOSTS})/([a-z0-9\\-]+)/?(?:[/?#].*)?$`;
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 const IGNORED_SLUGS = new Set([

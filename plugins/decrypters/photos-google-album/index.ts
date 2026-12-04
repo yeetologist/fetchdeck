@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:photos\\.google\\.com/share/[A-Za-z0-9\\-_]+\\?key=[A-Za-z0-9\\-_]+|photos\\.app\\.goo\\.gl/[A-Za-z0-9]+)$";
+  "^https?://(?:photos\\.google\\.com/share/[A-Za-z0-9\\-_]+\\?key=[A-Za-z0-9\\-_]+(?:&.*)?|photos\\.app\\.goo\\.gl/[A-Za-z0-9]+)(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const ID_RE = /\["([A-Za-z0-9\-_]{22,})",\["https/g;
 const TITLE_OG_RE = /property="og:title"\s+content="([^"]+)"/i;
@@ -18,7 +18,7 @@ export default defineDecrypterPlugin({
   manifest: {
     id: "photos-google-album",
     name: "Google Photos Albums",
-    version: "0.1.0",
+    version: "0.1.1",
     kind: "decrypter",
     urlPatterns: [URL_PATTERN],
   },

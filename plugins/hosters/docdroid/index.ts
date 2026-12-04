@@ -7,7 +7,7 @@ import {
 } from "../../sdk/index.ts";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?(?:docdroid\\.net|docdroid\\.com|docdro\\.id)/([A-Za-z0-9\\-]+)(?:/[^/?#]+)?(?:[?#].*)?$";
+  "^https?://(?:www\\.)?(?:docdroid\\.net|docdroid\\.com|docdro\\.id)/([A-Za-z0-9\\-]+)(?:/[^/?#]+)?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const RESERVED = new Set([
   "api",

@@ -1,6 +1,6 @@
 import { defineHosterPlugin, type HostContext } from "../../sdk/index.ts";
 
-const URL_PATTERN = "^https?://\\w+\\.anyhentai\\.com/([^/?#]+)\\.mp4(?:\\?.*)?$";
+const URL_PATTERN = "^https?://\\w+\\.anyhentai\\.com/([^/?#]+)\\.mp4(?:\\?.*)?(?:[/?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 const HEADERS = { Referer: "https://javhub.net" };
 
