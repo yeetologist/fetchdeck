@@ -33,6 +33,7 @@ export default defineDecrypterPlugin({
     const links: { url: string; filename: string }[] = [];
     const seen = new Set<string>();
     for (let page = 0; page < MAX_PAGES; page++) {
+      if (page > 0) await ctx.wait(0.35);
       const resp = await ctx.http.fetch(page === 0 ? api : `${api}/${page}`, {
         method: "POST",
         headers: { "content-type": "application/x-www-form-urlencoded" },
