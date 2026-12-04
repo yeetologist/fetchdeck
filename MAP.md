@@ -20,7 +20,8 @@ Report: [docs/upstream/2026-12-03.md](docs/upstream/2026-12-03.md).
 
 | Unit ID | State | Notes |
 | --- | --- | --- |
-| `px-01-eucc-proxy` | `done (2026-12-04)` | `*.pixeldrain.eu.cc` links accepted; account-less pixeldrain.com links download via `cdn.pixeldrain.eu.cc/{id}` unless `plugin_flags` has `pixeldrain.official`; accounts use the official API. New `ctx.flag(name)`. UI notice on Add Links / paste (not the core clipboard monitor) with Keep proxy / Use official / Add account + "Don't show again"; Settings checkbox. |
+| `px-01-eucc-proxy` | `done (2026-12-04)` | `*.pixeldrain.eu.cc` links accepted; account-less pixeldrain.com links download via `cdn.pixeldrain.eu.cc/{id}` unless `plugin_flags` has `pixeldrain.official`; accounts use the official API. New `ctx.flag(name)`. UI notice on Add Links / paste with Keep proxy / Use official / Add account + "Don't show again"; Settings checkbox. |
+| `px-02-clipboard-notice` | `done (2026-12-04)` | `CoreClient::clipboard_links()` broadcasts clipboard-monitor batches; the UI raises the same notice (one at a time, opened on next render). |
 
 ## Open Work (candidates, wait for the user's direction)
 
