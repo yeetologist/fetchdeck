@@ -14,7 +14,7 @@ Report: [docs/upstream/2026-12-03.md](docs/upstream/2026-12-03.md).
 | `up-02-wikifeet-tdata` | `done (2026-12-04)` | Lazy `tdata` match now ends at `};</script` or `tbody`. |
 | `up-03-viet69-og-title` | `done (2026-12-04)` | `og:title` minus " - Viet69", slug fallback. |
 | `up-04-xvideos-throttle` | `done (2026-12-04)` | Matches the upstream per-host request interval. |
-<!--rows-->
+| `up-05-arte-geo` | `done (2026-12-04)` | `ERROR_GEOLOCATION` with no streams → `blockedError`. |
 
 ## Open Work (candidates, wait for the user's direction)
 

@@ -13,5 +13,15 @@
     "url": "https://api.arte.tv/api/opa/v3/programs/de/122709-999-A",
     "status": 404,
     "text": ""
+  },
+  {
+    "url": "https://api.arte.tv/api/opa/v3/programs/de/122709-002-A",
+    "status": 200,
+    "text": "{\"programs\":[{\"availability\":{\"hasVideoStreams\":true},\"mainVideo\":{\"programId\":\"122709-002-A\",\"kind\":\"SHOW\",\"language\":\"de\",\"title\":\"Geo\"}}]}"
+  },
+  {
+    "url": "https://api.arte.tv/api/player/v2/config/de/122709-002-A",
+    "status": 200,
+    "text": "{\"data\":{\"attributes\":{\"live\":false,\"streams\":[],\"error\":{\"code\":\"ERROR_GEOLOCATION\",\"title\":\"Not available in your country\"}}}}"
   }
 ]

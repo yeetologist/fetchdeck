@@ -1651,6 +1651,15 @@ async fn arte_uses_the_player_config_stream() {
         .await
         .expect("check offline");
     assert_eq!(gone.state, OnlineState::Offline);
+
+    let geo = host
+        .check_online("https://www.arte.tv/de/videos/122709-002-A/geo-video/")
+        .await
+        .expect_err("geo-blocked arte video should fail");
+    assert!(
+        matches!(geo, PluginError::Execution(ref m) if m.contains("blocked")),
+        "{geo:?}"
+    );
 }
 
 #[tokio::test]

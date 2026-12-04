@@ -37,8 +37,12 @@ interface Player {
   readonly data?: {
     readonly attributes?: {
       readonly live?: boolean;
-      readonly metadata?: { readonly title?: string; readonly subtitle?: string };
+      readonly metadata?: {
+        readonly title?: string;
+        readonly subtitle?: string;
+      };
       readonly streams?: readonly { readonly url?: string }[];
+      readonly error?: { readonly code?: string; readonly title?: string };
     };
   };
 }
@@ -100,6 +104,9 @@ async function info(ctx: HostContext, url: string): Promise<Found> {
     throw new Error("arte livestreams are not supported");
   }
   const streams = attributes?.streams ?? [];
+  if (streams.length === 0 && attributes?.error?.code === "ERROR_GEOLOCATION") {
+    throw blockedError(attributes.error.title ?? "geo-restricted");
+  }
   const stream = streams.find((s) => s.url?.includes("/XQ+")) ?? streams[0];
   if (!stream?.url) {
     return { found: false };
@@ -110,7 +117,11 @@ async function info(ctx: HostContext, url: string): Promise<Found> {
   const title = attributes?.metadata?.title ?? video.title ?? parsed.id;
   const subtitle = attributes?.metadata?.subtitle ?? video.subtitle;
   const name = `${date ? `${date}_` : ""}arte_${title}${subtitle ? ` - ${subtitle}` : ""}`;
-  return { found: true, url: stream.url, filename: safeName(name, parsed.id, ".mp4") };
+  return {
+    found: true,
+    url: stream.url,
+    filename: safeName(name, parsed.id, ".mp4"),
+  };
 }
 
 export default defineHosterPlugin({
@@ -137,6 +148,10 @@ export default defineHosterPlugin({
     if (!r.found) {
       throw new Error("arte video not found");
     }
-    return { url: r.url, filename: r.filename, hls: !/\.m3u8(?:$|\?)/i.test(r.url) };
+    return {
+      url: r.url,
+      filename: r.filename,
+      hls: !/\.m3u8(?:$|\?)/i.test(r.url),
+    };
   },
 });
