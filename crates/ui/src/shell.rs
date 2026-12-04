@@ -15,13 +15,14 @@ use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
 use gpui_kit::component::label::Label;
 use gpui_kit::component::menu::{DropdownMenu, PopupMenuItem};
+use gpui_kit::component::select::{SearchableVec, Select, SelectEvent, SelectState};
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::status_bar::StatusBar;
 use gpui_kit::component::switch::Switch;
 use gpui_kit::component::tab::TabBar;
 use gpui_kit::component::table::{DataTable, TableEvent, TableState};
 use gpui_kit::component::theme::{ActiveTheme, ThemeRegistry};
-use gpui_kit::component::{Disableable, Icon, IconName, Sizable, WindowExt, h_flex, v_flex};
+use gpui_kit::component::{Icon, IconName, Sizable, WindowExt, h_flex, v_flex};
 use gpui_kit::{
     App, AppContext, ClipboardItem, Context, Entity, ExternalPaths, FocusHandle, Image,
     ImageFormat, InteractiveElement, IntoElement, ParentElement, PathPromptOptions, Render,
@@ -90,7 +91,8 @@ gpui_kit::actions!(
         MovePackagesUp,
         MovePackagesDown,
         MovePackagesTop,
-        MovePackagesBottom
+        MovePackagesBottom,
+        FocusSearch
     ]
 );
 
@@ -126,6 +128,8 @@ pub struct Shell {
     state: ShellState,
     downloads: Table,
     grabber: Table,
+    download_search: Entity<InputState>,
+    grabber_search: Entity<InputState>,
     staged: Vec<StagedLinkRecord>,
     accounts: AccountsTable,
     account_hosters: Vec<String>,
@@ -206,11 +210,20 @@ impl Shell {
             cx,
         );
         subscriptions.extend(Self::subscribe_theme_observers(window, cx));
+        let download_search = search_input(window, cx);
+        let grabber_search = search_input(window, cx);
+        subscriptions.extend(Self::subscribe_search(
+            [(&download_search, &downloads), (&grabber_search, &grabber)],
+            window,
+            cx,
+        ));
         apply_theme(&ui_prefs, Some(window), cx);
         let mut shell = Self {
             focus_handle: cx.focus_handle(),
             downloads,
             grabber,
+            download_search,
+            grabber_search,
             staged: Vec::new(),
             accounts,
             account_hosters: Vec::new(),
@@ -264,6 +277,33 @@ impl Shell {
         shell.refresh(cx);
         shell.check_app_release(cx);
         shell
+    }
+
+    fn subscribe_search(
+        pairs: [(&Entity<InputState>, &Table); 2],
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Vec<Subscription> {
+        let mut subs = Vec::new();
+        for (input, table) in pairs {
+            let table = table.clone();
+            subs.push(cx.subscribe_in(
+                input,
+                window,
+                move |_, input, event: &InputEvent, _, cx| {
+                    if matches!(event, InputEvent::Change) {
+                        let query = input.read(cx).value().to_string();
+                        table.update(cx, |table, cx| {
+                            let lead = table.delegate_mut().tree.set_query(&query);
+                            table.refresh(cx);
+                            sync_table_lead(table, lead, cx);
+                        });
+                        cx.notify();
+                    }
+                },
+            ));
+        }
+        subs
     }
 
     fn subscribe_theme_observers(window: &mut Window, cx: &mut Context<Self>) -> [Subscription; 2] {
@@ -701,43 +741,38 @@ impl Shell {
             input.set_value(String::new(), window, cx);
             input.set_masked(true, window, cx);
         });
+        let hoster_select = cx.new(|cx| {
+            SelectState::new(
+                SearchableVec::new(self.account_hosters.clone()),
+                None,
+                window,
+                cx,
+            )
+            .searchable(true)
+        });
+        if let Some(current) = self.selected_hoster.clone() {
+            hoster_select.update(cx, |select, cx| {
+                select.set_selected_value(&current, window, cx);
+            });
+        }
+        cx.subscribe(
+            &hoster_select,
+            |this, _, event: &SelectEvent<SearchableVec<String>>, cx| {
+                let SelectEvent::Confirm(value) = event;
+                this.selected_hoster.clone_from(value);
+                cx.notify();
+            },
+        )
+        .detach();
         let (user, pass, shell) = (
             self.account_user.clone(),
             self.account_pass.clone(),
             cx.weak_entity(),
         );
-        window.open_dialog(cx, move |dialog, _, cx| {
-            let (hosters, current) = shell
-                .read_with(cx, |this, _| {
-                    (this.account_hosters.clone(), this.selected_hoster.clone())
-                })
-                .unwrap_or_default();
-            let hoster_label = current
-                .clone()
-                .unwrap_or_else(|| "No account-capable hosters".to_owned());
-            let pick_shell = shell.clone();
-            let hoster_btn = Button::new("account-hoster")
-                .label(hoster_label)
-                .disabled(hosters.is_empty())
-                .dropdown_menu(move |mut menu, _, _| {
-                    for hoster in &hosters {
-                        let shell = pick_shell.clone();
-                        let choice = hoster.clone();
-                        menu = menu.item(
-                            PopupMenuItem::new(hoster.clone())
-                                .checked(current.as_deref() == Some(hoster.as_str()))
-                                .on_click(move |_, _, cx| {
-                                    shell
-                                        .update(cx, |this, cx| {
-                                            this.selected_hoster = Some(choice.clone());
-                                            cx.notify();
-                                        })
-                                        .ok();
-                                }),
-                        );
-                    }
-                    menu
-                });
+        window.open_dialog(cx, move |dialog, _, _| {
+            let hoster_btn = Select::new(&hoster_select)
+                .placeholder("Choose a hoster")
+                .search_placeholder("Search hosters");
             let (u, p, submit_shell) = (user.clone(), pass.clone(), shell.clone());
             dialog
                 .title("Add Account")
@@ -1372,6 +1407,10 @@ impl Shell {
                     (format!("{m}+B"), "Toggle LinkGrabber Views sidebar"),
                     ("Alt+Enter".to_owned(), "Toggle Properties panel"),
                     (format!("F1 / {m}+?"), "Show Keyboard Shortcuts"),
+                    (
+                        format!("{m}+F / Esc"),
+                        "Search Downloads or LinkGrabber / clear",
+                    ),
                 ],
             ),
         ];
@@ -2786,6 +2825,19 @@ impl Shell {
         )
     }
 
+    fn search_bar(&self, kind: Kind, cx: &Context<Self>) -> impl IntoElement {
+        let (input, table) = match kind {
+            Kind::Downloads => (&self.download_search, &self.downloads),
+            Kind::Grabber => (&self.grabber_search, &self.grabber),
+        };
+        let counts = table.read(cx).delegate().tree.match_counts();
+        h_flex()
+            .flex_1()
+            .gap_2()
+            .child(div().w(px(280.)).child(Input::new(input).cleanable(true)))
+            .children(counts.map(|(shown, total)| Label::new(format!("{shown} / {total} links"))))
+    }
+
     fn downloads_view(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let mut view = v_flex()
             .size_full()
@@ -2793,7 +2845,7 @@ impl Shell {
             .child(
                 h_flex()
                     .gap_2()
-                    .justify_end()
+                    .child(self.search_bar(Kind::Downloads, cx))
                     .child(
                         Button::new("toggle-dl-overview")
                             .ghost()
@@ -2844,6 +2896,7 @@ impl Shell {
             .min_w_0()
             .min_h_0()
             .gap_2()
+            .child(self.search_bar(Kind::Grabber, cx))
             .child(
                 div()
                     .flex_1()
@@ -3353,6 +3406,14 @@ fn make_tree_table(
     })
 }
 
+fn search_input(window: &mut Window, cx: &mut Context<Shell>) -> Entity<InputState> {
+    cx.new(|cx| {
+        InputState::new(window, cx)
+            .placeholder("Search name, URL or hoster")
+            .clean_on_escape()
+    })
+}
+
 fn load_table(table: &Table, groups: Vec<Group>, cx: &mut Context<Shell>) {
     table.update(cx, |table, cx| {
         let selected = table.selected_row();
@@ -3419,6 +3480,14 @@ impl Render for Shell {
             .on_action(cx.listener(Self::on_move_down))
             .on_action(cx.listener(Self::on_move_top))
             .on_action(cx.listener(Self::on_move_bottom))
+            .on_action(cx.listener(|this, _: &FocusSearch, window, cx| {
+                let input = match this.state.tab {
+                    0 => &this.download_search,
+                    LINKGRABBER_TAB => &this.grabber_search,
+                    _ => return,
+                };
+                input.update(cx, |input, cx| input.focus(window, cx));
+            }))
             .on_drop(cx.listener(|this, paths: &ExternalPaths, _, cx| {
                 this.add_containers(paths.paths().to_vec(), cx);
             }))

@@ -383,6 +383,31 @@ fn format_overview_bytes(bytes: u64, links: usize, unknown_size_links: usize) ->
     }
 }
 
+fn filter_groups(groups: &mut Vec<Group>, query: &str) -> HashSet<String> {
+    let mut trimmed = HashSet::new();
+    if query.is_empty() {
+        return trimmed;
+    }
+    let hit = |s: &str| s.to_lowercase().contains(query);
+    groups.retain_mut(|group| {
+        if hit(&group.name) {
+            return true;
+        }
+        let before = group.items.len();
+        group
+            .items
+            .retain(|i| hit(&i.name) || hit(&i.url) || hit(&i.host));
+        if group.items.is_empty() {
+            return false;
+        }
+        if group.items.len() < before {
+            trimmed.insert(group.key.clone());
+        }
+        true
+    });
+    trimmed
+}
+
 #[derive(Debug)]
 pub struct Tree {
     pub groups: Vec<Group>,
@@ -395,6 +420,8 @@ pub struct Tree {
     selected: HashSet<RowKey>,
     anchor: Option<RowKey>,
     lead: Option<RowKey>,
+    query: String,
+    trimmed: HashSet<String>,
 }
 
 impl Default for Tree {
@@ -422,7 +449,30 @@ impl Tree {
             selected: HashSet::new(),
             anchor: None,
             lead: None,
+            query: String::new(),
+            trimmed: HashSet::new(),
         }
+    }
+
+    pub fn set_query(&mut self, query: &str) -> Option<usize> {
+        self.query = query.trim().to_lowercase();
+        self.apply_sort_and_rebuild();
+        self.prune_selection();
+        self.lead_row()
+    }
+
+    #[must_use]
+    pub fn match_counts(&self) -> Option<(usize, usize)> {
+        if self.query.is_empty() {
+            return None;
+        }
+        let count = |groups: &[Group]| groups.iter().map(|g| g.items.len()).sum();
+        Some((count(&self.groups), count(&self.base_groups)))
+    }
+
+    #[must_use]
+    pub fn is_trimmed(&self, key: &str) -> bool {
+        self.trimmed.contains(key)
     }
 
     #[must_use]
@@ -485,6 +535,7 @@ impl Tree {
 
     fn apply_sort_and_rebuild(&mut self) {
         self.groups.clone_from(&self.base_groups);
+        self.trimmed = filter_groups(&mut self.groups, &self.query);
         if let Some(spec) = self.sort {
             sort_groups(&mut self.groups, spec, self.is_downloads);
         }
@@ -507,7 +558,7 @@ impl Tree {
         self.rows.clear();
         for (g, group) in self.groups.iter().enumerate() {
             self.rows.push(Row::Package(g));
-            if self.expanded.contains(&group.key) {
+            if self.expanded.contains(&group.key) || self.trimmed.contains(&group.key) {
                 self.rows
                     .extend((0..group.items.len()).map(|i| Row::Item(g, i)));
             }
@@ -782,7 +833,13 @@ impl Tree {
         for row in self.selected_rows() {
             if let Some(Row::Package(g)) = self.rows.get(row) {
                 let key = &self.groups[*g].key;
-                if !full_packages.contains(key) {
+                if self.trimmed.contains(key) {
+                    for item in &self.groups[*g].items {
+                        if !item_ids.contains(&item.id) {
+                            item_ids.push(item.id.clone());
+                        }
+                    }
+                } else if !full_packages.contains(key) {
                     full_packages.push(key.clone());
                 }
             }
@@ -842,7 +899,7 @@ impl Tree {
     pub fn is_expanded(&self, group: usize) -> bool {
         self.groups
             .get(group)
-            .is_some_and(|g| self.expanded.contains(&g.key))
+            .is_some_and(|g| self.expanded.contains(&g.key) || self.trimmed.contains(&g.key))
     }
 
     pub fn toggle(&mut self, group: usize, selected: Option<usize>) -> Option<usize> {
@@ -2727,6 +2784,39 @@ mod tests {
         assert!(item_form.is_file);
         assert_eq!(item_form.filename, "a.mp4");
         assert_eq!(tree.all_item_ids(), ["i1", "i2"]);
+    }
+
+    #[test]
+    fn tree_query_filters_packages_and_links() {
+        let mut tree = Tree::new(false);
+        let mut links = group(
+            "Movies",
+            vec![
+                item("a.mkv", None, 0, DownloadStatus::Queued),
+                item("b.zip", None, 0, DownloadStatus::Queued),
+            ],
+        );
+        links.items[1].host = "rapid.example".into();
+        let other = group("Docs", vec![item("c.pdf", None, 0, DownloadStatus::Queued)]);
+        tree.set_groups(vec![links, other], None);
+
+        tree.set_query("  RAPID ");
+        assert_eq!(tree.rows, [Row::Package(0), Row::Item(0, 0)]);
+        assert_eq!(tree.match_counts(), Some((1, 3)));
+        tree.select_all();
+        assert_eq!(
+            tree.selected_remove_split(),
+            (Vec::new(), vec!["b.zip".to_owned()])
+        );
+
+        tree.set_query("movies");
+        assert_eq!(tree.rows, [Row::Package(0)]);
+        tree.select_all();
+        assert_eq!(tree.selected_remove_split().0, ["Movies"]);
+
+        tree.set_query("");
+        assert_eq!(tree.rows.len(), 2);
+        assert_eq!(tree.match_counts(), None);
     }
 
     #[test]

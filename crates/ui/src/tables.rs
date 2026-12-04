@@ -114,7 +114,8 @@ impl TreeTable {
             None => group.items.first().map(|i| PathBuf::from(&i.folder)),
         };
         let ids = self.tree.ids_at(row);
-        let (remove_packages, remove_items) = if item.is_some() {
+        let (remove_packages, remove_items) = if item.is_some() || self.tree.is_trimmed(&group.key)
+        {
             (Vec::new(), ids.clone())
         } else {
             (vec![group.key.clone()], Vec::new())
