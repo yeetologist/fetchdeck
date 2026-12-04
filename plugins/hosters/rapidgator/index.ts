@@ -18,7 +18,7 @@ import {
 const API_BASE = "https://rapidgator.net/api/v2/";
 
 const URL_PATTERN =
-  "^https?://(?:www\\.)?(?:rapidgator\\.net|rapidgator\\.asia|rg\\.to)/file/([a-z0-9]{32}|\\d+)(?:/([^/?#]+)\\.html)?(?:[?#].*)?$";
+  "^https?://(?:www\\.)?(?:rapidgator\\.net|rapidgator\\.asia|rg\\.to)/file/([a-z0-9]{32}|\\d+)(?:/([^/?#]+?)(?:\\.html)?)?(?:[?#].*)?$";
 const URL_RE = new RegExp(URL_PATTERN, "i");
 
 interface StartTimerResponse {
@@ -277,7 +277,7 @@ export default defineHosterPlugin({
   manifest: {
     id: "rapidgator",
     name: "RapidGator",
-    version: "0.1.1",
+    version: "0.1.2",
     kind: "hoster",
     urlPatterns: [URL_PATTERN],
   },
