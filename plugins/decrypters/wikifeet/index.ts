@@ -57,7 +57,7 @@ export default defineDecrypterPlugin({
       throw new Error(`wikifeet returned HTTP ${resp.status}`);
     }
 
-    const jsonMatch = /tdata\s*=\s*(\{[\s\S]+?\});/.exec(resp.text);
+    const jsonMatch = /tdata\s*=\s*(\{[\s\S]+?\});\s*(?:<\/script|tbody)/.exec(resp.text);
     if (!jsonMatch) {
       throw new Error("wikifeet gallery data not found");
     }
