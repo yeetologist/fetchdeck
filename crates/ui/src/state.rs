@@ -248,6 +248,12 @@ impl Group {
         self.items.iter().map(|i| i.size).sum()
     }
 
+    fn size_label(&self) -> String {
+        let count = format!("[{}]", self.items.len());
+        self.size()
+            .map_or_else(|| count.clone(), |b| format!("{count} {}", format_bytes(b)))
+    }
+
     fn progress(&self) -> Option<f32> {
         if self.items.iter().all(ItemRow::completed) {
             return Some(1.0);
@@ -998,7 +1004,7 @@ impl Tree {
                 match col {
                     0 => group.name.clone(),
                     1 => format!("{} files", group.items.len()),
-                    2 => group.size().map_or_else(String::new, format_bytes),
+                    2 => group.size_label(),
                     PROGRESS_COL => {
                         progress_label(group.progress(), group.items.iter().map(|i| i.done).sum())
                     }
@@ -1038,7 +1044,7 @@ impl Tree {
                 match col {
                     0 => group.name.clone(),
                     1 => format!("{} links", group.items.len()),
-                    2 => group.size().map_or_else(String::new, format_bytes),
+                    2 => group.size_label(),
                     3 => {
                         let (online, _, total) = group.availability_counts();
                         if total == 0 {
@@ -2020,6 +2026,15 @@ mod tests {
             items,
             ..Group::default()
         }
+    }
+
+    #[test]
+    fn package_size_cell_shows_link_count() {
+        let tree = sample();
+        assert_eq!(tree.download_cell(0, 2), "[2] 200 B");
+        assert_eq!(tree.grabber_cell(0, 2), "[2] 200 B");
+        let unknown = group("p3", vec![item("d", None, 0, DownloadStatus::Queued)]);
+        assert_eq!(unknown.size_label(), "[1]");
     }
 
     fn sample() -> Tree {
