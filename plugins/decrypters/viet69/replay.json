@@ -7,7 +7,7 @@
     "headers": {
       "content-type": "text/html"
     },
-    "text": "<html><body><div class=\"movieLoader\" data-movie=\"100\" data-type=\"video\"></div><button data-video=\"vid01\">Server 1</button></body></html>"
+    "text": "<html><head><meta property=\"og:title\" content=\"Sample Clip &amp; Co - Viet69\"></head><body><div class=\"movieLoader\" data-movie=\"100\" data-type=\"video\"></div><button data-video=\"vid01\">Server 1</button></body></html>"
   },
   {
     "method": "POST",

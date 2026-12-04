@@ -90,7 +90,6 @@ export default defineDecrypterPlugin({
       throw new Error("invalid viet69 url");
     }
     const slug = match[1];
-    const title = slug.replace(/-/g, " ").trim();
     const targetUrl = normalizeUrl(url);
 
     const resp = await ctx.http.fetch(targetUrl);
@@ -104,6 +103,13 @@ export default defineDecrypterPlugin({
       throw new Error(`viet69 returned HTTP ${resp.status}`);
     }
 
+    const ogTitle = ctx.html.select(resp.text, 'meta[property="og:title"]')[0]?.attrs.content;
+    const title =
+      (ogTitle
+        ? decodeHtmlEntities(ogTitle)
+            .replace(/\s*-\s*Viet69\s*$/i, "")
+            .trim()
+        : "") || slug.replace(/-/g, " ").trim();
     const baseUrl = resp.finalUrl || targetUrl;
     const videoIds: string[] = [];
     for (const el of ctx.html.select(resp.text, "[data-video]")) {
