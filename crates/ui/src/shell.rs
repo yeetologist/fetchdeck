@@ -2832,7 +2832,6 @@ impl Shell {
         };
         let counts = table.read(cx).delegate().tree.match_counts();
         h_flex()
-            .flex_1()
             .gap_2()
             .child(div().w(px(280.)).child(Input::new(input).cleanable(true)))
             .children(counts.map(|(shown, total)| Label::new(format!("{shown} / {total} links"))))
@@ -2846,6 +2845,7 @@ impl Shell {
                 h_flex()
                     .gap_2()
                     .child(self.search_bar(Kind::Downloads, cx))
+                    .child(div().flex_1())
                     .child(
                         Button::new("toggle-dl-overview")
                             .ghost()
