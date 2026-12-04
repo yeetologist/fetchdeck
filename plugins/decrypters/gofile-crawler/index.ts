@@ -1,92 +1,23 @@
-import { parseJsonObject } from "../../lib/common.ts";
-import { sha256Hex } from "../../lib/sha256.ts";
-import { type DecryptedLink, defineDecrypterPlugin, type HostContext } from "../../sdk/index.ts";
+import { type GofileEntry, gofileContents, gofileToken } from "../../lib/gofile.ts";
+import { type DecryptedLink, defineDecrypterPlugin } from "../../sdk/index.ts";
 
-const API_BASE = "https://api.gofile.io";
 const FOLDER_RE = /^https?:\/\/(?:www\.)?gofile\.io\/(?:#download#|d\/)([A-Za-z0-9-]+)/i;
 const SHARE_RE = /^https?:\/\/(?:www\.)?gofile\.io\/\?c=([A-Za-z0-9-]+)(?:$|#(?!file=))/i;
-// Upstream JDownloader UA: gofile validates X-Website-Token against the User-Agent it receives.
-const UA = "JDownloader<->Gofile";
 
-interface Entry {
-  readonly id?: string;
-  readonly type?: string;
-  readonly code?: string;
-  readonly name?: string;
-  readonly size?: number;
-  readonly link?: string;
-  readonly directLink?: string;
-  readonly passwordStatus?: string;
-  readonly canAccess?: boolean;
-  readonly children?: Readonly<Record<string, Entry>>;
-}
-
-interface ApiResponse {
-  readonly status?: string;
-  readonly data?: Entry;
-}
-
-function websiteToken(token: string): string {
-  const block = Math.floor(Date.now() / 1000 / 14400);
-  return sha256Hex(`${UA}::${""}::${token}::${block}::9844d94d963d30`);
-}
-
-async function guestToken(ctx: HostContext): Promise<string> {
-  const resp = await ctx.http.fetch(`${API_BASE}/accounts`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "User-Agent": UA,
-      Origin: "https://gofile.io",
-      Referer: "https://gofile.io/",
-    },
-    body: "{}",
-  });
-  if (resp.status < 200 || resp.status >= 300) {
-    throw new Error(`gofile account returned HTTP ${resp.status}`);
+function checkAccess(status: string | undefined, data: GofileEntry | undefined): GofileEntry {
+  if (status !== "ok" || !data) {
+    throw new Error(`gofile contents failed: ${status ?? "unknown"}`);
   }
-  const data = parseJsonObject<{ status?: string; data?: { token?: string } }>(resp.text, "gofile");
-  const token = data.data?.token;
-  if (data.status?.toLowerCase() !== "ok" || !token) {
-    throw new Error("gofile could not create a guest token");
-  }
-  return token;
-}
-
-async function contents(ctx: HostContext, id: string, token: string): Promise<Entry> {
-  const resp = await ctx.http.fetch(`${API_BASE}/contents/${id}?contentId=${id}`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "User-Agent": UA,
-      "X-Website-Token": websiteToken(token),
-      Origin: "https://gofile.io",
-      Referer: "https://gofile.io/",
-    },
-  });
-  if (resp.status < 200 || resp.status >= 300) {
-    throw new Error(`gofile contents returned HTTP ${resp.status}`);
-  }
-  const data = parseJsonObject<ApiResponse>(resp.text, "gofile");
-  if (data.status === "error-rateLimit") {
-    throw new Error("gofile rate limit reached, try again later");
-  }
-  if (data.status !== "ok" || !data.data) {
-    throw new Error(`gofile contents failed: ${data.status ?? "unknown"}`);
-  }
-  if (data.data.canAccess === false) {
+  if (data.canAccess === false) {
     throw new Error("gofile link is private");
   }
-  if (
-    data.data.passwordStatus === "passwordRequired" ||
-    data.data.passwordStatus === "passwordWrong"
-  ) {
+  if (data.passwordStatus === "passwordRequired" || data.passwordStatus === "passwordWrong") {
     throw new Error("gofile link needs a password");
   }
-  return data.data;
+  return data;
 }
 
-function fileLink(folderId: string, fileId: string, entry: Entry): DecryptedLink {
-  // filename marks the link online in LinkGrabber, skipping a per-file guest-token check
+function fileLink(folderId: string, fileId: string, entry: GofileEntry): DecryptedLink {
   return {
     url: `https://gofile.io/?c=${folderId}#file=${fileId}`,
     filename: entry.name?.trim() || undefined,
@@ -94,7 +25,7 @@ function fileLink(folderId: string, fileId: string, entry: Entry): DecryptedLink
   };
 }
 
-function listLinks(folderId: string, data: Entry): DecryptedLink[] {
+function listLinks(folderId: string, data: GofileEntry): DecryptedLink[] {
   if (data.type === "file") {
     return [fileLink(folderId, data.id ?? folderId, data)];
   }
@@ -133,8 +64,9 @@ export default defineDecrypterPlugin({
     if (!folderId) {
       throw new Error("invalid gofile url");
     }
-    const token = await guestToken(ctx);
-    const data = await contents(ctx, folderId, token);
+    const token = await gofileToken(ctx);
+    const response = await gofileContents(ctx, folderId, token);
+    const data = checkAccess(response.status, response.data);
     const links = listLinks(folderId, data);
     const name = data.type === "folder" ? data.name?.trim() : undefined;
     if (links.length === 0) {

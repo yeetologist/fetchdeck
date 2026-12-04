@@ -767,7 +767,6 @@ async fn expand_decrypter_into(
     .await
     {
         None => return false,
-        // A matching decrypter failed: surface why instead of deep-scanning the page for junk.
         Some(Err(reason)) => {
             outcome.warnings.push(reason);
             return true;

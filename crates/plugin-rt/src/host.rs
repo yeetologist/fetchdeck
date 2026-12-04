@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, HashMap};
 use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex as StdMutex, RwLock as StdRwLock};
+use std::sync::{Arc, LazyLock, Mutex as StdMutex, RwLock as StdRwLock};
 use std::time::{Duration, Instant, SystemTime};
 
 use aes::cipher::{BlockDecryptMut, KeyInit, KeyIvInit, block_padding::NoPadding};
@@ -696,6 +696,53 @@ fn html_object<'js>(ctx: &Ctx<'js>) -> rquickjs::Result<Object<'js>> {
     Ok(obj)
 }
 
+static KV_CACHE: LazyLock<StdMutex<HashMap<String, (String, Instant)>>> =
+    LazyLock::new(Default::default);
+const KV_MAX_TTL_SECS: f64 = 86_400.0;
+
+fn kv_get(key: &str) -> Option<String> {
+    let mut map = KV_CACHE.lock().ok()?;
+    let now = Instant::now();
+    map.retain(|_, (_, expires)| *expires > now);
+    map.get(key).map(|(value, _)| value.clone())
+}
+
+fn kv_set(key: String, value: String, ttl_secs: f64) {
+    if !ttl_secs.is_finite() || ttl_secs <= 0.0 {
+        return;
+    }
+    if let Ok(mut map) = KV_CACHE.lock() {
+        let ttl = Duration::from_secs_f64(ttl_secs.min(KV_MAX_TTL_SECS));
+        map.insert(key, (value, Instant::now() + ttl));
+    }
+}
+
+fn cache_object<'js>(ctx: &Ctx<'js>) -> rquickjs::Result<Object<'js>> {
+    let obj = Object::new(ctx.clone())?;
+    obj.set("get", Func::from(|key: String| kv_get(&key)))?;
+    obj.set(
+        "set",
+        Func::from(|key: String, value: String, ttl: f64| kv_set(key, value, ttl)),
+    )?;
+    Ok(obj)
+}
+
+#[cfg(test)]
+mod kv_tests {
+    use super::{kv_get, kv_set};
+
+    #[test]
+    fn kv_cache_returns_value_until_expiry_and_ignores_bad_ttl() {
+        kv_set("kv_test.live".to_owned(), "v".to_owned(), 60.0);
+        assert_eq!(kv_get("kv_test.live").as_deref(), Some("v"));
+        kv_set("kv_test.expired".to_owned(), "v".to_owned(), 0.001);
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        assert_eq!(kv_get("kv_test.expired"), None);
+        kv_set("kv_test.bad".to_owned(), "v".to_owned(), f64::NAN);
+        assert_eq!(kv_get("kv_test.bad"), None);
+    }
+}
+
 fn host_object<'js>(
     ctx: &Ctx<'js>,
     id: &str,
@@ -782,6 +829,7 @@ fn host_object<'js>(
     host.set("log", log)?;
     host.set("captcha", captcha_obj)?;
     host.set("wait", wait_fn)?;
+    host.set("cache", cache_object(ctx)?)?;
     Ok(host)
 }
 

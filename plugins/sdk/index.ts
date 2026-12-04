@@ -75,6 +75,10 @@ export interface HostContext {
   readonly captcha: {
     solve(challenge: CaptchaChallenge): Promise<string>;
   };
+  readonly cache: {
+    get(key: string): string | undefined;
+    set(key: string, value: string, ttlSeconds: number): void;
+  };
   wait(seconds: number): Promise<void>;
 }
 
