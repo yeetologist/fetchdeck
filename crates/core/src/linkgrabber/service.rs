@@ -759,14 +759,20 @@ async fn expand_decrypter_into(
     task: &ExpandTask,
     outcome: &mut ExpandOutcome,
 ) -> bool {
-    let Some(decrypted) = expand_decrypter_url(
+    let decrypted = match expand_decrypter_url(
         ctx.plugins.as_deref(),
         &task.url,
         task.fallback_package.as_deref(),
     )
     .await
-    else {
-        return false;
+    {
+        None => return false,
+        // A matching decrypter failed: surface why instead of deep-scanning the page for junk.
+        Some(Err(reason)) => {
+            outcome.warnings.push(reason);
+            return true;
+        }
+        Some(Ok(links)) => links,
     };
     for link in decrypted {
         if task.depth < MAX_DECRYPTER_DEPTH
@@ -789,7 +795,7 @@ async fn expand_decrypter_url(
     plugins: Option<&QuickJsHost>,
     url: &str,
     fallback_package: Option<&str>,
-) -> Option<Vec<GrabbedLink>> {
+) -> Option<Result<Vec<GrabbedLink>, String>> {
     let plugins = plugins?;
     match plugins.decrypt_links(url).await {
         Ok(decrypted) => {
@@ -811,12 +817,12 @@ async fn expand_decrypter_url(
                 }
                 out.push(link);
             }
-            Some(out)
+            Some(Ok(out))
         }
         Err(PluginError::NoPlugin(_)) => None,
         Err(err) => {
-            tracing::warn!(%url, %err, "decrypter failed; keeping original link");
-            None
+            tracing::warn!(%url, %err, "decrypter failed");
+            Some(Err(format!("{url}: {err}")))
         }
     }
 }

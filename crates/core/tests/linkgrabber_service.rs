@@ -685,3 +685,41 @@ async fn deep_analyze_auto_fallback_scans_unknown_html_only_when_enabled() {
         format!("http://{addr}/files/pack.zip")
     );
 }
+
+#[tokio::test]
+async fn failed_decrypter_reports_warning_instead_of_deep_scanning() {
+    let plugin_dir = temp_test_dir("failed_decrypter");
+    let fixture_src = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../plugin-rt/tests/fixtures/rich-decrypter.js");
+    std::fs::copy(&fixture_src, plugin_dir.join("rich-decrypter.js")).expect("copy fixture");
+    let host = Arc::new(
+        fetchdeck_plugin_rt::QuickJsHost::new(
+            &plugin_dir,
+            fetchdeck_plugin_rt::HostConfig {
+                allow_private_network: true,
+                ..fetchdeck_plugin_rt::HostConfig::default()
+            },
+        )
+        .await,
+    );
+    let engine = HttpDownloadEngine::new(BandwidthLimiter::new(None)).expect("engine");
+    let mut svc = LinkGrabberService::new(engine, "/downloads").with_plugins(host);
+
+    let report = svc
+        .ingest_text_with_options("http://127.0.0.1:9/album/broken", false, false)
+        .await;
+
+    assert!(
+        report.packages.iter().all(|p| p.links.is_empty()),
+        "failed decrypter should not yield links: {:?}",
+        report.packages
+    );
+    assert!(
+        report
+            .warnings
+            .iter()
+            .any(|w| w.contains("album is rate limited")),
+        "decrypter error should surface as a warning: {:?}",
+        report.warnings
+    );
+}

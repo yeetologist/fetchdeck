@@ -14,6 +14,9 @@ export default defineDecrypterPlugin({
   },
 
   async decryptLinks(_ctx, url) {
+    if (url.includes("/album/broken")) {
+      throw new Error("album is rate limited");
+    }
     const match = url.match(/^(https?:\/\/[^/]+)/);
     const origin = match ? match[1] : "";
     return {
